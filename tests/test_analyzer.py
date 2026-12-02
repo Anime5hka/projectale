@@ -2,16 +2,18 @@ import json
 import tempfile
 import threading
 import unittest
+from html import escape
 from pathlib import Path
 from urllib.request import urlopen
 
 from projectale.__main__ import pick_sessions
 from projectale.analyzer import MAX_TRANSCRIPT, analyze, build_transcript
-from projectale.dashboard import index_page, make_server, session_page, technique_status
+from projectale.dashboard import index_page, make_server, session_page, technique_status, techniques_page
 from projectale.llm import LLMError
 from projectale.models import Finding, Message, Report, Session
 from projectale.redact import redact
 from projectale.storage import Storage
+from projectale.techniques import load_techniques
 
 
 def make_session(**extra):
@@ -106,6 +108,14 @@ class DashboardTest(unittest.TestCase):
             self.assertIn("1/1", index_page(db))
             db.close()
 
+    def test_technique_library_lists_the_base(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Storage(Path(tmp) / "test.db")
+            html = techniques_page(db)
+            db.close()
+        for technique in load_techniques():
+            self.assertIn(escape(technique.name), html)
+
     def test_pages_escape_session_text(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "test.db"
@@ -121,6 +131,8 @@ class DashboardTest(unittest.TestCase):
                 base = f"http://127.0.0.1:{server.server_address[1]}"
                 index = urlopen(base).read().decode()
                 detail = urlopen(base + "/session?id=s1").read().decode()
+                script = urlopen(base + "/app.js")
+                self.assertIn("script-src 'self'", script.headers["Content-Security-Policy"])
             finally:
                 server.shutdown()
                 server.server_close()

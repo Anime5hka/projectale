@@ -16,15 +16,30 @@ SKILL_NAMES = {"task_setting": "Task setting", "decomposition": "Decomposition",
                "verification": "Verification", "architecture": "Architecture"}
 
 STYLE_PATH = Path(__file__).with_name("dashboard.css")
+SCRIPT_PATH = Path(__file__).with_name("dashboard.js")
+# Only our own script may run, and nothing may be loaded from other sites.
+CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'"
 
 
-def page(title: str, body: str) -> str:
+NAV = (("/", "Progress"), ("/techniques", "Techniques"))
+
+
+def page(title: str, body: str, current: str = "", subtitle: str = "") -> str:
     style = STYLE_PATH.read_text(encoding="utf-8")
     return ("<!doctype html><html lang='en'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width, initial-scale=1'>"
-            f"<title>{escape(title)}</title><style>{style}</style></head><body>"
-            "<header><a class='brand' href='/'>Projectale</a></header>"
-            f"<main><h1 dir='auto'>{escape(title)}</h1>{body}</main></body></html>")
+            f"<title>{escape(title)}</title><style>{style}</style>"
+            "<script src='/app.js' defer></script></head><body>"
+            "<header><div class='top'><a class='brand' href='/'><span aria-hidden='true'></span>Projectale</a>"
+            f"<nav>{''.join(nav_link(url, name, current) for url, name in NAV)}</nav></div></header>"
+            f"<main><h1 dir='auto'>{escape(title)}</h1>"
+            + (f"<p class='subtitle'>{escape(subtitle)}</p>" if subtitle else "")
+            + f"{body}</main></body></html>")
+
+
+def nav_link(url: str, name: str, current: str) -> str:
+    mark = " aria-current='page'" if url == current else ""
+    return f"<a href='{url}'{mark}>{name}</a>"
 
 
 def analyzed_sessions(db: Storage) -> list[tuple[Session, Report]]:
@@ -108,12 +123,45 @@ def exercise_section(db: Storage) -> str:
             f"<p class='label' style='margin-top:0'>Understood {good} of {len(done)} answered.</p>{cards}</section>")
 
 
+def skill_summary(pairs: list[tuple[Session, Report]]) -> str:
+    """How many findings each skill has, as one bar per skill."""
+    counts = {s: sum(f.skill == s for _, r in pairs for f in r.findings) for s in SKILLS}
+    biggest = max(counts.values()) or 1
+    rows = "".join(
+        f"<li style='--key:var(--{s})'><span>{SKILL_NAMES[s]}</span>"
+        f"<span class='track' aria-hidden='true'><span style='width:{100 * n / biggest:.1f}%'></span></span>"
+        f"<span class='count'>{n}</span></li>"
+        for s, n in counts.items())
+    return f"<section class='panel'><ul class='skills'>{rows}</ul></section>"
+
+
+def techniques_page(db: Storage) -> str:
+    """The whole technique base, grouped by skill."""
+    status = technique_status(analyzed_sessions(db))
+    techniques = load_techniques()
+    sections = []
+    for skill in SKILLS:
+        items = []
+        for t in (t for t in techniques if t.skill == skill):
+            count = status.get(t.id, (0, ""))[0]
+            flagged = f"<span class='chip'>flagged {count}×</span>" if count else ""
+            items.append(
+                f"<details><summary>{escape(t.name)} {flagged}</summary><p>{escape(t.summary)}</p>"
+                f"<p class='label'>{escape(t.details)}</p>{quoted('Example', t.example)}"
+                f"<p><a href='{escape(t.source)}' target='_blank' rel='noreferrer'>Read the source</a></p></details>")
+        sections.append(f"<div data-skill='{skill}' data-name='{SKILL_NAMES[skill]}'>"
+                        f"<h2><span class='swatch' style='--key:var(--{skill})'></span>{SKILL_NAMES[skill]}</h2>"
+                        f"<section class='panel library'>{''.join(items)}</section></div>")
+    return page("Techniques", "".join(sections), "/techniques",
+                f"{len(techniques)} practices from Anthropic's documentation.")
+
+
 def index_page(db: Storage) -> str:
     pairs = analyzed_sessions(db)
     if not pairs:
         return page("No reports yet", "<p>Run <code>python -m projectale analyze</code> "
                                       "in your project folder, then reload this page.</p>"
-                                      + exercise_section(db))
+                                      + exercise_section(db), "/")
     totals = {"Sessions analyzed": len(pairs),
               "Findings": sum(len(r.findings) for _, r in pairs),
               "Ideas": sum(len(r.tips) for _, r in pairs)}
@@ -122,14 +170,15 @@ def index_page(db: Storage) -> str:
         totals["Findings you confirmed"] = f"{sum(ratings.values())}/{len(ratings)}"
     stats = "".join(f"<div><dt>{name}</dt><dd>{value}</dd></div>" for name, value in totals.items())
     body = (f"<dl class='totals'>{stats}</dl>"
+            f"<h2>By skill</h2>{skill_summary(pairs)}"
             f"<h2>Findings per session</h2>{chart(pairs)}"
             f"<h2>Techniques</h2>{technique_table(pairs)}"
             f"{exercise_section(db)}")
-    return page("Your progress", body)
+    return page("Your progress", body, "/")
 
 
-def quoted(label: str, text: str) -> str:
-    return f"<p class='label'>{label}</p><div class='quote' dir='auto'>{escape(text)}</div>"
+def quoted(label: str, text: str, kind: str = "") -> str:
+    return f"<p class='label'>{label}</p><div class='quote {kind}' dir='auto'>{escape(text)}</div>"
 
 
 def prompt_at(session: Session, index: int) -> str:
@@ -141,20 +190,21 @@ def finding_card(session: Session, finding, techniques: dict) -> str:
     t = techniques.get(finding.technique_id)
     title = escape(t.name if t else finding.technique_id)
     source = (f" · <a href='{escape(t.source)}' target='_blank' rel='noreferrer'>source</a>" if t else "")
+    skill = SKILL_NAMES.get(finding.skill, escape(finding.skill))
     return (f"<article class='panel'><h3>{title}</h3>"
-            f"<p class='label' style='margin-top:0'>{SKILL_NAMES.get(finding.skill, escape(finding.skill))}{source}</p>"
+            f"<p class='meta'><span class='swatch' style='--key:var(--{escape(finding.skill)})'></span>{skill}{source}</p>"
             f"{quoted('You wrote', prompt_at(session, finding.message_index))}"
             f"<p dir='auto'>{escape(finding.problem)}</p>"
-            f"{quoted('Next time', finding.advice)}</article>")
+            f"{quoted('Next time', finding.advice, 'better')}</article>")
 
 
 def tip_card(session: Session, tip, frameworks: dict) -> str:
     f = frameworks.get(tip.framework_id)
     return (f"<article class='panel'><h3>{escape(f.name if f else tip.framework_id)}</h3>"
-            f"<p class='label' style='margin-top:0'>{escape(f.how if f else '')}</p>"
+            f"<p class='meta'>{escape(f.how if f else '')}</p>"
             f"{quoted('You wrote', prompt_at(session, tip.message_index))}"
             f"<p dir='auto'>{escape(tip.why)}</p>"
-            f"{quoted('You could try', tip.example)}</article>")
+            f"{quoted('You could try', tip.example, 'better')}</article>")
 
 
 def session_page(db: Storage, session_id: str) -> str | None:
@@ -165,12 +215,11 @@ def session_page(db: Storage, session_id: str) -> str | None:
     techniques = {t.id: t for t in load_techniques()}
     frameworks = {f.id: f for f in load_frameworks()}
     findings = "".join(finding_card(session, f, techniques) for f in report.findings)
-    body = (f"<p class='muted'>{escape(session.started_at[:10])}</p>"
-            "<h2>What could have gone better</h2>"
+    body = ("<h2>What could have gone better</h2>"
             + (findings or "<p>No problems found in this session.</p>"))
     if report.tips:
         body += "<h2>Ideas for next time</h2>" + "".join(tip_card(session, t, frameworks) for t in report.tips)
-    return page(session_name(session), body)
+    return page(session_name(session), body, subtitle=session.started_at[:10])
 
 
 def make_server(db_path, port: int) -> ThreadingHTTPServer:
@@ -180,10 +229,14 @@ def make_server(db_path, port: int) -> ThreadingHTTPServer:
             if self.headers.get("Host", "").split(":")[0] not in ("127.0.0.1", "localhost"):
                 return self.send_error(403)
             url = urlparse(self.path)
+            if url.path == "/app.js":
+                return self.reply(SCRIPT_PATH.read_bytes(), "text/javascript")
             db = Storage(db_path)
             try:
                 if url.path == "/":
                     html = index_page(db)
+                elif url.path == "/techniques":
+                    html = techniques_page(db)
                 elif url.path == "/session":
                     html = session_page(db, parse_qs(url.query).get("id", [""])[0])
                 else:
@@ -192,9 +245,12 @@ def make_server(db_path, port: int) -> ThreadingHTTPServer:
                 db.close()
             if html is None:
                 return self.send_error(404)
-            data = html.encode("utf-8", errors="replace")
+            self.reply(html.encode("utf-8", errors="replace"), "text/html")
+
+        def reply(self, data: bytes, kind: str):
             self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Type", f"{kind}; charset=utf-8")
+            self.send_header("Content-Security-Policy", CSP)
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)

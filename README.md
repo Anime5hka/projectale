@@ -21,6 +21,7 @@ Or let your AI agent do it. Paste this into Claude Code:
 In your project folder:
 
 ```
+python -m projectale              # menu
 python -m projectale analyze      # review the latest session
 python -m projectale dashboard    # open reports and progress in the browser
 python -m projectale rate         # mark findings right or wrong, to measure accuracy
@@ -39,7 +40,7 @@ Other options: `analyze --last 3`, `analyze --project <folder>`, `projects` (lis
 
 ## Status
 
-Early version. Works: Claude Code adapter, technique base (from Anthropic's documentation), AI analysis, dashboard, micro-exercises (run by hand in a second terminal).
+Early version. Works: Claude Code adapter, technique base (43 practices from Anthropic's documentation), AI analysis, dashboard, micro-exercises (run by hand in a second terminal).
 Planned: exercises that appear automatically, an Antigravity adapter, techniques from OpenAI and Google.
 
 ## Development
@@ -60,7 +61,7 @@ projectale/
   ui.py            — terminal formatting
   llm.py           — calls `claude -p`
   storage.py       — local SQLite storage
-  dashboard.py     — local website
+  dashboard.py     — local website (dashboard.css, dashboard.js)
   __main__.py      — commands
 tests/             — unit tests
 ```

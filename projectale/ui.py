@@ -1,10 +1,28 @@
-"""Readable terminal output: wrapped text, separators and a little color."""
+"""Terminal look: boxes, bullets, color and a spinner. No third-party libraries."""
+import itertools
 import os
 import shutil
 import sys
 import textwrap
+import threading
+from contextlib import contextmanager
 
-BOLD, DIM, GREEN, RED, CYAN = "1", "2", "32", "31", "36"
+BOLD, DIM, GREEN, RED, YELLOW = "1", "2", "38;5;78", "38;5;203", "38;5;221"
+ACCENT = "38;5;80"  # teal, the same accent as the dashboard
+
+FANCY = {"tl": "╭", "tr": "╮", "bl": "╰", "br": "╯", "h": "─", "v": "│",
+         "dot": "●", "sub": "└", "ok": "✓", "no": "✗", "prompt": "›", "spin": "·∙●∙"}
+PLAIN = {"tl": "+", "tr": "+", "bl": "+", "br": "+", "h": "-", "v": "|",
+         "dot": "*", "sub": "\\", "ok": "+", "no": "x", "prompt": ">", "spin": "|/-\\"}
+
+
+def sym(name: str) -> str:
+    """Pretty symbols, or plain ones if the console cannot show them."""
+    try:
+        "".join(FANCY.values()).encode(sys.stdout.encoding or "ascii")
+    except (UnicodeEncodeError, LookupError):
+        return PLAIN[name]
+    return FANCY[name]
 
 
 def color(text: str, code: str) -> str:
@@ -16,11 +34,7 @@ def color(text: str, code: str) -> str:
 
 
 def width() -> int:
-    return min(shutil.get_terminal_size().columns, 80) - 2
-
-
-def wrap(text: str, indent: str = "  ") -> str:
-    return textwrap.fill(" ".join(text.split()), width(), initial_indent=indent, subsequent_indent=indent)
+    return max(40, min(shutil.get_terminal_size().columns, 84) - 2)
 
 
 def short(text: str, limit: int) -> str:
@@ -28,5 +42,70 @@ def short(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[:limit].rstrip() + "…"
 
 
-def header(title: str, note: str = "") -> str:
-    return "\n" + color("─" * width(), DIM) + "\n  " + color(title, BOLD) + "  " + color(note, DIM)
+def wrap(text: str, indent: str = "  ", first: str | None = None) -> str:
+    return textwrap.fill(" ".join(text.split()), width(),
+                         initial_indent=indent if first is None else first, subsequent_indent=indent)
+
+
+def box(lines: list[tuple[str, str]], accent: str = ACCENT) -> str:
+    """A rounded box. Each line is (text, color code or "")."""
+    inner = width() - 4
+    out = [color(sym("tl") + sym("h") * (inner + 2) + sym("tr"), accent)]
+    for text, code in lines:
+        for part in textwrap.wrap(text, inner) or [""]:
+            body = part.ljust(inner)
+            out.append(color(sym("v"), accent) + " " + (color(body, code) if code else body)
+                       + " " + color(sym("v"), accent))
+    out.append(color(sym("bl") + sym("h") * (inner + 2) + sym("br"), accent))
+    return "\n".join(out)
+
+
+def bullet(title: str, note: str = "", accent: str = ACCENT) -> str:
+    line = "\n" + color(sym("dot"), accent) + " " + color(title, BOLD)
+    return line + ("  " + color(note, DIM) if note else "")
+
+
+def under(text: str, code: str = "") -> str:
+    """A block hanging below a bullet."""
+    body = wrap(text, indent="    ", first="  " + sym("sub") + " ")
+    return color(body, code) if code else body
+
+
+def success(text: str) -> str:
+    return color(f"  {sym('ok')} {text}", GREEN)
+
+
+def failure(text: str) -> str:
+    return color(f"  {sym('no')} {text}", RED)
+
+
+def ask(hint: str = "") -> str:
+    if hint:
+        print("\n  " + color(hint, DIM))
+    return input(color(f"  {sym('prompt')} ", ACCENT)).strip()
+
+
+@contextmanager
+def spinner(text: str):
+    """Show that something is happening while a model answers."""
+    if not sys.stdout.isatty():
+        print(f"  {text}…", flush=True)
+        yield
+        return
+    done = threading.Event()
+
+    def spin():
+        for frame in itertools.cycle(sym("spin")):
+            sys.stdout.write("\r  " + color(frame, ACCENT) + " " + color(text + "…", DIM))
+            sys.stdout.flush()
+            if done.wait(0.18):
+                break
+
+    thread = threading.Thread(target=spin, daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        done.set()
+        thread.join()
+        sys.stdout.write("\r" + " " * (len(text) + 8) + "\r")
