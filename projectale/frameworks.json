@@ -1,0 +1,62 @@
+[
+  {
+    "id": "definition-of-done",
+    "name": "Definition of done",
+    "how": "Before asking, list what must be true for the task to count as finished.",
+    "use_when": "A task with a fuzzy result, such as 'make it better'."
+  },
+  {
+    "id": "vertical-slice",
+    "name": "Vertical slice",
+    "how": "Build one thin path through the whole system that works end to end, then widen it.",
+    "use_when": "A large feature or new project that would be built layer by layer."
+  },
+  {
+    "id": "must-should-could",
+    "name": "Must / Should / Could (MoSCoW)",
+    "how": "Sort the wishes into must have, should have, could have and will not have now.",
+    "use_when": "Many features at once, a deadline, or a growing scope."
+  },
+  {
+    "id": "pre-mortem",
+    "name": "Pre-mortem",
+    "how": "Imagine the plan has already failed and list why; fix the likeliest reasons first.",
+    "use_when": "Before a risky or hard-to-undo step: release, migration, public sharing."
+  },
+  {
+    "id": "five-whys",
+    "name": "Five whys",
+    "how": "Ask 'why' repeatedly until you reach the cause rather than the symptom.",
+    "use_when": "A bug or problem that keeps coming back."
+  },
+  {
+    "id": "first-principles",
+    "name": "First principles",
+    "how": "Separate what is really required from what is only habit, and rebuild from the requirements.",
+    "use_when": "Choosing an architecture or copying how others do it."
+  },
+  {
+    "id": "working-backwards",
+    "name": "Working backwards",
+    "how": "Describe the finished result for its user first (a short announcement or demo script), then derive the tasks.",
+    "use_when": "An idea for a product whose user or value is still unclear."
+  },
+  {
+    "id": "given-when-then",
+    "name": "Given / When / Then",
+    "how": "State behaviour as: given a situation, when something happens, then this result.",
+    "use_when": "Describing how a feature should behave, especially edge cases."
+  },
+  {
+    "id": "options-before-choice",
+    "name": "Options before a choice",
+    "how": "Ask for 2-3 approaches with their trade-offs and a recommendation before any code.",
+    "use_when": "A decision with several reasonable solutions."
+  },
+  {
+    "id": "explain-it-back",
+    "name": "Explain it back",
+    "how": "Explain in your own words how the part works and ask the AI to correct you.",
+    "use_when": "The person accepts code or a design they may not understand."
+  }
+]

@@ -2,47 +2,64 @@
 
 An AI coach for people who write code with AI.
 
-Projectale analyzes your vibe-coding sessions, shows where you could have worked better, and reinforces useful techniques with short exercises based on your own projects. Along the way it trains project thinking: setting tasks, breaking them into steps, checking results, and understanding a project's logic and architecture.
+Projectale reads your Claude Code sessions, shows the moments where you could have worked better, and suggests a technique for next time. When it really fits a prompt, it also offers an idea: a way of thinking or of setting a task (vertical slice, pre-mortem and others). It trains task setting, decomposition, verification and understanding a project's architecture.
 
-## How it works
+## Install
 
-- **Session analysis.** Runs locally and connects to AI coding tools (Claude Code, Antigravity) through adapters.
-- **Reports with techniques.** AI reviews how you set tasks, split the work into steps and verified the result, finds a specific moment that could have gone better, and suggests a technique from a base of best practices (Anthropic, OpenAI and Google courses).
-- **Micro-exercises during generation.** While the AI writes code, you answer short questions about your project: "What does this function do?", "How are these modules connected?"
-- **Progress dashboard.** All reports are collected on a local website, with charts of the techniques you have mastered.
+You need [Claude Code](https://code.claude.com) (logged in) and Python 3.10+.
+
+```
+pip install https://github.com/Anime5hka/projectale/archive/main.zip
+```
+
+Or let your AI agent do it. Paste this into Claude Code:
+
+> Install Projectale: run `pip install https://github.com/Anime5hka/projectale/archive/main.zip`, then check that `python -m projectale --help` works.
+
+## Use
+
+In your project folder:
+
+```
+python -m projectale analyze      # review the latest session
+python -m projectale dashboard    # open reports and progress in the browser
+```
+
+Other options: `analyze --last 3`, `analyze --project <folder>`, `projects` (lists folders that have sessions). If your Python scripts folder is on PATH, you can type `projectale` instead of `python -m projectale`.
+
+## Where your data goes
+
+- Only sessions of the project you choose are analyzed.
+- The analysis runs through your own Claude Code (`claude -p`): a shortened transcript of the session is **sent to Anthropic**, and it uses your usage limits.
+- Before sending, common kinds of keys, passwords and email addresses are hidden. This is pattern matching and can miss things.
+- Reports and a copy of the analyzed sessions are stored on your computer in `~/.projectale/`. The dashboard is reachable only from your computer.
 
 ## Status
 
-Early development. Done so far: data model, local SQLite storage, the Claude Code adapter and a first technique base (from Anthropic's documentation).
+Early version. Works: Claude Code adapter, technique base (from Anthropic's documentation), AI analysis, dashboard.
+Planned: micro-exercises while the AI generates code, an Antigravity adapter, techniques from OpenAI and Google.
 
-## Requirements
-
-- Python 3.10+
-- No third-party dependencies yet
-
-## Usage
-
-Import your Claude Code sessions into the local database (`~/.projectale/`):
-
-```
-python -m projectale import
-```
-
-## Running tests
+## Development
 
 ```
 python -m unittest discover -s tests -v
 ```
 
-## Project structure
-
 ```
 projectale/
-  models.py   — data model: Session, Message, Report, Finding
-  config.py   — paths to logs and local data
-  storage.py  — local SQLite storage
-  techniques.json — best practices with sources (loaded by techniques.py)
-  adapters/   — turn tool logs into sessions (Claude Code)
-  __main__.py — command line entry point
-tests/        — unit tests
+  adapters/        — turn tool logs into sessions (Claude Code)
+  models.py        — data model: Session, Message, Report, Finding
+  techniques.json  — best practices with sources
+  frameworks.json  — thinking and task-setting frameworks
+  redact.py        — hides secrets before sending
+  analyzer.py      — builds the prompt, checks the model's answer
+  llm.py           — calls `claude -p`
+  storage.py       — local SQLite storage
+  dashboard.py     — local website
+  __main__.py      — commands
+tests/             — unit tests
 ```
+
+## License
+
+MIT

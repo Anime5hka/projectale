@@ -1,0 +1,122 @@
+import json
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from urllib.request import urlopen
+
+from projectale.__main__ import pick_sessions
+from projectale.analyzer import MAX_TRANSCRIPT, analyze, build_transcript
+from projectale.dashboard import make_server, session_page, technique_status
+from projectale.llm import LLMError
+from projectale.models import Finding, Message, Report, Session
+from projectale.redact import redact
+from projectale.storage import Storage
+
+
+def make_session(**extra):
+    return Session(id="s1", source="claude_code", project="C:/demo", title="<b>Demo</b>",
+                   messages=[Message("user", "text", "make it work"),
+                             Message("assistant", "text", "done"),
+                             Message("assistant", "tool_use", "app.py", tool_name="Edit")], **extra)
+
+
+def finding(index=0, technique="give-a-check"):
+    return {"message_index": index, "technique_id": technique, "problem": "p", "advice": "a"}
+
+
+class AnalyzerTest(unittest.TestCase):
+    def run_with(self, answer):
+        return analyze(make_session(), ask=lambda prompt, model: answer)
+
+    def test_valid_finding_gets_skill_from_base(self):
+        report = self.run_with("```json\n" + json.dumps({"findings": [finding()]}) + "\n```")
+        self.assertEqual([(f.skill, f.message_index) for f in report.findings], [("verification", 0)])
+
+    def test_invented_findings_are_dropped(self):
+        bad = [finding(index=99), finding(index=1), finding(technique="made-up"),
+               finding(index="0"), "text"]
+        self.assertEqual(self.run_with(json.dumps({"findings": bad})).findings, [])
+
+    def test_unreadable_answer_raises(self):
+        for answer in ("sorry, I cannot", '{"other": 1}', '{"findings": 5}'):
+            with self.assertRaises(LLMError):
+                self.run_with(answer)
+
+    def test_tips_are_optional_validated_and_stored(self):
+        tip = {"message_index": 0, "framework_id": "pre-mortem", "why": "w", "example": "e"}
+        bad = [{**tip, "framework_id": "made-up"}, {**tip, "message_index": 1}]
+        self.assertEqual(self.run_with('{"findings": []}').tips, [])
+        report = self.run_with(json.dumps({"findings": [], "tips": bad + [tip] * 3}))
+        self.assertEqual(len(report.tips), 2)
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Storage(Path(tmp) / "test.db")
+            db.save_session(make_session())
+            db.save_report(report)
+            self.assertEqual(db.get_latest_report("s1").tips, report.tips)
+            self.assertIn("Pre-mortem", session_page(db, "s1"))
+            db.close()
+
+    def test_long_session_fits_the_limit(self):
+        session = make_session()
+        session.messages = [Message("user", "text", "x" * 3000)] * 500
+        self.assertLessEqual(len(build_transcript(session)), MAX_TRANSCRIPT + 100)
+
+    def test_secrets_are_hidden(self):
+        secrets = ["sk-ant-abcdefghij1234567890", "ghp_abcdefghijklmnopqrstuvwxyz123456",
+                   "DB_PASSWORD=hunter2hunter", "postgres://bob:s3cretpass@host/db",
+                   "someone@example.com"]
+        cleaned = redact(" ".join(secrets))
+        for value in ("abcdefghij1234567890", "ghp_abc", "hunter2", "s3cretpass", "someone@"):
+            self.assertNotIn(value, cleaned)
+        self.assertEqual(redact("fix the login bug in app.py"), "fix the login bug in app.py")
+
+    def test_transcript_is_redacted(self):
+        session = make_session()
+        session.messages[0].text = "my token=abcdef123456"
+        self.assertNotIn("abcdef123456", build_transcript(session))
+
+
+class CommandTest(unittest.TestCase):
+    def test_only_sessions_of_the_chosen_project(self):
+        command_only = make_session()
+        command_only.messages = [Message("user", "text", "/effort high")]
+        other = make_session()
+        other.project = "C:/other"
+        mine = make_session()
+        self.assertEqual(pick_sessions([command_only, other, mine], "C:/demo", 5), [mine])
+
+
+class DashboardTest(unittest.TestCase):
+    def test_technique_status(self):
+        def report(*ids):
+            return Report("s", "", "m", [Finding("verification", 0, "p", i, "a") for i in ids])
+        pairs = [(None, report("old", "new")), (None, report()), (None, report()), (None, report("new"))]
+        self.assertEqual(technique_status(pairs), {"old": (1, "improved"), "new": (2, "practice")})
+
+    def test_pages_escape_session_text(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "test.db"
+            db = Storage(path)
+            db.save_session(make_session())
+            db.save_report(Report("s1", "now", "m",
+                                  [Finding("verification", 0, "<script>x</script>", "give-a-check", "a")]))
+            db.close()
+            server = make_server(path, 0)
+            thread = threading.Thread(target=server.serve_forever)
+            thread.start()
+            try:
+                base = f"http://127.0.0.1:{server.server_address[1]}"
+                index = urlopen(base).read().decode()
+                detail = urlopen(base + "/session?id=s1").read().decode()
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join()
+            self.assertIn("&lt;b&gt;Demo&lt;/b&gt;", index)
+            self.assertIn("&lt;script&gt;", detail)
+            self.assertNotIn("<script>", detail)
+
+
+if __name__ == "__main__":
+    unittest.main()

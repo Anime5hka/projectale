@@ -2,7 +2,7 @@
 import sqlite3
 from pathlib import Path
 
-from projectale.models import Finding, Message, Report, Session
+from projectale.models import Finding, Message, Report, Session, Tip
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS sessions (
@@ -36,6 +36,13 @@ CREATE TABLE IF NOT EXISTS findings (
     problem TEXT NOT NULL,
     technique_id TEXT NOT NULL,
     advice TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tips (
+    report_id INTEGER NOT NULL REFERENCES reports(id),
+    message_index INTEGER NOT NULL,
+    framework_id TEXT NOT NULL,
+    why TEXT NOT NULL,
+    example TEXT NOT NULL
 );
 """
 
@@ -101,6 +108,10 @@ class Storage:
                 [(report_id, f.skill, f.message_index, f.problem, f.technique_id, f.advice)
                  for f in r.findings],
             )
+            self.conn.executemany(
+                "INSERT INTO tips VALUES (?, ?, ?, ?, ?)",
+                [(report_id, t.message_index, t.framework_id, t.why, t.example) for t in r.tips],
+            )
         return report_id
 
     def get_latest_report(self, session_id: str) -> Report | None:
@@ -116,4 +127,9 @@ class Storage:
             "WHERE report_id = ?",
             (row[0],),
         ).fetchall()
-        return Report(*row[1:], findings=[Finding(*f) for f in findings])
+        tips = self.conn.execute(
+            "SELECT message_index, framework_id, why, example FROM tips WHERE report_id = ?",
+            (row[0],),
+        ).fetchall()
+        return Report(*row[1:], findings=[Finding(*f) for f in findings],
+                      tips=[Tip(*t) for t in tips])

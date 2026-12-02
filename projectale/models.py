@@ -42,9 +42,19 @@ class Finding:
 
 
 @dataclass
+class Tip:
+    """An idea for next time. Not a mistake, so it does not count against progress."""
+    message_index: int  # the prompt it applies to
+    framework_id: str   # which framework from frameworks.json
+    why: str            # why it fits this prompt
+    example: str        # how the person could have used it
+
+
+@dataclass
 class Report:
     """The result of analyzing one session."""
     session_id: str
     created_at: str
     model: str         # which AI model wrote the report
     findings: list[Finding] = field(default_factory=list)
+    tips: list[Tip] = field(default_factory=list)
