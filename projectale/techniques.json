@@ -1,0 +1,189 @@
+[
+  {
+    "id": "specific-prompt",
+    "skill": "task_setting",
+    "name": "Write a specific prompt",
+    "summary": "Name the file, describe the symptom and say what 'fixed' looks like. State your preference when there are several reasonable approaches.",
+    "signs": "A short vague request followed by one or more correction messages.",
+    "source": "https://code.claude.com/docs/en/best-practices#write-a-specific-prompt",
+    "details": "A specific prompt gives information the AI cannot read from the code, which saves correction rounds. A preference between two reasonable approaches is such information.",
+    "example": "Instead of 'fix the login bug': 'users report login fails after the session times out. look at token refresh in src/auth/, write a failing test that reproduces it, then fix it'.",
+    "not_a_problem_when": "Exploring is different: a vague 'what would you improve in this file?' is completely fine."
+  },
+  {
+    "id": "share-hidden-context",
+    "skill": "task_setting",
+    "name": "Tell the AI what it can't see",
+    "summary": "Write down what cannot be learned by reading the code: team decisions, deploy steps, required settings.",
+    "signs": "The user supplies a key fact only after the AI has already built the wrong thing, or repeats the same fact.",
+    "source": "https://code.claude.com/docs/en/best-practices#tell-claude-what-it-cant-see",
+    "details": "Test before writing something down: could the AI find it by reading the code, and would it actually go and look? If both are yes, leave it out.",
+    "example": "'Integration tests need DATABASE_URL set.'",
+    "not_a_problem_when": "The AI can find the fact in the repository on its own (file layout, conventions, test framework)."
+  },
+  {
+    "id": "hand-over-artifacts",
+    "skill": "task_setting",
+    "name": "Hand over the actual artifacts",
+    "summary": "Attach the file, paste the error output or a screenshot instead of describing it in your own words.",
+    "signs": "The user retells an error or a design vaguely and the AI has to guess or ask.",
+    "source": "https://code.claude.com/docs/en/best-practices#write-a-specific-prompt",
+    "details": "Include a file with @path, paste a screenshot of the design or the error, or pipe command output into the prompt.",
+    "example": "cat error.log | claude -p \"what's going on here\"",
+    "not_a_problem_when": "There is no artifact yet, or the AI can easily read it itself."
+  },
+  {
+    "id": "give-the-reason",
+    "skill": "task_setting",
+    "name": "Explain why",
+    "summary": "Give the reason behind an instruction so the AI can apply it correctly to cases you did not list.",
+    "signs": "A bare rule that the AI follows too literally or misapplies.",
+    "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#add-context-to-improve-performance",
+    "details": "The AI can generalize from the explanation to cases the rule did not mention.",
+    "example": "Instead of 'NEVER use ellipses': 'your response will be read aloud by a text-to-speech engine, so never use ellipses'.",
+    "not_a_problem_when": "The instruction is obvious and was followed correctly."
+  },
+  {
+    "id": "ask-for-action",
+    "skill": "task_setting",
+    "name": "Say whether you want advice or changes",
+    "summary": "Use an explicit action verb: 'change this function' gets edits, 'can you suggest' gets suggestions.",
+    "signs": "The user expected edits but got suggestions, or expected discussion but got edits.",
+    "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#tool-usage",
+    "details": "'Can you suggest some changes' may produce only suggestions even when edits were intended.",
+    "example": "'Change this function to improve its performance.'",
+    "not_a_problem_when": "The user really wanted a discussion or a recommendation."
+  },
+  {
+    "id": "interview-then-spec",
+    "skill": "decomposition",
+    "name": "Brainstorm, write a spec, then build",
+    "summary": "When requirements are unclear, have the AI interview you, save a spec, and build from it in a fresh session.",
+    "signs": "A large feature starts from a one-line idea and its requirements keep changing during coding.",
+    "source": "https://code.claude.com/docs/en/best-practices#brainstorm-with-claude-first",
+    "details": "The AI asks about the undecided parts (limits, edge cases, what is out of scope) and writes SPEC.md. Building starts in a fresh session; the spec is also what a reviewer checks against.",
+    "example": "'I want to add rate limiting but haven't thought it through. Interview me until you could write the spec, then write it to SPEC.md.'",
+    "not_a_problem_when": "The task is small or the user already knows exactly what they want."
+  },
+  {
+    "id": "one-task-per-context",
+    "skill": "decomposition",
+    "name": "Clear context between unrelated tasks",
+    "summary": "Start a fresh context for a new task; every request re-reads the whole conversation.",
+    "signs": "Several unrelated tasks follow each other in one long session.",
+    "source": "https://code.claude.com/docs/en/best-practices#keep-cost-and-context-down",
+    "details": "Use /clear between unrelated tasks; /compact with a focus keeps what matters in a long one.",
+    "example": "/clear oauth-migration",
+    "not_a_problem_when": "The follow-up requests build on the same task and need its history."
+  },
+  {
+    "id": "interrupt-early",
+    "skill": "decomposition",
+    "name": "Steer early",
+    "summary": "Watch the start of the work, interrupt when it drifts, and rewind instead of piling fixes on a wrong path.",
+    "signs": "A long run in the wrong direction, followed by requests to undo or redo it.",
+    "source": "https://code.claude.com/docs/en/best-practices#steer-the-session",
+    "details": "Watch the first minute. Esc stops and keeps the work so far; /rewind rolls back code, conversation or both. Files changed only by shell commands are not restored, so keep using git.",
+    "example": "Press Esc as soon as the AI heads the wrong way and redirect it.",
+    "not_a_problem_when": "The direction was right and only details needed adjusting."
+  },
+  {
+    "id": "give-a-check",
+    "skill": "verification",
+    "name": "Give the AI a check it can run",
+    "summary": "Provide tests, a build command, a linter or a screenshot to compare, so it can find and fix its own failures.",
+    "signs": "The AI says it is done and the user then finds it does not work.",
+    "source": "https://code.claude.com/docs/en/best-practices#give-claude-a-check-to-run",
+    "details": "The check can be a test file, a build exit code, a linter, a diff against a fixture or a screenshot next to the mockup. Without one the user becomes the test suite.",
+    "example": "'run the auth tests after, and keep going until they pass'",
+    "not_a_problem_when": "A discussion, brainstorm or change with nothing to run."
+  },
+  {
+    "id": "ask-for-evidence",
+    "skill": "verification",
+    "name": "Ask for evidence",
+    "summary": "Ask for the command that was run and its output, not just 'all tests pass'.",
+    "signs": "The user accepts a success claim with no command output behind it.",
+    "source": "https://code.claude.com/docs/en/best-practices#give-claude-a-check-to-run",
+    "details": "'All tests pass' on its own tells very little; reading the output is faster than rerunning the check. For unwatched sessions it is the only evidence.",
+    "example": "'Show me the command you ran and its output.'",
+    "not_a_problem_when": "The command output is already visible in the session."
+  },
+  {
+    "id": "run-the-app",
+    "skill": "verification",
+    "name": "Run the real app",
+    "summary": "After 'done', launch the app and look at the result; it catches what tests miss.",
+    "signs": "Work is accepted after tests or a typecheck only, without ever running the app.",
+    "source": "https://code.claude.com/docs/en/best-practices#give-claude-a-check-to-run",
+    "details": "/verify builds and runs the app and looks at the result, catching what tests and typechecks miss.",
+    "example": "After 'done': /verify",
+    "not_a_problem_when": "There is nothing runnable, e.g. only documentation changed."
+  },
+  {
+    "id": "review-against-spec",
+    "skill": "verification",
+    "name": "Review against the spec",
+    "summary": "Ask a review to check each requirement and edge case, not style. Do not blindly fix every finding.",
+    "signs": "An open-ended 'find problems' review leads to extra abstractions or needless changes.",
+    "source": "https://code.claude.com/docs/en/best-practices#review-against-your-spec",
+    "details": "A reviewer asked to find problems will always find something; fixing everything adds extra abstraction and tests for impossible cases. Ask for gaps that affect correctness and skip style.",
+    "example": "'review the diff against SPEC.md, check every requirement is implemented and edge cases have tests, report gaps that affect correctness and skip style'",
+    "not_a_problem_when": "The user wants an open exploration of improvements and filters the results."
+  },
+  {
+    "id": "warn-about-misleading-code",
+    "skill": "architecture",
+    "name": "Point out misleading code",
+    "summary": "Say which old patterns must not be copied and which unused-looking folders are actually live.",
+    "signs": "The AI copies an outdated pattern, or removes or ignores code that is in use.",
+    "source": "https://code.claude.com/docs/en/best-practices#keep-claude-md-short",
+    "details": "Note old patterns that are everywhere but must not be copied, and directories that look unused but are not.",
+    "example": "'src/legacy/ is still live but don't copy its patterns into new code'",
+    "not_a_problem_when": "The code is consistent and has no such traps."
+  },
+  {
+    "id": "keep-project-notes-short",
+    "skill": "architecture",
+    "name": "Keep project notes short and useful",
+    "summary": "The project instruction file should hold build and test commands, traps in the code and decisions not visible in it.",
+    "signs": "The user re-explains project rules each session, or a long instruction file gets ignored.",
+    "source": "https://code.claude.com/docs/en/best-practices#keep-claude-md-short",
+    "details": "Keep: how to check work, misleading places, decisions not in the repo, anything corrected twice. Do not describe architecture or file layout: the AI reads the repo itself. A must-always rule that gets ignored should become a hook, not be written in capitals.",
+    "example": "'Run one test file: pnpm vitest run path/to/file.test.ts'",
+    "not_a_problem_when": "A tiny or one-off project that needs no instruction file."
+  },
+  {
+    "id": "restart-after-two-corrections",
+    "skill": "decomposition",
+    "name": "Restart after two failed corrections",
+    "summary": "If the same thing is still wrong after two corrections, clear the context and write one better prompt.",
+    "signs": "Three or more correction messages about the same problem.",
+    "source": "https://code.claude.com/docs/en/best-practices#steer-the-session",
+    "details": "A third correction adds to a context that already holds two failed attempts the AI keeps re-reading. A new prompt that includes what was learned usually works better.",
+    "example": "/clear, then one prompt that states what to do and what already failed.",
+    "not_a_problem_when": "Each message addresses a different issue and progress is being made."
+  },
+  {
+    "id": "say-the-scope",
+    "skill": "task_setting",
+    "name": "Say how ambitious to be",
+    "summary": "The AI tends to build the smallest thing that satisfies a request; say when you want the fuller version.",
+    "signs": "The result is bare and the user then asks for the obvious missing parts one by one.",
+    "source": "https://code.claude.com/docs/en/best-practices#write-a-specific-prompt",
+    "details": "This is about scope, which only the user knows, not about how hard the AI thinks.",
+    "example": "'build the settings page from the mockup. be ambitious: empty and error states, the save flow wired up, keyboard navigation'",
+    "not_a_problem_when": "A minimal change was what the user wanted."
+  },
+  {
+    "id": "enforce-hard-rules",
+    "skill": "verification",
+    "name": "Enforce rules that have no exceptions",
+    "summary": "Turn must-always and must-never rules into hooks or deny rules; written instructions are only guidance.",
+    "signs": "The user repeats the same must-never rule, or the AI breaks it despite being told.",
+    "source": "https://code.claude.com/docs/en/best-practices#enforce-the-rules-that-cant-have-exceptions",
+    "details": "Hooks, deny rules and managed settings are applied by the tool itself. Preferences with exceptions should stay as plain instructions.",
+    "example": "A hook that blocks edits to the migrations folder.",
+    "not_a_problem_when": "The rule is a preference with legitimate exceptions."
+  }
+]

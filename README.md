@@ -13,7 +13,7 @@ Projectale analyzes your vibe-coding sessions, shows where you could have worked
 
 ## Status
 
-Early development. Done so far: data model, local SQLite storage and the Claude Code adapter.
+Early development. Done so far: data model, local SQLite storage, the Claude Code adapter and a first technique base (from Anthropic's documentation).
 
 ## Requirements
 
@@ -41,6 +41,7 @@ projectale/
   models.py   — data model: Session, Message, Report, Finding
   config.py   — paths to logs and local data
   storage.py  — local SQLite storage
+  techniques.json — best practices with sources (loaded by techniques.py)
   adapters/   — turn tool logs into sessions (Claude Code)
   __main__.py — command line entry point
 tests/        — unit tests
