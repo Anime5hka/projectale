@@ -1,0 +1,50 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from projectale.models import Finding, Message, Report, Session
+from projectale.storage import Storage
+
+
+class StorageTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.db = Storage(Path(self.tmp.name) / "test.db")
+
+    def tearDown(self):
+        self.db.close()
+        self.tmp.cleanup()
+
+    def make_session(self, n_messages=2):
+        return Session(
+            id="s1", source="claude_code", project="C:/demo",
+            started_at="2026-12-02T10:00:00Z", title="Demo",
+            messages=[Message("user", "text", f"msg {i}") for i in range(n_messages)],
+        )
+
+    def test_session_roundtrip(self):
+        self.db.save_session(self.make_session())
+        s = self.db.get_session("s1")
+        self.assertEqual(s.title, "Demo")
+        self.assertEqual([m.text for m in s.messages], ["msg 0", "msg 1"])
+
+    def test_resaving_replaces_messages(self):
+        self.db.save_session(self.make_session(2))
+        self.db.save_session(self.make_session(5))  # the session grew
+        self.assertEqual(len(self.db.get_session("s1").messages), 5)
+        self.assertEqual(len(self.db.list_sessions()), 1)
+
+    def test_missing_session(self):
+        self.assertIsNone(self.db.get_session("nope"))
+
+    def test_report_roundtrip(self):
+        self.db.save_session(self.make_session())
+        finding = Finding("decomposition", 1, "Asked for everything at once",
+                          "small-steps", "Split the task into 3 prompts")
+        self.db.save_report(Report("s1", "2026-12-02T11:00:00Z", "claude", [finding]))
+        r = self.db.get_latest_report("s1")
+        self.assertEqual(r.findings, [finding])
+
+
+if __name__ == "__main__":
+    unittest.main()

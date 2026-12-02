@@ -1,0 +1,119 @@
+"""Local SQLite storage. Nothing leaves the computer."""
+import sqlite3
+from pathlib import Path
+
+from projectale.models import Finding, Message, Report, Session
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS sessions (
+    id TEXT PRIMARY KEY,
+    source TEXT NOT NULL,
+    project TEXT NOT NULL,
+    started_at TEXT,
+    ended_at TEXT,
+    title TEXT
+);
+CREATE TABLE IF NOT EXISTS messages (
+    session_id TEXT NOT NULL REFERENCES sessions(id),
+    position INTEGER NOT NULL,
+    role TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    text TEXT NOT NULL,
+    timestamp TEXT,
+    tool_name TEXT,
+    PRIMARY KEY (session_id, position)
+);
+CREATE TABLE IF NOT EXISTS reports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL REFERENCES sessions(id),
+    created_at TEXT NOT NULL,
+    model TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS findings (
+    report_id INTEGER NOT NULL REFERENCES reports(id),
+    skill TEXT NOT NULL,
+    message_index INTEGER NOT NULL,
+    problem TEXT NOT NULL,
+    technique_id TEXT NOT NULL,
+    advice TEXT NOT NULL
+);
+"""
+
+
+class Storage:
+    def __init__(self, db_path: Path):
+        db_path.parent.mkdir(parents=True, exist_ok=True)
+        self.conn = sqlite3.connect(db_path)
+        self.conn.executescript(SCHEMA)
+
+    def close(self):
+        self.conn.close()
+
+    # --- sessions ---
+
+    def save_session(self, s: Session):
+        """Save a session, replacing an older copy (a session grows while it runs)."""
+        with self.conn:
+            self.conn.execute("DELETE FROM messages WHERE session_id = ?", (s.id,))
+            self.conn.execute(
+                "INSERT OR REPLACE INTO sessions VALUES (?, ?, ?, ?, ?, ?)",
+                (s.id, s.source, s.project, s.started_at, s.ended_at, s.title),
+            )
+            self.conn.executemany(
+                "INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?, ?)",
+                [(s.id, i, m.role, m.kind, m.text, m.timestamp, m.tool_name)
+                 for i, m in enumerate(s.messages)],
+            )
+
+    def get_session(self, session_id: str) -> Session | None:
+        row = self.conn.execute(
+            "SELECT id, source, project, started_at, ended_at, title FROM sessions WHERE id = ?",
+            (session_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        msgs = self.conn.execute(
+            "SELECT role, kind, text, timestamp, tool_name FROM messages "
+            "WHERE session_id = ? ORDER BY position",
+            (session_id,),
+        ).fetchall()
+        return Session(*row, messages=[Message(*m) for m in msgs])
+
+    def list_sessions(self) -> list[Session]:
+        """All sessions, newest first, without messages (for lists in the dashboard)."""
+        rows = self.conn.execute(
+            "SELECT id, source, project, started_at, ended_at, title FROM sessions "
+            "ORDER BY started_at DESC"
+        ).fetchall()
+        return [Session(*r) for r in rows]
+
+    # --- reports ---
+
+    def save_report(self, r: Report) -> int:
+        with self.conn:
+            cur = self.conn.execute(
+                "INSERT INTO reports (session_id, created_at, model) VALUES (?, ?, ?)",
+                (r.session_id, r.created_at, r.model),
+            )
+            report_id = cur.lastrowid
+            self.conn.executemany(
+                "INSERT INTO findings VALUES (?, ?, ?, ?, ?, ?)",
+                [(report_id, f.skill, f.message_index, f.problem, f.technique_id, f.advice)
+                 for f in r.findings],
+            )
+        return report_id
+
+    def get_latest_report(self, session_id: str) -> Report | None:
+        row = self.conn.execute(
+            "SELECT id, session_id, created_at, model FROM reports "
+            "WHERE session_id = ? ORDER BY id DESC LIMIT 1",
+            (session_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        findings = self.conn.execute(
+            "SELECT skill, message_index, problem, technique_id, advice FROM findings "
+            "WHERE report_id = ?",
+            (row[0],),
+        ).fetchall()
+        return Report(*row[1:], findings=[Finding(*f) for f in findings])

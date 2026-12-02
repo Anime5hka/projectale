@@ -1,0 +1,50 @@
+"""Data model shared by every part of Projectale.
+
+Adapters turn tool-specific logs into a Session.
+The analyzer turns a Session into a Report with Findings.
+"""
+from dataclasses import dataclass, field
+
+# The skills Projectale trains. Every finding belongs to one of them.
+SKILLS = ("task_setting", "decomposition", "verification", "architecture")
+
+
+@dataclass
+class Message:
+    """One step of a session: a prompt, an answer, or a tool action."""
+    role: str          # "user" or "assistant"
+    kind: str          # "text", "tool_use" or "tool_result"
+    text: str          # prompt/answer text, or a short summary of the tool action
+    timestamp: str = ""
+    tool_name: str = ""  # only for tool_use, e.g. "Edit", "Bash"
+
+
+@dataclass
+class Session:
+    """One conversation between the user and an AI coding tool."""
+    id: str
+    source: str        # which tool it came from, e.g. "claude_code"
+    project: str       # the folder the user was working in
+    started_at: str = ""
+    ended_at: str = ""
+    title: str = ""
+    messages: list[Message] = field(default_factory=list)
+
+
+@dataclass
+class Finding:
+    """One moment where the user could have worked better."""
+    skill: str         # one of SKILLS
+    message_index: int  # where in session.messages it happened
+    problem: str       # what went wrong
+    technique_id: str  # which technique from the base would help
+    advice: str        # how to apply it next time
+
+
+@dataclass
+class Report:
+    """The result of analyzing one session."""
+    session_id: str
+    created_at: str
+    model: str         # which AI model wrote the report
+    findings: list[Finding] = field(default_factory=list)
