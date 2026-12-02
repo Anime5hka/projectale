@@ -7,7 +7,7 @@ from urllib.request import urlopen
 
 from projectale.__main__ import pick_sessions
 from projectale.analyzer import MAX_TRANSCRIPT, analyze, build_transcript
-from projectale.dashboard import make_server, session_page, technique_status
+from projectale.dashboard import index_page, make_server, session_page, technique_status
 from projectale.llm import LLMError
 from projectale.models import Finding, Message, Report, Session
 from projectale.redact import redact
@@ -93,6 +93,18 @@ class DashboardTest(unittest.TestCase):
             return Report("s", "", "m", [Finding("verification", 0, "p", i, "a") for i in ids])
         pairs = [(None, report("old", "new")), (None, report()), (None, report()), (None, report("new"))]
         self.assertEqual(technique_status(pairs), {"old": (1, "improved"), "new": (2, "practice")})
+
+    def test_ratings_replace_and_show(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Storage(Path(tmp) / "test.db")
+            found = Finding("verification", 0, "p", "give-a-check", "a")
+            db.save_session(make_session())
+            db.save_report(Report("s1", "now", "m", [found]))
+            db.save_rating("s1", found, False)
+            db.save_rating("s1", found, True)
+            self.assertEqual(db.get_ratings(), {("s1", 0, "give-a-check"): True})
+            self.assertIn("1/1", index_page(db))
+            db.close()
 
     def test_pages_escape_session_text(self):
         with tempfile.TemporaryDirectory() as tmp:

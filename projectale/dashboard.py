@@ -90,18 +90,41 @@ def technique_table(pairs: list[tuple[Session, Report]]) -> str:
             f"<p class='label'>Improved: not flagged in the last {CLEAN_STREAK} analyzed sessions.</p></section>")
 
 
+VERDICT_NAMES = {"good": "Understood", "partial": "Partly", "missed": "Not yet"}
+
+
+def exercise_section(db: Storage) -> str:
+    done = db.list_exercises()
+    if not done:
+        return ("<h2>Exercises</h2><p class='muted'>Run <code>python -m projectale quiz</code> "
+                "while the AI is working.</p>")
+    good = sum(e.verdict == "good" for e in done)
+    cards = "".join(
+        f"<details><summary>{VERDICT_NAMES.get(e.verdict, escape(e.verdict))} · {escape(e.file)} · "
+        f"<span dir='auto'>{escape(e.question)}</span></summary>"
+        f"{quoted('Your answer', e.answer)}<p dir='auto'>{escape(e.feedback)}</p></details>"
+        for e in done[:20])
+    return (f"<h2>Exercises</h2><section class='panel'>"
+            f"<p class='label' style='margin-top:0'>Understood {good} of {len(done)} answered.</p>{cards}</section>")
+
+
 def index_page(db: Storage) -> str:
     pairs = analyzed_sessions(db)
     if not pairs:
         return page("No reports yet", "<p>Run <code>python -m projectale analyze</code> "
-                                      "in your project folder, then reload this page.</p>")
+                                      "in your project folder, then reload this page.</p>"
+                                      + exercise_section(db))
     totals = {"Sessions analyzed": len(pairs),
               "Findings": sum(len(r.findings) for _, r in pairs),
               "Ideas": sum(len(r.tips) for _, r in pairs)}
+    ratings = db.get_ratings()
+    if ratings:
+        totals["Findings you confirmed"] = f"{sum(ratings.values())}/{len(ratings)}"
     stats = "".join(f"<div><dt>{name}</dt><dd>{value}</dd></div>" for name, value in totals.items())
     body = (f"<dl class='totals'>{stats}</dl>"
             f"<h2>Findings per session</h2>{chart(pairs)}"
-            f"<h2>Techniques</h2>{technique_table(pairs)}")
+            f"<h2>Techniques</h2>{technique_table(pairs)}"
+            f"{exercise_section(db)}")
     return page("Your progress", body)
 
 

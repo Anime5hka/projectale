@@ -2,6 +2,7 @@
 import sqlite3
 from pathlib import Path
 
+from projectale.exercises import Exercise
 from projectale.models import Finding, Message, Report, Session, Tip
 
 SCHEMA = """
@@ -43,6 +44,22 @@ CREATE TABLE IF NOT EXISTS tips (
     framework_id TEXT NOT NULL,
     why TEXT NOT NULL,
     example TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ratings (
+    session_id TEXT NOT NULL,
+    message_index INTEGER NOT NULL,
+    technique_id TEXT NOT NULL,
+    correct INTEGER NOT NULL,
+    PRIMARY KEY (session_id, message_index, technique_id)
+);
+CREATE TABLE IF NOT EXISTS exercises (
+    created_at TEXT NOT NULL,
+    project TEXT NOT NULL,
+    file TEXT NOT NULL,
+    question TEXT NOT NULL,
+    answer TEXT NOT NULL,
+    verdict TEXT NOT NULL,
+    feedback TEXT NOT NULL
 );
 """
 
@@ -133,3 +150,34 @@ class Storage:
         ).fetchall()
         return Report(*row[1:], findings=[Finding(*f) for f in findings],
                       tips=[Tip(*t) for t in tips])
+
+    # --- exercises ---
+
+    def save_exercise(self, e: Exercise):
+        with self.conn:
+            self.conn.execute(
+                "INSERT INTO exercises VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (e.created_at, e.project, e.file, e.question, e.answer, e.verdict, e.feedback),
+            )
+
+    def list_exercises(self) -> list[Exercise]:
+        """Newest first."""
+        rows = self.conn.execute(
+            "SELECT created_at, project, file, question, answer, verdict, feedback "
+            "FROM exercises ORDER BY rowid DESC"
+        ).fetchall()
+        return [Exercise(*r) for r in rows]
+
+    # --- ratings: does the person agree with a finding? ---
+
+    def save_rating(self, session_id: str, finding: Finding, correct: bool):
+        with self.conn:
+            self.conn.execute(
+                "INSERT OR REPLACE INTO ratings VALUES (?, ?, ?, ?)",
+                (session_id, finding.message_index, finding.technique_id, int(correct)),
+            )
+
+    def get_ratings(self) -> dict[tuple[str, int, str], bool]:
+        rows = self.conn.execute("SELECT * FROM ratings").fetchall()
+        return {(session_id, index, technique): bool(correct)
+                for session_id, index, technique, correct in rows}

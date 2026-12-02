@@ -23,6 +23,8 @@ In your project folder:
 ```
 python -m projectale analyze      # review the latest session
 python -m projectale dashboard    # open reports and progress in the browser
+python -m projectale rate         # mark findings right or wrong, to measure accuracy
+python -m projectale quiz         # short questions about your code, e.g. while the AI is generating
 ```
 
 Other options: `analyze --last 3`, `analyze --project <folder>`, `projects` (lists folders that have sessions). If your Python scripts folder is on PATH, you can type `projectale` instead of `python -m projectale`.
@@ -31,13 +33,14 @@ Other options: `analyze --last 3`, `analyze --project <folder>`, `projects` (lis
 
 - Only sessions of the project you choose are analyzed.
 - The analysis runs through your own Claude Code (`claude -p`): a shortened transcript of the session is **sent to Anthropic**, and it uses your usage limits.
+- `quiz` sends a part of one code file the AI edited, and your answer.
 - Before sending, common kinds of keys, passwords and email addresses are hidden. This is pattern matching and can miss things.
 - Reports and a copy of the analyzed sessions are stored on your computer in `~/.projectale/`. The dashboard is reachable only from your computer.
 
 ## Status
 
-Early version. Works: Claude Code adapter, technique base (from Anthropic's documentation), AI analysis, dashboard.
-Planned: micro-exercises while the AI generates code, an Antigravity adapter, techniques from OpenAI and Google.
+Early version. Works: Claude Code adapter, technique base (from Anthropic's documentation), AI analysis, dashboard, micro-exercises (run by hand in a second terminal).
+Planned: exercises that appear automatically, an Antigravity adapter, techniques from OpenAI and Google.
 
 ## Development
 
@@ -53,6 +56,8 @@ projectale/
   frameworks.json  — thinking and task-setting frameworks
   redact.py        — hides secrets before sending
   analyzer.py      — builds the prompt, checks the model's answer
+  exercises.py     — questions about your code and feedback on answers
+  ui.py            — terminal formatting
   llm.py           — calls `claude -p`
   storage.py       — local SQLite storage
   dashboard.py     — local website

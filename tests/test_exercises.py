@@ -1,0 +1,85 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from projectale.dashboard import exercise_section
+from projectale.exercises import (MAX_CODE, Exercise, ask_choice, ask_question, check_answer, edited_files,
+                                  pick_file, read_code)
+from projectale.llm import LLMError
+from projectale.models import Message, Session
+from projectale.storage import Storage
+
+
+class ExercisesTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.base = Path(self.tmp.name).resolve()
+        self.root = self.base / "project"
+        self.root.mkdir()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def write(self, path, text="x = 1"):
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def session(self, *paths):
+        return Session("s", "claude_code", str(self.root),
+                       messages=[Message("assistant", "tool_use", str(p), tool_name="Write") for p in paths])
+
+    def test_only_safe_code_files_inside_the_project(self):
+        good = self.write(self.root / "app.py")
+        newer = self.write(self.root / "web.js")
+        others = [self.write(self.base / "outside.py"), self.write(self.root / "secrets.py"),
+                  self.write(self.root / ".env"), self.write(self.root / "notes.md"),
+                  self.root / "deleted.py", self.root / ".." / "outside.py"]
+        files = edited_files([self.session(good, *others, newer, good)], str(self.root))
+        self.assertEqual(files, [good, newer])
+
+    def test_prefers_files_not_asked_yet(self):
+        a, b = self.root / "a.py", self.root / "b.py"
+        self.assertEqual(pick_file([a, b], {"a.py"}, self.root), b)
+        self.assertEqual(pick_file([a], {"a.py"}, self.root), a)
+
+    def test_code_is_redacted_and_limited(self):
+        path = self.write(self.root / "a.py", "TOKEN = 'abcdef123456'\n" + "y = 2\n" * 10)
+        self.assertNotIn("abcdef123456", read_code(path))
+        self.write(path, "line\n" * 5000)
+        self.assertEqual(len(read_code(path)), MAX_CODE)
+
+    def test_question_and_verdict_are_checked(self):
+        def answers(reply):
+            return lambda prompt, model: reply
+        self.assertEqual(ask_question("a.py", "x", "hi", ask=answers('{"question": "Why?"}')), "Why?")
+        reply = json.dumps({"verdict": "partial", "feedback": "Almost."})
+        self.assertEqual(check_answer("q", "x", "a", ask=answers(reply)), ("partial", "Almost."))
+        for bad in ("nope", '{"verdict": "great", "feedback": "f"}', '{"verdict": "good", "feedback": ""}'):
+            with self.assertRaises(LLMError):
+                check_answer("q", "x", "a", ask=answers(bad))
+
+    def test_choice_keeps_the_right_option_after_shuffling(self):
+        def answers(options):
+            reply = json.dumps({"question": "Q?", "options": options, "explanation": "Because."})
+            return lambda prompt, model: reply
+        for _ in range(10):
+            choice = ask_choice("a.py", "x", "hi", ask=answers(["right", "no", "nope"]))
+            self.assertEqual(choice.options[choice.correct], "right")
+        for bad in (["a", "b"], ["a", "a", "b"], "abc", ["a", "b", ""]):
+            with self.assertRaises(LLMError):
+                ask_choice("a.py", "x", "hi", ask=answers(bad))
+
+    def test_saved_and_shown_escaped(self):
+        db = Storage(self.base / "test.db")
+        done = Exercise("now", "p", "a.py", "<script>q</script>", "my answer", "good", "yes")
+        db.save_exercise(done)
+        self.assertEqual(db.list_exercises(), [done])
+        html = exercise_section(db)
+        db.close()
+        self.assertIn("&lt;script&gt;", html)
+        self.assertIn("Understood 1 of 1", html)
+
+
+if __name__ == "__main__":
+    unittest.main()
