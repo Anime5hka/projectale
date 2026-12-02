@@ -13,12 +13,20 @@ Projectale analyzes your vibe-coding sessions, shows where you could have worked
 
 ## Status
 
-Early development. Done so far: data model and local SQLite storage.
+Early development. Done so far: data model, local SQLite storage and the Claude Code adapter.
 
 ## Requirements
 
 - Python 3.10+
 - No third-party dependencies yet
+
+## Usage
+
+Import your Claude Code sessions into the local database (`~/.projectale/`):
+
+```
+python -m projectale import
+```
 
 ## Running tests
 
@@ -33,5 +41,7 @@ projectale/
   models.py   — data model: Session, Message, Report, Finding
   config.py   — paths to logs and local data
   storage.py  — local SQLite storage
+  adapters/   — turn tool logs into sessions (Claude Code)
+  __main__.py — command line entry point
 tests/        — unit tests
 ```

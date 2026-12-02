@@ -1,0 +1,84 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from projectale.adapters.claude_code import find_logs, parse_session
+
+
+def user(content, **extra):
+    return {"type": "user", "cwd": "C:/demo", "timestamp": "2026-12-02T10:00:00Z",
+            "message": {"content": content}, **extra}
+
+
+def assistant(*blocks):
+    return {"type": "assistant", "timestamp": "2026-12-02T10:01:00Z",
+            "message": {"content": list(blocks)}}
+
+
+class ClaudeCodeAdapterTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        (self.root / "project").mkdir()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def parse(self, *records, tail=""):
+        path = self.root / "project" / "abc.jsonl"
+        path.write_text("\n".join(json.dumps(r) for r in records) + "\n" + tail, encoding="utf-8")
+        return parse_session(path)
+
+    def test_prompts_answers_and_tools(self):
+        s = self.parse(
+            {"type": "ai-title", "aiTitle": "Demo"},
+            user("make a site"),
+            assistant({"type": "thinking", "thinking": "hmm"},
+                      {"type": "text", "text": "ok"},
+                      {"type": "tool_use", "name": "Edit", "input": {"file_path": "a.py"}}),
+            user([{"type": "tool_result", "content": "boom", "is_error": True}]),
+        )
+        self.assertEqual((s.id, s.title, s.project), ("abc", "Demo", "C:/demo"))
+        self.assertEqual(s.ended_at, "2026-12-02T10:00:00Z")
+        self.assertEqual([(m.role, m.kind, m.text) for m in s.messages], [
+            ("user", "text", "make a site"),
+            ("assistant", "text", "ok"),
+            ("assistant", "tool_use", "a.py"),
+            ("user", "tool_result", "ERROR: boom"),
+        ])
+        self.assertEqual(s.messages[2].tool_name, "Edit")
+
+    def test_generated_user_records_are_skipped(self):
+        s = self.parse(
+            user("real prompt"),
+            user("injected", isMeta=True),
+            user("subagent task", isSidechain=True),
+            user("summary", isCompactSummary=True),
+            user("another agent", origin={"kind": "peer"}),
+            user("<local-command-stdout>done</local-command-stdout>"),
+            user("<task-notification>x</task-notification>"),
+        )
+        self.assertEqual([m.text for m in s.messages], ["real prompt"])
+
+    def test_slash_command_becomes_typed_text(self):
+        s = self.parse(user("<command-name>/review</command-name>\n<command-args>app.py</command-args>"))
+        self.assertEqual(s.messages[0].text, "/review app.py")
+
+    def test_broken_line_is_ignored(self):
+        s = self.parse(user("hi"), tail='{"type": "us')
+        self.assertEqual(len(s.messages), 1)
+
+    def test_session_without_prompts_is_none(self):
+        self.assertIsNone(self.parse(assistant({"type": "text", "text": "hello"})))
+
+    def test_subagent_logs_are_not_listed(self):
+        self.parse(user("hi"))
+        deeper = self.root / "project" / "abc" / "subagents"
+        deeper.mkdir(parents=True)
+        (deeper / "agent-1.jsonl").write_text("{}", encoding="utf-8")
+        self.assertEqual([p.name for p in find_logs(self.root)], ["abc.jsonl"])
+
+
+if __name__ == "__main__":
+    unittest.main()
