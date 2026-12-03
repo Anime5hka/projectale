@@ -46,5 +46,17 @@ class StorageTest(unittest.TestCase):
         self.assertEqual(r.findings, [finding])
 
 
+class StoredSecretsTest(unittest.TestCase):
+    def test_the_stored_copy_is_masked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Storage(Path(tmp) / "test.db")
+            db.save_session(Session("a", "claude_code", "p", title="token=abcdef123456",
+                                    messages=[Message("user", "text", "password=hunter2222")]))
+            saved = db.get_session("a")
+            db.close()
+        self.assertNotIn("hunter2222", saved.messages[0].text)
+        self.assertNotIn("abcdef123456", saved.title)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -7,7 +7,7 @@ import webbrowser
 from datetime import datetime, timezone
 from pathlib import Path
 
-from projectale import config, exercises, feedback, hook, ui
+from projectale import config, exercises, feedback, hook, review, ui
 from projectale.adapters import claude_code
 from projectale.analyzer import analyze
 from projectale.dashboard import make_server
@@ -96,12 +96,10 @@ def cmd_analyze(args):
     print("\n" + ui.color("  Progress and full reports: python -m projectale dashboard", ui.DIM))
 
 
-def run_choice(name: str, code: str, samples: str, model: str, context: str, asked: list) -> tuple | None:
-    """Show a 3-option question. Returns (question, answer, verdict, feedback), or None to stop."""
-    with ui.spinner("Making a question"):
-        choice = exercises.ask_choice(name, code, samples, model=model, context=context, asked=asked)
-    print("\n" + ui.box([(choice.question, ui.BOLD)]) + "\n")
-    for number, option in enumerate(choice.options, 1):
+def show_choice(name: str, card: dict) -> tuple | None:
+    """Show a 3-option question. Returns (picked or None for "don't know",), or None to stop."""
+    print("\n" + ui.box([(card["question"], ui.BOLD)]) + "\n")
+    for number, option in enumerate(card["options"], 1):
         # Wrap first, then color the number, so color codes do not count as width.
         line = ui.wrap(option, "     ", f"  {number}. ")
         print(line.replace(f"{number}.", ui.color(f"{number}.", ui.ACCENT), 1))
@@ -112,11 +110,17 @@ def run_choice(name: str, code: str, samples: str, model: str, context: str, ask
         hint = "Type 1, 2, 3, ? or q"
     if reply == "q":
         return None
-    right = reply == str(choice.correct + 1)
-    print("\n" + (ui.success("Right") if right else ui.failure(f"Right answer: {choice.correct + 1}")))
-    print(ui.under(choice.explanation))
-    answer = "don't know" if reply == "?" else choice.options[int(reply) - 1]
-    return choice.question, answer, "good" if right else "missed", choice.explanation
+    picked = None if reply == "?" else int(reply) - 1
+    right = picked == card["correct"]
+    print("\n" + (ui.success("Right") if right else ui.color(
+        f"  Not quite, and that is fine. It is {card['correct'] + 1}.", ui.YELLOW)))
+    print(ui.under(card["explanation"]))
+    if not right:
+        if card["quote"]:
+            print("\n" + ui.color(f"    From {name}", ui.DIM))
+            print(ui.code(card["quote"]))
+        print(ui.under("You will see this one again in a couple of days.", ui.DIM))
+    return (picked,)
 
 
 def run_open(name: str, code: str, samples: str, model: str, context: str, asked: list) -> tuple | None:
@@ -129,39 +133,89 @@ def run_open(name: str, code: str, samples: str, model: str, context: str, asked
         return None
     with ui.spinner("Checking"):
         verdict, feedback = exercises.check_answer(question, f"{code}\n\n{context}", reply, model=model)
-    print("\n" + (ui.success("Understood") if verdict == "good" else ui.failure(verdict.capitalize())))
+    print("\n" + (ui.success("Understood") if verdict == "good"
+                  else ui.color("  Almost there" if verdict == "partial" else "  Not yet, here is how it works", ui.YELLOW)))
     print(ui.under(feedback))
     return question, reply, verdict, feedback
 
 
-def cmd_quiz(args):
-    sessions = pick_sessions(read_sessions(), args.project, 5)
-    files = exercises.edited_files(sessions, args.project)
+def prepare_quiz(project: str):
+    """What a question is made from: (project folder, edited files, their links, the person's words)."""
+    sessions = pick_sessions(read_sessions(), project, 5)
+    files = exercises.edited_files(sessions, project)
     if not files:
         sys.exit("No code written by the AI was found in this folder's Claude Code sessions.\n"
                  "Run this in a project folder, or pass --project <folder>.")
-    root = Path(args.project).resolve()
+    root = Path(project).resolve()
     # A few of the person's own messages, so the question comes in their language.
     samples = "\n".join([m.text[:150] for m in sessions[0].messages
                          if m.role == "user" and m.kind == "text" and not m.text.startswith(("/", "<"))][-4:])
-    run = run_open if args.open else run_choice
-    links = exercises.find_links(files)
+    return root, files, exercises.find_links(files), samples
+
+
+def next_material(db: Storage, root: Path, files: list, links: dict):
+    """The file to ask about: (its name, its code, its connections, earlier questions)."""
+    done = [e for e in db.list_exercises() if e.project == str(root)]  # newest first
+    path = exercises.pick_file(files, {e.file for e in done}, root, links)
+    return (path.relative_to(root).as_posix(), exercises.read_code(path),
+            exercises.project_context(path, links, root), [e.question for e in done])
+
+
+def cmd_ask(args):
+    """For the Claude Code mod: print one question as JSON, or with --save store the answer from stdin."""
+    sys.stdout.reconfigure(encoding="utf-8")
+    db = Storage(config.DB_PATH)
+    try:
+        if args.save:
+            data = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+            review.record(db, Path(args.project).resolve(), data, data["picked"])
+            return
+        again = review.next_due(db, Path(args.project).resolve())
+        if again:  # no model call needed
+            print(json.dumps(again, ensure_ascii=False))
+            return
+        root, files, links, samples = prepare_quiz(args.project)
+        name, code, context, asked = next_material(db, root, files, links)
+        choice = exercises.ask_choice(name, code, samples, model=args.model, context=context, asked=asked)
+        print(json.dumps({"file": name, **vars(choice)}, ensure_ascii=False))
+    except LLMError as error:
+        sys.exit(str(error))
+    finally:
+        db.close()
+
+
+def cmd_quiz(args):
+    root, files, links, samples = prepare_quiz(args.project)
     db = Storage(config.DB_PATH)
     right = answered = 0
     try:
         for number in range(1, args.count + 1):
-            done = [e for e in db.list_exercises() if e.project == str(root)]  # newest first
-            path = exercises.pick_file(files, {e.file for e in done}, root, links)
-            name = path.relative_to(root).as_posix()
-            print(ui.bullet(f"Question {number} of {args.count}", name), flush=True)
-            result = run(name, exercises.read_code(path), samples, args.model,
-                         exercises.project_context(path, links, root), [e.question for e in done])
-            if result is None:
-                break
+            # Missed questions come back first (not in --open mode: they have options).
+            card = None if args.open else review.next_due(db, root)
+            if card is None:
+                name, code, context, asked = next_material(db, root, files, links)
+            print(ui.bullet(f"Question {number} of {args.count}",
+                            f"{card['file']}, asked again" if card else name), flush=True)
+            if args.open:
+                result = run_open(name, code, samples, args.model, context, asked)
+                if result is None:
+                    break
+                good = result[2] == "good"
+                db.save_exercise(exercises.Exercise(
+                    datetime.now(timezone.utc).isoformat(timespec="seconds"), str(root), name, *result))
+            else:
+                if card is None:
+                    with ui.spinner("Making a question"):
+                        choice = exercises.ask_choice(name, code, samples, model=args.model,
+                                                      context=context, asked=asked)
+                    card = {"file": name, **vars(choice)}
+                result = show_choice(card["file"], card)
+                if result is None:
+                    break
+                good = result[0] == card["correct"]
+                review.record(db, root, card, result[0])
             answered += 1
-            right += result[2] == "good"
-            db.save_exercise(exercises.Exercise(
-                datetime.now(timezone.utc).isoformat(timespec="seconds"), str(root), name, *result))
+            right += good
     except LLMError as error:
         sys.exit(str(error))
     except (KeyboardInterrupt, EOFError):
@@ -170,11 +224,6 @@ def cmd_quiz(args):
         db.close()
         if answered:
             print("\n" + ui.box([(f"Right: {right} of {answered}", ui.BOLD)]))
-        if args.pause:  # the window opened by the hook must not vanish with the answer
-            try:
-                ui.ask("Enter to close")
-            except (KeyboardInterrupt, EOFError):
-                pass
 
 
 def cmd_rate(args):
@@ -227,26 +276,14 @@ def cmd_rate(args):
 
 
 def cmd_hook(args):
+    """Version 0.2 opened questions through a hook. Kept so that an installed one stays harmless."""
     if args.action == "run":
-        # Called by Claude Code. It must never fail or block the person's prompt.
-        try:
-            message = hook.run(json.loads(sys.stdin.buffer.read().decode("utf-8")))
-            if message:
-                print(message)
-        except Exception as error:
-            print(f"projectale hook: {error}", file=sys.stderr)
-        return
+        return  # must succeed silently: a failing hook would block the person's prompt
     try:
-        hook.set_hook(args.project, args.action == "on")
+        hook.remove(args.project)
     except ValueError:
         sys.exit(f"{hook.settings_path(args.project)} is not valid JSON. Fix it first; nothing was changed.")
-    if args.action == "on":
-        print(ui.success("Questions are on for this project."))
-        print(ui.under("When you send Claude Code a prompt, a question about your code can open, at most "
-                       f"once in {hook.PAUSE // 60} minutes. Each one uses your Claude limits."))
-        print(ui.under("Turn off: python -m projectale hook off", ui.DIM))
-    else:
-        print(ui.success("Questions are off for this project."))
+    print(ui.success("The old hook is removed from this project."))
 
 
 def cmd_feedback(args):
@@ -297,7 +334,6 @@ MENU = [("analyze", "Review the latest session", ["analyze"]),
         ("quiz", "Questions about your code", ["quiz"]),
         ("dashboard", "Progress in the browser", ["dashboard"]),
         ("rate", "Say if findings were right", ["rate"]),
-        ("auto", "Ask questions while the AI works", ["hook", "on"]),
         ("feedback", "Comment or send ratings to the authors", ["feedback"]),
         ("projects", "Folders with sessions", ["projects"])]
 
@@ -344,11 +380,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--count", type=int, default=3, help="how many questions (default: 3)")
     p.add_argument("--model", default="sonnet", help="Claude model (default: sonnet)")
     p.add_argument("--open", action="store_true", help="answer in your own words instead of 1/2/3")
-    p.add_argument("--pause", action="store_true", help=argparse.SUPPRESS)
     p.set_defaults(run=cmd_quiz)
 
-    p = commands.add_parser("hook", help="ask questions by itself while Claude Code works")
-    p.add_argument("action", choices=("on", "off", "run"), help="on or off (run is used by Claude Code)")
+    p = commands.add_parser("ask")  # used by the Claude Code mod, not listed in the help
+    p.add_argument("--project", default=os.getcwd())
+    p.add_argument("--model", default="sonnet")
+    p.add_argument("--save", action="store_true")
+    p.set_defaults(run=cmd_ask)
+
+    p = commands.add_parser("hook")  # only to switch off what version 0.2 installed
+    p.add_argument("action", choices=("off", "run"))
     p.add_argument("--project", default=os.getcwd(), help="project folder (default: current)")
     p.set_defaults(run=cmd_hook)
 

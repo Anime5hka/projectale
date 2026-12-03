@@ -1,0 +1,51 @@
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from projectale import review
+from projectale.storage import Storage
+
+CARD = {"file": "app.py", "question": "Where is data saved?", "options": ["file", "memory", "nowhere"],
+        "correct": 0, "explanation": "It writes a file.", "quote": "save(data)"}
+START = datetime(2026, 1, 1, tzinfo=timezone.utc)
+LATER = START + review.DELAY + timedelta(seconds=1)
+
+
+class ReviewTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        (self.root / "app.py").write_text("save(data)\n", encoding="utf-8")
+        self.db = Storage(self.root / "test.db")
+
+    def tearDown(self):
+        self.db.close()
+        self.tmp.cleanup()
+
+    def test_a_missed_question_returns_later_until_answered_right(self):
+        review.record(self.db, self.root, CARD, 1, START)
+        self.assertIsNone(review.next_due(self.db, self.root, START))
+        again = review.next_due(self.db, self.root, LATER)
+        self.assertTrue(again["review"])
+        self.assertEqual(again["options"][again["correct"]], "file")
+        review.record(self.db, self.root, again, again["correct"], LATER)
+        self.assertIsNone(review.next_due(self.db, self.root, LATER + timedelta(days=30)))
+        # The first try and the repeat are counted apart.
+        self.assertEqual([e.verdict for e in self.db.list_exercises()], ["missed"])
+        self.assertEqual(self.db.repeat_score(), (1, 1))
+
+    def test_right_answers_are_not_repeated(self):
+        review.record(self.db, self.root, CARD, 0, START)
+        self.assertIsNone(review.next_due(self.db, self.root, LATER))
+
+    def test_changed_code_drops_the_question(self):
+        review.record(self.db, self.root, CARD, None, START)
+        (self.root / "app.py").write_text("send(data)\n", encoding="utf-8")
+        self.assertIsNone(review.next_due(self.db, self.root, LATER))
+        (self.root / "app.py").write_text("save(data)\n", encoding="utf-8")
+        self.assertIsNone(review.next_due(self.db, self.root, LATER))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from projectale.dashboard import exercise_section
 from projectale.exercises import (MAX_CODE, Exercise, ask_choice, ask_question, check_answer, edited_files,
-                                  find_links, pick_file, project_context, read_code)
+                                  find_links, find_quote, pick_file, project_context, read_code)
 from projectale.llm import LLMError
 from projectale.models import Message, Session
 from projectale.storage import Storage
@@ -28,6 +28,12 @@ class ExercisesTest(unittest.TestCase):
     def session(self, *paths):
         return Session("s", "claude_code", str(self.root),
                        messages=[Message("assistant", "tool_use", str(p), tool_name="Write") for p in paths])
+
+    def test_only_real_quotes_are_shown(self):
+        code = "def f():\n    if x:\n        return 1\n"
+        self.assertEqual(find_quote("if x:\nreturn 1", code), "if x:\n    return 1")
+        for fake in ("return 2", "", "\n", None, ["x"]):
+            self.assertEqual(find_quote(fake, code), "")
 
     def test_links_and_context(self):
         app = self.write(self.root / "app.py", "from pkg import store\nprint('config')")

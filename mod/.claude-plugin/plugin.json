@@ -1,0 +1,7 @@
+{
+  "name": "projectale-quiz",
+  "version": "0.3.0",
+  "description": "A Projectale question about your own code, above the prompt, while Claude works",
+  "license": "LicenseRef-PolyForm-Strict-1.0.0",
+  "types": "./types/index.d.ts"
+}

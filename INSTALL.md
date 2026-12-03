@@ -19,5 +19,5 @@ You are installing Projectale for the person you work with. Follow the steps in 
 Do not do these without the person's clear yes:
 
 - `analyze` or `quiz`: they send parts of the person's sessions or code to Anthropic and use their limits.
-- `hook on`: it changes the project's Claude Code settings.
+- Installing the optional mod (`/plugin install projectale-quiz --marketplace Anime5hka/projectale`, or `claude plugin install projectale-quiz --marketplace Anime5hka/projectale`).
 - `feedback`: it can lead to a public GitHub issue.

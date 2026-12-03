@@ -136,8 +136,12 @@ def exercise_section(db: Storage) -> str:
         f"<span dir='auto'>{escape(e.question)}</span></summary>"
         f"{quoted('Your answer', e.answer)}<p dir='auto'>{escape(e.feedback)}</p></details>"
         for e in done[:20])
+    again_right, again = db.repeat_score()
+    score = f"Understood {good} of {len(done)} on the first try."
+    if again:
+        score += f" Missed ones asked again later: {again_right} of {again}."
     return (f"<h2>Exercises</h2><section class='panel'>"
-            f"<p class='label' style='margin-top:0'>Understood {good} of {len(done)} answered.</p>{cards}</section>")
+            f"<p class='label' style='margin-top:0'>{score}</p>{cards}</section>")
 
 
 def techniques_page(db: Storage) -> str:

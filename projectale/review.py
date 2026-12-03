@@ -1,0 +1,69 @@
+"""Ask a missed question again some days later. No model call: the question is already stored.
+
+First tries stay in `exercises`, later tries go to `repeats`, so the two can be compared.
+"""
+import hashlib
+import json
+import random
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from projectale.exercises import Exercise, find_quote
+from projectale.redact import redact
+from projectale.storage import Storage
+
+DELAY = timedelta(days=2)
+
+
+def _stamp(moment: datetime) -> str:
+    return moment.isoformat(timespec="seconds")
+
+
+def _read(root: Path, name: str) -> str | None:
+    try:
+        return redact((root / name).read_text(encoding="utf-8", errors="replace"))
+    except OSError:
+        return None
+
+
+def _digest(code: str) -> str:
+    return hashlib.sha256(code.encode("utf-8", errors="replace")).hexdigest()
+
+
+def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetime | None = None):
+    """Save an answer. card: file, question, options, correct, explanation, quote, and review."""
+    now = now or datetime.now(timezone.utc)
+    right = picked == card["correct"]
+    if card.get("review"):
+        db.save_repeat(_stamp(now), str(root), card["question"], right)
+    else:
+        answer = "don't know" if picked is None else card["options"][picked]
+        db.save_exercise(Exercise(_stamp(now), str(root), card["file"], card["question"], answer,
+                                  "good" if right else "missed", card["explanation"]))
+    if right:
+        db.drop_review(str(root), card["question"])
+        return
+    code = _read(root, card["file"])
+    if code is not None:
+        stored = {k: card[k] for k in ("file", "question", "options", "correct", "explanation", "quote")}
+        stored["digest"] = _digest(code)
+        db.save_review(str(root), card["question"], json.dumps(stored, ensure_ascii=False), _stamp(now + DELAY))
+
+
+def next_due(db: Storage, root: Path, now: datetime | None = None) -> dict | None:
+    """The oldest missed question that is due, with its options in a new order."""
+    now = now or datetime.now(timezone.utc)
+    for data in db.due_reviews(str(root), _stamp(now)):
+        card = json.loads(data)
+        code = _read(root, card["file"])
+        # The code the question was about must still be there, or its answer may now be wrong.
+        digest = card.pop("digest")
+        still_true = code is not None and (
+            find_quote(card["quote"], code) if card["quote"] else _digest(code) == digest)
+        if not still_true:
+            db.drop_review(str(root), card["question"])
+            continue
+        order = random.sample(range(len(card["options"])), len(card["options"]))
+        return {**card, "options": [card["options"][i] for i in order],
+                "correct": order.index(card["correct"]), "review": True}
+    return None

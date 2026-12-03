@@ -31,14 +31,27 @@ python -m projectale              # menu
 python -m projectale analyze      # review the latest session
 python -m projectale dashboard    # reports and progress in the browser
 python -m projectale quiz         # short questions about how your code fits together
-python -m projectale hook on      # a question opens by itself while Claude Code works
 python -m projectale rate         # mark findings right or wrong, comment, pick between two versions
 python -m projectale feedback     # send your comment and ratings to the authors, only if you want
 ```
 
+- A question you miss comes back after two days, unless that code has changed. The dashboard compares first tries with repeats.
 - `analyze --last 3` reviews several sessions, `--project <folder>` picks another folder, `projects` lists folders that have sessions.
-- `hook off` stops the automatic questions. A new window opens on Windows; on macOS and Linux you get a reminder instead.
 - If your Python scripts folder is on PATH, you can type `projectale` instead of `python -m projectale`.
+
+## Questions while Claude works
+
+An optional Claude Code mod shows a question above the prompt while Claude is busy. Nothing new opens. Install the program first, then type this in Claude Code (in a terminal):
+
+```
+/plugin install projectale-quiz --marketplace Anime5hka/projectale
+```
+
+- Nothing is sent until you type `/projectale on` in a project. `/projectale off` stops it.
+- Answer with `1`, `2` or `3` in an **empty** prompt, `4` if you do not know, `0` closes. A wrong answer shows how it works, with lines from your code.
+- At most one question in 20 minutes per project.
+- It needs a Claude Code version that supports mods (made with 2.1.335). Without it, use `quiz`.
+- Remove it with `/plugin uninstall projectale-quiz@projectale`.
 
 ## Where your data goes
 
@@ -46,14 +59,13 @@ python -m projectale feedback     # send your comment and ratings to the authors
 - The analysis runs through your own Claude Code (`claude -p`): a shortened transcript of the session is **sent to Anthropic**, and it uses your usage limits.
 - `quiz` sends a part of one code file the AI edited, a list of which of those files use which, function names from up to 3 connected files, a few of your recent prompts (to match your language), earlier questions and your answer.
 - Before sending, common kinds of keys, passwords and email addresses are hidden. This is pattern matching and can miss things.
-- Reports and an **unmasked** copy of the analyzed sessions are stored on your computer in `~/.projectale/`. The dashboard is reachable only from your computer.
-- `hook on` writes to the project's `.claude/settings.local.json`. After that a question can start by itself, at most once in 20 minutes.
+- Reports and a copy of the analyzed sessions, with the same kinds of secrets masked, are stored on your computer in `~/.projectale/`. The dashboard is reachable only from your computer.
+- The mod sends the same data as `quiz`, only in projects where you allowed it.
 - `feedback` shows the whole text first. By default it has ratings, comments, the version and the system, no session text. It is sent only if you submit the GitHub issue yourself, and that issue is public.
 
 ## Uninstall
 
 ```
-python -m projectale hook off     # in every project where you turned it on
 python -m pip uninstall projectale
 ```
 
@@ -70,6 +82,7 @@ Planned: an Antigravity adapter, practices from OpenAI and Google.
 
 ```
 python -m unittest discover -s tests -v
+claude plugin test mod
 ```
 
 ```
@@ -81,13 +94,15 @@ projectale/
   redact.py        — hides secrets before sending
   analyzer.py      — builds the prompt, checks the model's answer
   exercises.py     — questions about your code and feedback on answers
-  hook.py          — asks questions by itself through a Claude Code hook
+  review.py        — asks missed questions again
+  hook.py          — removes the hook of version 0.2
   feedback.py      — builds the text a person may send to the authors
   ui.py            — terminal formatting
   llm.py           — calls `claude -p`
   storage.py       — local SQLite storage
   dashboard.py     — local website (dashboard.css, dashboard.js)
   __main__.py      — commands
+mod/               — Claude Code mod: questions above the prompt
 tests/             — unit tests
 ```
 

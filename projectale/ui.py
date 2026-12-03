@@ -78,6 +78,12 @@ def quote(text: str) -> str:
     return "\n".join(bar + line for line in lines)
 
 
+def code(text: str) -> str:
+    """Lines of code, kept as written (only cut at the window's edge)."""
+    bar = "    " + color(sym("v"), ACCENT) + " "
+    return "\n".join(bar + line[:width() - 6] for line in text.splitlines())
+
+
 def success(text: str) -> str:
     return color(f"  {sym('ok')} {text}", GREEN)
 

@@ -4,6 +4,7 @@ from pathlib import Path
 
 from projectale.exercises import Exercise
 from projectale.models import Finding, Message, Report, Session, Tip
+from projectale.redact import redact
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS sessions (
@@ -66,6 +67,19 @@ CREATE TABLE IF NOT EXISTS notes (
     choice INTEGER NOT NULL,
     PRIMARY KEY (session_id, message_index, technique_id)
 );
+CREATE TABLE IF NOT EXISTS reviews (
+    project TEXT NOT NULL,
+    question TEXT NOT NULL,
+    card TEXT NOT NULL,
+    due_at TEXT NOT NULL,
+    PRIMARY KEY (project, question)
+);
+CREATE TABLE IF NOT EXISTS repeats (
+    created_at TEXT NOT NULL,
+    project TEXT NOT NULL,
+    question TEXT NOT NULL,
+    correct INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS exercises (
     created_at TEXT NOT NULL,
     project TEXT NOT NULL,
@@ -90,16 +104,19 @@ class Storage:
     # --- sessions ---
 
     def save_session(self, s: Session):
-        """Save a session, replacing an older copy (a session grows while it runs)."""
+        """Save a session, replacing an older copy (a session grows while it runs).
+
+        Secrets are masked in the stored copy too, not only in what is sent.
+        """
         with self.conn:
             self.conn.execute("DELETE FROM messages WHERE session_id = ?", (s.id,))
             self.conn.execute(
                 "INSERT OR REPLACE INTO sessions VALUES (?, ?, ?, ?, ?, ?)",
-                (s.id, s.source, s.project, s.started_at, s.ended_at, s.title),
+                (s.id, s.source, s.project, s.started_at, s.ended_at, redact(s.title)),
             )
             self.conn.executemany(
                 "INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?, ?)",
-                [(s.id, i, m.role, m.kind, m.text, m.timestamp, m.tool_name)
+                [(s.id, i, m.role, m.kind, redact(m.text), m.timestamp, m.tool_name)
                  for i, m in enumerate(s.messages)],
             )
 
@@ -188,6 +205,33 @@ class Storage:
             "FROM exercises ORDER BY rowid DESC"
         ).fetchall()
         return [Exercise(*r) for r in rows]
+
+    # --- reviews: missed questions waiting to be asked again ---
+
+    def save_review(self, project: str, question: str, card: str, due_at: str):
+        with self.conn:
+            self.conn.execute("INSERT OR REPLACE INTO reviews VALUES (?, ?, ?, ?)",
+                              (project, question, card, due_at))
+
+    def drop_review(self, project: str, question: str):
+        with self.conn:
+            self.conn.execute("DELETE FROM reviews WHERE project = ? AND question = ?", (project, question))
+
+    def due_reviews(self, project: str, now: str) -> list[str]:
+        """Oldest first."""
+        rows = self.conn.execute("SELECT card FROM reviews WHERE project = ? AND due_at <= ? ORDER BY due_at",
+                                 (project, now)).fetchall()
+        return [r[0] for r in rows]
+
+    def save_repeat(self, created_at: str, project: str, question: str, correct: bool):
+        with self.conn:
+            self.conn.execute("INSERT INTO repeats VALUES (?, ?, ?, ?)",
+                              (created_at, project, question, int(correct)))
+
+    def repeat_score(self) -> tuple[int, int]:
+        """(right, answered) among the questions asked again."""
+        right, answered = self.conn.execute("SELECT SUM(correct), COUNT(*) FROM repeats").fetchone()
+        return right or 0, answered
 
     # --- ratings: does the person agree with a finding? ---
 

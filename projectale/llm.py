@@ -3,7 +3,7 @@
 It uses the person's existing Claude Code login, so no API key is needed.
 """
 import json
-import shutil
+import os
 import subprocess
 import tempfile
 
@@ -12,8 +12,22 @@ class LLMError(Exception):
     pass
 
 
+def find_program(name: str) -> str | None:
+    """Look in PATH only. On Windows shutil.which looks in the current folder first, so a project
+    holding its own claude.cmd would get run instead of the real one."""
+    extensions = os.environ.get("PATHEXT", ".EXE;.CMD;.BAT").split(";") if os.name == "nt" else [""]
+    for folder in os.get_exec_path():
+        if not os.path.isabs(folder):
+            continue  # "." and other relative entries mean the current folder
+        for extension in extensions:
+            path = os.path.join(folder, name + extension)
+            if os.path.isfile(path) and os.access(path, os.X_OK):
+                return path
+    return None
+
+
 def ask_claude(prompt: str, model: str = "sonnet", timeout: int = 300) -> str:
-    claude = shutil.which("claude")
+    claude = find_program("claude")
     if not claude:
         raise LLMError("The 'claude' command was not found. Install Claude Code and log in first.")
     command = [
