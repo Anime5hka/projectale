@@ -30,3 +30,28 @@ class FindProgramTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OfflineTest(unittest.TestCase):
+    def test_says_offline_only_when_the_server_surely_cannot_be_reached(self):
+        import socket
+        from projectale import llm
+        clean = {k: v for k, v in os.environ.items() if k not in llm.OTHER_ROUTES}
+        with patch.dict(os.environ, clean, clear=True):
+            with patch("socket.create_connection", side_effect=socket.gaierror("no DNS")):
+                self.assertTrue(llm.offline())
+            with patch("socket.create_connection", side_effect=TimeoutError()):
+                self.assertTrue(llm.offline())
+            with patch("socket.create_connection") as connect:
+                self.assertFalse(llm.offline())
+                connect.return_value.close.assert_called_once()
+            # Through a proxy a direct check proves nothing.
+            with patch.dict(os.environ, {"HTTPS_PROXY": "http://proxy:8080"}), \
+                    patch("socket.create_connection", side_effect=OSError()) as connect:
+                self.assertFalse(llm.offline())
+                connect.assert_not_called()
+
+    def test_the_error_reads_as_a_network_problem(self):
+        from projectale.llm import LLMError, cause
+        self.assertEqual(cause(LLMError("No network connection: api.anthropic.com cannot be reached.")),
+                         "err_network")

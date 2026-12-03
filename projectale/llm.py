@@ -5,6 +5,7 @@ It uses the person's existing Claude Code login, so no API key is needed.
 import json
 import os
 import re
+import socket
 import subprocess
 import tempfile
 from pathlib import Path
@@ -74,10 +75,31 @@ def ask_claude(prompt: str, model: str = "sonnet", timeout: int = 300) -> str:
     return answer
 
 
+# Set when Claude Code reaches the model some other way; then a direct check would be wrong.
+OTHER_ROUTES = ("HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy", "ANTHROPIC_BASE_URL",
+                "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY")
+
+
+def offline(host: str = "api.anthropic.com", wait: float = 3) -> bool:
+    """True only when the model's server surely cannot be reached. Without a connection
+    Claude Code retries silently for minutes, so asking first saves that wait."""
+    if any(os.environ.get(name) for name in OTHER_ROUTES):
+        return False
+    try:
+        socket.create_connection((host, 443), timeout=wait).close()
+        return False
+    except socket.gaierror:
+        return True  # the name does not resolve: no internet or no DNS
+    except OSError:
+        return True
+
+
 def _call_claude(prompt: str, model: str, timeout: int) -> str:
     claude = find_program("claude")
     if not claude:
         raise LLMError("The 'claude' command was not found. Install Claude Code and log in first.")
+    if offline():
+        raise LLMError("No network connection: api.anthropic.com cannot be reached.")
     command = [
         claude, "-p",
         "--model", model,
