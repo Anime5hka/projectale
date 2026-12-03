@@ -96,6 +96,7 @@ class RatingTest(unittest.TestCase):
         try:
             return urlopen(request).status
         except HTTPError as error:
+            error.close()
             return error.code
 
     def test_rating_needs_the_page_token(self):
@@ -122,6 +123,7 @@ class RatingTest(unittest.TestCase):
         request = Request(self.base + "/rate", b"{}", method="POST", headers={"Host": "evil.example"})
         with self.assertRaises(HTTPError) as error:
             urlopen(request)
+        error.exception.close()
         self.assertEqual(error.exception.code, 403)
 
 
@@ -170,6 +172,7 @@ class BrowserQuizTest(unittest.TestCase):
         try:
             return json.loads(urlopen(request).read() or b"null")
         except HTTPError as error:
+            error.close()
             return error.code
 
     def card(self, left):
@@ -290,3 +293,23 @@ class FriendlyErrorTest(unittest.TestCase):
             text = friendly(LLMError(message))
             self.assertIn(words, text.splitlines()[0], message)
             self.assertIn(message[:40], text)  # the original stays visible
+
+
+class ProjectFilterTest(unittest.TestCase):
+    def test_progress_of_one_project(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Storage(Path(tmp) / "test.db")
+            for sid, project, title in (("a", "C:/one", "First app"), ("b", "C:/two", "Second app")):
+                db.save_session(Session(sid, "claude_code", project, "2026-12-01", "2026-12-01", title))
+                db.save_report(Report(sid, "now", "m", [Finding("verification", 0, "p", "give-a-check", "a")]))
+            db.save_repeat("now", "C:/one", "q", True)
+            db.save_repeat("now", "C:/two", "q", False)
+            every, one = index_page(db), index_page(db, "C:\\one")
+            self.assertEqual(db.repeat_score("C:/one"), (1, 1))
+            self.assertEqual(db.repeat_score(), (1, 2))
+            db.close()
+        self.assertIn("First app", every)
+        self.assertIn("Second app", every)
+        self.assertIn("First app", one)
+        self.assertNotIn("Second app", one)
+        self.assertIn("href='/?project=C%3A/one' aria-current='page'", one)

@@ -128,6 +128,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .rate + .rate { margin-top: 0.5rem; padding-top: 0; border-top: 0; }
 .rate .label { margin-right: 0.25rem; }
 .rate-status { font-size: 0.875rem; min-height: 1.4em; }
+.filters.projects { margin: 1rem 0 0; }
+.filters.projects a { text-decoration: none; color: var(--text); border: 1px solid var(--line); background: var(--surface); }
+.filters.projects a[aria-current] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
 /* New sessions to review */
 .new-sessions h2 { margin: 0 0 0.5rem; font-size: 0.9375rem; color: var(--accent); }
 .new-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 1rem; align-items: center; padding: 0.75rem 0; border-top: 1px solid var(--line); }

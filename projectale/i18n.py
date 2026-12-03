@@ -147,6 +147,7 @@ STRINGS = {
                       "Для вопросов нужен JavaScript. В терминале: python -m projectale quiz"),
     "quiz_link": ("Answer questions about your code", "Ответить на вопросы по своему коду"),
     "your_progress": ("Your progress", "Твой прогресс"),
+    "all_projects": ("All projects", "Все проекты"),
     "no_reports": ("No reports yet", "Отчётов пока нет"),
     "no_reports_text": ("Run this in your project folder, then reload this page:",
                         "Запусти это в папке проекта и обнови страницу:"),

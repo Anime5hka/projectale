@@ -136,8 +136,8 @@ def technique_table(pairs: list[tuple[Session, Report]]) -> str:
             f"<th class='number' scope='col'>{t('col_last')}</th></tr>{rows}</table></div></section>")
 
 
-def exercise_section(db: Storage) -> str:
-    done = db.list_exercises()
+def exercise_section(db: Storage, project: str | None = None) -> str:
+    done = [e for e in db.list_exercises() if not project or same_folder(e.project, project)]
     if not done:
         return (f"<h2>{t('exercises')}</h2><p class='muted'>"
                 + t("exercises_empty", link=f"<a href='/quiz'>{t('nav_quiz')}</a>",
@@ -148,7 +148,7 @@ def exercise_section(db: Storage) -> str:
         f" · {escape(e.file)} · <span dir='auto'>{escape(e.question)}</span></summary>"
         f"{quoted(t('your_answer_label'), e.answer)}<p dir='auto'>{escape(e.feedback)}</p></details>"
         for e in done[:20])
-    again_right, again = db.repeat_score()
+    again_right, again = db.repeat_score(project)
     score = t("ex_score", good=good, count=len(done))
     if again:
         score += t("ex_repeat", right=again_right, count=again)
@@ -177,24 +177,41 @@ def techniques_page(db: Storage) -> str:
                 t("practices_count", count=len(techniques)))
 
 
-def index_page(db: Storage) -> str:
-    pairs = analyzed_sessions(db)
-    if not pairs:
+CURRENT = " aria-current='page'"
+
+
+def project_filter(pairs: list[tuple[Session, Report]], chosen: str | None) -> str:
+    """Links to one project's progress, shown when there is more than one."""
+    projects = list(dict.fromkeys(s.project for s, _ in reversed(pairs)))
+    if len(projects) < 2:
+        return ""
+    links = [("/", t("all_projects"), not chosen)] + [
+        (f"/?project={quote(p)}", Path(p).name or p, bool(chosen) and same_folder(p, chosen)) for p in projects]
+    return ("<nav class='filters projects' aria-label='" + t("all_projects") + "'>"
+            + "".join(f"<a class='filter' href='{escape(url)}'{CURRENT if on else ''}"
+                      f" dir='auto'>{escape(name)}</a>" for url, name, on in links) + "</nav>")
+
+
+def index_page(db: Storage, project: str | None = None) -> str:
+    every = analyzed_sessions(db)
+    pairs = [(s, r) for s, r in every if not project or same_folder(s.project, project)]
+    if not every:
         return page(t("no_reports"), NEW_SESSIONS + f"<p>{t('no_reports_text')}</p>"
                                      "<div class='quote better'>python -m projectale analyze</div>"
                                      + exercise_section(db), "/")
     totals = {t("sessions_analyzed"): len(pairs),
               t("findings"): sum(len(r.findings) for _, r in pairs),
               t("ideas"): sum(len(r.tips) for _, r in pairs)}
-    ratings = db.get_ratings()
+    ids = {s.id for s, _ in pairs}
+    ratings = {key: value for key, value in db.get_ratings().items() if key[0] in ids}
     if ratings:
         totals[t("confirmed")] = f"{sum(ratings.values())}/{len(ratings)}"
     stats = "".join(f"<div><dt>{name}</dt><dd>{value}</dd></div>" for name, value in totals.items() if value)
-    body = (f"<dl class='totals'>{stats}</dl>{NEW_SESSIONS}"
+    body = (f"{project_filter(every, project)}<dl class='totals'>{stats}</dl>{NEW_SESSIONS}"
             f"{next_step(pairs)}"
             f"<h2>{t('sessions')}</h2>{session_list(pairs)}"
             f"<h2>{t('techniques')}</h2>{technique_table(pairs)}"
-            f"{exercise_section(db)}")
+            f"{exercise_section(db, project)}")
     return page(t("your_progress"), body, "/")
 
 
@@ -367,7 +384,7 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
             db = Storage(db_path)
             try:
                 if url.path == "/":
-                    html = index_page(db)
+                    html = index_page(db, parse_qs(url.query).get("project", [""])[0] or None)
                 elif url.path == "/techniques":
                     html = techniques_page(db)
                 elif url.path == "/quiz":

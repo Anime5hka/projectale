@@ -1,4 +1,5 @@
 """Local SQLite storage. Nothing leaves the computer."""
+import os
 import sqlite3
 from pathlib import Path
 
@@ -241,10 +242,13 @@ class Storage:
             self.conn.execute("INSERT INTO repeats VALUES (?, ?, ?, ?)",
                               (created_at, project, question, int(correct)))
 
-    def repeat_score(self) -> tuple[int, int]:
-        """(right, answered) among the questions asked again."""
-        right, answered = self.conn.execute("SELECT SUM(correct), COUNT(*) FROM repeats").fetchone()
-        return right or 0, answered
+    def repeat_score(self, project: str | None = None) -> tuple[int, int]:
+        """(right, answered) among the questions asked again, in one project or in all."""
+        rows = self.conn.execute("SELECT project, correct FROM repeats").fetchall()
+        if project:
+            wanted = os.path.normcase(os.path.normpath(project))
+            rows = [r for r in rows if os.path.normcase(os.path.normpath(r[0])) == wanted]
+        return sum(r[1] for r in rows), len(rows)
 
     # --- ratings: does the person agree with a finding? ---
 
