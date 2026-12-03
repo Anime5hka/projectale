@@ -1,5 +1,7 @@
 # Projectale
 
+[![tests](https://github.com/Anime5hka/projectale/actions/workflows/tests.yml/badge.svg)](https://github.com/Anime5hka/projectale/actions/workflows/tests.yml)
+
 An AI coach for people who write code with AI. [Описание на русском](README.ru.md)
 
 Projectale reads your Claude Code sessions, shows the moments where you could have worked better and what to write next time, and asks short questions about how your project is built.
