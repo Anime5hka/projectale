@@ -360,7 +360,6 @@ def cmd_dashboard(args):
 # (command, label key, takes --project)
 MENU = [("analyze", "menu_analyze", True),
         ("quiz", "menu_quiz", True),
-        ("dashboard", "menu_dashboard", False),
         ("rate", "menu_rate", False),
         ("feedback", "menu_feedback", False),
         ("folder", "menu_folder", False)]
@@ -423,19 +422,19 @@ def cmd_menu(parser: argparse.ArgumentParser):
                                  (t("folder", name=ui.short(project, 70)), ui.DIM)]))
             shown = project
         print()
-        if todo:
-            print("  " + ui.color(ui.sym("enter"), ui.ACCENT) + "  "
-                  + ui.color(todo[0], ui.BOLD))
+        # The dashboard is the main place: it reviews sessions and asks questions too.
+        there = ui.color(" · " + t("menu_there", todo=todo[0][:1].lower() + todo[0][1:]), ui.DIM) if todo else ""
+        print("  " + ui.color(ui.sym("enter"), ui.ACCENT) + "  " + ui.color(t("menu_open"), ui.BOLD) + there)
         for number, (name, label, _) in enumerate(MENU, 1):
             print("  " + ui.color(f"{number}", ui.ACCENT) + f"  {name:11}" + ui.color(t(label), ui.DIM))
         try:
-            reply = ui.ask(t("menu_hint_enter" if todo else "menu_hint")).lower()
+            reply = ui.ask(t("menu_hint_enter")).lower()
         except (KeyboardInterrupt, EOFError):
             return print()
         if reply == "q":
             return
-        if reply == "" and todo:
-            argv = todo[1]
+        if reply == "":
+            argv = ["dashboard"]
         elif reply.isdigit() and 1 <= int(reply) <= len(MENU):
             name, _, takes_project = MENU[int(reply) - 1]
             if name == "folder":
