@@ -3,10 +3,23 @@
 Adapters turn tool-specific logs into a Session.
 The analyzer turns a Session into a Report with Findings.
 """
+import ntpath
+import os
+import re
 from dataclasses import dataclass, field
 
 # The skills Projectale trains. Every finding belongs to one of them.
 SKILLS = ("task_setting", "decomposition", "verification", "architecture")
+
+
+def folder_key(path: str) -> str:
+    """A project folder in a form that compares equal however it was written.
+
+    Windows paths (C:\\x, c:/x) are compared the Windows way on every system,
+    so sessions recorded on Windows still match when read elsewhere."""
+    if re.match(r"^[A-Za-z]:[\\/]", path):
+        return ntpath.normcase(ntpath.normpath(path))
+    return os.path.normcase(os.path.normpath(path))
 
 
 @dataclass

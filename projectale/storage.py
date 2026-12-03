@@ -4,7 +4,7 @@ import sqlite3
 from pathlib import Path
 
 from projectale.exercises import Exercise
-from projectale.models import Finding, Message, Report, Session, Tip
+from projectale.models import folder_key, Finding, Message, Report, Session, Tip
 from projectale.redact import redact
 
 SCHEMA = """
@@ -246,8 +246,8 @@ class Storage:
         """(right, answered) among the questions asked again, in one project or in all."""
         rows = self.conn.execute("SELECT project, correct FROM repeats").fetchall()
         if project:
-            wanted = os.path.normcase(os.path.normpath(project))
-            rows = [r for r in rows if os.path.normcase(os.path.normpath(r[0])) == wanted]
+            wanted = folder_key(project)
+            rows = [r for r in rows if folder_key(r[0]) == wanted]
         return sum(r[1] for r in rows), len(rows)
 
     # --- ratings: does the person agree with a finding? ---

@@ -1,9 +1,8 @@
 """Finding Claude Code sessions and the project folders they belong to."""
-import os
 
 from projectale import config
 from projectale.adapters import claude_code
-from projectale.models import Session
+from projectale.models import Session, folder_key
 from projectale.storage import Storage
 
 MAX_NEW = 5  # sessions reviewed in one go from the menu or the dashboard: each one uses the person's limits
@@ -17,7 +16,7 @@ def read_sessions() -> list[Session]:
 
 
 def same_folder(a: str, b: str) -> bool:
-    return os.path.normcase(os.path.normpath(a)) == os.path.normcase(os.path.normpath(b))
+    return folder_key(a) == folder_key(b)
 
 
 def has_real_prompts(session: Session) -> bool:
