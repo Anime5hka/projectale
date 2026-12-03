@@ -391,3 +391,23 @@ class ConsentTest(unittest.TestCase):
             with mock.patch.dict(os.environ, {"PROJECTALE_REPLAY": "answers.json"}):
                 self.assertTrue(allowed(db, "/three"))  # the offline demo sends nothing
             db.close()
+
+
+class SessionCacheTest(unittest.TestCase):
+    def test_a_log_is_parsed_again_only_when_it_changes(self):
+        from projectale import config, sessions
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(config, "CLAUDE_LOGS_DIR", Path(tmp)), \
+                mock.patch("projectale.adapters.claude_code.parse_session",
+                           wraps=sessions.claude_code.parse_session) as parse:
+            log = Path(tmp) / "project" / "s1.jsonl"
+            log.parent.mkdir()
+            line = json.dumps({"type": "user", "cwd": "/p", "timestamp": "2026-12-01T10:00:00Z",
+                               "message": {"content": "build it"}}) + "\n"
+            log.write_text(line)
+            first = sessions.read_sessions()
+            self.assertIs(sessions.read_sessions()[0], first[0])
+            self.assertEqual(parse.call_count, 1)
+            log.write_text(line + line.replace("build it", "and test it"))  # the session grew
+            self.assertEqual(len(sessions.read_sessions()[0].messages), 2)
+            self.assertEqual(parse.call_count, 2)

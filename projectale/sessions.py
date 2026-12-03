@@ -8,10 +8,27 @@ from projectale.storage import Storage
 MAX_NEW = 5  # sessions reviewed in one go from the menu or the dashboard: each one uses the person's limits
 
 
+# path -> (modification time, size, parsed session): logs can be gigabytes, and the dashboard
+# reads them again on every visit, so only new or grown logs are parsed again.
+_parsed: dict = {}
+
+
+def _parse(path) -> Session | None:
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    mark = (stat.st_mtime_ns, stat.st_size)
+    cached = _parsed.get(path)
+    if cached is None or cached[0] != mark:
+        cached = _parsed[path] = (mark, claude_code.parse_session(path))
+    return cached[1]
+
+
 def read_sessions() -> list[Session]:
     """All Claude Code sessions, newest first."""
     logs = claude_code.find_logs(config.CLAUDE_LOGS_DIR)
-    sessions = filter(None, (claude_code.parse_session(path) for path in logs))
+    sessions = filter(None, (_parse(path) for path in logs))
     return sorted(sessions, key=lambda s: s.ended_at, reverse=True)
 
 
