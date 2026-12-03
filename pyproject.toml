@@ -7,7 +7,7 @@ name = "projectale"
 version = "0.2.0"
 description = "AI coach for people who write code with AI"
 readme = "README.md"
-license = "MIT"
+license = "LicenseRef-PolyForm-Strict-1.0.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = []

@@ -93,4 +93,4 @@ tests/             — unit tests
 
 ## License
 
-MIT
+[PolyForm Strict 1.0.0](LICENSE). You may use Projectale for noncommercial purposes. You may not distribute it, change it or build new works on it without the author's permission. Versions published earlier under MIT stay under MIT.
