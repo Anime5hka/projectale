@@ -38,7 +38,7 @@ python -m projectale feedback     # send your comment and ratings to the authors
 - The menu shows the one thing worth doing now (new sessions to review, missed questions to repeat): press Enter. Started outside a project, it lets you pick a folder.
 - A question you miss comes back after two days, unless that code has changed. The dashboard compares first tries with repeats.
 - `analyze --last 3` reviews several sessions, `--project <folder>` picks another folder, `projects` lists folders that have sessions. A session already reviewed is not sent again: its saved report is shown. `--again` reviews it anew.
-- In the dashboard you can also answer the questions (the Questions tab) and rate findings (on a session's page).
+- In the dashboard you can also review new sessions (a button on the Progress page), answer the questions (the Questions tab) and rate findings (on a session's page).
 - The interface is in English or Russian, following your system. Set `PROJECTALE_LANG=en` or `ru` to choose.
 - If your Python scripts folder is on PATH, you can type `projectale` instead of `python -m projectale`.
 

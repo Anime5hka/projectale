@@ -4,6 +4,9 @@ import os
 from projectale import config
 from projectale.adapters import claude_code
 from projectale.models import Session
+from projectale.storage import Storage
+
+MAX_NEW = 5  # sessions reviewed in one go from the menu or the dashboard: each one uses the person's limits
 
 
 def read_sessions() -> list[Session]:
@@ -36,3 +39,14 @@ def project_list(sessions: list[Session]) -> dict[str, int]:
         if s.project and has_real_prompts(s):
             counts[s.project] = counts.get(s.project, 0) + 1
     return counts
+
+
+def is_new(db: Storage, session: Session) -> bool:
+    """Never analyzed, or the session went on after its analysis."""
+    until = db.analyzed_until(session.id)
+    return until is None or until < session.ended_at
+
+
+def new_sessions(db: Storage, sessions: list[Session], project: str) -> list[Session]:
+    """Sessions worth reviewing, among the latest few of the project."""
+    return [s for s in pick_sessions(sessions, project, MAX_NEW) if is_new(db, s)]

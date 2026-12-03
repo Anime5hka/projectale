@@ -211,3 +211,67 @@ class BrowserQuizTest(unittest.TestCase):
         self.assertEqual(self.post("/quiz/answer", {"id": "made-up", "picked": True}), 400)
         self.assertEqual(self.post("/quiz/poll", {"job": "made-up", "left": 0}), 400)
         self.assertEqual(self.asked, [])
+
+
+class BrowserAnalysisTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        base = Path(self.tmp.name).resolve()
+        self.root = base / "project"
+        self.root.mkdir()
+        self.session = Session("s1", "claude_code", str(self.root), "2026-12-01", "2026-12-01", "Demo",
+                               [Message("user", "text", "build it")])
+        self.answer = '{"findings": []}'
+
+        def ask(prompt, model="sonnet"):
+            if isinstance(self.answer, Exception):
+                raise self.answer
+            return self.answer
+
+        self.db_path = base / "test.db"
+        self.server = make_server(self.db_path, 0, sessions=lambda: [self.session], ask=ask)
+        self.thread = threading.Thread(target=self.server.serve_forever)
+        self.thread.start()
+        self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+        page = urlopen(self.base + "/").read().decode()
+        self.assertIn("id='new-sessions'", page)
+        self.token = re.search(r"name='projectale-token' content='([^']+)'", page).group(1)
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join()
+        self.tmp.cleanup()
+
+    post = BrowserQuizTest.post
+
+    def run_review(self):
+        reply = self.post("/analyze/start", {"project": str(self.root)})
+        for _ in range(100):
+            state = self.post("/analyze/poll", {"job": reply["job"]})
+            if state["status"] != "working":
+                return state
+            threading.Event().wait(0.05)
+        self.fail("the review did not finish")
+
+    def test_review_new_sessions_from_the_page(self):
+        found = self.post("/analyze/new", {})["projects"]
+        self.assertEqual([(p["project"], p["count"], p["titles"]) for p in found], [(str(self.root), 1, ["Demo"])])
+        state = self.run_review()
+        self.assertEqual((state["status"], state["done"], state["total"]), ("done", 1, 1))
+        with Storage(self.db_path) as db:
+            self.assertIsNotNone(db.get_latest_report("s1"))
+        self.assertEqual(self.post("/analyze/new", {})["projects"], [])
+        self.assertEqual(self.post("/analyze/start", {"project": str(self.root)}), {"status": "nothing"})
+
+    def test_a_failed_review_says_why(self):
+        from projectale.llm import LLMError
+        self.answer = LLMError("claude failed: limit reached")
+        state = self.run_review()
+        self.assertEqual(state["status"], "error")
+        self.assertIn("limit reached", state["message"])
+
+    def test_refuses_other_folders_and_missing_token(self):
+        self.assertEqual(self.post("/analyze/start", {"project": str(self.root.parent)}), 400)
+        self.assertEqual(self.post("/analyze/new", {}, token="x"), 403)
+        self.assertEqual(self.post("/analyze/poll", {"job": "made-up"}), 400)

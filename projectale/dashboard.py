@@ -10,7 +10,8 @@ from projectale import i18n
 from projectale.i18n import count, t
 from projectale.llm import ask_claude
 from projectale.quiz import BrowserQuiz, NoMaterial
-from projectale.sessions import project_list, read_sessions, same_folder
+from projectale.browser_analysis import BrowserAnalysis
+from projectale.sessions import new_sessions, project_list, read_sessions, same_folder
 from projectale.models import SKILLS, Report, Session
 from projectale.storage import Storage
 from projectale.techniques import load_frameworks, load_techniques
@@ -179,7 +180,7 @@ def techniques_page(db: Storage) -> str:
 def index_page(db: Storage) -> str:
     pairs = analyzed_sessions(db)
     if not pairs:
-        return page(t("no_reports"), f"<p>{t('no_reports_text')}</p>"
+        return page(t("no_reports"), NEW_SESSIONS + f"<p>{t('no_reports_text')}</p>"
                                      "<div class='quote better'>python -m projectale analyze</div>"
                                      + exercise_section(db), "/")
     totals = {t("sessions_analyzed"): len(pairs),
@@ -189,12 +190,16 @@ def index_page(db: Storage) -> str:
     if ratings:
         totals[t("confirmed")] = f"{sum(ratings.values())}/{len(ratings)}"
     stats = "".join(f"<div><dt>{name}</dt><dd>{value}</dd></div>" for name, value in totals.items() if value)
-    body = (f"<dl class='totals'>{stats}</dl>"
+    body = (f"<dl class='totals'>{stats}</dl>{NEW_SESSIONS}"
             f"{next_step(pairs)}"
             f"<h2>{t('sessions')}</h2>{session_list(pairs)}"
             f"<h2>{t('techniques')}</h2>{technique_table(pairs)}"
             f"{exercise_section(db)}")
     return page(t("your_progress"), body, "/")
+
+
+# Filled by the script: finding new sessions means reading every log, which takes seconds.
+NEW_SESSIONS = "<div id='new-sessions' aria-live='polite'></div>"
 
 
 def quoted(label: str, text: str, kind: str = "") -> str:
@@ -304,6 +309,28 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
         return [p for p in project_list(current_sessions()) if Path(p).is_dir()]
 
     questions = BrowserQuiz(db_path, current_sessions, ask=ask)
+    reviews = BrowserAnalysis(db_path, ask=ask)
+
+    def analysis_action(path: str, data: dict) -> dict | None:
+        if path == "/analyze/new":
+            known["sessions"] = None  # Claude Code may have written more since
+            found = folders()
+            found.sort(key=lambda p: not (project and same_folder(p, project)))  # this folder first
+            with Storage(db_path) as db:
+                rows = [(p, new_sessions(db, current_sessions(), p)) for p in found]
+            return {"projects": [{"project": p, "name": Path(p).name or p, "count": len(todo),
+                                  "titles": [s.title or s.id[:8] for s in todo]}
+                                 for p, todo in rows if todo][:3]}
+        if path == "/analyze/start":
+            # Only a folder that has Claude Code sessions, as for questions.
+            if data.get("project") not in folders():
+                return None
+            with Storage(db_path) as db:
+                todo = new_sessions(db, current_sessions(), data["project"])
+            return reviews.start(data["project"], todo) if todo else {"status": "nothing"}
+        if path == "/analyze/poll":
+            return reviews.poll(str(data.get("job", "")))
+        return None
 
     def quiz_action(path: str, data: dict) -> dict | None:
         left = data.get("left", 0)
@@ -361,7 +388,8 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
         def do_POST(self):
             # Other sites cannot read the token, and a custom header needs a CORS check we never pass.
             path = urlparse(self.path).path
-            if (not self.local_host() or path not in ("/rate", "/quiz/next", "/quiz/poll", "/quiz/answer")
+            if (not self.local_host() or path not in ("/rate", "/quiz/next", "/quiz/poll", "/quiz/answer",
+                                                       "/analyze/new", "/analyze/start", "/analyze/poll")
                     or not secrets.compare_digest(self.headers.get("X-Projectale-Token", ""), token)):
                 return self.send_error(403)
             length = int(self.headers.get("Content-Length") or 0)
@@ -374,7 +402,7 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
             if not isinstance(data, dict):
                 return self.send_error(400)
             if path != "/rate":
-                result = quiz_action(path, data)
+                result = (analysis_action if path.startswith("/analyze/") else quiz_action)(path, data)
                 if result is None:
                     return self.send_error(400)
                 return self.reply(json.dumps(result, ensure_ascii=False).encode("utf-8"), "application/json")

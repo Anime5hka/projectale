@@ -14,6 +14,12 @@ const TEXT = {
     seeAgain: "You will see this one again in a couple of days.", next: "Next question",
     score: (r, total) => `Right: ${r} of ${total}`, more: "3 more questions", retry: "Try again",
     lost: "No answer from the dashboard. Is it still running in the terminal?", keys: "Keys 1, 2, 3, 4 work too.",
+    newTitle: "Not reviewed yet", review: "Review",
+    newCount: (n) => (n === 1 ? "1 new session" : `${n} new sessions`),
+    reviewNote: "Each session is shortened and sent to Anthropic through your Claude Code, which uses your limits. "
+      + "Usually 1-2 minutes per session.",
+    reviewing: (k, n, title) => `Session ${k} of ${n}: ${title}`, reviewed: "Done. Opening the reports…",
+    busy: "Another review is running. Wait for it to finish.",
   },
   ru: {
     copy: "Скопировать запрос", copied: "Скопировано", copyFailed: "Выдели текст и нажми Ctrl+C",
@@ -27,6 +33,16 @@ const TEXT = {
     seeAgain: "Этот вопрос вернётся через пару дней.", next: "Следующий вопрос",
     score: (r, total) => `Верно: ${r} из ${total}`, more: "Ещё 3 вопроса", retry: "Попробовать снова",
     lost: "Дашборд не отвечает. Он ещё запущен в терминале?", keys: "Можно нажимать 1, 2, 3, 4.",
+    newTitle: "Ещё не разобраны", review: "Разобрать",
+    newCount: (n) => {
+      const ones = n % 10, tens = n % 100;
+      const form = tens >= 11 && tens <= 14 ? 2 : ones === 1 ? 0 : ones >= 2 && ones <= 4 ? 1 : 2;
+      return `${n} ${["новая сессия", "новые сессии", "новых сессий"][form]}`;
+    },
+    reviewNote: "Каждая сессия в сокращённом виде отправляется в Anthropic через твой Claude Code и тратит лимиты. "
+      + "Обычно 1–2 минуты на сессию.",
+    reviewing: (k, n, title) => `Сессия ${k} из ${n}: ${title}`, reviewed: "Готово. Открываю отчёты…",
+    busy: "Уже идёт другой разбор. Дождись, пока он закончится.",
   },
 };
 const text = TEXT[document.documentElement.lang] || TEXT.en;
@@ -255,6 +271,71 @@ if (area && token) {
 
   start.addEventListener("click", begin);
   area.replaceChildren(start);
+}
+
+// New sessions on the progress page: review them without going back to the terminal.
+const newArea = document.getElementById("new-sessions");
+const seconds = (since) => `${Math.round((Date.now() - since) / 1000)} ${document.documentElement.lang === "ru" ? "с" : "s"}`;
+
+async function review(project, row) {
+  for (const button of newArea.querySelectorAll("button")) button.disabled = true;
+  const status = element("p", "review-status", null);
+  status.setAttribute("role", "status");
+  row.append(status);
+  const begun = Date.now();
+  let progress = { done: 0, total: 0, current: "" };
+  const draw = () => {
+    status.textContent = progress.total
+      ? `${text.reviewing(Math.min(progress.done + 1, progress.total), progress.total, progress.current)}… ${seconds(begun)}`
+      : `… ${seconds(begun)}`;
+  };
+  const clock = setInterval(draw, 1000);
+  const stop = (message) => {
+    clearInterval(clock);
+    status.textContent = message;
+    for (const button of newArea.querySelectorAll("button")) button.disabled = false;
+  };
+  try {
+    const started = await post("/analyze/start", { project });
+    if (started.status === "busy") return stop(text.busy);
+    if (!started.job) return location.reload();
+    for (;;) {
+      progress = await post("/analyze/poll", { job: started.job });
+      draw();
+      if (progress.status === "error") return stop(progress.message);
+      if (progress.status === "done") break;
+      await new Promise((done) => setTimeout(done, 2000));
+    }
+    clearInterval(clock);
+    status.textContent = text.reviewed;
+    location.reload();
+  } catch {
+    stop(text.lost);
+  }
+}
+
+if (newArea && token) {
+  post("/analyze/new", {}).then(({ projects }) => {
+    if (!projects.length) return;
+    const panel = element("section", "panel new-sessions", null);
+    panel.append(element("h2", "", text.newTitle));
+    for (const item of projects) {
+      const row = element("div", "new-row", null);
+      const about = element("div", "", null);
+      const name = element("strong", "", item.name);
+      name.dir = "auto";
+      const titles = element("p", "muted", item.titles.join(" · "));
+      titles.dir = "auto";
+      about.append(name, " · ", text.newCount(item.count), titles);
+      const button = element("button", "primary", text.review);
+      button.type = "button";
+      button.addEventListener("click", () => review(item.project, row));
+      row.append(about, button);
+      panel.append(row);
+    }
+    panel.append(element("p", "muted note", text.reviewNote));
+    newArea.replaceChildren(panel);
+  }).catch(() => {});
 }
 
 // Search and skill filter for the technique library.

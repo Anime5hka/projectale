@@ -13,15 +13,9 @@ from projectale.dashboard import make_server
 from projectale.i18n import LANG, count, t
 from projectale.llm import LLMError
 from projectale.models import SKILLS, Report, Session
-from projectale.sessions import pick_sessions, project_list, read_sessions
+from projectale.sessions import MAX_NEW, is_new, pick_sessions, project_list, read_sessions
 from projectale.storage import Storage
 from projectale.techniques import load_frameworks, load_techniques
-
-
-def is_new(db: Storage, session: Session) -> bool:
-    """Never analyzed, or the session went on after its analysis."""
-    until = db.analyzed_until(session.id)
-    return until is None or until < session.ended_at
 
 
 def cmd_projects(args):
@@ -336,7 +330,6 @@ MENU = [("analyze", "menu_analyze", True),
         ("rate", "menu_rate", False),
         ("feedback", "menu_feedback", False),
         ("folder", "menu_folder", False)]
-MAX_NEW = 5  # sessions reviewed in one go from the menu: each one uses the person's limits
 
 
 def choose_project(sessions: list[Session]) -> str | None:
