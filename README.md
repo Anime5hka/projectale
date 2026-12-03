@@ -42,6 +42,15 @@ python -m projectale feedback     # send your comment and ratings to the authors
 - The interface is in English or Russian, following your system. Set `PROJECTALE_LANG=en` or `ru` to choose.
 - If your Python scripts folder is on PATH, you can type `projectale` instead of `python -m projectale`.
 
+## Offline demo
+
+```
+python -m projectale demo             # the dashboard
+python -m projectale demo --terminal  # the terminal menu
+```
+
+A sample project (a habit tracker) with four real Claude Code sessions and the model's answers recorded earlier. It needs no internet and no Claude Code, sends nothing and leaves your own data alone: everything lives in `~/.projectale-demo/`, made anew on each start. The sample is in the interface language.
+
 ## Questions while Claude works
 
 An optional Claude Code mod shows a question above the prompt while Claude is busy. Nothing new opens. Install the program first, then type this in Claude Code (in a terminal):
@@ -76,7 +85,7 @@ Then delete the folder `~/.projectale/`.
 
 ## Status
 
-Early version, tried mostly on Windows. How accurate the analysis is has not been measured yet: `rate` is there for that.
+Early version, tried on Windows and Linux. How accurate the analysis is has not been measured yet: `rate` is there for that.
 
 Works: Claude Code sessions, 43 practices from Anthropic's documentation, AI analysis, dashboard, questions about your code.
 Planned: an Antigravity adapter, practices from OpenAI and Google.
@@ -103,9 +112,12 @@ projectale/
   ui.py            — terminal formatting
   llm.py           — calls `claude -p`
   storage.py       — local SQLite storage
+  replay.py        — records the model's answers and plays them back
+  demo.py          — the offline demo (demo_data/: sample sessions and answers)
   dashboard.py     — local website (dashboard.css, dashboard.js)
   __main__.py      — commands
 mod/               — Claude Code mod: questions above the prompt
+scripts/           — rebuild the demo: make_demo.py, record_demo.py
 tests/             — unit tests
 ```
 
