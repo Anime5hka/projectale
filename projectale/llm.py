@@ -7,7 +7,9 @@ import os
 import re
 import subprocess
 import tempfile
+from pathlib import Path
 
+from projectale import replay
 from projectale.i18n import t
 
 
@@ -17,6 +19,7 @@ class LLMError(Exception):
 
 # What a failure usually means, from words in the message. Checked in this order.
 CAUSES = [
+    ("err_offline", r"offline demo"),
     ("err_missing", r"command was not found"),
     ("err_timeout", r"did not answer within"),
     ("err_login", r"not logged in|please log ?in|/login|authenticat|invalid api key|\b401\b|oauth"),
@@ -58,6 +61,20 @@ def find_program(name: str) -> str | None:
 
 
 def ask_claude(prompt: str, model: str = "sonnet", timeout: int = 300) -> str:
+    replaying = os.environ.get("PROJECTALE_REPLAY")
+    if replaying:  # the offline demo: answers recorded earlier, nothing is sent
+        answer = replay.replay(Path(replaying), prompt)
+        if answer is None:
+            raise LLMError("The offline demo has no recorded answer for this request.")
+        return answer
+    answer = _call_claude(prompt, model, timeout)
+    recording = os.environ.get("PROJECTALE_RECORD")
+    if recording:
+        replay.record(Path(recording), prompt, answer)
+    return answer
+
+
+def _call_claude(prompt: str, model: str, timeout: int) -> str:
     claude = find_program("claude")
     if not claude:
         raise LLMError("The 'claude' command was not found. Install Claude Code and log in first.")
