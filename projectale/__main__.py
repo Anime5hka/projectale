@@ -395,18 +395,17 @@ def choose_project(sessions: list[Session]) -> str | None:
             return projects[int(reply) - 1][0]
 
 
-def suggestion(db: Storage, sessions: list[Session], project: str) -> tuple[str, list[str]] | None:
-    """The one thing worth doing now in this project: (label, command line)."""
+def suggestion(db: Storage, sessions: list[Session], project: str) -> str | None:
+    """The one thing worth doing now in this project, done in the dashboard."""
     mine = pick_sessions(sessions, project, MAX_NEW)
-    new = [number for number, s in enumerate(mine, 1) if is_new(db, s)]
+    new = sum(is_new(db, s) for s in mine)
     if new:
-        return (t("todo_new", count=count(len(new), "new_session")),
-                ["analyze", "--project", project, "--last", str(new[-1])])
+        return t("todo_new", count=count(new, "new_session"))
     due = len(db.due_reviews(str(Path(project).resolve()), datetime.now(timezone.utc).isoformat(timespec="seconds")))
     if due:
-        return t("todo_due", count=due), ["quiz", "--project", project, "--count", str(min(due, 5))]
+        return t("todo_due", count=due)
     if mine:
-        return t("todo_quiz"), ["quiz", "--project", project]
+        return t("todo_quiz")
     return None
 
 
@@ -433,7 +432,7 @@ def cmd_menu(parser: argparse.ArgumentParser):
             shown = project
         print()
         # The dashboard is the main place: it reviews sessions and asks questions too.
-        there = ui.color(" · " + t("menu_there", todo=todo[0][:1].lower() + todo[0][1:]), ui.DIM) if todo else ""
+        there = ui.color(" · " + t("menu_there", todo=todo[:1].lower() + todo[1:]), ui.DIM) if todo else ""
         print("  " + ui.color(ui.sym("enter"), ui.ACCENT) + "  " + ui.color(t("menu_open"), ui.BOLD) + there)
         for number, (name, label, _) in enumerate(MENU, 1):
             print("  " + ui.color(f"{number}", ui.ACCENT) + f"  {name:11}" + ui.color(t(label), ui.DIM))

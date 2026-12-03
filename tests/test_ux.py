@@ -75,12 +75,12 @@ class NewSessionTest(unittest.TestCase):
             db = Storage(Path(tmp) / "test.db")
             session = make_session()
             self.assertTrue(is_new(db, session))
-            self.assertEqual(suggestion(db, [session], "C:/demo")[1][:2], ["analyze", "--project"])
+            self.assertEqual(suggestion(db, [session], "C:/demo"), "Review 1 new session")
             db.save_session(session)
             self.assertTrue(is_new(db, session))  # stored, but never analyzed
             db.save_report(Report("s1", "now", "m"))
             self.assertFalse(is_new(db, session))
-            self.assertEqual(suggestion(db, [session], "C:/demo")[1][0], "quiz")
+            self.assertEqual(suggestion(db, [session], "C:/demo"), "Answer 3 questions about your code")
             self.assertTrue(is_new(db, make_session(ended="2026-12-01T11:00:00")))
             db.close()
 
