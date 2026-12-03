@@ -6,3 +6,8 @@ __pycache__/
 build/
 dist/
 *.egg-info/
+
+# Competition documents from the organizers: kept local, not published
+00_General_Rules.md
+01_AI_Solutions.md
+image.png
