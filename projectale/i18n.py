@@ -153,9 +153,6 @@ STRINGS = {
     "no_reports": ("No reports yet", "Отчётов пока нет"),
     "no_reports_text": ("Run this in your project folder, then reload this page:",
                         "Запусти это в папке проекта и обнови страницу:"),
-    "sessions_analyzed": ("Sessions analyzed", "Разобрано сессий"),
-    "findings": ("Findings", "Замечаний"),
-    "ideas": ("Ideas", "Идей"),
     "confirmed": ("Findings you confirmed", "Подтверждено замечаний"),
     "try_next": ("Try this next", "Попробуй в следующий раз"),
     "from": ("From", "Из сессии"),
@@ -201,6 +198,8 @@ COUNTED = {
     "finding": (("finding", "findings"), ("замечание", "замечания", "замечаний")),
     "question": (("question", "questions"), ("вопрос", "вопроса", "вопросов")),
     "session_ago": (("session", "sessions"), ("сессию", "сессии", "сессий")),
+    "reviewed": (("session reviewed", "sessions reviewed"), ("сессия разобрана", "сессии разобраны", "сессий разобрано")),
+    "idea": (("idea", "ideas"), ("идея", "идеи", "идей")),
 }
 
 
@@ -209,11 +208,15 @@ def t(key: str, **values) -> str:
     return text.format(**values) if values else text
 
 
-def count(number: int, key: str) -> str:
-    """'3 findings', '3 замечания'."""
+def word(number: int, key: str) -> str:
+    """The word that goes after a number: 'findings', 'замечания'."""
     en, ru = COUNTED[key]
     if LANG != "ru":
-        return f"{number} {en[0] if number == 1 else en[1]}"
+        return en[0] if number == 1 else en[1]
     tens, ones = number % 100, number % 10
-    form = 2 if 11 <= tens <= 14 else 0 if ones == 1 else 1 if 2 <= ones <= 4 else 2
-    return f"{number} {ru[form]}"
+    return ru[2 if 11 <= tens <= 14 else 0 if ones == 1 else 1 if 2 <= ones <= 4 else 2]
+
+
+def count(number: int, key: str) -> str:
+    """'3 findings', '3 замечания'."""
+    return f"{number} {word(number, key)}"

@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
 from projectale import i18n
-from projectale.i18n import count, t
+from projectale.i18n import count, t, word
 from projectale.llm import ask_claude
 from projectale.quiz import BrowserQuiz, NoMaterial
 from projectale.browser_analysis import BrowserAnalysis
@@ -253,9 +253,9 @@ def index_page(db: Storage, project: str | None = None) -> str:
         return page(t("no_reports"), NEW_SESSIONS + f"<p>{t('no_reports_text')}</p>"
                                      "<div class='quote better'>python -m projectale analyze</div>"
                                      + exercise_section(db), "/")
-    totals = {t("sessions_analyzed"): len(pairs),
-              t("findings"): sum(len(r.findings) for _, r in pairs),
-              t("ideas"): sum(len(r.tips) for _, r in pairs)}
+    numbers = {"reviewed": len(pairs), "finding": sum(len(r.findings) for _, r in pairs),
+               "idea": sum(len(r.tips) for _, r in pairs)}
+    totals = {word(number, key): number for key, number in numbers.items()}
     ids = {s.id for s, _ in pairs}
     ratings = {key: value for key, value in db.get_ratings().items() if key[0] in ids}
     if ratings:

@@ -11,7 +11,7 @@ from urllib.request import Request, urlopen
 from projectale import i18n
 from projectale.__main__ import is_new, suggestion
 from projectale.dashboard import index_page, make_server, session_page, techniques_page
-from projectale.models import Finding, Message, Report, Session
+from projectale.models import Finding, Message, Report, Session, Tip
 from projectale.storage import Storage
 from projectale.techniques import load_frameworks, load_techniques
 
@@ -29,6 +29,17 @@ class LanguageTest(unittest.TestCase):
                               "21 замечание", "22 замечания", "112 замечаний"])
         self.assertEqual(i18n.count(1, "finding"), "1 finding")
         self.assertEqual(i18n.count(2, "finding"), "2 findings")
+
+    def test_totals_agree_with_their_numbers(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(i18n, "LANG", "ru"):
+            db = Storage(Path(tmp) / "test.db")
+            db.save_session(Session("a", "claude_code", "/p", "2026-12-01", "2026-12-01", "App"))
+            db.save_report(Report("a", "now", "m", [Finding("verification", 0, "p", "give-a-check", "a")],
+                                  [Tip(0, "x", "why", "example")]))
+            html = index_page(db)
+            db.close()
+        for pair in ("<dt>сессия разобрана</dt><dd>1</dd>", "<dt>замечание</dt><dd>1</dd>", "<dt>идея</dt><dd>1</dd>"):
+            self.assertIn(pair, html)
 
     def test_every_string_has_both_languages(self):
         for key, pair in i18n.STRINGS.items():
