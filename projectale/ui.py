@@ -71,6 +71,13 @@ def under(text: str, code: str = "") -> str:
     return color(body, code) if code else body
 
 
+def quote(text: str) -> str:
+    """A suggested prompt, set apart by a bar in the accent color."""
+    bar = "    " + color(sym("v"), ACCENT) + " "
+    lines = textwrap.wrap(" ".join(text.split()), width() - 6)
+    return "\n".join(bar + line for line in lines)
+
+
 def success(text: str) -> str:
     return color(f"  {sym('ok')} {text}", GREEN)
 

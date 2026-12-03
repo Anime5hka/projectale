@@ -8,10 +8,6 @@ from projectale.models import SKILLS, Report, Session
 from projectale.storage import Storage
 from projectale.techniques import load_frameworks, load_techniques
 
-# A technique counts as improved when it was flagged before,
-# but not in this many of the latest analyzed sessions.
-CLEAN_STREAK = 3
-
 SKILL_NAMES = {"task_setting": "Task setting", "decomposition": "Decomposition",
                "verification": "Verification", "architecture": "Architecture"}
 
@@ -30,7 +26,7 @@ def page(title: str, body: str, current: str = "", subtitle: str = "") -> str:
             "<meta name='viewport' content='width=device-width, initial-scale=1'>"
             f"<title>{escape(title)}</title><style>{style}</style>"
             "<script src='/app.js' defer></script></head><body>"
-            "<header><div class='top'><a class='brand' href='/'><span aria-hidden='true'></span>Projectale</a>"
+            "<header><div class='top'><a class='brand' href='/'>projectale<span aria-hidden='true'></span></a>"
             f"<nav>{''.join(nav_link(url, name, current) for url, name in NAV)}</nav></div></header>"
             f"<main><h1 dir='auto'>{escape(title)}</h1>"
             + (f"<p class='subtitle'>{escape(subtitle)}</p>" if subtitle else "")
@@ -48,15 +44,16 @@ def analyzed_sessions(db: Storage) -> list[tuple[Session, Report]]:
     return [(s, r) for s, r in reversed(pairs) if r]
 
 
-def technique_status(pairs: list[tuple[Session, Report]]) -> dict[str, tuple[int, str]]:
-    """technique id -> (times flagged, "improved" or "practice")."""
+def technique_status(pairs: list[tuple[Session, Report]]) -> dict[str, tuple[int, int]]:
+    """technique id -> (times flagged, analyzed sessions since the last time).
+
+    Silence is not proof of learning (there may have been no occasion), so no "improved" verdict.
+    """
     status = {}
-    recent = {f.technique_id for _, r in pairs[-CLEAN_STREAK:] for f in r.findings}
-    for _, report in pairs:
+    for number, (_, report) in enumerate(pairs):
         for finding in report.findings:
-            count = status.get(finding.technique_id, (0, ""))[0] + 1
-            state = "practice" if finding.technique_id in recent else "improved"
-            status[finding.technique_id] = (count, state)
+            count = status.get(finding.technique_id, (0, 0))[0] + 1
+            status[finding.technique_id] = (count, len(pairs) - 1 - number)
     return status
 
 
@@ -64,29 +61,50 @@ def session_name(session: Session) -> str:
     return session.title or session.id[:8]
 
 
-def chart(pairs: list[tuple[Session, Report]]) -> str:
-    """One stacked bar per session, newest first. Bar length is the number of findings."""
-    biggest = max(len(report.findings) for _, report in pairs) or 1
-    legend = "".join(f"<li style='--key:var(--{s})'>{SKILL_NAMES[s]}</li>" for s in SKILLS)
-    rows, table = [], []
+def session_link(session: Session) -> str:
+    return f"/session?id={quote(session.id)}"
+
+
+def skill_key(skill: str) -> str:
+    return f"<span class='swatch' style='--key:var(--{escape(skill)})'></span>"
+
+
+def next_step(pairs: list[tuple[Session, Report]]) -> str:
+    """The one thing to try now: the first finding of the newest session that has any."""
     for session, report in reversed(pairs):
-        counts = {s: sum(f.skill == s for f in report.findings) for s in SKILLS}
-        bar = "".join(
-            f"<span style='--key:var(--{s});width:{100 * n / biggest:.1f}%' "
-            f"title='{SKILL_NAMES[s]}: {n}'></span>"
-            for s, n in counts.items() if n)
-        name = escape(session_name(session))
-        date = escape(session.started_at[:10])
+        if report.findings:
+            finding = report.findings[0]
+            t = {t.id: t for t in load_techniques()}.get(finding.technique_id)
+            return (f"<section class='panel focus'><h2>Try this next</h2>"
+                    f"<h3>{escape(t.name if t else finding.technique_id)}</h3>"
+                    f"<p>{escape(t.summary if t else '')}</p>"
+                    f"{quoted('Next time', finding.advice, 'better')}"
+                    f"<p class='from'>From <a dir='auto' href='{session_link(session)}'>"
+                    f"{escape(session_name(session))}</a></p></section>")
+    return ""
+
+
+def session_list(pairs: list[tuple[Session, Report]]) -> str:
+    """Newest first. One mark per finding, colored by skill, so sessions can be compared."""
+    totals = {s: sum(f.skill == s for _, r in pairs for f in r.findings) for s in SKILLS}
+    legend = "".join(f"<li>{skill_key(s)}{SKILL_NAMES[s]} <b>{totals[s]}</b></li>" for s in SKILLS)
+    rows = []
+    for session, report in reversed(pairs):
+        marks = "".join(f"<i style='--key:var(--{escape(f.skill)})' title='{escape(SKILL_NAMES.get(f.skill, f.skill))}'></i>"
+                        for f in sorted(report.findings, key=lambda f: f.skill))
+        count = len(report.findings)
         rows.append(
-            f"<li><div><a dir='auto' style='display:block' href='/session?id={quote(session.id)}'>{name}</a>"
-            f"<time>{date}</time></div><div class='bar' aria-hidden='true'>{bar}</div>"
-            f"<span class='count'>{len(report.findings)}</span></li>")
-        table.append(f"<tr><td dir='auto'>{name}</td>"
-                     + "".join(f"<td class='number'>{counts[s]}</td>" for s in SKILLS) + "</tr>")
-    headers = "".join(f"<th class='number' scope='col'>{SKILL_NAMES[s]}</th>" for s in SKILLS)
-    return (f"<section class='panel'><ul class='legend'>{legend}</ul><ul class='chart'>{''.join(rows)}</ul>"
-            f"<details><summary>Show as table</summary><div class='scroll'><table>"
-            f"<tr><th scope='col'>Session</th>{headers}</tr>{''.join(table)}</table></div></details></section>")
+            f"<li><a href='{session_link(session)}'><span class='name' dir='auto'>{escape(session_name(session))}</span>"
+            f"<time>{escape(session.started_at[:10])}</time>"
+            f"<span class='marks' aria-hidden='true'>{marks}</span>"
+            f"<span class='count'>{count} {'finding' if count == 1 else 'findings'}</span></a></li>")
+    return f"<ul class='legend'>{legend}</ul><ul class='sessions panel'>{''.join(rows)}</ul>"
+
+
+def since_text(sessions: int) -> str:
+    if sessions == 0:
+        return "Latest session"
+    return f"{sessions} {'session' if sessions == 1 else 'sessions'} ago"
 
 
 def technique_table(pairs: list[tuple[Session, Report]]) -> str:
@@ -96,13 +114,12 @@ def technique_table(pairs: list[tuple[Session, Report]]) -> str:
     techniques = {t.id: t for t in load_techniques()}
     rows = "".join(
         f"<tr><td>{escape(techniques[i].name if i in techniques else i)}</td>"
-        f"<td class='number'>{count}</td>"
-        f"<td>{'Improved' if state == 'improved' else 'Keep practicing'}</td></tr>"
-        # Most frequent first.
-        for i, (count, state) in sorted(status.items(), key=lambda item: -item[1][0]))
+        f"<td class='number'>{count}</td><td class='number'>{since_text(since)}</td></tr>"
+        # Most recent first, then most frequent.
+        for i, (count, since) in sorted(status.items(), key=lambda item: (item[1][1], -item[1][0])))
     return (f"<section class='panel'><div class='scroll'><table><tr><th scope='col'>Technique</th>"
-            f"<th class='number' scope='col'>Times flagged</th><th scope='col'>Status</th></tr>{rows}</table></div>"
-            f"<p class='label'>Improved: not flagged in the last {CLEAN_STREAK} analyzed sessions.</p></section>")
+            f"<th class='number' scope='col'>Times flagged</th>"
+            f"<th class='number' scope='col'>Last flagged</th></tr>{rows}</table></div></section>")
 
 
 VERDICT_NAMES = {"good": "Understood", "partial": "Partly", "missed": "Not yet"}
@@ -123,18 +140,6 @@ def exercise_section(db: Storage) -> str:
             f"<p class='label' style='margin-top:0'>Understood {good} of {len(done)} answered.</p>{cards}</section>")
 
 
-def skill_summary(pairs: list[tuple[Session, Report]]) -> str:
-    """How many findings each skill has, as one bar per skill."""
-    counts = {s: sum(f.skill == s for _, r in pairs for f in r.findings) for s in SKILLS}
-    biggest = max(counts.values()) or 1
-    rows = "".join(
-        f"<li style='--key:var(--{s})'><span>{SKILL_NAMES[s]}</span>"
-        f"<span class='track' aria-hidden='true'><span style='width:{100 * n / biggest:.1f}%'></span></span>"
-        f"<span class='count'>{n}</span></li>"
-        for s, n in counts.items())
-    return f"<section class='panel'><ul class='skills'>{rows}</ul></section>"
-
-
 def techniques_page(db: Storage) -> str:
     """The whole technique base, grouped by skill."""
     status = technique_status(analyzed_sessions(db))
@@ -143,7 +148,7 @@ def techniques_page(db: Storage) -> str:
     for skill in SKILLS:
         items = []
         for t in (t for t in techniques if t.skill == skill):
-            count = status.get(t.id, (0, ""))[0]
+            count = status.get(t.id, (0, 0))[0]
             flagged = f"<span class='chip'>flagged {count}×</span>" if count else ""
             items.append(
                 f"<details><summary>{escape(t.name)} {flagged}</summary><p>{escape(t.summary)}</p>"
@@ -170,8 +175,8 @@ def index_page(db: Storage) -> str:
         totals["Findings you confirmed"] = f"{sum(ratings.values())}/{len(ratings)}"
     stats = "".join(f"<div><dt>{name}</dt><dd>{value}</dd></div>" for name, value in totals.items())
     body = (f"<dl class='totals'>{stats}</dl>"
-            f"<h2>By skill</h2>{skill_summary(pairs)}"
-            f"<h2>Findings per session</h2>{chart(pairs)}"
+            f"{next_step(pairs)}"
+            f"<h2>Sessions</h2>{session_list(pairs)}"
             f"<h2>Techniques</h2>{technique_table(pairs)}"
             f"{exercise_section(db)}")
     return page("Your progress", body, "/")
@@ -192,10 +197,12 @@ def finding_card(session: Session, finding, techniques: dict) -> str:
     source = (f" · <a href='{escape(t.source)}' target='_blank' rel='noreferrer'>source</a>" if t else "")
     skill = SKILL_NAMES.get(finding.skill, escape(finding.skill))
     return (f"<article class='panel'><h3>{title}</h3>"
-            f"<p class='meta'><span class='swatch' style='--key:var(--{escape(finding.skill)})'></span>{skill}{source}</p>"
+            f"<p class='meta'>{skill_key(finding.skill)}{skill}{source}</p>"
             f"{quoted('You wrote', prompt_at(session, finding.message_index))}"
             f"<p dir='auto'>{escape(finding.problem)}</p>"
-            f"{quoted('Next time', finding.advice, 'better')}</article>")
+            f"{quoted('Next time, version 1' if finding.alternative else 'Next time', finding.advice, 'better')}"
+            + (quoted('Or version 2', finding.alternative, 'better') if finding.alternative else "")
+            + "</article>")
 
 
 def tip_card(session: Session, tip, frameworks: dict) -> str:

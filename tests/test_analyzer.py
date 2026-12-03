@@ -94,7 +94,7 @@ class DashboardTest(unittest.TestCase):
         def report(*ids):
             return Report("s", "", "m", [Finding("verification", 0, "p", i, "a") for i in ids])
         pairs = [(None, report("old", "new")), (None, report()), (None, report()), (None, report("new"))]
-        self.assertEqual(technique_status(pairs), {"old": (1, "improved"), "new": (2, "practice")})
+        self.assertEqual(technique_status(pairs), {"old": (1, 3), "new": (2, 0)})
 
     def test_ratings_replace_and_show(self):
         with tempfile.TemporaryDirectory() as tmp:

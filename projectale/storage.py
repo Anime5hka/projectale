@@ -52,6 +52,20 @@ CREATE TABLE IF NOT EXISTS ratings (
     correct INTEGER NOT NULL,
     PRIMARY KEY (session_id, message_index, technique_id)
 );
+CREATE TABLE IF NOT EXISTS alternatives (
+    report_id INTEGER NOT NULL REFERENCES reports(id),
+    message_index INTEGER NOT NULL,
+    technique_id TEXT NOT NULL,
+    advice TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS notes (
+    session_id TEXT NOT NULL,
+    message_index INTEGER NOT NULL,
+    technique_id TEXT NOT NULL,
+    comment TEXT NOT NULL,
+    choice INTEGER NOT NULL,
+    PRIMARY KEY (session_id, message_index, technique_id)
+);
 CREATE TABLE IF NOT EXISTS exercises (
     created_at TEXT NOT NULL,
     project TEXT NOT NULL,
@@ -126,6 +140,11 @@ class Storage:
                  for f in r.findings],
             )
             self.conn.executemany(
+                "INSERT INTO alternatives VALUES (?, ?, ?, ?)",
+                [(report_id, f.message_index, f.technique_id, f.alternative)
+                 for f in r.findings if f.alternative],
+            )
+            self.conn.executemany(
                 "INSERT INTO tips VALUES (?, ?, ?, ?, ?)",
                 [(report_id, t.message_index, t.framework_id, t.why, t.example) for t in r.tips],
             )
@@ -144,11 +163,13 @@ class Storage:
             "WHERE report_id = ?",
             (row[0],),
         ).fetchall()
+        alternatives = {(index, technique): advice for index, technique, advice in self.conn.execute(
+            "SELECT message_index, technique_id, advice FROM alternatives WHERE report_id = ?", (row[0],))}
         tips = self.conn.execute(
             "SELECT message_index, framework_id, why, example FROM tips WHERE report_id = ?",
             (row[0],),
         ).fetchall()
-        return Report(*row[1:], findings=[Finding(*f) for f in findings],
+        return Report(*row[1:], findings=[Finding(*f, alternative=alternatives.get((f[1], f[3]), "")) for f in findings],
                       tips=[Tip(*t) for t in tips])
 
     # --- exercises ---
@@ -181,3 +202,18 @@ class Storage:
         rows = self.conn.execute("SELECT * FROM ratings").fetchall()
         return {(session_id, index, technique): bool(correct)
                 for session_id, index, technique, correct in rows}
+
+    # --- notes: the person's comment and which version of the advice they preferred ---
+
+    def save_note(self, session_id: str, finding: Finding, comment: str, choice: int):
+        """choice: 1 or 2, or 0 if there was nothing to choose or neither."""
+        with self.conn:
+            self.conn.execute(
+                "INSERT OR REPLACE INTO notes VALUES (?, ?, ?, ?, ?)",
+                (session_id, finding.message_index, finding.technique_id, comment, choice),
+            )
+
+    def get_notes(self) -> dict[tuple[str, int, str], tuple[str, int]]:
+        rows = self.conn.execute("SELECT * FROM notes").fetchall()
+        return {(session_id, index, technique): (comment, choice)
+                for session_id, index, technique, comment, choice in rows}

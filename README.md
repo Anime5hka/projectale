@@ -1,20 +1,26 @@
 # Projectale
 
-An AI coach for people who write code with AI.
+An AI coach for people who write code with AI. [Описание на русском](README.ru.md)
 
-Projectale reads your Claude Code sessions, shows the moments where you could have worked better, and suggests a technique for next time. When it really fits a prompt, it also offers an idea: a way of thinking or of setting a task (vertical slice, pre-mortem and others). It trains task setting, decomposition, verification and understanding a project's architecture.
+Projectale reads your Claude Code sessions, shows the moments where you could have worked better and what to write next time, and asks short questions about how your project is built.
+
+![Dashboard with sample data](docs/dashboard.png)
+
+*The dashboard, filled with sample data.*
 
 ## Install
 
 You need [Claude Code](https://code.claude.com) (logged in) and Python 3.10+.
 
-```
-pip install https://github.com/Anime5hka/projectale/archive/main.zip
-```
+**Ask your AI agent.** Paste this into Claude Code:
 
-Or let your AI agent do it. Paste this into Claude Code:
+> Install Projectale. Read https://raw.githubusercontent.com/Anime5hka/projectale/main/INSTALL.md and follow it.
 
-> Install Projectale: run `pip install https://github.com/Anime5hka/projectale/archive/main.zip`, then check that `python -m projectale --help` works.
+**Or do it yourself.** The same command updates an older version:
+
+```
+python -m pip install --upgrade https://github.com/Anime5hka/projectale/archive/main.zip
+```
 
 ## Use
 
@@ -23,25 +29,42 @@ In your project folder:
 ```
 python -m projectale              # menu
 python -m projectale analyze      # review the latest session
-python -m projectale dashboard    # open reports and progress in the browser
-python -m projectale rate         # mark findings right or wrong, to measure accuracy
-python -m projectale quiz         # short questions about your code, e.g. while the AI is generating
+python -m projectale dashboard    # reports and progress in the browser
+python -m projectale quiz         # short questions about how your code fits together
+python -m projectale hook on      # a question opens by itself while Claude Code works
+python -m projectale rate         # mark findings right or wrong, comment, pick between two versions
+python -m projectale feedback     # send your comment and ratings to the authors, only if you want
 ```
 
-Other options: `analyze --last 3`, `analyze --project <folder>`, `projects` (lists folders that have sessions). If your Python scripts folder is on PATH, you can type `projectale` instead of `python -m projectale`.
+- `analyze --last 3` reviews several sessions, `--project <folder>` picks another folder, `projects` lists folders that have sessions.
+- `hook off` stops the automatic questions. A new window opens on Windows; on macOS and Linux you get a reminder instead.
+- If your Python scripts folder is on PATH, you can type `projectale` instead of `python -m projectale`.
 
 ## Where your data goes
 
 - Only sessions of the project you choose are analyzed.
 - The analysis runs through your own Claude Code (`claude -p`): a shortened transcript of the session is **sent to Anthropic**, and it uses your usage limits.
-- `quiz` sends a part of one code file the AI edited, and your answer.
+- `quiz` sends a part of one code file the AI edited, a list of which of those files use which, function names from up to 3 connected files, a few of your recent prompts (to match your language), earlier questions and your answer.
 - Before sending, common kinds of keys, passwords and email addresses are hidden. This is pattern matching and can miss things.
-- Reports and a copy of the analyzed sessions are stored on your computer in `~/.projectale/`. The dashboard is reachable only from your computer.
+- Reports and an **unmasked** copy of the analyzed sessions are stored on your computer in `~/.projectale/`. The dashboard is reachable only from your computer.
+- `hook on` writes to the project's `.claude/settings.local.json`. After that a question can start by itself, at most once in 20 minutes.
+- `feedback` shows the whole text first. By default it has ratings, comments, the version and the system, no session text. It is sent only if you submit the GitHub issue yourself, and that issue is public.
+
+## Uninstall
+
+```
+python -m projectale hook off     # in every project where you turned it on
+python -m pip uninstall projectale
+```
+
+Then delete the folder `~/.projectale/`.
 
 ## Status
 
-Early version. Works: Claude Code adapter, technique base (43 practices from Anthropic's documentation), AI analysis, dashboard, micro-exercises (run by hand in a second terminal).
-Planned: exercises that appear automatically, an Antigravity adapter, techniques from OpenAI and Google.
+Early version, tried mostly on Windows. How accurate the analysis is has not been measured yet: `rate` is there for that.
+
+Works: Claude Code sessions, 43 practices from Anthropic's documentation, AI analysis, dashboard, questions about your code.
+Planned: an Antigravity adapter, practices from OpenAI and Google.
 
 ## Development
 
@@ -58,6 +81,8 @@ projectale/
   redact.py        — hides secrets before sending
   analyzer.py      — builds the prompt, checks the model's answer
   exercises.py     — questions about your code and feedback on answers
+  hook.py          — asks questions by itself through a Claude Code hook
+  feedback.py      — builds the text a person may send to the authors
   ui.py            — terminal formatting
   llm.py           — calls `claude -p`
   storage.py       — local SQLite storage

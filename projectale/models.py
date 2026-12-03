@@ -39,6 +39,7 @@ class Finding:
     problem: str       # what went wrong
     technique_id: str  # which technique from the base would help
     advice: str        # how to apply it next time
+    alternative: str = ""  # a second version, when the model is unsure which is better
 
 
 @dataclass

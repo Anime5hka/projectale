@@ -5,7 +5,7 @@ from pathlib import Path
 
 from projectale.dashboard import exercise_section
 from projectale.exercises import (MAX_CODE, Exercise, ask_choice, ask_question, check_answer, edited_files,
-                                  pick_file, read_code)
+                                  find_links, pick_file, project_context, read_code)
 from projectale.llm import LLMError
 from projectale.models import Message, Session
 from projectale.storage import Storage
@@ -29,6 +29,20 @@ class ExercisesTest(unittest.TestCase):
         return Session("s", "claude_code", str(self.root),
                        messages=[Message("assistant", "tool_use", str(p), tool_name="Write") for p in paths])
 
+    def test_links_and_context(self):
+        app = self.write(self.root / "app.py", "from pkg import store\nprint('config')")
+        store = self.write(self.root / "store.py", "def save(x):\n    password = 'qwerty123456'")
+        config = self.write(self.root / "config.py")
+        page = self.write(self.root / "page.py", 'STYLE = Path(__file__).with_name("page.css")')
+        style = self.write(self.root / "page.css", "a {}")
+        links = find_links([app, store, config, page, style])
+        self.assertEqual(links[app], [store])  # "config" in a string is not an import
+        self.assertEqual(links[page], [style])
+        context = project_context(app, links, self.root)
+        self.assertIn("app.py uses: store.py", context)
+        self.assertIn("def save(x):", context)
+        self.assertNotIn("qwerty", context)
+
     def test_only_safe_code_files_inside_the_project(self):
         good = self.write(self.root / "app.py")
         newer = self.write(self.root / "web.js")
@@ -39,7 +53,7 @@ class ExercisesTest(unittest.TestCase):
         self.assertEqual(files, [good, newer])
 
     def test_prefers_files_not_asked_yet(self):
-        a, b = self.root / "a.py", self.root / "b.py"
+        a, b = self.write(self.root / "a.py"), self.write(self.root / "b.py")
         self.assertEqual(pick_file([a, b], {"a.py"}, self.root), b)
         self.assertEqual(pick_file([a], {"a.py"}, self.root), a)
 

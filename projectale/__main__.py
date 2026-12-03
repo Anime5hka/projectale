@@ -1,12 +1,13 @@
 """Command line entry point. Run `python -m projectale` for the menu."""
 import argparse
+import json
 import os
 import sys
 import webbrowser
 from datetime import datetime, timezone
 from pathlib import Path
 
-from projectale import config, exercises, ui
+from projectale import config, exercises, feedback, hook, ui
 from projectale.adapters import claude_code
 from projectale.analyzer import analyze
 from projectale.dashboard import make_server
@@ -58,14 +59,18 @@ def print_report(session: Session, report: Report):
         print(ui.bullet(technique.name if technique else finding.technique_id,
                         finding.skill.replace("_", " "), ui.YELLOW))
         print(ui.under("You wrote: " + ui.short(session.messages[finding.message_index].text, 160), ui.DIM))
-        print(ui.wrap(finding.problem, "    "))
-        print("\n" + ui.color("    Next time", ui.ACCENT))
-        print(ui.wrap(finding.advice, "    "))
+        print("\n" + ui.wrap(finding.problem, "    "))
+        print("\n" + ui.color("    Next time" + (", version 1" if finding.alternative else ""), ui.ACCENT))
+        print(ui.quote(finding.advice))
+        if finding.alternative:
+            print("\n" + ui.color("    Or version 2", ui.ACCENT))
+            print(ui.quote(finding.alternative))
+            print(ui.under("Say which is better: python -m projectale rate", ui.DIM))
     for tip in report.tips:
         framework = frameworks.get(tip.framework_id)
         print(ui.bullet("Idea: " + (framework.name if framework else tip.framework_id)))
         print(ui.under(tip.why, ui.DIM))
-        print(ui.wrap(tip.example, "    "))
+        print("\n" + ui.quote(tip.example))
 
 
 def cmd_analyze(args):
@@ -91,10 +96,10 @@ def cmd_analyze(args):
     print("\n" + ui.color("  Progress and full reports: python -m projectale dashboard", ui.DIM))
 
 
-def run_choice(name: str, code: str, samples: str, model: str) -> tuple | None:
+def run_choice(name: str, code: str, samples: str, model: str, context: str, asked: list) -> tuple | None:
     """Show a 3-option question. Returns (question, answer, verdict, feedback), or None to stop."""
     with ui.spinner("Making a question"):
-        choice = exercises.ask_choice(name, code, samples, model=model)
+        choice = exercises.ask_choice(name, code, samples, model=model, context=context, asked=asked)
     print("\n" + ui.box([(choice.question, ui.BOLD)]) + "\n")
     for number, option in enumerate(choice.options, 1):
         # Wrap first, then color the number, so color codes do not count as width.
@@ -114,16 +119,16 @@ def run_choice(name: str, code: str, samples: str, model: str) -> tuple | None:
     return choice.question, answer, "good" if right else "missed", choice.explanation
 
 
-def run_open(name: str, code: str, samples: str, model: str) -> tuple | None:
+def run_open(name: str, code: str, samples: str, model: str, context: str, asked: list) -> tuple | None:
     """A question answered in your own words (practice for explaining your code)."""
     with ui.spinner("Making a question"):
-        question = exercises.ask_question(name, code, samples, model=model)
+        question = exercises.ask_question(name, code, samples, model=model, context=context, asked=asked)
     print("\n" + ui.box([(question, ui.BOLD)]))
     reply = ui.ask("Your answer (empty to stop)")
     if not reply:
         return None
     with ui.spinner("Checking"):
-        verdict, feedback = exercises.check_answer(question, code, reply, model=model)
+        verdict, feedback = exercises.check_answer(question, f"{code}\n\n{context}", reply, model=model)
     print("\n" + (ui.success("Understood") if verdict == "good" else ui.failure(verdict.capitalize())))
     print(ui.under(feedback))
     return question, reply, verdict, feedback
@@ -140,15 +145,17 @@ def cmd_quiz(args):
     samples = "\n".join([m.text[:150] for m in sessions[0].messages
                          if m.role == "user" and m.kind == "text" and not m.text.startswith(("/", "<"))][-4:])
     run = run_open if args.open else run_choice
+    links = exercises.find_links(files)
     db = Storage(config.DB_PATH)
     right = answered = 0
     try:
         for number in range(1, args.count + 1):
-            used = {e.file for e in db.list_exercises() if e.project == str(root)}
-            path = exercises.pick_file(files, used, root)
+            done = [e for e in db.list_exercises() if e.project == str(root)]  # newest first
+            path = exercises.pick_file(files, {e.file for e in done}, root, links)
             name = path.relative_to(root).as_posix()
             print(ui.bullet(f"Question {number} of {args.count}", name), flush=True)
-            result = run(name, exercises.read_code(path), samples, args.model)
+            result = run(name, exercises.read_code(path), samples, args.model,
+                         exercises.project_context(path, links, root), [e.question for e in done])
             if result is None:
                 break
             answered += 1
@@ -163,6 +170,11 @@ def cmd_quiz(args):
         db.close()
         if answered:
             print("\n" + ui.box([(f"Right: {right} of {answered}", ui.BOLD)]))
+        if args.pause:  # the window opened by the hook must not vanish with the answer
+            try:
+                ui.ask("Enter to close")
+            except (KeyboardInterrupt, EOFError):
+                pass
 
 
 def cmd_rate(args):
@@ -183,6 +195,10 @@ def cmd_rate(args):
             print(ui.under("You wrote: " + ui.short(session.messages[finding.message_index].text, 200), ui.DIM))
             print("\n" + ui.box([(names.get(finding.technique_id, finding.technique_id), ui.BOLD),
                                  (finding.problem, "")], ui.YELLOW))
+            versions = [finding.advice, finding.alternative] if finding.alternative else [finding.advice]
+            for version, advice in enumerate(versions, 1):
+                print("\n" + ui.color(f"    Version {version}" if finding.alternative else "    Next time", ui.ACCENT))
+                print(ui.quote(advice))
             reply = ""
             hint = "Is it right?   y = yes, n = no, s = skip, q = quit"
             while reply not in ("y", "n", "s", "q"):
@@ -190,8 +206,15 @@ def cmd_rate(args):
                 hint = "Type y, n, s or q"
             if reply == "q":
                 return
-            if reply != "s":
-                db.save_rating(session.id, finding, reply == "y")
+            if reply == "s":
+                continue
+            db.save_rating(session.id, finding, reply == "y")
+            choice = ""
+            if finding.alternative:
+                choice = ui.ask("Which version is better?   1, 2, or Enter = neither")
+            comment = ui.ask("Comment (Enter to skip)")
+            if comment or choice in ("1", "2"):
+                db.save_note(session.id, finding, comment, int(choice) if choice in ("1", "2") else 0)
     except (KeyboardInterrupt, EOFError):
         print()
     finally:
@@ -201,6 +224,59 @@ def cmd_rate(args):
             print(f"\n  Right: {sum(rated.values())} of {len(rated)} rated findings.")
         else:
             print("\n  Nothing rated yet. If there are no findings, run analyze first.")
+
+
+def cmd_hook(args):
+    if args.action == "run":
+        # Called by Claude Code. It must never fail or block the person's prompt.
+        try:
+            message = hook.run(json.loads(sys.stdin.buffer.read().decode("utf-8")))
+            if message:
+                print(message)
+        except Exception as error:
+            print(f"projectale hook: {error}", file=sys.stderr)
+        return
+    try:
+        hook.set_hook(args.project, args.action == "on")
+    except ValueError:
+        sys.exit(f"{hook.settings_path(args.project)} is not valid JSON. Fix it first; nothing was changed.")
+    if args.action == "on":
+        print(ui.success("Questions are on for this project."))
+        print(ui.under("When you send Claude Code a prompt, a question about your code can open, at most "
+                       f"once in {hook.PAUSE // 60} minutes. Each one uses your Claude limits."))
+        print(ui.under("Turn off: python -m projectale hook off", ui.DIM))
+    else:
+        print(ui.success("Questions are off for this project."))
+
+
+def cmd_feedback(args):
+    """Send comments and ratings to the authors, only if the person decides to."""
+    db = Storage(config.DB_PATH)
+    try:
+        comment = ui.ask("Your comment about Projectale (Enter to skip)")
+        texts = bool(db.get_ratings()) and ui.ask(
+            "Also include the texts of rated findings? They can quote your prompts. y/N").lower() == "y"
+        report = feedback.build(db, comment, texts)
+    except (KeyboardInterrupt, EOFError):
+        return print()
+    finally:
+        db.close()
+    path = config.DATA_DIR / "feedback.md"
+    path.write_text(report, encoding="utf-8")
+    print(ui.bullet("This is everything that would be sent", str(path)) + "\n\n" + report)
+    print(ui.under("It is sent as a GitHub issue: PUBLIC, under your GitHub account. "
+                   "Read it for anything private first.", ui.YELLOW))
+    try:
+        send = ui.ask("Open GitHub with this text? y/N").lower() == "y"
+    except (KeyboardInterrupt, EOFError):
+        send = False
+    if not send:
+        return print(ui.success("Nothing was sent. The file stays on your computer."))
+    url, filled = feedback.issue_url(report)
+    webbrowser.open(url)
+    print(ui.success("Check the text on GitHub and press Submit. Until then nothing is published."))
+    if not filled:
+        print(ui.under(f"The text is too long to fill in. Paste it from {path}"))
 
 
 def cmd_dashboard(args):
@@ -217,9 +293,13 @@ def cmd_dashboard(args):
         server.server_close()
 
 
-MENU = [("analyze", "Review the latest session"), ("quiz", "Questions about your code"),
-        ("dashboard", "Progress in the browser"), ("rate", "Say if findings were right"),
-        ("projects", "Folders with sessions")]
+MENU = [("analyze", "Review the latest session", ["analyze"]),
+        ("quiz", "Questions about your code", ["quiz"]),
+        ("dashboard", "Progress in the browser", ["dashboard"]),
+        ("rate", "Say if findings were right", ["rate"]),
+        ("auto", "Ask questions while the AI works", ["hook", "on"]),
+        ("feedback", "Comment or send ratings to the authors", ["feedback"]),
+        ("projects", "Folders with sessions", ["projects"])]
 
 
 def cmd_menu(parser: argparse.ArgumentParser):
@@ -228,8 +308,8 @@ def cmd_menu(parser: argparse.ArgumentParser):
                          (ui.short(os.getcwd(), 70), ui.DIM)]))
     while True:
         print()
-        for number, (_, label) in enumerate(MENU, 1):
-            print("  " + ui.color(f"{number}.", ui.ACCENT) + f" {label}")
+        for number, (name, label, _) in enumerate(MENU, 1):
+            print("  " + ui.color(f"{number}", ui.ACCENT) + f"  {name:11}" + ui.color(label, ui.DIM))
         try:
             reply = ui.ask("Choose a number (q = quit)").lower()
         except (KeyboardInterrupt, EOFError):
@@ -237,11 +317,13 @@ def cmd_menu(parser: argparse.ArgumentParser):
         if reply == "q":
             return
         if reply.isdigit() and 1 <= int(reply) <= len(MENU):
-            args = parser.parse_args([MENU[int(reply) - 1][0]])
+            args = parser.parse_args(MENU[int(reply) - 1][2])
             try:
                 args.run(args)
             except SystemExit as error:  # a command's error message must not close the menu
                 print(error)
+        else:
+            print(ui.failure(f"Type a number from 1 to {len(MENU)}, or q."))
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -262,10 +344,19 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--count", type=int, default=3, help="how many questions (default: 3)")
     p.add_argument("--model", default="sonnet", help="Claude model (default: sonnet)")
     p.add_argument("--open", action="store_true", help="answer in your own words instead of 1/2/3")
+    p.add_argument("--pause", action="store_true", help=argparse.SUPPRESS)
     p.set_defaults(run=cmd_quiz)
+
+    p = commands.add_parser("hook", help="ask questions by itself while Claude Code works")
+    p.add_argument("action", choices=("on", "off", "run"), help="on or off (run is used by Claude Code)")
+    p.add_argument("--project", default=os.getcwd(), help="project folder (default: current)")
+    p.set_defaults(run=cmd_hook)
 
     p = commands.add_parser("rate", help="mark findings as right or wrong (measures accuracy)")
     p.set_defaults(run=cmd_rate)
+
+    p = commands.add_parser("feedback", help="send your comment and ratings to the authors, if you want")
+    p.set_defaults(run=cmd_feedback)
 
     p = commands.add_parser("dashboard", help="open the local website with reports")
     p.add_argument("--port", type=int, default=8765)
@@ -276,7 +367,8 @@ def build_parser() -> argparse.ArgumentParser:
 def main():
     # Consoles with a legacy encoding must not crash on unusual characters.
     for stream in (sys.stdout, sys.stderr):
-        stream.reconfigure(errors="replace")
+        # Redirected output (an AI agent, a file) is written as UTF-8, or non-Latin text is lost.
+        stream.reconfigure(errors="replace", **({} if stream.isatty() else {"encoding": "utf-8"}))
     parser = build_parser()
     args = parser.parse_args()
     if hasattr(args, "run"):
