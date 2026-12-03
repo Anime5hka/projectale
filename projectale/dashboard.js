@@ -8,6 +8,12 @@ const TEXT = {
     isRight: "Is this finding right?", yes: "Yes", no: "No",
     better: "Which version is better?", version: "Version", saved: "Saved, thank you",
     failed: "Not saved. Is the dashboard still running in the terminal?",
+    questionOf: (n, total) => `Question ${n} of ${total}`, again: "asked again",
+    making: "Making a question, usually under a minute", unknown: "Don't know",
+    right: "Right", notQuite: (n) => `Not quite, and that is fine. It is ${n}.`, from: "From",
+    seeAgain: "You will see this one again in a couple of days.", next: "Next question",
+    score: (r, total) => `Right: ${r} of ${total}`, more: "3 more questions", retry: "Try again",
+    lost: "No answer from the dashboard. Is it still running in the terminal?", keys: "Keys 1, 2, 3, 4 work too.",
   },
   ru: {
     copy: "Скопировать запрос", copied: "Скопировано", copyFailed: "Выдели текст и нажми Ctrl+C",
@@ -15,6 +21,12 @@ const TEXT = {
     isRight: "Замечание верное?", yes: "Да", no: "Нет",
     better: "Какой вариант лучше?", version: "Вариант", saved: "Сохранено, спасибо",
     failed: "Не сохранилось. Дашборд ещё запущен в терминале?",
+    questionOf: (n, total) => `Вопрос ${n} из ${total}`, again: "повтор",
+    making: "Готовлю вопрос, обычно меньше минуты", unknown: "Не знаю",
+    right: "Верно", notQuite: (n) => `Не совсем, и это нормально. Правильно: ${n}.`, from: "Из",
+    seeAgain: "Этот вопрос вернётся через пару дней.", next: "Следующий вопрос",
+    score: (r, total) => `Верно: ${r} из ${total}`, more: "Ещё 3 вопроса", retry: "Попробовать снова",
+    lost: "Дашборд не отвечает. Он ещё запущен в терминале?", keys: "Можно нажимать 1, 2, 3, 4.",
   },
 };
 const text = TEXT[document.documentElement.lang] || TEXT.en;
@@ -95,6 +107,154 @@ for (const card of document.querySelectorAll(".finding[data-session]")) {
       (value) => send({ choice: value })));
   }
   card.append(status);
+}
+
+// Questions about the person's code. The server keeps the right answers until one is given.
+async function post(path, body) {
+  const reply = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Projectale-Token": token },
+    body: JSON.stringify(body),
+  });
+  if (!reply.ok) throw new Error(String(reply.status));
+  return reply.json();
+}
+
+const area = document.getElementById("quiz");
+if (area && token) {
+  const TOTAL = 3;
+  const select = document.getElementById("project");
+  const start = element("button", "primary", area.dataset.start);
+  let number = 0;
+  let right = 0;
+  let onKey = null;
+
+  document.querySelector(".needs-js")?.remove();
+  start.type = "button";
+  document.addEventListener("keydown", (event) => {
+    if (onKey && !event.ctrlKey && !event.metaKey && !event.altKey) onKey(event.key);
+  });
+
+  const show = (...nodes) => {
+    onKey = null;
+    area.replaceChildren(...nodes);
+  };
+
+  const failure = (message) => {
+    const again = element("button", "primary", text.retry);
+    again.type = "button";
+    again.addEventListener("click", ask);
+    const panel = element("section", "panel", null);
+    panel.append(element("p", "", message), again);
+    show(panel);
+    again.focus();
+  };
+
+  async function ask() {
+    const waiting = element("section", "panel quiz-card", null);
+    const status = element("p", "muted", text.making + "…");
+    waiting.append(element("p", "label", text.questionOf(number, TOTAL)), status);
+    show(waiting);
+    const begun = Date.now();
+    const clock = setInterval(() => {
+      const seconds = Math.round((Date.now() - begun) / 1000);
+      status.textContent = `${text.making}… ${seconds} ${document.documentElement.lang === "ru" ? "с" : "s"}`;
+    }, 1000);
+    const left = TOTAL - number;
+    try {
+      let reply = await post("/quiz/next", { project: select.value, left });
+      while (reply.status === "working") {
+        await new Promise((done) => setTimeout(done, 1500));
+        reply = await post("/quiz/poll", { job: reply.job, left });
+      }
+      if (reply.status === "error") return failure(reply.message);
+      showCard(reply.id, reply.card);
+    } catch {
+      failure(text.lost);
+    } finally {
+      clearInterval(clock);
+    }
+  }
+
+  function showCard(id, card) {
+    const panel = element("section", "panel quiz-card", null);
+    const meta = element("p", "label", `${text.questionOf(number, TOTAL)} · ${card.file}`);
+    if (card.review) meta.append(" ", element("span", "chip", text.again));
+    const question = element("h2", "", card.question);
+    question.dir = "auto";
+    const list = element("div", "options", null);
+    const buttons = card.options.map((option, index) => {
+      const button = element("button", "option", null);
+      button.type = "button";
+      button.dir = "auto";
+      button.append(element("b", "", `${index + 1}`), element("span", "", option));
+      button.addEventListener("click", () => answer(id, index, buttons, panel));
+      return button;
+    });
+    const unknown = element("button", "option quiet", null);
+    unknown.type = "button";
+    unknown.append(element("b", "", "4"), element("span", "", text.unknown));
+    unknown.addEventListener("click", () => answer(id, null, buttons, panel));
+    list.append(...buttons, unknown);
+    panel.append(meta, question, list, element("p", "muted hint", text.keys));
+    show(panel);
+    onKey = (key) => {
+      if (["1", "2", "3"].includes(key)) answer(id, Number(key) - 1, buttons, panel);
+      if (key === "4") answer(id, null, buttons, panel);
+    };
+    buttons[0].focus();
+  }
+
+  async function answer(id, picked, buttons, panel) {
+    onKey = null;
+    for (const button of panel.querySelectorAll(".option")) button.disabled = true;
+    let result;
+    try {
+      result = await post("/quiz/answer", { id, picked });
+    } catch {
+      return failure(text.lost);
+    }
+    if (result.right) right += 1;
+    buttons[result.correct].classList.add("correct");
+    if (picked !== null && !result.right) buttons[picked].classList.add("wrong");
+
+    const verdict = element("p", result.right ? "verdict good" : "verdict", result.right
+      ? text.right : text.notQuite(result.correct + 1));
+    const explanation = element("p", "", result.explanation);
+    explanation.dir = "auto";
+    panel.querySelector(".hint")?.remove();
+    panel.append(verdict, explanation);
+    if (!result.right) {
+      if (result.quote) {
+        panel.append(element("p", "label", `${text.from} ${result.file}`), element("pre", "quote code", result.quote));
+      }
+      panel.append(element("p", "muted", text.seeAgain));
+    }
+    const go = element("button", "primary", number < TOTAL ? text.next : null);
+    go.type = "button";
+    if (number < TOTAL) {
+      go.addEventListener("click", () => {
+        number += 1;
+        ask();
+      });
+    } else {
+      panel.append(element("p", "score", text.score(right, TOTAL)));
+      go.textContent = text.more;
+      go.addEventListener("click", begin);
+    }
+    panel.append(go);
+    onKey = (key) => key === "Enter" && document.activeElement !== go && go.click();
+    go.focus();
+  }
+
+  function begin() {
+    number = 1;
+    right = 0;
+    ask();
+  }
+
+  start.addEventListener("click", begin);
+  area.replaceChildren(start);
 }
 
 // Search and skill filter for the technique library.

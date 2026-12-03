@@ -101,6 +101,12 @@ class Storage:
     def close(self):
         self.conn.close()
 
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *error):
+        self.close()
+
     # --- sessions ---
 
     def save_session(self, s: Session):

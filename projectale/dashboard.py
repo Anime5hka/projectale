@@ -8,6 +8,9 @@ from urllib.parse import parse_qs, quote, urlparse
 
 from projectale import i18n
 from projectale.i18n import count, t
+from projectale.llm import ask_claude
+from projectale.quiz import BrowserQuiz, NoMaterial
+from projectale.sessions import project_list, read_sessions, same_folder
 from projectale.models import SKILLS, Report, Session
 from projectale.storage import Storage
 from projectale.techniques import load_frameworks, load_techniques
@@ -31,7 +34,7 @@ def techniques_by_id() -> dict:
 
 def page(title: str, body: str, current: str = "", subtitle: str = "") -> str:
     style = STYLE_PATH.read_text(encoding="utf-8")
-    nav = (("/", t("nav_progress")), ("/techniques", t("nav_techniques")))
+    nav = (("/", t("nav_progress")), ("/quiz", t("nav_quiz")), ("/techniques", t("nav_techniques")))
     return (f"<!doctype html><html lang='{i18n.LANG}'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width, initial-scale=1'>"
             f"<meta name='projectale-token' content='{TOKEN_SLOT}'>"
@@ -136,7 +139,8 @@ def exercise_section(db: Storage) -> str:
     done = db.list_exercises()
     if not done:
         return (f"<h2>{t('exercises')}</h2><p class='muted'>"
-                + t("exercises_empty", command="<code>python -m projectale quiz</code>") + "</p>")
+                + t("exercises_empty", link=f"<a href='/quiz'>{t('nav_quiz')}</a>",
+                    command="<code>python -m projectale quiz</code>") + "</p>")
     good = sum(e.verdict == "good" for e in done)
     cards = "".join(
         f"<details><summary>{t('verdict_' + e.verdict) if e.verdict in ('good', 'partial', 'missed') else escape(e.verdict)}"
@@ -249,6 +253,20 @@ def session_page(db: Storage, session_id: str) -> str | None:
     return page(session_name(session), body, subtitle=session.started_at[:10])
 
 
+def quiz_page(projects: list[str], chosen: str | None) -> str:
+    """The questions themselves are made and checked by the script, through /quiz/*."""
+    if not projects:
+        return page(t("quiz_title"), f"<p class='muted'>{t('quiz_no_projects')}</p>", "/quiz")
+    options = "".join(f"<option value='{escape(p)}'{' selected' if p == chosen else ''}>"
+                      f"{escape(Path(p).name or p)} · {escape(p)}</option>" for p in projects)
+    body = (f"<section class='panel quiz-start'><label class='label' for='project'>{t('quiz_project')}</label>"
+            f"<select id='project'>{options}</select>"
+            f"<p class='muted'>{t('quiz_privacy')}</p>"
+            f"<p class='needs-js muted'>{t('quiz_needs_js')}</p></section>"
+            f"<div id='quiz' aria-live='polite' data-start='{t('quiz_start')}'></div>")
+    return page(t("quiz_title"), body, "/quiz", t("quiz_subtitle"))
+
+
 def save_rating(db: Storage, data: dict) -> bool:
     """A rating from the dashboard: {session, index, technique, and correct (bool) or choice (0-2)}."""
     report = db.get_latest_report(str(data.get("session", "")))
@@ -267,8 +285,46 @@ def save_rating(db: Storage, data: dict) -> bool:
     return False
 
 
-def make_server(db_path, port: int) -> ThreadingHTTPServer:
+def small_int(value, low: int, high: int) -> bool:
+    return type(value) is int and low <= value <= high
+
+
+def make_server(db_path, port: int, project: str | None = None, sessions=read_sessions,
+                ask=ask_claude) -> ThreadingHTTPServer:
+    """project: the folder the dashboard was started in, chosen first on the questions page."""
     token = secrets.token_urlsafe(24)
+    known = {"sessions": None}  # read on opening the questions page: reading every log takes seconds
+
+    def current_sessions():
+        if known["sessions"] is None:
+            known["sessions"] = sessions()
+        return known["sessions"]
+
+    def folders() -> list[str]:
+        return [p for p in project_list(current_sessions()) if Path(p).is_dir()]
+
+    questions = BrowserQuiz(db_path, current_sessions, ask=ask)
+
+    def quiz_action(path: str, data: dict) -> dict | None:
+        left = data.get("left", 0)
+        if not small_int(left, 0, 10):
+            return None
+        if path == "/quiz/next":
+            # Only a folder that has Claude Code sessions: the page cannot make us read any other.
+            if data.get("project") not in folders():
+                return None
+            try:
+                return questions.next(data["project"], left)
+            except NoMaterial as error:
+                return {"status": "error", "message": str(error)}
+        if path == "/quiz/poll":
+            return questions.poll(str(data.get("job", "")), left)
+        if path == "/quiz/answer":
+            picked = data.get("picked")
+            if picked is not None and not small_int(picked, 0, 2):
+                return None
+            return questions.answer(str(data.get("id", "")), picked)
+        return None
 
     class Handler(BaseHTTPRequestHandler):
         def local_host(self) -> bool:
@@ -287,6 +343,10 @@ def make_server(db_path, port: int) -> ThreadingHTTPServer:
                     html = index_page(db)
                 elif url.path == "/techniques":
                     html = techniques_page(db)
+                elif url.path == "/quiz":
+                    known["sessions"] = None  # Claude Code may have written more since
+                    found = folders()
+                    html = quiz_page(found, next((p for p in found if project and same_folder(p, project)), None))
                 elif url.path == "/session":
                     html = session_page(db, parse_qs(url.query).get("id", [""])[0])
                 else:
@@ -300,7 +360,8 @@ def make_server(db_path, port: int) -> ThreadingHTTPServer:
 
         def do_POST(self):
             # Other sites cannot read the token, and a custom header needs a CORS check we never pass.
-            if (not self.local_host() or urlparse(self.path).path != "/rate"
+            path = urlparse(self.path).path
+            if (not self.local_host() or path not in ("/rate", "/quiz/next", "/quiz/poll", "/quiz/answer")
                     or not secrets.compare_digest(self.headers.get("X-Projectale-Token", ""), token)):
                 return self.send_error(403)
             length = int(self.headers.get("Content-Length") or 0)
@@ -310,9 +371,16 @@ def make_server(db_path, port: int) -> ThreadingHTTPServer:
                 data = json.loads(self.rfile.read(length).decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError):
                 return self.send_error(400)
+            if not isinstance(data, dict):
+                return self.send_error(400)
+            if path != "/rate":
+                result = quiz_action(path, data)
+                if result is None:
+                    return self.send_error(400)
+                return self.reply(json.dumps(result, ensure_ascii=False).encode("utf-8"), "application/json")
             db = Storage(db_path)
             try:
-                saved = isinstance(data, dict) and save_rating(db, data)
+                saved = save_rating(db, data)
             finally:
                 db.close()
             if not saved:

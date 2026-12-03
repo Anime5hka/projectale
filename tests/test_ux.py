@@ -127,3 +127,87 @@ class RatingTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BrowserQuizTest(unittest.TestCase):
+    CARD = {"question": "Where is data saved?", "options": ["In a file", "In memory", "Nowhere"],
+            "explanation": "app.py writes a file.", "quote": "path.write_text(data)"}
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        base = Path(self.tmp.name).resolve()
+        self.root = base / "project"
+        self.root.mkdir()
+        code = self.root / "app.py"
+        code.write_text("def save(path, data):\n    path.write_text(data)\n" + "# filler\n" * 30, encoding="utf-8")
+        session = Session("s1", "claude_code", str(self.root), "2026-12-01", "2026-12-01", "Demo",
+                          [Message("user", "text", "save the data"),
+                           Message("assistant", "tool_use", str(code), tool_name="Write")])
+        self.asked = []
+
+        def ask(prompt, model="sonnet"):
+            self.asked.append(prompt)
+            return json.dumps(self.CARD)
+
+        self.db_path = base / "test.db"
+        self.server = make_server(self.db_path, 0, project=str(self.root), sessions=lambda: [session], ask=ask)
+        self.thread = threading.Thread(target=self.server.serve_forever)
+        self.thread.start()
+        self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+        page = urlopen(self.base + "/quiz").read().decode()
+        self.assertIn("selected", page)
+        self.token = re.search(r"name='projectale-token' content='([^']+)'", page).group(1)
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join()
+        self.tmp.cleanup()
+
+    def post(self, path, data, token=None):
+        request = Request(self.base + path, json.dumps(data).encode(), method="POST",
+                          headers={"Content-Type": "application/json", "X-Projectale-Token": token or self.token})
+        try:
+            return json.loads(urlopen(request).read() or b"null")
+        except HTTPError as error:
+            return error.code
+
+    def card(self, left):
+        reply = self.post("/quiz/next", {"project": str(self.root), "left": left})
+        for _ in range(100):
+            if reply["status"] != "working":
+                return reply
+            reply = self.post("/quiz/poll", {"job": reply["job"], "left": left})
+        self.fail("no question")
+
+    def test_question_answer_and_the_next_made_ahead(self):
+        reply = self.card(left=2)
+        self.assertEqual(reply["card"]["question"], "Where is data saved?")
+        self.assertNotIn("correct", reply["card"])  # the page never holds the answer
+        self.assertNotIn("explanation", reply["card"])
+        wrong = next(i for i, o in enumerate(reply["card"]["options"]) if o != "In a file")
+
+        result = self.post("/quiz/answer", {"id": reply["id"], "picked": wrong})
+        self.assertFalse(result["right"])
+        self.assertEqual(reply["card"]["options"][result["correct"]], "In a file")
+        self.assertIn("write_text", result["quote"])
+        self.assertEqual(self.post("/quiz/answer", {"id": reply["id"], "picked": 0}), 400)  # only once
+
+        with Storage(self.db_path) as db:
+            self.assertEqual(db.list_exercises()[0].verdict, "missed")
+            self.assertEqual(len(db.due_reviews(str(self.root), "2100-01-01")), 1)
+
+        self.card(left=1)
+        self.assertEqual(len(self.asked), 3)  # the second was made while the first was answered
+
+    def test_last_question_makes_nothing_ahead(self):
+        self.card(left=0)
+        self.assertEqual(len(self.asked), 1)
+
+    def test_refuses_other_folders_bad_values_and_missing_token(self):
+        self.assertEqual(self.post("/quiz/next", {"project": str(self.root.parent), "left": 0}), 400)
+        self.assertEqual(self.post("/quiz/next", {"project": str(self.root), "left": 99}), 400)
+        self.assertEqual(self.post("/quiz/next", {"project": str(self.root), "left": 0}, token="x"), 403)
+        self.assertEqual(self.post("/quiz/answer", {"id": "made-up", "picked": True}), 400)
+        self.assertEqual(self.post("/quiz/poll", {"job": "made-up", "left": 0}), 400)
+        self.assertEqual(self.asked, [])

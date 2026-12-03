@@ -3,58 +3,25 @@ import argparse
 import json
 import os
 import sys
-import threading
 import webbrowser
 from datetime import datetime, timezone
 from pathlib import Path
 
-from projectale import config, exercises, feedback, hook, review, ui
-from projectale.adapters import claude_code
+from projectale import config, exercises, feedback, hook, quiz, review, ui
 from projectale.analyzer import analyze
 from projectale.dashboard import make_server
 from projectale.i18n import LANG, count, t
 from projectale.llm import LLMError
 from projectale.models import SKILLS, Report, Session
+from projectale.sessions import pick_sessions, project_list, read_sessions
 from projectale.storage import Storage
 from projectale.techniques import load_frameworks, load_techniques
-
-
-def read_sessions() -> list[Session]:
-    """All Claude Code sessions, newest first."""
-    logs = claude_code.find_logs(config.CLAUDE_LOGS_DIR)
-    sessions = filter(None, (claude_code.parse_session(path) for path in logs))
-    return sorted(sessions, key=lambda s: s.ended_at, reverse=True)
-
-
-def same_folder(a: str, b: str) -> bool:
-    return os.path.normcase(os.path.normpath(a)) == os.path.normcase(os.path.normpath(b))
-
-
-def has_real_prompts(session: Session) -> bool:
-    """False for sessions that contain only slash commands."""
-    return any(m.role == "user" and m.kind == "text" and not m.text.startswith("/")
-               for m in session.messages)
-
-
-def pick_sessions(sessions: list[Session], project: str, last: int) -> list[Session]:
-    found = [s for s in sessions
-             if s.project and same_folder(s.project, project) and has_real_prompts(s)]
-    return found[:last]
 
 
 def is_new(db: Storage, session: Session) -> bool:
     """Never analyzed, or the session went on after its analysis."""
     until = db.analyzed_until(session.id)
     return until is None or until < session.ended_at
-
-
-def project_list(sessions: list[Session]) -> dict[str, int]:
-    """Folder -> number of sessions, the most recently used folder first."""
-    counts = {}
-    for s in sessions:
-        if s.project and has_real_prompts(s):
-            counts[s.project] = counts.get(s.project, 0) + 1
-    return counts
 
 
 def cmd_projects(args):
@@ -160,56 +127,21 @@ def run_open(question: str, code: str, model: str) -> tuple | None:
     return question, reply, verdict, feedback
 
 
-def prepare_quiz(project: str):
-    """What a question is made from: (project folder, edited files, their links, the person's words)."""
-    sessions = pick_sessions(read_sessions(), project, 5)
-    files = exercises.edited_files(sessions, project)
-    if not files:
-        sys.exit(t("no_ai_code"))
-    root = Path(project).resolve()
-    # A few of the person's own messages, so the question comes in their language.
-    samples = "\n".join([m.text[:150] for m in sessions[0].messages
-                         if m.role == "user" and m.kind == "text" and not m.text.startswith(("/", "<"))][-4:])
-    return root, files, exercises.find_links(files), samples
+def prepare_quiz(project: str) -> quiz.Material:
+    try:
+        return quiz.prepare(read_sessions(), project)
+    except quiz.NoMaterial as error:
+        sys.exit(str(error))
 
 
-def next_material(db: Storage, root: Path, files: list, links: dict, used=(), asked=()):
-    """The file to ask about: (its name, its code, its connections, earlier questions).
-
-    used and asked: this run's files and questions, which may not be saved yet.
-    """
-    done = [e for e in db.list_exercises() if e.project == str(root)]  # newest first
-    path = exercises.pick_file(files, {e.file for e in done} | set(used), root, links)
-    earlier = list(dict.fromkeys([*reversed(asked), *(e.question for e in done)]))
-    return (path.relative_to(root).as_posix(), exercises.read_code(path),
-            exercises.project_context(path, links, root), earlier)
-
-
-class Background:
-    """Work that runs while the person reads, such as making the next question."""
-
-    def __init__(self, name: str, work):
-        self.name, self.result, self.error = name, None, None
-        self.done = threading.Event()
-        # A daemon thread: quitting does not wait for an answer nobody will read.
-        threading.Thread(target=self._run, args=(work,), daemon=True).start()
-
-    def _run(self, work):
-        try:
-            self.result = work()
-        except BaseException as error:
-            self.error = error
-        finally:
-            self.done.set()
-
-    def wait(self, text: str):
-        if not self.done.is_set():
-            with ui.spinner(text):
-                while not self.done.wait(0.2):
-                    pass
-        if self.error:
-            raise self.error
-        return self.result
+def wait(job: quiz.Background, text: str):
+    if not job.done.is_set():
+        with ui.spinner(text):
+            while not job.done.wait(0.2):
+                pass
+    if job.error:
+        raise job.error
+    return job.result
 
 
 def cmd_ask(args):
@@ -225,9 +157,9 @@ def cmd_ask(args):
         if again:  # no model call needed
             print(json.dumps(again, ensure_ascii=False))
             return
-        root, files, links, samples = prepare_quiz(args.project)
-        name, code, context, asked = next_material(db, root, files, links)
-        choice = exercises.ask_choice(name, code, samples, model=args.model, context=context, asked=asked)
+        material = prepare_quiz(args.project)
+        name, code, context, asked = quiz.next_material(db, material)
+        choice = exercises.ask_choice(name, code, material.samples, model=args.model, context=context, asked=asked)
         print(json.dumps({"file": name, **vars(choice)}, ensure_ascii=False))
     except LLMError as error:
         sys.exit(str(error))
@@ -236,23 +168,18 @@ def cmd_ask(args):
 
 
 def cmd_quiz(args):
-    root, files, links, samples = prepare_quiz(args.project)
+    material = prepare_quiz(args.project)
+    root = material.root
     db = Storage(config.DB_PATH)
     right = answered = 0
-    used, asked = [], []  # this run's files and questions
     ahead = None  # the next question, made while the person answers this one
 
-    def start() -> Background:
-        name, code, context, earlier = next_material(db, root, files, links, used, asked)
-        used.append(name)
-        if args.open:
-            return Background(name, lambda: (code + "\n\n" + context, exercises.ask_question(
-                name, code, samples, model=args.model, context=context, asked=earlier)))
-        return Background(name, lambda: {"file": name, **vars(exercises.ask_choice(
-            name, code, samples, model=args.model, context=context, asked=earlier))})
-
-    def due_count() -> int:
-        return 0 if args.open else len(db.due_reviews(str(root), datetime.now(timezone.utc).isoformat(timespec="seconds")))
+    def start() -> quiz.Background:
+        if not args.open:
+            return quiz.start_choice(db, material, args.model)
+        name, code, context, earlier = quiz.next_material(db, material)
+        return quiz.Background(name, lambda: (code + "\n\n" + context, exercises.ask_question(
+            name, code, material.samples, model=args.model, context=context, asked=earlier)))
 
     try:
         for number in range(1, args.count + 1):
@@ -264,22 +191,22 @@ def cmd_quiz(args):
             print(ui.bullet(t("question_of", number=number, count=args.count),
                             t("asked_again", file=card["file"]) if card else job.name), flush=True)
             if job:
-                result = job.wait(t("making_question"))
+                result = wait(job, t("making_question"))
                 if args.open:
                     code, question = result
                 else:
                     card, question = result, result["question"]
-                asked.append(question)
+                material.asked.append(question)
             # Make the next one now, unless it will be a missed question asked again (no model needed).
-            if number < args.count and ahead is None and due_count() <= (1 if card and card.get("review") else 0):
+            due = 0 if args.open else quiz.due_count(db, root)
+            if number < args.count and ahead is None and due <= (1 if card and card.get("review") else 0):
                 ahead = start()
             if args.open:
                 result = run_open(question, code, args.model)
                 if result is None:
                     break
                 good = result[2] == "good"
-                db.save_exercise(exercises.Exercise(
-                    datetime.now(timezone.utc).isoformat(timespec="seconds"), str(root), job.name, *result))
+                db.save_exercise(exercises.Exercise(quiz.now_stamp(), str(root), job.name, *result))
             else:
                 result = show_choice(card["file"], card)
                 if result is None:
@@ -389,7 +316,7 @@ def cmd_feedback(args):
 
 
 def cmd_dashboard(args):
-    server = make_server(config.DB_PATH, args.port)
+    server = make_server(config.DB_PATH, args.port, project=os.getcwd())
     url = f"http://127.0.0.1:{server.server_address[1]}"
     print("\n" + ui.box([(t("dash_running"), ui.BOLD), (url, ui.ACCENT), (t("dash_stop"), ui.DIM)]),
           flush=True)
