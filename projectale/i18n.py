@@ -137,8 +137,10 @@ STRINGS = {
                      "Запусти в терминале, чтобы ответить, или добавь --allow, если человек уже согласился."),
     "err_missing": ("Claude Code is not installed or not on PATH. Install it and log in, then try again.",
                     "Claude Code не установлен или не найден в PATH. Установи его, войди и попробуй снова."),
-    "err_timeout": ("The model took too long. Try again; a shorter session is faster.",
-                    "Модель отвечала слишком долго. Попробуй ещё раз; короткая сессия разбирается быстрее."),
+    "err_timeout": ("The model took too long. Check the internet (without it Claude Code keeps retrying "
+                    "silently), then try again; a shorter session is faster.",
+                    "Модель отвечала слишком долго. Проверь интернет (без него Claude Code молча повторяет "
+                    "попытки) и попробуй ещё раз; короткая сессия разбирается быстрее."),
     "err_login": ("Claude Code is not logged in. Run claude in a terminal and type /login.",
                   "Claude Code не вошёл в аккаунт. Запусти claude в терминале и набери /login."),
     "err_limit": ("Your Claude limits are used up for now. Try again when they reset.",
