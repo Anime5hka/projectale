@@ -236,7 +236,7 @@ def techniques_page(db: Storage) -> str:
                         f"<h2><span class='swatch' style='--key:var(--{skill})'></span>{skill_name(skill)}</h2>"
                         f"<section class='panel library'>{''.join(items)}</section></div>")
     return page(t("nav_techniques"), "".join(sections), "/techniques",
-                t("practices_count", count=len(techniques)))
+                t("practices_count", count=count(len(techniques), "practice")))
 
 
 CURRENT = " aria-current='page'"

@@ -87,8 +87,8 @@ Then delete the folder `~/.projectale/`.
 
 Early version, tried on Windows and Linux. How accurate the analysis is has not been measured yet: `rate` is there for that.
 
-Works: Claude Code sessions, 43 practices from Anthropic's documentation, AI analysis, dashboard, questions about your code.
-Planned: an Antigravity adapter, practices from OpenAI and Google.
+Works: Claude Code sessions, 49 practices from the documentation of Anthropic, OpenAI and Google, AI analysis, dashboard, questions about your code.
+Planned: an Antigravity adapter.
 
 ## Development
 
@@ -101,7 +101,7 @@ claude plugin test mod
 projectale/
   adapters/        — turn tool logs into sessions (Claude Code)
   models.py        — data model: Session, Message, Report, Finding
-  techniques.json  — best practices with sources
+  techniques.json  — best practices with sources (Anthropic, OpenAI, Google)
   frameworks.json  — thinking and task-setting frameworks
   redact.py        — hides secrets before sending
   analyzer.py      — builds the prompt, checks the model's answer

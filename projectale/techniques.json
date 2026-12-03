@@ -471,5 +471,71 @@
     "details": "They load only when the AI works in that area.",
     "example": ".claude/rules/api.md with paths: src/api/**",
     "not_a_problem_when": "A small project with one kind of code."
+  },
+  {
+    "id": "describe-the-result",
+    "skill": "task_setting",
+    "name": "Describe the result, not every step",
+    "summary": "Say what should exist when the work is done and how you will recognise it. Spell out the steps only when the process itself matters.",
+    "signs": "A long list of small instructions with no stated goal, and the result works step by step but misses what the person wanted.",
+    "source": "https://learn.chatgpt.com/codex/prompting",
+    "details": "A capable agent finds a good path once it knows the destination. A step list written before the code is read often prescribes the wrong steps.",
+    "example": "Instead of 'add a column, then a function, then a button': 'users should be able to export their habits to CSV from the menu; done when the file opens in Excel with one row per day'.",
+    "not_a_problem_when": "The person deliberately dictates the steps, for example to learn them, or the order matters for safety (migrations, deployments)."
+  },
+  {
+    "id": "name-the-boundaries",
+    "skill": "task_setting",
+    "name": "Say what must stay unchanged",
+    "summary": "Name what the AI must not touch and what it should check with you before acting.",
+    "signs": "The AI changed files, formats, behaviour or public interfaces the person did not mean to change, and they had to ask for it back.",
+    "source": "https://learn.chatgpt.com/codex/prompting",
+    "details": "Boundaries are information only the person has: which file formats others rely on, which behaviour users expect, which actions are hard to undo.",
+    "example": "'Add renaming. Keep the habits.json format as it is, other scripts read it, and ask me before deleting any data.'",
+    "not_a_problem_when": "A fresh prototype where nothing depends on the current code yet."
+  },
+  {
+    "id": "confirm-assumptions",
+    "skill": "architecture",
+    "name": "Have the AI confirm its design assumptions",
+    "summary": "Before building in an existing project, ask the AI to state how it thinks the relevant part works and what it will change, and check that against what you know.",
+    "signs": "The AI built a feature on a wrong idea of the project (a different data format, a module that is not used, a pattern the project avoids) and the work had to be redone.",
+    "source": "https://developers.openai.com/api/docs/guides/prompt-engineering",
+    "details": "A wrong assumption caught in two sentences costs a minute; caught after the code is written, it costs the whole change.",
+    "example": "'Before writing code, tell me in 3-4 lines how streaks are stored and computed now and what you plan to change.'",
+    "not_a_problem_when": "A small, local change where the relevant code fits on one screen."
+  },
+  {
+    "id": "say-when-to-ask",
+    "skill": "verification",
+    "name": "Say when the AI must stop and ask",
+    "summary": "Decide in advance what the AI may assume on its own and where it should pause for you, for example before deleting data or choosing between two behaviours.",
+    "signs": "The AI guessed a behaviour the person cared about, or did something hard to undo, and the person found out only afterwards.",
+    "source": "https://aistudio.google.com/docs/prompting-strategies",
+    "details": "Reading code is safe to leave to the AI; changes that are hard to undo, or choices that are really the person's, are not. Saying which is which up front keeps you in charge without watching every step.",
+    "example": "'Choose the details yourself, but stop and ask me before changing the data format or deleting anything.'",
+    "not_a_problem_when": "The person is watching the session closely and correcting it live."
+  },
+  {
+    "id": "chain-the-steps",
+    "skill": "decomposition",
+    "name": "One step per prompt for a complex task",
+    "summary": "Split a complex task into steps and give them one at a time, checking each result before the next.",
+    "signs": "One prompt asked for several connected changes; a mistake in an early part spread into the later ones and was found only at the end.",
+    "source": "https://aistudio.google.com/docs/prompting-strategies",
+    "details": "Each step gets the AI's full attention and a check of its own, and the output of a checked step is a solid base for the next one.",
+    "example": "'First add deleting habits and show me it works. Then we'll do weekly stats.'",
+    "not_a_problem_when": "The parts are small and independent, or the person gave a clear check that covers all of them."
+  },
+  {
+    "id": "point-to-current-docs",
+    "skill": "architecture",
+    "name": "Point the AI to current documentation",
+    "summary": "For a library or API that changes often, give the AI the current docs (a link, a docs tool, or the page itself) instead of letting it rely on memory.",
+    "signs": "The AI used an outdated or non-existent function, option or model name from a library, and the code failed for that reason.",
+    "source": "https://aistudio.google.com/docs/coding-agents.md",
+    "details": "A model's knowledge stops at its training date, while libraries keep changing. Current docs turn a guess into a lookup.",
+    "example": "'Use the current version of the library. Read its docs at <link> before writing the code.'",
+    "not_a_problem_when": "Stable, well-known APIs such as the Python standard library."
   }
 ]

@@ -202,8 +202,8 @@ STRINGS = {
     "verdict_partial": ("Partly", "Частично"),
     "verdict_missed": ("Not yet", "Пока нет"),
     "your_answer_label": ("Your answer", "Твой ответ"),
-    "practices_count": ("{count} practices from Anthropic's documentation.",
-                        "{count} практики из документации Anthropic."),
+    "practices_count": ("{count} from the documentation of Anthropic, OpenAI and Google.",
+                        "{count} из документации Anthropic, OpenAI и Google."),
     "example": ("Example", "Пример"),
     "read_source": ("Read the source", "Источник"),
     "source": ("source", "источник"),
@@ -228,6 +228,7 @@ COUNTED = {
     "session_ago": (("session", "sessions"), ("сессию", "сессии", "сессий")),
     "reviewed": (("session reviewed", "sessions reviewed"), ("сессия разобрана", "сессии разобраны", "сессий разобрано")),
     "idea": (("idea", "ideas"), ("идея", "идеи", "идей")),
+    "practice": (("practice", "practices"), ("практика", "практики", "практик")),
 }
 
 
