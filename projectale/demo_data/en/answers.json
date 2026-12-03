@@ -1,0 +1,62 @@
+[
+ {
+  "kind": "analyze",
+  "about": "make me a habit tracker in python where i can add habits and mark what i did today",
+  "answer": "{\"findings\": [], \"tips\": []}"
+ },
+ {
+  "kind": "analyze",
+  "about": "make it show how many days in a row i do each habit and make it look nicer",
+  "answer": "{\"findings\": [], \"tips\": [{\"message_index\": 0, \"framework_id\": \"definition-of-done\", \"why\": \"\\\"Look nicer\\\" has no clear finish line, so the AI had to pick the design itself. The streak count was also already on screen as a small \\\"(streak: N)\\\". Saying what you want to see tells the AI what to change and gives you something to check the result against.\", \"example\": \"Make the streaks easier to see in the habit tracker, keeping it a terminal app. Done means:\\n- each habit shows \\\"N days in a row\\\"\\n- names and counts line up in columns\\n- I can tell at a glance which habits are done today\\n- the existing tests pass, and you show me a sample of the new screen (if you can't run it, say so)\"}]}"
+ },
+ {
+  "kind": "analyze",
+  "about": "add deleting habits, weekly stats, export to csv, reminders and also renaming habits",
+  "answer": "{\"findings\": [], \"tips\": [{\"message_index\": 0, \"framework_id\": \"given-when-then\", \"why\": \"You asked for five features by name only. \\\"Reminders\\\", \\\"weekly stats\\\" and deleting each involve behaviour choices that a name doesn't settle, such as when and how a reminder appears or what happens to a deleted habit's history. A few concrete scenarios let you make those choices and give the tests something to check.\", \"example\": \"Add deleting habits, renaming habits, weekly stats, CSV export and reminders.\\n- Given a habit with history, when I delete it and confirm, then the habit and its history are removed; if I don't confirm, nothing changes.\\n- Given a habit, when I rename it to a name that already exists, then it is refused.\\n- Given the last 7 days including today, when I open stats, then I see the days done for each habit.\\n- Given any habits, when I export, then I get a CSV with one row per habit per completed date.\\n- Given a habit not yet done today, when I open the app, then I see a reminder for it. No background notifications.\\nCover these cases with tests and run `python3 -m unittest`.\"}]}"
+ },
+ {
+  "kind": "analyze",
+  "about": "the streak resets after midnight for some reason even though i marked it yesterday, fix it",
+  "answer": "{\"findings\": [{\"message_index\": 0, \"technique_id\": \"say-how-to-reproduce\", \"problem\": \"You wrote \\\"the streak resets after midnight for some reason… fix it\\\" without saying what you did when it happened, such as whether the app stayed open overnight or was restarted, and what you pressed. The AI had to infer the cause from the code. Its fix covers an app left open past midnight, and nothing shows that this is what happened to you.\", \"advice\": \"Give the steps and the expected result, filling in what really happened. For example: \\\"I marked a habit yesterday evening and [left the app open overnight / reopened it today]. After midnight I [pressed its number / only looked at the list], and the streak showed 0. It should still show yesterday's streak. Reproduce this in a test first, then fix it.\\\"\"}, {\"message_index\": 0, \"technique_id\": \"give-a-check\", \"problem\": \"The AI tried to run the tests, but the command needed approval it didn't get. The fix and the new test were left unrun, so you don't yet know whether either works.\", \"advice\": \"Allow the test command before you start (for example through /permissions, allow `Bash(python3 -m unittest)`), and ask for the check in the request: \\\"Fix the streak reset after midnight. Run `python3 -m unittest` afterwards, keep going until it passes, and show me the output.\\\"\"}], \"tips\": []}"
+ },
+ {
+  "kind": "choice",
+  "about": "habits.py",
+  "answer": "{\"question\": \"In habits.py, what happens if midnight passes while the menu waits and you type a habit number?\", \"options\": [\"Nothing is marked; it asks you to check and type again\", \"It marks yesterday, because that was the date on screen\", \"It marks the new day right away without telling you\"], \"explanation\": \"`main` in habits.py notes the date before showing the list, then checks it again after you type a number. If the day has changed, it marks nothing and asks you to type the number again.\", \"quote\": \"if date.today() != today:\\n    print(\\\"It's a new day. Check the list and type the number again.\\\")\\n    continue\"}"
+ },
+ {
+  "kind": "choice",
+  "about": "habits.py",
+  "answer": "{\"question\": \"In habits.py, you mark a habit just after midnight. Which date gets saved?\", \"options\": [\"Only the new day; yesterday stays unmarked until marked itself\", \"Yesterday, if you had not marked that habit yet\", \"Both days, so the streak stays unbroken\"], \"explanation\": \"In habits.py, main() takes today's date from the computer and adds only that date to the habit's list. The streak function then counts back day by day, so a missed yesterday breaks the run.\", \"quote\": \"days = habits[pick(habits, choice)]\\nkey = today.isoformat()\\nif key in days:\\n    days.remove(key)\"}"
+ },
+ {
+  "kind": "choice",
+  "about": "habits.py",
+  "answer": "{\"question\": \"In habits.py, you mark today's habit, then the program is closed. What keeps that mark?\", \"options\": [\"Dates saved in habits.json, with streaks recalculated from them\", \"A streak number saved in habits.json and increased each time\", \"The CSV file, which habits.py reads back at startup\"], \"explanation\": \"habits.py saves only each habit's done dates to habits.json. The streak is worked out from those dates every time the list is shown, and the CSV is only an export.\", \"quote\": \"    \\\"\\\"\\\"Return {habit name: [ISO dates it was done]}.\\\"\\\"\\\"\\n    if not DATA.exists():\\n        return {}\\n    return json.loads(DATA.read_text(encoding=\\\"utf-8\\\"))\"}"
+ },
+ {
+  "kind": "choice",
+  "about": "habits.py",
+  "answer": "{\"question\": \"If habits.py stops counting yesterday's saved mark, what should the streak function still receive?\", \"options\": [\"The saved done dates and today's date\", \"Only the number of the last streak\", \"Only the habit's name and its list position\"], \"explanation\": \"In habits.py, `streak` rebuilds the count each time from the saved dates and the `today` it is given. If today isn't marked yet, it starts counting from yesterday, so a mark from yesterday keeps the streak alive after midnight.\", \"quote\": \"done = set(days)\\n    day = today if today.isoformat() in done else today - timedelta(days=1)\"}"
+ },
+ {
+  "kind": "choice",
+  "about": "habits.py",
+  "answer": "{\"question\": \"In habits.py, it's after midnight, yesterday is marked, today isn't. What should the streak show?\", \"options\": [\"The run ending yesterday, since today can still be done\", \"Zero, until you mark the new day as done\", \"The run plus one, since today counts until missed\"], \"explanation\": \"In habits.py, `streak` starts counting from today if it's marked, and otherwise from yesterday. So a new day alone shouldn't reset a streak that includes yesterday.\", \"quote\": \"    done = set(days)\\n    day = today if today.isoformat() in done else today - timedelta(days=1)\"}"
+ },
+ {
+  "kind": "choice",
+  "about": "habits.py",
+  "answer": "{\"question\": \"You rename a habit in habits.py. What happens to its streak?\", \"options\": [\"It stays, because the saved dates move to the new name\", \"It restarts, because the new name has no saved dates\", \"It stays, because streaks are saved apart from names\"], \"explanation\": \"In habits.py, renaming rebuilds the list with the new name but keeps the same dates. The streak isn't saved; it is counted from those dates each time the list is shown.\", \"quote\": \"# Rebuild the dict so the habit keeps its place in the list.\\nhabits = {new if name == old else name: days for name, days in habits.items()}\"}"
+ },
+ {
+  "kind": "choice",
+  "about": "habits.py",
+  "answer": "{\"question\": \"In habits.py, where does the streak number on screen come from?\", \"options\": [\"Counted from saved dates each time the list shows\", \"Read from a stored streak counter in habits.json\", \"Kept in a running counter that midnight can reset\"], \"explanation\": \"habits.json keeps each habit's done dates, not a streak total. In habits.py, `show` asks `streak` to count backwards through those dates, starting today or yesterday.\", \"quote\": \"done = set(days)\\nday = today if today.isoformat() in done else today - timedelta(days=1)\\ncount = 0\\nwhile day.isoformat() in done:\"}"
+ },
+ {
+  "kind": "choice",
+  "about": "habits.py",
+  "answer": "{\"question\": \"If habits.json contains broken text, what does load in habits.py do at startup?\", \"options\": [\"Raises an error, so your habit list never appears\", \"Returns an empty list, so you start fresh\", \"Skips the broken part and loads the other habits\"], \"explanation\": \"In habits.py, load only handles a missing habits.json by returning an empty collection. If the file exists but is broken, reading it as JSON fails, and load has no fallback or repair.\", \"quote\": \"    if not DATA.exists():\\n        return {}\\n    return json.loads(DATA.read_text(encoding=\\\"utf-8\\\"))\"}"
+ }
+]

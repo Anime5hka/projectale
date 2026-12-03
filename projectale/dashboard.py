@@ -1,4 +1,5 @@
 """A local website with reports and progress. Listens on this computer only."""
+import os
 import json
 import secrets
 from html import escape
@@ -33,17 +34,23 @@ def techniques_by_id() -> dict:
     return {x.id: x for x in load_techniques(lang=i18n.LANG)}
 
 
+def demo_mode() -> bool:
+    """The offline demo answers from recordings: say so instead of "sent to Anthropic"."""
+    return bool(os.environ.get("PROJECTALE_REPLAY"))
+
+
 def page(title: str, body: str, current: str = "", subtitle: str = "") -> str:
     style = STYLE_PATH.read_text(encoding="utf-8")
     nav = (("/", t("nav_progress")), ("/quiz", t("nav_quiz")), ("/techniques", t("nav_techniques")))
-    return (f"<!doctype html><html lang='{i18n.LANG}'><head><meta charset='utf-8'>"
+    return (f"<!doctype html><html lang='{i18n.LANG}'{' data-demo' if demo_mode() else ''}><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width, initial-scale=1'>"
             f"<meta name='projectale-token' content='{TOKEN_SLOT}'>"
             f"<title>{escape(title)}</title><style>{style}</style>"
             "<script src='/app.js' defer></script></head><body>"
             "<header><div class='top'><a class='brand' href='/'>projectale<span aria-hidden='true'></span></a>"
             f"<nav>{''.join(nav_link(url, name, current) for url, name in nav)}</nav></div></header>"
-            f"<main><h1 dir='auto'>{escape(title)}</h1>"
+            + (f"<p class='demo-banner'>{t('demo_banner')}</p>" if demo_mode() else "")
+            + f"<main><h1 dir='auto'>{escape(title)}</h1>"
             + (f"<p class='subtitle'>{escape(subtitle)}</p>" if subtitle else "")
             + f"{body}</main></body></html>")
 
@@ -337,7 +344,7 @@ def quiz_page(projects: list[str], chosen: str | None) -> str:
                       f"{escape(Path(p).name or p)} · {escape(p)}</option>" for p in projects)
     body = (f"<section class='panel quiz-start'><label class='label' for='project'>{t('quiz_project')}</label>"
             f"<select id='project'>{options}</select>"
-            f"<p class='muted'>{t('quiz_privacy')}</p>"
+            f"<p class='muted'>{t('demo_banner' if demo_mode() else 'quiz_privacy')}</p>"
             f"<p class='needs-js muted'>{t('quiz_needs_js')}</p></section>"
             f"<div id='quiz' aria-live='polite' data-start='{t('quiz_start')}'></div>")
     return page(t("quiz_title"), body, "/quiz", t("quiz_subtitle"))

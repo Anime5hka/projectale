@@ -19,4 +19,5 @@ projectale = "projectale.__main__:main"
 packages = ["projectale", "projectale.adapters"]
 
 [tool.setuptools.package-data]
-projectale = ["techniques.json", "techniques.ru.json", "frameworks.json", "dashboard.css", "dashboard.js"]
+projectale = ["techniques.json", "techniques.ru.json", "frameworks.json", "dashboard.css", "dashboard.js",
+              "demo_data/*/answers.json", "demo_data/*/sessions/*.jsonl", "demo_data/*/project/*"]

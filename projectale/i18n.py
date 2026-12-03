@@ -110,6 +110,13 @@ STRINGS = {
     "fb_too_long": ("The text is too long to fill in. Paste it from {path}",
                     "Текст слишком длинный, чтобы подставить. Вставь его из {path}"),
     # errors from the model
+    "demo_title": ("Projectale demo", "Демо Projectale"),
+    "demo_text": ("A sample project with real Claude Code sessions. The model's answers were recorded earlier,\n"
+                  "so nothing is sent and no internet is needed.",
+                  "Пример проекта с настоящими сессиями Claude Code. Ответы модели записаны заранее,\n"
+                  "поэтому ничего не отправляется и интернет не нужен."),
+    "demo_banner": ("Demo: a sample project, the model's answers were recorded earlier. Nothing is sent.",
+                    "Демо: пример проекта, ответы модели записаны заранее. Ничего не отправляется."),
     "err_missing": ("Claude Code is not installed or not on PATH. Install it and log in, then try again.",
                     "Claude Code не установлен или не найден в PATH. Установи его, войди и попробуй снова."),
     "err_timeout": ("The model took too long. Try again; a shorter session is faster.",
@@ -124,6 +131,8 @@ STRINGS = {
                     "Нет связи с Anthropic. Проверь интернет и попробуй снова."),
     "err_format": ("The model answered in an unexpected form. Trying again usually helps.",
                    "Модель ответила в неожиданном виде. Обычно помогает попробовать ещё раз."),
+    "err_offline": ("This demo has no recorded answer for that. In the demo, review the sessions and answer the choice questions.",
+                    "В демо нет записанного ответа на это. В демо можно разобрать сессии и отвечать на вопросы с вариантами."),
     "err_other": ("Claude Code returned an error. Try again; if it repeats, send it with feedback.",
                   "Claude Code вернул ошибку. Попробуй ещё раз; если повторится, пришли её через feedback."),
     # dashboard (server side)
