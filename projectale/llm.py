@@ -8,6 +8,8 @@ import re
 import socket
 import subprocess
 import tempfile
+import threading
+import urllib.request
 from pathlib import Path
 
 from projectale import replay
@@ -75,23 +77,46 @@ def ask_claude(prompt: str, model: str = "sonnet", timeout: int = 300) -> str:
     return answer
 
 
-# Set when Claude Code reaches the model some other way; then a direct check would be wrong.
-OTHER_ROUTES = ("HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy", "ANTHROPIC_BASE_URL",
-                "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY")
+# Claude Code may reach the model some other way; then a direct check would be wrong.
+OTHER_ROUTE = re.compile(r"PROXY|^ANTHROPIC_.*(URL|BASE)|^CLAUDE_CODE_USE_", re.IGNORECASE)
+_reachable = False  # once the server was found, there is no need to look again
+
+
+def other_route() -> bool:
+    """A proxy or another API address, in the environment, in Claude Code's settings or in the system."""
+    names = list(os.environ)
+    try:
+        settings = json.loads((Path.home() / ".claude" / "settings.json").read_text(encoding="utf-8"))
+        names += list(settings.get("env") or {})
+    except (OSError, ValueError, AttributeError):
+        pass
+    return any(OTHER_ROUTE.search(name) for name in names) or bool(urllib.request.getproxies())
 
 
 def offline(host: str = "api.anthropic.com", wait: float = 3) -> bool:
-    """True only when the model's server surely cannot be reached. Without a connection
-    Claude Code retries silently for minutes, so asking first saves that wait."""
-    if any(os.environ.get(name) for name in OTHER_ROUTES):
+    """True only when the model's server surely cannot be found: its name does not resolve.
+    Without a connection Claude Code retries silently for minutes, so asking first saves that
+    wait. A slow answer or any doubt counts as online: then Claude Code decides."""
+    global _reachable
+    if _reachable or other_route():
         return False
-    try:
-        socket.create_connection((host, 443), timeout=wait).close()
-        return False
-    except socket.gaierror:
-        return True  # the name does not resolve: no internet or no DNS
-    except OSError:
-        return True
+    found = {}
+
+    def look_up():
+        try:
+            socket.getaddrinfo(host, 443)
+            found["ok"] = True
+        except socket.gaierror:
+            found["ok"] = False
+        except OSError:
+            pass  # unknown
+
+    # getaddrinfo has no timeout of its own, so it runs aside and is not waited for long.
+    worker = threading.Thread(target=look_up, daemon=True)
+    worker.start()
+    worker.join(wait)
+    _reachable = found.get("ok") is True
+    return found.get("ok") is False
 
 
 def _call_claude(prompt: str, model: str, timeout: int) -> str:
