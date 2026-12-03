@@ -1,13 +1,14 @@
 """A local website with reports and progress. Listens on this computer only."""
-import os
 import json
+import os
 import secrets
+from datetime import datetime, timezone
 from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
-from projectale import i18n
+from projectale import consent, i18n
 from projectale.i18n import count, t, word
 from projectale.llm import ask_claude
 from projectale.quiz import BrowserQuiz, NoMaterial
@@ -389,6 +390,16 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
     questions = BrowserQuiz(db_path, current_sessions, ask=ask)
     reviews = BrowserAnalysis(db_path, ask=ask)
 
+    def ask_consent(folder: str) -> dict:
+        return {"status": "consent", "title": consent.title(folder), "text": t("consent_text")}
+
+    def consent_action(data: dict) -> dict | None:
+        if data.get("project") not in folders():
+            return None
+        with Storage(db_path) as db:
+            db.allow(data["project"], datetime.now(timezone.utc).isoformat(timespec="seconds"))
+        return {"status": "allowed"}
+
     def analysis_action(path: str, data: dict) -> dict | None:
         if path == "/analyze/new":
             known["sessions"] = None  # Claude Code may have written more since
@@ -404,6 +415,8 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
             if data.get("project") not in folders():
                 return None
             with Storage(db_path) as db:
+                if consent.needed(db, data["project"]):
+                    return ask_consent(data["project"])
                 todo = new_sessions(db, current_sessions(), data["project"])
             return reviews.start(data["project"], todo) if todo else {"status": "nothing"}
         if path == "/analyze/poll":
@@ -418,6 +431,9 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
             # Only a folder that has Claude Code sessions: the page cannot make us read any other.
             if data.get("project") not in folders():
                 return None
+            with Storage(db_path) as db:
+                if consent.needed(db, data["project"]):
+                    return ask_consent(data["project"])
             try:
                 return questions.next(data["project"], left)
             except NoMaterial as error:
@@ -467,7 +483,7 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
             # Other sites cannot read the token, and a custom header needs a CORS check we never pass.
             path = urlparse(self.path).path
             if (not self.local_host() or path not in ("/rate", "/quiz/next", "/quiz/poll", "/quiz/answer",
-                                                       "/analyze/new", "/analyze/start", "/analyze/poll")
+                                                       "/analyze/new", "/analyze/start", "/analyze/poll", "/consent")
                     or not secrets.compare_digest(self.headers.get("X-Projectale-Token", ""), token)):
                 return self.send_error(403)
             length = int(self.headers.get("Content-Length") or 0)
@@ -480,7 +496,8 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
             if not isinstance(data, dict):
                 return self.send_error(400)
             if path != "/rate":
-                result = (analysis_action if path.startswith("/analyze/") else quiz_action)(path, data)
+                result = (consent_action(data) if path == "/consent" else
+                          (analysis_action if path.startswith("/analyze/") else quiz_action)(path, data))
                 if result is None:
                     return self.send_error(400)
                 return self.reply(json.dumps(result, ensure_ascii=False).encode("utf-8"), "application/json")

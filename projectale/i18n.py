@@ -117,6 +117,24 @@ STRINGS = {
                   "поэтому ничего не отправляется и интернет не нужен."),
     "demo_banner": ("Demo: a sample project, the model's answers were recorded earlier. Nothing is sent.",
                     "Демо: пример проекта, ответы модели записаны заранее. Ничего не отправляется."),
+    "consent_title": ("Before anything is sent from {name}", "Прежде чем что-то отправить из {name}"),
+    "consent_text": (
+        "- Reviews send a shortened copy of this project's Claude Code sessions. Questions send part of one "
+        "code file, how the files are connected and a few of your recent prompts.\n"
+        "- It goes to Anthropic through your own Claude Code and uses your limits.\n"
+        "- Keys, passwords and emails are hidden by patterns first. This can miss things.\n"
+        "- Reports stay on your computer in ~/.projectale/. Delete that folder to remove them.\n"
+        "Other projects are asked about separately.",
+        "- Для разбора отправляется сокращённая копия сессий Claude Code этого проекта. Для вопросов "
+        "отправляется часть одного файла, связи между файлами и несколько твоих последних запросов.\n"
+        "- Всё идёт в Anthropic через твой Claude Code и тратит твои лимиты.\n"
+        "- Ключи, пароли и почта сначала скрываются по шаблонам. Шаблоны могут что-то пропустить.\n"
+        "- Отчёты остаются у тебя в ~/.projectale/. Чтобы их удалить, удали эту папку.\n"
+        "Про другие проекты спросим отдельно."),
+    "consent_ask": ("Allow for this project? y = yes, Enter = no", "Разрешить для этого проекта? y = да, Enter = нет"),
+    "consent_declined": ("Nothing was sent.", "Ничего не отправлено."),
+    "consent_flag": ("Run it in a terminal to answer, or add --allow if the person has already agreed.",
+                     "Запусти в терминале, чтобы ответить, или добавь --allow, если человек уже согласился."),
     "err_missing": ("Claude Code is not installed or not on PATH. Install it and log in, then try again.",
                     "Claude Code не установлен или не найден в PATH. Установи его, войди и попробуй снова."),
     "err_timeout": ("The model took too long. Try again; a shorter session is faster.",
@@ -162,7 +180,7 @@ STRINGS = {
     "no_reports": ("No reports yet", "Отчётов пока нет"),
     "no_reports_text": ("Run this in your project folder, then reload this page:",
                         "Запусти это в папке проекта и обнови страницу:"),
-    "confirmed": ("Findings you confirmed", "Подтверждено замечаний"),
+    "confirmed": ("findings you confirmed", "замечаний подтверждено"),
     "try_next": ("Try this next", "Попробуй в следующий раз"),
     "from": ("From", "Из сессии"),
     "sessions": ("Sessions", "Сессии"),

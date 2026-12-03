@@ -17,6 +17,7 @@ const TEXT = {
     newTitle: "Not reviewed yet", review: "Review",
     newCount: (n) => (n === 1 ? "1 new session" : `${n} new sessions`),
     demoNote: "Demo: the answers were recorded earlier, nothing is sent.",
+    allow: "Allow and continue", cancel: "Not now",
     reviewNote: "Each session is shortened and sent to Anthropic through your Claude Code, which uses your limits. "
       + "Usually 1-2 minutes per session.",
     reviewing: (k, n, title) => `Session ${k} of ${n}: ${title}`, reviewed: "Done. Opening the reports…",
@@ -41,6 +42,7 @@ const TEXT = {
       return `${n} ${["новая сессия", "новые сессии", "новых сессий"][form]}`;
     },
     demoNote: "Демо: ответы записаны заранее, ничего не отправляется.",
+    allow: "Разрешить и продолжить", cancel: "Не сейчас",
     reviewNote: "Каждая сессия в сокращённом виде отправляется в Anthropic через твой Claude Code и тратит лимиты. "
       + "Обычно 1–2 минуты на сессию.",
     reviewing: (k, n, title) => `Сессия ${k} из ${n}: ${title}`, reviewed: "Готово. Открываю отчёты…",
@@ -179,6 +181,45 @@ async function post(path, body) {
   return reply.json();
 }
 
+// Asked once per project before its sessions or code are sent. Resolves true once allowed.
+function askConsent(project, reply, place) {
+  return new Promise((done) => {
+    const panel = element("section", "panel consent", null);
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", reply.title);
+    const allow = element("button", "primary", text.allow);
+    const cancel = element("button", "", text.cancel);
+    allow.type = cancel.type = "button";
+    const buttons = element("div", "consent-buttons", null);
+    buttons.append(allow, cancel);
+    // "- " lines become a list, the others stay paragraphs.
+    const list = element("ul", "consent-text", null);
+    const parts = [element("h2", "", reply.title), list];
+    for (const line of reply.text.split("\n")) {
+      if (line.startsWith("- ")) list.append(element("li", "", line.slice(2)));
+      else if (line.trim()) parts.push(element("p", "muted", line));
+    }
+    panel.append(...parts, buttons);
+    allow.addEventListener("click", async () => {
+      allow.disabled = cancel.disabled = true;
+      try {
+        await post("/consent", { project });
+        panel.remove();
+        done(true);
+      } catch {
+        panel.remove();
+        done(false);
+      }
+    });
+    cancel.addEventListener("click", () => {
+      panel.remove();
+      done(false);
+    });
+    place(panel);
+    allow.focus();
+  });
+}
+
 const area = document.getElementById("quiz");
 if (area && token) {
   const TOTAL = 3;
@@ -222,6 +263,11 @@ if (area && token) {
     const left = TOTAL - number;
     try {
       let reply = await post("/quiz/next", { project: select.value, left });
+      if (reply.status === "consent") {
+        clearInterval(clock);
+        const yes = await askConsent(select.value, reply, (panel) => show(panel));
+        return yes ? ask() : area.replaceChildren(start);
+      }
       while (reply.status === "working") {
         await new Promise((done) => setTimeout(done, 1500));
         reply = await post("/quiz/poll", { job: reply.job, left });
@@ -340,6 +386,12 @@ async function review(project, row) {
   };
   try {
     const started = await post("/analyze/start", { project });
+    if (started.status === "consent") {
+      stop("");
+      status.remove();
+      const yes = await askConsent(project, started, (panel) => row.append(panel));
+      return yes ? review(project, row) : undefined;
+    }
     if (started.status === "busy") return stop(text.busy);
     if (!started.job) return location.reload();
     for (;;) {

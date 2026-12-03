@@ -7,7 +7,7 @@ import webbrowser
 from datetime import datetime, timezone
 from pathlib import Path
 
-from projectale import config, exercises, feedback, demo, hook, quiz, review, ui
+from projectale import config, consent, demo, exercises, feedback, hook, quiz, review, ui
 from projectale.analyzer import analyze
 from projectale.dashboard import make_server
 from projectale.i18n import LANG, count, t
@@ -49,6 +49,34 @@ def print_report(session: Session, report: Report):
         print("\n" + ui.quote(tip.example))
 
 
+YES = ("y", "yes", "д", "да", "l", "lf")  # "lf" is "да" typed with the English layout
+
+
+def allowed(db: Storage, project: str, allow: bool = False) -> bool:
+    """Ask once per project before its sessions or code are sent anywhere."""
+    if not consent.needed(db, project):
+        return True
+    if not allow:
+        print("\n" + ui.box([(consent.title(project), ui.BOLD)]))
+        for line in t("consent_text").splitlines():
+            if line.startswith("- "):
+                print(ui.wrap(line[2:].strip(), "    ", "  " + ui.sym("dot") + " "))
+            else:
+                print(ui.wrap(line.strip(), "  "))
+        if not sys.stdin.isatty():
+            print(ui.under(t("consent_flag"), ui.DIM))
+            return False
+        try:
+            allow = ui.ask(t("consent_ask")).lower() in YES
+        except (KeyboardInterrupt, EOFError):
+            allow = False
+        if not allow:
+            print(ui.under(t("consent_declined"), ui.DIM))
+            return False
+    db.allow(project, quiz.now_stamp())
+    return True
+
+
 def cmd_analyze(args):
     sessions = pick_sessions(read_sessions(), args.project, args.last)
     if not sessions:
@@ -57,6 +85,8 @@ def cmd_analyze(args):
     try:
         # A session already analyzed and unchanged costs nothing to show again.
         todo = sessions if args.again else [s for s in sessions if is_new(db, s)]
+        if todo and not allowed(db, args.project, args.allow):
+            return
         if not todo:
             session = db.get_session(sessions[0].id)
             print("\n" + ui.box([(ui.short(session.title or session.id[:8], 70), ui.BOLD),
@@ -167,6 +197,8 @@ def cmd_quiz(args):
     material = prepare_quiz(args.project)
     root = material.root
     db = Storage(config.DB_PATH)
+    if not allowed(db, args.project, args.allow):
+        return db.close()
     right = answered = 0
     ahead = None  # the next question, made while the person answers this one
 
@@ -447,6 +479,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--project", default=os.getcwd(), help="project folder (default: current)")
     p.add_argument("--last", type=int, default=1, help="how many sessions (default: 1)")
     p.add_argument("--again", action="store_true", help="analyze again sessions that were already analyzed")
+    p.add_argument("--allow", action="store_true", help="the person agreed to send this project's sessions")
     p.add_argument("--model", default="sonnet", help="Claude model (default: sonnet)")
     p.set_defaults(run=cmd_analyze)
 
@@ -455,6 +488,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--count", type=int, default=3, help="how many questions (default: 3)")
     p.add_argument("--model", default="sonnet", help="Claude model (default: sonnet)")
     p.add_argument("--open", action="store_true", help="answer in your own words instead of 1/2/3")
+    p.add_argument("--allow", action="store_true", help="the person agreed to send parts of this project's code")
     p.set_defaults(run=cmd_quiz)
 
     p = commands.add_parser("ask")  # used by the Claude Code mod, not listed in the help

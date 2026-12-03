@@ -1,8 +1,11 @@
+import io
+import os
 import json
 import re
 import tempfile
 import threading
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 from urllib.error import HTTPError
@@ -187,6 +190,7 @@ class BrowserQuizTest(unittest.TestCase):
             return error.code
 
     def card(self, left):
+        self.assertEqual(self.post("/consent", {"project": str(self.root)}), {"status": "allowed"})
         reply = self.post("/quiz/next", {"project": str(self.root), "left": left})
         for _ in range(100):
             if reply["status"] != "working":
@@ -213,6 +217,18 @@ class BrowserQuizTest(unittest.TestCase):
 
         self.card(left=1)
         self.assertEqual(len(self.asked), 3)  # the second was made while the first was answered
+
+    def test_asks_once_before_sending_anything(self):
+        reply = self.post("/quiz/next", {"project": str(self.root), "left": 0})
+        self.assertEqual(reply["status"], "consent")
+        self.assertIn("Anthropic", reply["text"])
+        self.assertEqual(self.asked, [])
+        self.assertEqual(self.post("/consent", {"project": str(self.root.parent)}), 400)  # only known folders
+        self.assertEqual(self.post("/consent", {"project": str(self.root)}, token="x"), 403)
+        self.assertEqual(self.card(left=0)["status"], "done")
+        with Storage(self.db_path) as db:
+            self.assertTrue(db.is_allowed(str(self.root)))
+            self.assertFalse(db.is_allowed(str(self.root.parent)))
 
     def test_last_question_makes_nothing_ahead(self):
         self.card(left=0)
@@ -260,6 +276,8 @@ class BrowserAnalysisTest(unittest.TestCase):
     post = BrowserQuizTest.post
 
     def run_review(self):
+        self.assertEqual(self.post("/analyze/start", {"project": str(self.root)})["status"], "consent")
+        self.post("/consent", {"project": str(self.root)})
         reply = self.post("/analyze/start", {"project": str(self.root)})
         for _ in range(100):
             state = self.post("/analyze/poll", {"job": reply["job"]})
@@ -349,3 +367,25 @@ class ChartTest(unittest.TestCase):
         self.assertIn("&lt;b&gt;3&lt;/b&gt;", chart)
         self.assertNotIn("<b>3</b>", chart)
         self.assertEqual(chart.count("class='bar'"), 3)
+
+
+class ConsentTest(unittest.TestCase):
+    def test_terminal_asks_once_per_project(self):
+        from projectale.__main__ import allowed
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("PROJECTALE_REPLAY", None)
+            db = Storage(Path(tmp) / "test.db")
+            with mock.patch("sys.stdin.isatty", return_value=False), redirect_stdout(io.StringIO()) as out:
+                self.assertFalse(allowed(db, "/one"))  # nobody to ask: nothing is sent
+            self.assertIn("--allow", out.getvalue())
+            with mock.patch("sys.stdin.isatty", return_value=True), mock.patch("builtins.input", return_value="lf"), \
+                    redirect_stdout(io.StringIO()):
+                self.assertTrue(allowed(db, "/one"))  # "да" typed with the English layout
+            self.assertTrue(allowed(db, "/one"))  # asked once
+            with mock.patch("sys.stdin.isatty", return_value=True), mock.patch("builtins.input", return_value=""), \
+                    redirect_stdout(io.StringIO()):
+                self.assertFalse(allowed(db, "/two"))  # Enter means no
+            self.assertTrue(allowed(db, "/two", allow=True))
+            with mock.patch.dict(os.environ, {"PROJECTALE_REPLAY": "answers.json"}):
+                self.assertTrue(allowed(db, "/three"))  # the offline demo sends nothing
+            db.close()

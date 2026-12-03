@@ -80,6 +80,10 @@ CREATE TABLE IF NOT EXISTS repeats (
     question TEXT NOT NULL,
     correct INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS allowed (
+    project TEXT PRIMARY KEY,
+    allowed_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS exercises (
     created_at TEXT NOT NULL,
     project TEXT NOT NULL,
@@ -248,6 +252,16 @@ class Storage:
             wanted = folder_key(project)
             rows = [r for r in rows if folder_key(r[0]) == wanted]
         return sum(r[1] for r in rows), len(rows)
+
+    # --- consent: projects whose sessions and code the person allowed to send ---
+
+    def allow(self, project: str, at: str):
+        with self.conn:
+            self.conn.execute("INSERT OR REPLACE INTO allowed VALUES (?, ?)", (folder_key(project), at))
+
+    def is_allowed(self, project: str) -> bool:
+        return self.conn.execute("SELECT 1 FROM allowed WHERE project = ?",
+                                 (folder_key(project),)).fetchone() is not None
 
     # --- ratings: does the person agree with a finding? ---
 

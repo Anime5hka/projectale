@@ -67,7 +67,7 @@ An optional Claude Code mod shows a question above the prompt while Claude is bu
 
 ## Where your data goes
 
-- Only sessions of the project you choose are analyzed.
+- Only sessions of the project you choose are analyzed. The first time in each project, Projectale shows what will be sent and asks you to allow it.
 - The analysis runs through your own Claude Code (`claude -p`): a shortened transcript of the session is **sent to Anthropic**, and it uses your usage limits.
 - `quiz` sends a part of one code file the AI edited, a list of which of those files use which, function names from up to 3 connected files, a few of your recent prompts (to match your language), earlier questions and your answer.
 - Before sending, common kinds of keys, passwords and email addresses are hidden. This is pattern matching and can miss things.
