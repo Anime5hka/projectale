@@ -155,7 +155,16 @@ class Storage:
     # --- reports ---
 
     def save_report(self, r: Report) -> int:
+        # A rating belongs to the finding that was rated. When a new review puts a different finding
+        # at the same prompt and technique, the old rating must not pass for a rating of the new one.
+        before = self.get_latest_report(r.session_id)
+        unchanged = {(f.message_index, f.technique_id, f.problem, f.advice) for f in before.findings} if before else set()
+        stale = [(r.session_id, f.message_index, f.technique_id) for f in r.findings
+                 if (f.message_index, f.technique_id, f.problem, f.advice) not in unchanged]
         with self.conn:
+            for table in ("ratings", "notes"):
+                self.conn.executemany(f"DELETE FROM {table} WHERE session_id = ? AND message_index = ? "
+                                      "AND technique_id = ?", stale)
             cur = self.conn.execute(
                 "INSERT INTO reports (session_id, created_at, model) VALUES (?, ?, ?)",
                 (r.session_id, r.created_at, r.model),

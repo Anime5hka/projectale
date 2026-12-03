@@ -444,3 +444,21 @@ class StaleFilesTest(unittest.TestCase):
                     break
                 threading.Event().wait(0.02)
             self.assertIn('<code file="new.py">', asked[-1])
+
+
+class RatingAfterNewReviewTest(unittest.TestCase):
+    def test_a_rating_stays_with_the_finding_it_was_given_to(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Storage(Path(tmp) / "test.db")
+            db.save_session(make_session())
+            same = Finding("verification", 0, "no check", "give-a-check", "run the tests")
+            other = Finding("task_setting", 0, "vague", "specific-prompt", "say what")
+            db.save_report(Report("s1", "1", "m", [same, other]))
+            db.save_rating("s1", same, True)
+            db.save_rating("s1", other, False)
+            db.save_note("s1", other, "not true", 0)
+            changed = Finding("task_setting", 0, "something else now", "specific-prompt", "another advice")
+            db.save_report(Report("s1", "2", "m", [same, changed]))  # reviewed again
+            self.assertEqual(db.get_ratings(), {("s1", 0, "give-a-check"): True})
+            self.assertEqual(db.get_notes(), {})
+            db.close()
