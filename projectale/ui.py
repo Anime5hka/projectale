@@ -5,15 +5,18 @@ import shutil
 import sys
 import textwrap
 import threading
+import time
 from contextlib import contextmanager
+
+from projectale import i18n
 
 BOLD, DIM, GREEN, RED, YELLOW = "1", "2", "38;5;78", "38;5;203", "38;5;221"
 ACCENT = "38;5;80"  # teal, the same accent as the dashboard
 
 FANCY = {"tl": "╭", "tr": "╮", "bl": "╰", "br": "╯", "h": "─", "v": "│",
-         "dot": "●", "sub": "└", "ok": "✓", "no": "✗", "prompt": "›", "spin": "·∙●∙"}
+         "dot": "●", "sub": "└", "ok": "✓", "no": "✗", "prompt": "›", "spin": "·∙●∙", "enter": "↵"}
 PLAIN = {"tl": "+", "tr": "+", "bl": "+", "br": "+", "h": "-", "v": "|",
-         "dot": "*", "sub": "\\", "ok": "+", "no": "x", "prompt": ">", "spin": "|/-\\"}
+         "dot": "*", "sub": "\\", "ok": "+", "no": "x", "prompt": ">", "spin": "|/-\\", "enter": ">"}
 
 
 def sym(name: str) -> str:
@@ -106,10 +109,14 @@ def spinner(text: str):
         yield
         return
     done = threading.Event()
+    start = time.monotonic()
 
     def spin():
         for frame in itertools.cycle(sym("spin")):
-            sys.stdout.write("\r  " + color(frame, ACCENT) + " " + color(text + "…", DIM))
+            seconds = int(time.monotonic() - start)
+            # Seconds after a short while, so a long wait does not look frozen.
+            clock = f"  {seconds} {'с' if i18n.LANG == 'ru' else 's'}" if seconds >= 3 else ""
+            sys.stdout.write("\r  " + color(frame, ACCENT) + " " + color(text + "…" + clock, DIM))
             sys.stdout.flush()
             if done.wait(0.18):
                 break
@@ -121,4 +128,4 @@ def spinner(text: str):
     finally:
         done.set()
         thread.join()
-        sys.stdout.write("\r" + " " * (len(text) + 8) + "\r")
+        sys.stdout.write("\r" + " " * (len(text) + 16) + "\r")

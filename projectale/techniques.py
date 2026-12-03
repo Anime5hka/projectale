@@ -32,9 +32,17 @@ class Framework:
     use_when: str
 
 
-def load_frameworks(path: Path = TECHNIQUES_PATH.with_name("frameworks.json")) -> list[Framework]:
-    return [Framework(**item) for item in json.loads(path.read_text(encoding="utf-8"))]
+def _translated(items: list[dict], lang: str) -> list[dict]:
+    """Names and short descriptions in the interface language. The analyzer always reads English."""
+    if lang != "ru":
+        return items
+    names = json.loads(TECHNIQUES_PATH.with_name("techniques.ru.json").read_text(encoding="utf-8"))
+    return [{**item, **names.get(item["id"], {})} for item in items]
 
 
-def load_techniques(path: Path = TECHNIQUES_PATH) -> list[Technique]:
-    return [Technique(**item) for item in json.loads(path.read_text(encoding="utf-8"))]
+def load_frameworks(path: Path = TECHNIQUES_PATH.with_name("frameworks.json"), lang: str = "en") -> list[Framework]:
+    return [Framework(**item) for item in _translated(json.loads(path.read_text(encoding="utf-8")), lang)]
+
+
+def load_techniques(path: Path = TECHNIQUES_PATH, lang: str = "en") -> list[Technique]:
+    return [Technique(**item) for item in _translated(json.loads(path.read_text(encoding="utf-8")), lang)]

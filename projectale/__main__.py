@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 import sys
+import threading
 import webbrowser
 from datetime import datetime, timezone
 from pathlib import Path
@@ -11,8 +12,9 @@ from projectale import config, exercises, feedback, hook, review, ui
 from projectale.adapters import claude_code
 from projectale.analyzer import analyze
 from projectale.dashboard import make_server
+from projectale.i18n import LANG, count, t
 from projectale.llm import LLMError
-from projectale.models import Report, Session
+from projectale.models import SKILLS, Report, Session
 from projectale.storage import Storage
 from projectale.techniques import load_frameworks, load_techniques
 
@@ -40,35 +42,48 @@ def pick_sessions(sessions: list[Session], project: str, last: int) -> list[Sess
     return found[:last]
 
 
-def cmd_projects(args):
+def is_new(db: Storage, session: Session) -> bool:
+    """Never analyzed, or the session went on after its analysis."""
+    until = db.analyzed_until(session.id)
+    return until is None or until < session.ended_at
+
+
+def project_list(sessions: list[Session]) -> dict[str, int]:
+    """Folder -> number of sessions, the most recently used folder first."""
     counts = {}
-    for s in read_sessions():
-        counts[s.project] = counts.get(s.project, 0) + 1
-    print(ui.bullet("Folders with Claude Code sessions"))
-    for project, count in counts.items():
-        print(f"  {count:4}  {project}")
+    for s in sessions:
+        if s.project and has_real_prompts(s):
+            counts[s.project] = counts.get(s.project, 0) + 1
+    return counts
+
+
+def cmd_projects(args):
+    print(ui.bullet(t("pick_folder")))
+    for project, number in project_list(read_sessions()).items():
+        print(f"  {number:4}  {project}")
 
 
 def print_report(session: Session, report: Report):
-    techniques = {t.id: t for t in load_techniques()}
-    frameworks = {f.id: f for f in load_frameworks()}
+    techniques = {x.id: x for x in load_techniques(lang=LANG)}
+    frameworks = {x.id: x for x in load_frameworks(lang=LANG)}
     if not report.findings:
-        print(ui.success("Nothing to improve found in this session."))
+        print(ui.success(t("nothing_to_improve")))
     for finding in report.findings:
         technique = techniques.get(finding.technique_id)
         print(ui.bullet(technique.name if technique else finding.technique_id,
-                        finding.skill.replace("_", " "), ui.YELLOW))
-        print(ui.under("You wrote: " + ui.short(session.messages[finding.message_index].text, 160), ui.DIM))
+                        t("skill_" + finding.skill) if finding.skill in SKILLS else finding.skill,
+                        ui.YELLOW))
+        print(ui.under(t("you_wrote") + ui.short(session.messages[finding.message_index].text, 160), ui.DIM))
         print("\n" + ui.wrap(finding.problem, "    "))
-        print("\n" + ui.color("    Next time" + (", version 1" if finding.alternative else ""), ui.ACCENT))
+        print("\n" + ui.color("    " + t("next_time_v1" if finding.alternative else "next_time"), ui.ACCENT))
         print(ui.quote(finding.advice))
         if finding.alternative:
-            print("\n" + ui.color("    Or version 2", ui.ACCENT))
+            print("\n" + ui.color("    " + t("or_v2"), ui.ACCENT))
             print(ui.quote(finding.alternative))
-            print(ui.under("Say which is better: python -m projectale rate", ui.DIM))
+            print(ui.under(t("say_which"), ui.DIM))
     for tip in report.tips:
         framework = frameworks.get(tip.framework_id)
-        print(ui.bullet("Idea: " + (framework.name if framework else tip.framework_id)))
+        print(ui.bullet(t("idea") + (framework.name if framework else tip.framework_id)))
         print(ui.under(tip.why, ui.DIM))
         print("\n" + ui.quote(tip.example))
 
@@ -76,15 +91,23 @@ def print_report(session: Session, report: Report):
 def cmd_analyze(args):
     sessions = pick_sessions(read_sessions(), args.project, args.last)
     if not sessions:
-        sys.exit(f"No Claude Code sessions for {args.project}\n"
-                 "See your folders with: projectale projects\n"
-                 "Then run: projectale analyze --project <folder>")
+        sys.exit(t("no_sessions_for", project=args.project))
     db = Storage(config.DB_PATH)
     try:
-        for session in sessions:
+        # A session already analyzed and unchanged costs nothing to show again.
+        todo = sessions if args.again else [s for s in sessions if is_new(db, s)]
+        if not todo:
+            session = db.get_session(sessions[0].id)
             print("\n" + ui.box([(ui.short(session.title or session.id[:8], 70), ui.BOLD),
                                  (session.started_at[:10], ui.DIM)]))
-            with ui.spinner("Reading the session"):
+            print(ui.under(t("already_analyzed"), ui.DIM))
+            print_report(session, db.get_latest_report(session.id))
+        for number, session in enumerate(todo, 1):
+            lines = [(ui.short(session.title or session.id[:8], 70), ui.BOLD), (session.started_at[:10], ui.DIM)]
+            if len(todo) > 1:
+                lines.insert(0, (t("session_of", number=number, count=len(todo)), ui.ACCENT))
+            print("\n" + ui.box(lines))
+            with ui.spinner(t("reading_session")):
                 report = analyze(session, model=args.model)
             db.save_session(session)
             db.save_report(report)
@@ -93,7 +116,7 @@ def cmd_analyze(args):
         sys.exit(str(error))
     finally:
         db.close()
-    print("\n" + ui.color("  Progress and full reports: python -m projectale dashboard", ui.DIM))
+    print("\n" + ui.color("  " + t("after_analyze"), ui.DIM))
 
 
 def show_choice(name: str, card: dict) -> tuple | None:
@@ -104,37 +127,35 @@ def show_choice(name: str, card: dict) -> tuple | None:
         line = ui.wrap(option, "     ", f"  {number}. ")
         print(line.replace(f"{number}.", ui.color(f"{number}.", ui.ACCENT), 1))
     reply = ""
-    hint = "1, 2 or 3   (? = don't know, q = quit)"
+    hint = t("choice_hint")
     while reply not in ("1", "2", "3", "?", "q"):
         reply = ui.ask(hint).lower()
-        hint = "Type 1, 2, 3, ? or q"
+        hint = t("choice_retry")
     if reply == "q":
         return None
     picked = None if reply == "?" else int(reply) - 1
     right = picked == card["correct"]
-    print("\n" + (ui.success("Right") if right else ui.color(
-        f"  Not quite, and that is fine. It is {card['correct'] + 1}.", ui.YELLOW)))
+    print("\n" + (ui.success(t("right")) if right else ui.color(
+        "  " + t("not_quite", number=card["correct"] + 1), ui.YELLOW)))
     print(ui.under(card["explanation"]))
     if not right:
         if card["quote"]:
-            print("\n" + ui.color(f"    From {name}", ui.DIM))
+            print("\n" + ui.color("    " + t("from_file", file=name), ui.DIM))
             print(ui.code(card["quote"]))
-        print(ui.under("You will see this one again in a couple of days.", ui.DIM))
+        print(ui.under(t("see_again"), ui.DIM))
     return (picked,)
 
 
-def run_open(name: str, code: str, samples: str, model: str, context: str, asked: list) -> tuple | None:
+def run_open(question: str, code: str, model: str) -> tuple | None:
     """A question answered in your own words (practice for explaining your code)."""
-    with ui.spinner("Making a question"):
-        question = exercises.ask_question(name, code, samples, model=model, context=context, asked=asked)
     print("\n" + ui.box([(question, ui.BOLD)]))
-    reply = ui.ask("Your answer (empty to stop)")
+    reply = ui.ask(t("your_answer"))
     if not reply:
         return None
-    with ui.spinner("Checking"):
-        verdict, feedback = exercises.check_answer(question, f"{code}\n\n{context}", reply, model=model)
-    print("\n" + (ui.success("Understood") if verdict == "good"
-                  else ui.color("  Almost there" if verdict == "partial" else "  Not yet, here is how it works", ui.YELLOW)))
+    with ui.spinner(t("checking")):
+        verdict, feedback = exercises.check_answer(question, code, reply, model=model)
+    print("\n" + (ui.success(t("understood")) if verdict == "good"
+                  else ui.color("  " + t("almost" if verdict == "partial" else "not_yet"), ui.YELLOW)))
     print(ui.under(feedback))
     return question, reply, verdict, feedback
 
@@ -144,8 +165,7 @@ def prepare_quiz(project: str):
     sessions = pick_sessions(read_sessions(), project, 5)
     files = exercises.edited_files(sessions, project)
     if not files:
-        sys.exit("No code written by the AI was found in this folder's Claude Code sessions.\n"
-                 "Run this in a project folder, or pass --project <folder>.")
+        sys.exit(t("no_ai_code"))
     root = Path(project).resolve()
     # A few of the person's own messages, so the question comes in their language.
     samples = "\n".join([m.text[:150] for m in sessions[0].messages
@@ -153,12 +173,43 @@ def prepare_quiz(project: str):
     return root, files, exercises.find_links(files), samples
 
 
-def next_material(db: Storage, root: Path, files: list, links: dict):
-    """The file to ask about: (its name, its code, its connections, earlier questions)."""
+def next_material(db: Storage, root: Path, files: list, links: dict, used=(), asked=()):
+    """The file to ask about: (its name, its code, its connections, earlier questions).
+
+    used and asked: this run's files and questions, which may not be saved yet.
+    """
     done = [e for e in db.list_exercises() if e.project == str(root)]  # newest first
-    path = exercises.pick_file(files, {e.file for e in done}, root, links)
+    path = exercises.pick_file(files, {e.file for e in done} | set(used), root, links)
+    earlier = list(dict.fromkeys([*reversed(asked), *(e.question for e in done)]))
     return (path.relative_to(root).as_posix(), exercises.read_code(path),
-            exercises.project_context(path, links, root), [e.question for e in done])
+            exercises.project_context(path, links, root), earlier)
+
+
+class Background:
+    """Work that runs while the person reads, such as making the next question."""
+
+    def __init__(self, name: str, work):
+        self.name, self.result, self.error = name, None, None
+        self.done = threading.Event()
+        # A daemon thread: quitting does not wait for an answer nobody will read.
+        threading.Thread(target=self._run, args=(work,), daemon=True).start()
+
+    def _run(self, work):
+        try:
+            self.result = work()
+        except BaseException as error:
+            self.error = error
+        finally:
+            self.done.set()
+
+    def wait(self, text: str):
+        if not self.done.is_set():
+            with ui.spinner(text):
+                while not self.done.wait(0.2):
+                    pass
+        if self.error:
+            raise self.error
+        return self.result
 
 
 def cmd_ask(args):
@@ -188,27 +239,48 @@ def cmd_quiz(args):
     root, files, links, samples = prepare_quiz(args.project)
     db = Storage(config.DB_PATH)
     right = answered = 0
+    used, asked = [], []  # this run's files and questions
+    ahead = None  # the next question, made while the person answers this one
+
+    def start() -> Background:
+        name, code, context, earlier = next_material(db, root, files, links, used, asked)
+        used.append(name)
+        if args.open:
+            return Background(name, lambda: (code + "\n\n" + context, exercises.ask_question(
+                name, code, samples, model=args.model, context=context, asked=earlier)))
+        return Background(name, lambda: {"file": name, **vars(exercises.ask_choice(
+            name, code, samples, model=args.model, context=context, asked=earlier))})
+
+    def due_count() -> int:
+        return 0 if args.open else len(db.due_reviews(str(root), datetime.now(timezone.utc).isoformat(timespec="seconds")))
+
     try:
         for number in range(1, args.count + 1):
             # Missed questions come back first (not in --open mode: they have options).
             card = None if args.open else review.next_due(db, root)
+            job = None
             if card is None:
-                name, code, context, asked = next_material(db, root, files, links)
-            print(ui.bullet(f"Question {number} of {args.count}",
-                            f"{card['file']}, asked again" if card else name), flush=True)
+                job, ahead = ahead or start(), None
+            print(ui.bullet(t("question_of", number=number, count=args.count),
+                            t("asked_again", file=card["file"]) if card else job.name), flush=True)
+            if job:
+                result = job.wait(t("making_question"))
+                if args.open:
+                    code, question = result
+                else:
+                    card, question = result, result["question"]
+                asked.append(question)
+            # Make the next one now, unless it will be a missed question asked again (no model needed).
+            if number < args.count and ahead is None and due_count() <= (1 if card and card.get("review") else 0):
+                ahead = start()
             if args.open:
-                result = run_open(name, code, samples, args.model, context, asked)
+                result = run_open(question, code, args.model)
                 if result is None:
                     break
                 good = result[2] == "good"
                 db.save_exercise(exercises.Exercise(
-                    datetime.now(timezone.utc).isoformat(timespec="seconds"), str(root), name, *result))
+                    datetime.now(timezone.utc).isoformat(timespec="seconds"), str(root), job.name, *result))
             else:
-                if card is None:
-                    with ui.spinner("Making a question"):
-                        choice = exercises.ask_choice(name, code, samples, model=args.model,
-                                                      context=context, asked=asked)
-                    card = {"file": name, **vars(choice)}
                 result = show_choice(card["file"], card)
                 if result is None:
                     break
@@ -223,7 +295,7 @@ def cmd_quiz(args):
     finally:
         db.close()
         if answered:
-            print("\n" + ui.box([(f"Right: {right} of {answered}", ui.BOLD)]))
+            print("\n" + ui.box([(t("right_score", right=right, count=answered), ui.BOLD)]))
 
 
 def cmd_rate(args):
@@ -236,43 +308,45 @@ def cmd_rate(args):
             report = db.get_latest_report(summary.id)
             todo += [(summary.id, f) for f in report.findings
                      if (summary.id, f.message_index, f.technique_id) not in rated] if report else []
-        names = {t.id: t.name for t in load_techniques()}
+        if rated and not todo:
+            print(ui.success(t("nothing_to_rate")))
+        names = {x.id: x.name for x in load_techniques(lang=LANG)}
         for number, (session_id, finding) in enumerate(todo, 1):
             session = db.get_session(session_id)
-            print(ui.bullet(f"Finding {number} of {len(todo)}",
+            print(ui.bullet(t("finding_of", number=number, count=len(todo)),
                             ui.short(session.title or session.id[:8], 45)))
-            print(ui.under("You wrote: " + ui.short(session.messages[finding.message_index].text, 200), ui.DIM))
+            print(ui.under(t("you_wrote") + ui.short(session.messages[finding.message_index].text, 200), ui.DIM))
             print("\n" + ui.box([(names.get(finding.technique_id, finding.technique_id), ui.BOLD),
                                  (finding.problem, "")], ui.YELLOW))
             versions = [finding.advice, finding.alternative] if finding.alternative else [finding.advice]
             for version, advice in enumerate(versions, 1):
-                print("\n" + ui.color(f"    Version {version}" if finding.alternative else "    Next time", ui.ACCENT))
+                print("\n" + ui.color("    " + (t("version", number=version) if finding.alternative
+                                                else t("next_time")), ui.ACCENT))
                 print(ui.quote(advice))
-            reply = ""
-            hint = "Is it right?   y = yes, n = no, s = skip, q = quit"
-            while reply not in ("y", "n", "s", "q"):
+            # One key answers both questions: is it right, and which version is better.
+            keys = ("1", "2", "y", "n", "s", "q") if finding.alternative else ("y", "n", "s", "q")
+            reply, hint = "", t("rate_hint_two" if finding.alternative else "rate_hint")
+            while reply not in keys:
                 reply = ui.ask(hint).lower()
-                hint = "Type y, n, s or q"
+                hint = t("rate_retry", keys=", ".join(keys))
             if reply == "q":
                 return
             if reply == "s":
                 continue
-            db.save_rating(session.id, finding, reply == "y")
-            choice = ""
-            if finding.alternative:
-                choice = ui.ask("Which version is better?   1, 2, or Enter = neither")
-            comment = ui.ask("Comment (Enter to skip)")
-            if comment or choice in ("1", "2"):
-                db.save_note(session.id, finding, comment, int(choice) if choice in ("1", "2") else 0)
+            db.save_rating(session.id, finding, reply != "n")
+            choice = int(reply) if reply in ("1", "2") else 0
+            comment = ui.ask(t("what_wrong")) if reply == "n" else ""
+            if comment or choice:
+                db.save_note(session.id, finding, comment, choice)
     except (KeyboardInterrupt, EOFError):
         print()
     finally:
         rated = db.get_ratings()
         db.close()
         if rated:
-            print(f"\n  Right: {sum(rated.values())} of {len(rated)} rated findings.")
+            print("\n  " + t("rated_score", right=sum(rated.values()), count=len(rated)))
         else:
-            print("\n  Nothing rated yet. If there are no findings, run analyze first.")
+            print("\n  " + t("nothing_rated"))
 
 
 def cmd_hook(args):
@@ -290,9 +364,8 @@ def cmd_feedback(args):
     """Send comments and ratings to the authors, only if the person decides to."""
     db = Storage(config.DB_PATH)
     try:
-        comment = ui.ask("Your comment about Projectale (Enter to skip)")
-        texts = bool(db.get_ratings()) and ui.ask(
-            "Also include the texts of rated findings? They can quote your prompts. y/N").lower() == "y"
+        comment = ui.ask(t("fb_comment"))
+        texts = bool(db.get_ratings()) and ui.ask(t("fb_texts")).lower() == "y"
         report = feedback.build(db, comment, texts)
     except (KeyboardInterrupt, EOFError):
         return print()
@@ -300,26 +373,25 @@ def cmd_feedback(args):
         db.close()
     path = config.DATA_DIR / "feedback.md"
     path.write_text(report, encoding="utf-8")
-    print(ui.bullet("This is everything that would be sent", str(path)) + "\n\n" + report)
-    print(ui.under("It is sent as a GitHub issue: PUBLIC, under your GitHub account. "
-                   "Read it for anything private first.", ui.YELLOW))
+    print(ui.bullet(t("fb_everything"), str(path)) + "\n\n" + report)
+    print(ui.under(t("fb_public"), ui.YELLOW))
     try:
-        send = ui.ask("Open GitHub with this text? y/N").lower() == "y"
+        send = ui.ask(t("fb_open")).lower() == "y"
     except (KeyboardInterrupt, EOFError):
         send = False
     if not send:
-        return print(ui.success("Nothing was sent. The file stays on your computer."))
+        return print(ui.success(t("fb_not_sent")))
     url, filled = feedback.issue_url(report)
     webbrowser.open(url)
-    print(ui.success("Check the text on GitHub and press Submit. Until then nothing is published."))
+    print(ui.success(t("fb_check")))
     if not filled:
-        print(ui.under(f"The text is too long to fill in. Paste it from {path}"))
+        print(ui.under(t("fb_too_long", path=path)))
 
 
 def cmd_dashboard(args):
     server = make_server(config.DB_PATH, args.port)
     url = f"http://127.0.0.1:{server.server_address[1]}"
-    print("\n" + ui.box([("Dashboard is running", ui.BOLD), (url, ui.ACCENT), ("Ctrl+C to stop", ui.DIM)]),
+    print("\n" + ui.box([(t("dash_running"), ui.BOLD), (url, ui.ACCENT), (t("dash_stop"), ui.DIM)]),
           flush=True)
     webbrowser.open(url)
     try:
@@ -330,36 +402,104 @@ def cmd_dashboard(args):
         server.server_close()
 
 
-MENU = [("analyze", "Review the latest session", ["analyze"]),
-        ("quiz", "Questions about your code", ["quiz"]),
-        ("dashboard", "Progress in the browser", ["dashboard"]),
-        ("rate", "Say if findings were right", ["rate"]),
-        ("feedback", "Comment or send ratings to the authors", ["feedback"]),
-        ("projects", "Folders with sessions", ["projects"])]
+# (command, label key, takes --project)
+MENU = [("analyze", "menu_analyze", True),
+        ("quiz", "menu_quiz", True),
+        ("dashboard", "menu_dashboard", False),
+        ("rate", "menu_rate", False),
+        ("feedback", "menu_feedback", False),
+        ("folder", "menu_folder", False)]
+MAX_NEW = 5  # sessions reviewed in one go from the menu: each one uses the person's limits
+
+
+def choose_project(sessions: list[Session]) -> str | None:
+    projects = [(p, n) for p, n in project_list(sessions).items() if Path(p).is_dir()][:9]
+    if not projects:
+        print(ui.failure(t("no_projects")))
+        return None
+    print(ui.bullet(t("pick_folder")))
+    for number, (project, sessions_count) in enumerate(projects, 1):
+        print("  " + ui.color(str(number), ui.ACCENT) + f"  {ui.short(Path(project).name or project, 30):32}"
+              + ui.color(f"{count(sessions_count, 'session'):11} {ui.short(project, 40)}", ui.DIM))
+    while True:
+        try:
+            reply = ui.ask(t("pick_folder_hint"))
+        except (KeyboardInterrupt, EOFError):
+            return None
+        if not reply:
+            return None
+        if reply.isdigit() and 1 <= int(reply) <= len(projects):
+            return projects[int(reply) - 1][0]
+
+
+def suggestion(db: Storage, sessions: list[Session], project: str) -> tuple[str, list[str]] | None:
+    """The one thing worth doing now in this project: (label, command line)."""
+    mine = pick_sessions(sessions, project, MAX_NEW)
+    new = [number for number, s in enumerate(mine, 1) if is_new(db, s)]
+    if new:
+        return (t("todo_new", count=count(len(new), "new_session")),
+                ["analyze", "--project", project, "--last", str(new[-1])])
+    due = len(db.due_reviews(str(Path(project).resolve()), datetime.now(timezone.utc).isoformat(timespec="seconds")))
+    if due:
+        return t("todo_due", count=due), ["quiz", "--project", project, "--count", str(min(due, 5))]
+    if mine:
+        return t("todo_quiz"), ["quiz", "--project", project]
+    return None
 
 
 def cmd_menu(parser: argparse.ArgumentParser):
     """Shown when the program is started without a command."""
-    print("\n" + ui.box([(f"{ui.sym('dot')} Projectale", ui.BOLD), ("Your coach for vibe coding", ""),
-                         (ui.short(os.getcwd(), 70), ui.DIM)]))
+    sessions = read_sessions()
+    project = os.getcwd()
+    if not pick_sessions(sessions, project, 1):
+        print("\n" + ui.box([(f"{ui.sym('dot')} Projectale", ui.BOLD), (t("tagline"), "")]))
+        print(ui.under(t("no_sessions_here"), ui.DIM))
+        project = choose_project(sessions)
+        if project is None:
+            return
+    shown = None  # the folder named in the last header
     while True:
-        print()
-        for number, (name, label, _) in enumerate(MENU, 1):
-            print("  " + ui.color(f"{number}", ui.ACCENT) + f"  {name:11}" + ui.color(label, ui.DIM))
+        db = Storage(config.DB_PATH)
         try:
-            reply = ui.ask("Choose a number (q = quit)").lower()
+            todo = suggestion(db, sessions, project)
+        finally:
+            db.close()
+        if project != shown:
+            print("\n" + ui.box([(f"{ui.sym('dot')} Projectale", ui.BOLD), (t("tagline"), ""),
+                                 (t("folder", name=ui.short(project, 70)), ui.DIM)]))
+            shown = project
+        print()
+        if todo:
+            print("  " + ui.color(ui.sym("enter"), ui.ACCENT) + "  "
+                  + ui.color(todo[0], ui.BOLD))
+        for number, (name, label, _) in enumerate(MENU, 1):
+            print("  " + ui.color(f"{number}", ui.ACCENT) + f"  {name:11}" + ui.color(t(label), ui.DIM))
+        try:
+            reply = ui.ask(t("menu_hint_enter" if todo else "menu_hint")).lower()
         except (KeyboardInterrupt, EOFError):
             return print()
         if reply == "q":
             return
-        if reply.isdigit() and 1 <= int(reply) <= len(MENU):
-            args = parser.parse_args(MENU[int(reply) - 1][2])
-            try:
-                args.run(args)
-            except SystemExit as error:  # a command's error message must not close the menu
-                print(error)
+        if reply == "" and todo:
+            argv = todo[1]
+        elif reply.isdigit() and 1 <= int(reply) <= len(MENU):
+            name, _, takes_project = MENU[int(reply) - 1]
+            if name == "folder":
+                project = choose_project(sessions) or project
+                continue
+            argv = [name] + (["--project", project] if takes_project else [])
         else:
-            print(ui.failure(f"Type a number from 1 to {len(MENU)}, or q."))
+            print(ui.failure(t("menu_wrong", count=len(MENU))))
+            continue
+        args = parser.parse_args(argv)
+        try:
+            args.run(args)
+        except SystemExit as error:  # a command's error message must not close the menu
+            if error.code not in (None, 0):
+                print(error)
+        except KeyboardInterrupt:
+            print()
+        sessions = read_sessions()  # Claude Code may have written more meanwhile
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -372,6 +512,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = commands.add_parser("analyze", help="analyze recent sessions of one project")
     p.add_argument("--project", default=os.getcwd(), help="project folder (default: current)")
     p.add_argument("--last", type=int, default=1, help="how many sessions (default: 1)")
+    p.add_argument("--again", action="store_true", help="analyze again sessions that were already analyzed")
     p.add_argument("--model", default="sonnet", help="Claude model (default: sonnet)")
     p.set_defaults(run=cmd_analyze)
 

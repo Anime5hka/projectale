@@ -124,4 +124,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
 .filter { padding: 0.25rem 0.875rem; border-radius: 999px; font-size: 0.875rem; }
 .filter[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.rate { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.rate + .rate { margin-top: 0.5rem; padding-top: 0; border-top: 0; }
+.rate .label { margin-right: 0.25rem; }
+.rate-status { font-size: 0.875rem; min-height: 1.4em; }
 [hidden] { display: none !important; }

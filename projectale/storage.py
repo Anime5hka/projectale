@@ -167,6 +167,13 @@ class Storage:
             )
         return report_id
 
+    def analyzed_until(self, session_id: str) -> str | None:
+        """When the session ended at its last analysis, or None if it was never analyzed."""
+        row = self.conn.execute(
+            "SELECT ended_at FROM sessions WHERE id = ? "
+            "AND EXISTS (SELECT 1 FROM reports WHERE session_id = sessions.id)", (session_id,)).fetchone()
+        return None if row is None else row[0] or ""
+
     def get_latest_report(self, session_id: str) -> Report | None:
         row = self.conn.execute(
             "SELECT id, session_id, created_at, model FROM reports "
@@ -256,6 +263,11 @@ class Storage:
                 "INSERT OR REPLACE INTO notes VALUES (?, ?, ?, ?, ?)",
                 (session_id, finding.message_index, finding.technique_id, comment, choice),
             )
+
+    def save_choice(self, session_id: str, finding: Finding, choice: int):
+        """Which version is better, keeping a comment written earlier."""
+        comment = self.get_notes().get((session_id, finding.message_index, finding.technique_id), ("", 0))[0]
+        self.save_note(session_id, finding, comment, choice)
 
     def get_notes(self) -> dict[tuple[str, int, str], tuple[str, int]]:
         rows = self.conn.execute("SELECT * FROM notes").fetchall()

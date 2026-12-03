@@ -1,0 +1,183 @@
+"""Interface language: English or Russian. Text written by the model is already in the person's language.
+
+The language comes from PROJECTALE_LANG (en or ru), otherwise from the system settings.
+"""
+import locale
+import os
+
+
+def detect() -> str:
+    for value in (os.environ.get("PROJECTALE_LANG"), locale.getlocale()[0], os.environ.get("LANG")):
+        if value:
+            return "ru" if value.lower().startswith(("ru", "russian")) else "en"
+    return "en"
+
+
+LANG = detect()
+
+# key: (English, Russian)
+STRINGS = {
+    # menu
+    "tagline": ("Your coach for vibe coding", "Твой тренер по вайб-кодингу"),
+    "folder": ("Folder: {name}", "Папка: {name}"),
+    "no_sessions_here": ("This folder has no Claude Code sessions.", "В этой папке нет сессий Claude Code."),
+    "pick_folder": ("Choose a project", "Выбери проект"),
+    "pick_folder_hint": ("Number of the folder (Enter = cancel)", "Номер папки (Enter — отмена)"),
+    "no_projects": ("No Claude Code sessions were found on this computer. Work in Claude Code first.",
+                    "На этом компьютере нет сессий Claude Code. Сначала поработай в Claude Code."),
+    "recommended": ("Enter", "Enter"),
+    "todo_new": ("Review {count}", "Разобрать {count}"),
+    "todo_due": ("Repeat questions you missed: {count}", "Повторить вопросы с ошибкой: {count}"),
+    "todo_first": ("Review your latest session", "Разобрать последнюю сессию"),
+    "todo_quiz": ("Answer 3 questions about your code", "Ответить на 3 вопроса по своему коду"),
+    "menu_analyze": ("Review sessions", "Разобрать сессии"),
+    "menu_quiz": ("Questions about your code", "Вопросы по твоему коду"),
+    "menu_dashboard": ("Progress in the browser", "Прогресс в браузере"),
+    "menu_rate": ("Say if findings were right", "Отметить, верны ли замечания"),
+    "menu_feedback": ("Comment or send ratings to the authors", "Отзыв или оценки авторам"),
+    "menu_folder": ("Another project folder", "Другая папка проекта"),
+    "menu_hint": ("Choose a number (q = quit)", "Выбери номер (q — выход)"),
+    "menu_hint_enter": ("Enter, or choose a number (q = quit)", "Enter или номер (q — выход)"),
+    "menu_wrong": ("Type a number from 1 to {count}, or q.", "Введи номер от 1 до {count} или q."),
+    # analyze
+    "no_sessions_for": ("No Claude Code sessions for {project}\nSee your folders with: projectale projects\n"
+                        "Then run: projectale analyze --project <folder>",
+                        "Нет сессий Claude Code для {project}\nСписок папок: projectale projects\n"
+                        "Потом: projectale analyze --project <папка>"),
+    "session_of": ("Session {number} of {count}", "Сессия {number} из {count}"),
+    "reading_session": ("Reading the session, usually 1-2 minutes", "Читаю сессию, обычно 1–2 минуты"),
+    "already_analyzed": ("Already reviewed, nothing new in it. The saved report (to redo it: analyze --again):",
+                         "Уже разобрана, нового в ней нет. Сохранённый отчёт (заново: analyze --again):"),
+    "nothing_to_improve": ("Nothing to improve found in this session.", "В этой сессии нечего улучшать."),
+    "you_wrote": ("You wrote: ", "Твой запрос: "),
+    "next_time": ("Next time", "В следующий раз"),
+    "next_time_v1": ("Next time, version 1", "В следующий раз, вариант 1"),
+    "or_v2": ("Or version 2", "Или вариант 2"),
+    "say_which": ("Say which is better: python -m projectale rate, or in the dashboard",
+                  "Какой лучше? Скажи в python -m projectale rate или в дашборде"),
+    "idea": ("Idea: ", "Идея: "),
+    "after_analyze": ("Progress and full reports: python -m projectale dashboard",
+                      "Прогресс и полные отчёты: python -m projectale dashboard"),
+    # quiz
+    "no_ai_code": ("No code written by the AI was found in this folder's Claude Code sessions.\n"
+                   "Run this in a project folder, or pass --project <folder>.",
+                   "В сессиях Claude Code этой папки нет кода, который написал ИИ.\n"
+                   "Запусти в папке проекта или укажи --project <папка>."),
+    "question_of": ("Question {number} of {count}", "Вопрос {number} из {count}"),
+    "asked_again": ("{file}, asked again", "{file}, повтор"),
+    "making_question": ("Making a question", "Готовлю вопрос"),
+    "choice_hint": ("1, 2 or 3   (? = don't know, q = quit)", "1, 2 или 3   (? — не знаю, q — выход)"),
+    "choice_retry": ("Type 1, 2, 3, ? or q", "Введи 1, 2, 3, ? или q"),
+    "right": ("Right", "Верно"),
+    "not_quite": ("Not quite, and that is fine. It is {number}.", "Не совсем, и это нормально. Правильно: {number}."),
+    "from_file": ("From {file}", "Из {file}"),
+    "see_again": ("You will see this one again in a couple of days.", "Этот вопрос вернётся через пару дней."),
+    "your_answer": ("Your answer (empty to stop)", "Твой ответ (пусто — закончить)"),
+    "checking": ("Checking", "Проверяю"),
+    "understood": ("Understood", "Понятно"),
+    "almost": ("Almost there", "Почти"),
+    "not_yet": ("Not yet, here is how it works", "Пока нет, вот как это работает"),
+    "right_score": ("Right: {right} of {count}", "Верно: {right} из {count}"),
+    # rate
+    "finding_of": ("Finding {number} of {count}", "Замечание {number} из {count}"),
+    "version": ("Version {number}", "Вариант {number}"),
+    "rate_hint": ("Is it right?   y = yes, n = no, s = skip, q = quit",
+                  "Замечание верное?   y — да, n — нет, s — пропустить, q — выход"),
+    "rate_hint_two": ("Is it right?   1 or 2 = yes, and that version is better, y = yes, both alike,\n"
+                      "  n = no, s = skip, q = quit",
+                      "Замечание верное?   1 или 2 — да, и этот вариант лучше, y — да, оба одинаковы,\n"
+                      "  n — нет, s — пропустить, q — выход"),
+    "rate_retry": ("Type one of: {keys}", "Введи одно из: {keys}"),
+    "what_wrong": ("What is wrong with it? (Enter to skip)", "Что в нём не так? (Enter — пропустить)"),
+    "rated_score": ("Right: {right} of {count} rated findings.", "Верных: {right} из {count} оценённых замечаний."),
+    "nothing_rated": ("Nothing rated yet. If there are no findings, run analyze first.",
+                      "Пока ничего не оценено. Если замечаний нет, сначала запусти analyze."),
+    "nothing_to_rate": ("Every finding is already rated.", "Все замечания уже оценены."),
+    # feedback
+    "fb_comment": ("Your comment about Projectale (Enter to skip)", "Твой отзыв о Projectale (Enter — пропустить)"),
+    "fb_texts": ("Also include the texts of rated findings? They can quote your prompts. y/N",
+                 "Добавить тексты оценённых замечаний? В них могут быть цитаты твоих запросов. y/N"),
+    "fb_everything": ("This is everything that would be sent", "Вот всё, что будет отправлено"),
+    "fb_public": ("It is sent as a GitHub issue: PUBLIC, under your GitHub account. "
+                  "Read it for anything private first.",
+                  "Это уйдёт как issue на GitHub: ПУБЛИЧНО, от твоего аккаунта. "
+                  "Сначала проверь, нет ли там личного."),
+    "fb_open": ("Open GitHub with this text? y/N", "Открыть GitHub с этим текстом? y/N"),
+    "fb_not_sent": ("Nothing was sent. The file stays on your computer.",
+                    "Ничего не отправлено. Файл остался у тебя на компьютере."),
+    "fb_check": ("Check the text on GitHub and press Submit. Until then nothing is published.",
+                 "Проверь текст на GitHub и нажми Submit. До этого ничего не публикуется."),
+    "fb_too_long": ("The text is too long to fill in. Paste it from {path}",
+                    "Текст слишком длинный, чтобы подставить. Вставь его из {path}"),
+    # dashboard (server side)
+    "dash_running": ("Dashboard is running", "Дашборд запущен"),
+    "dash_stop": ("Ctrl+C to stop", "Ctrl+C — остановить"),
+    "nav_progress": ("Progress", "Прогресс"),
+    "nav_techniques": ("Techniques", "Техники"),
+    "your_progress": ("Your progress", "Твой прогресс"),
+    "no_reports": ("No reports yet", "Отчётов пока нет"),
+    "no_reports_text": ("Run this in your project folder, then reload this page:",
+                        "Запусти это в папке проекта и обнови страницу:"),
+    "sessions_analyzed": ("Sessions analyzed", "Разобрано сессий"),
+    "findings": ("Findings", "Замечаний"),
+    "ideas": ("Ideas", "Идей"),
+    "confirmed": ("Findings you confirmed", "Подтверждено замечаний"),
+    "try_next": ("Try this next", "Попробуй в следующий раз"),
+    "from": ("From", "Из сессии"),
+    "sessions": ("Sessions", "Сессии"),
+    "techniques": ("Techniques", "Техники"),
+    "latest_session": ("Latest session", "В последней сессии"),
+    "sessions_ago": ("{count} ago", "{count} назад"),
+    "none_flagged": ("No technique has been flagged yet.", "Пока ни одна техника не отмечена."),
+    "col_technique": ("Technique", "Техника"),
+    "col_times": ("Times flagged", "Сколько раз"),
+    "col_last": ("Last flagged", "Последний раз"),
+    "exercises": ("Exercises", "Упражнения"),
+    "exercises_empty": ("Run {command} while the AI is working.", "Запусти {command}, пока ИИ работает."),
+    "ex_score": ("Understood {good} of {count} on the first try.", "С первого раза понято: {good} из {count}."),
+    "ex_repeat": (" Missed ones asked again later: {right} of {count}.",
+                  " Повторы ошибочных: верно {right} из {count}."),
+    "verdict_good": ("Understood", "Понятно"),
+    "verdict_partial": ("Partly", "Частично"),
+    "verdict_missed": ("Not yet", "Пока нет"),
+    "your_answer_label": ("Your answer", "Твой ответ"),
+    "practices_count": ("{count} practices from Anthropic's documentation.",
+                        "{count} практики из документации Anthropic."),
+    "example": ("Example", "Пример"),
+    "read_source": ("Read the source", "Источник"),
+    "source": ("source", "источник"),
+    "flagged_times": ("flagged {count}×", "отмечена {count}×"),
+    "what_better": ("What could have gone better", "Что можно было сделать лучше"),
+    "no_problems": ("No problems found in this session.", "В этой сессии проблем не найдено."),
+    "ideas_next": ("Ideas for next time", "Идеи на следующий раз"),
+    "you_wrote_label": ("You wrote", "Твой запрос"),
+    "you_could_try": ("You could try", "Можно попробовать"),
+    "skill_task_setting": ("Task setting", "Постановка задачи"),
+    "skill_decomposition": ("Decomposition", "Разбиение на шаги"),
+    "skill_verification": ("Verification", "Проверка"),
+    "skill_architecture": ("Architecture", "Архитектура"),
+}
+
+# Word forms after a number: English (one, many), Russian (1, 2-4, 5+).
+COUNTED = {
+    "session": (("session", "sessions"), ("сессия", "сессии", "сессий")),
+    "new_session": (("new session", "new sessions"), ("новую сессию", "новые сессии", "новых сессий")),
+    "finding": (("finding", "findings"), ("замечание", "замечания", "замечаний")),
+    "question": (("question", "questions"), ("вопрос", "вопроса", "вопросов")),
+    "session_ago": (("session", "sessions"), ("сессию", "сессии", "сессий")),
+}
+
+
+def t(key: str, **values) -> str:
+    text = STRINGS[key][1 if LANG == "ru" else 0]
+    return text.format(**values) if values else text
+
+
+def count(number: int, key: str) -> str:
+    """'3 findings', '3 замечания'."""
+    en, ru = COUNTED[key]
+    if LANG != "ru":
+        return f"{number} {en[0] if number == 1 else en[1]}"
+    tens, ones = number % 100, number % 10
+    form = 2 if 11 <= tens <= 14 else 0 if ones == 1 else 1 if 2 <= ones <= 4 else 2
+    return f"{number} {ru[form]}"

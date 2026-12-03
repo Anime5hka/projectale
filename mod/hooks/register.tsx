@@ -13,6 +13,13 @@ const COMMANDS = [['projectale'], ['python', '-c', RUN_MODULE], ['python3', '-c'
 
 class NotInstalled extends Error {}
 
+// The question comes in the person's language; the words around it follow it.
+const LABELS = {
+  en: { again: 'Again: ', unknown: "Don't know", close: 'Close', right: 'Right.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ' },
+  ru: { again: 'Повтор: ', unknown: 'Не знаю', close: 'Закрыть', right: 'Верно.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ' },
+}
+const labelsFor = (question: Question) => (/[а-яё]/i.test(question.question) ? LABELS.ru : LABELS.en)
+
 async function projectale($: EngineInterface, args: string[], stdin?: string) {
   const full = ['ask', '--project', await $.session.cwd(), ...args]
   // Never start programs from the project folder: it may hold its own python.exe.
@@ -136,18 +143,19 @@ export const register: Register = on => {
     }
 
     const { question } = current
+    const label = labelsFor(question)
     if (current.status === 'asked') {
       return (
         <Box flexDirection="column">
-          <Text bold>{question.review ? 'Again: ' : ''}{question.question}</Text>
+          <Text bold>{question.review ? label.again : ''}{question.question}</Text>
           {question.options.map((option, index) => (
             <Button key={`option${index}`} plain hotkey={String(index + 1)} label={option}
               onPress={() => answer($, question, index)} />
           ))}
           <Box>
-            <Button key="unknown" plain hotkey="4" label="Don't know" onPress={() => answer($, question, null)} />
+            <Button key="unknown" plain hotkey="4" label={label.unknown} onPress={() => answer($, question, null)} />
             <Text>   </Text>
-            <Button key="close" plain hotkey="0" label="Close" onPress={close} />
+            <Button key="close" plain hotkey="0" label={label.close} onPress={close} />
           </Box>
         </Box>
       )
@@ -157,18 +165,18 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column">
         <Text color={right ? 'success' : 'warning'}>
-          {right ? 'Right.' : `Not quite, and that is fine. It is: ${question.options[question.correct]}`}
+          {right ? label.right : label.wrong + question.options[question.correct]}
         </Text>
         <Text>{question.explanation}</Text>
         {!right && question.quote !== '' && (
           <Box flexDirection="column" marginTop={1}>
-            <Text dimColor>From {question.file}</Text>
+            <Text dimColor>{label.from}{question.file}</Text>
             {question.quote.split('\n').map(line => (
               <Text color="suggestion" wrap="truncate">  {line}</Text>
             ))}
           </Box>
         )}
-        <Button key="close" plain hotkey="0" label="Close" onPress={close} />
+        <Button key="close" plain hotkey="0" label={label.close} onPress={close} />
       </Box>
     )
   })

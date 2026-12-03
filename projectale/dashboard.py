@@ -1,33 +1,44 @@
 """A local website with reports and progress. Listens on this computer only."""
+import json
+import secrets
 from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
+from projectale import i18n
+from projectale.i18n import count, t
 from projectale.models import SKILLS, Report, Session
 from projectale.storage import Storage
 from projectale.techniques import load_frameworks, load_techniques
 
-SKILL_NAMES = {"task_setting": "Task setting", "decomposition": "Decomposition",
-               "verification": "Verification", "architecture": "Architecture"}
-
 STYLE_PATH = Path(__file__).with_name("dashboard.css")
 SCRIPT_PATH = Path(__file__).with_name("dashboard.js")
-# Only our own script may run, and nothing may be loaded from other sites.
-CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'"
+# Only our own script may run, it may talk only to this server, and nothing is loaded from other sites.
+CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'"
+# Replaced by the server with a secret per run, so other sites cannot send ratings.
+TOKEN_SLOT = "%projectale-token%"
+MAX_BODY = 2048
 
 
-NAV = (("/", "Progress"), ("/techniques", "Techniques"))
+def skill_name(skill: str) -> str:
+    return t("skill_" + skill) if skill in SKILLS else escape(skill)
+
+
+def techniques_by_id() -> dict:
+    return {x.id: x for x in load_techniques(lang=i18n.LANG)}
 
 
 def page(title: str, body: str, current: str = "", subtitle: str = "") -> str:
     style = STYLE_PATH.read_text(encoding="utf-8")
-    return ("<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+    nav = (("/", t("nav_progress")), ("/techniques", t("nav_techniques")))
+    return (f"<!doctype html><html lang='{i18n.LANG}'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+            f"<meta name='projectale-token' content='{TOKEN_SLOT}'>"
             f"<title>{escape(title)}</title><style>{style}</style>"
             "<script src='/app.js' defer></script></head><body>"
             "<header><div class='top'><a class='brand' href='/'>projectale<span aria-hidden='true'></span></a>"
-            f"<nav>{''.join(nav_link(url, name, current) for url, name in NAV)}</nav></div></header>"
+            f"<nav>{''.join(nav_link(url, name, current) for url, name in nav)}</nav></div></header>"
             f"<main><h1 dir='auto'>{escape(title)}</h1>"
             + (f"<p class='subtitle'>{escape(subtitle)}</p>" if subtitle else "")
             + f"{body}</main></body></html>")
@@ -52,8 +63,8 @@ def technique_status(pairs: list[tuple[Session, Report]]) -> dict[str, tuple[int
     status = {}
     for number, (_, report) in enumerate(pairs):
         for finding in report.findings:
-            count = status.get(finding.technique_id, (0, 0))[0] + 1
-            status[finding.technique_id] = (count, len(pairs) - 1 - number)
+            times = status.get(finding.technique_id, (0, 0))[0] + 1
+            status[finding.technique_id] = (times, len(pairs) - 1 - number)
     return status
 
 
@@ -74,12 +85,12 @@ def next_step(pairs: list[tuple[Session, Report]]) -> str:
     for session, report in reversed(pairs):
         if report.findings:
             finding = report.findings[0]
-            t = {t.id: t for t in load_techniques()}.get(finding.technique_id)
-            return (f"<section class='panel focus'><h2>Try this next</h2>"
-                    f"<h3>{escape(t.name if t else finding.technique_id)}</h3>"
-                    f"<p>{escape(t.summary if t else '')}</p>"
-                    f"{quoted('Next time', finding.advice, 'better')}"
-                    f"<p class='from'>From <a dir='auto' href='{session_link(session)}'>"
+            x = techniques_by_id().get(finding.technique_id)
+            return (f"<section class='panel focus'><h2>{t('try_next')}</h2>"
+                    f"<h3>{escape(x.name if x else finding.technique_id)}</h3>"
+                    f"<p>{escape(x.summary if x else '')}</p>"
+                    f"{quoted(t('next_time'), finding.advice, 'better')}"
+                    f"<p class='from'>{t('from')} <a dir='auto' href='{session_link(session)}'>"
                     f"{escape(session_name(session))}</a></p></section>")
     return ""
 
@@ -87,103 +98,99 @@ def next_step(pairs: list[tuple[Session, Report]]) -> str:
 def session_list(pairs: list[tuple[Session, Report]]) -> str:
     """Newest first. One mark per finding, colored by skill, so sessions can be compared."""
     totals = {s: sum(f.skill == s for _, r in pairs for f in r.findings) for s in SKILLS}
-    legend = "".join(f"<li>{skill_key(s)}{SKILL_NAMES[s]} <b>{totals[s]}</b></li>" for s in SKILLS)
+    legend = "".join(f"<li>{skill_key(s)}{skill_name(s)} <b>{totals[s]}</b></li>" for s in SKILLS)
     rows = []
     for session, report in reversed(pairs):
-        marks = "".join(f"<i style='--key:var(--{escape(f.skill)})' title='{escape(SKILL_NAMES.get(f.skill, f.skill))}'></i>"
+        marks = "".join(f"<i style='--key:var(--{escape(f.skill)})' title='{skill_name(f.skill)}'></i>"
                         for f in sorted(report.findings, key=lambda f: f.skill))
-        count = len(report.findings)
         rows.append(
             f"<li><a href='{session_link(session)}'><span class='name' dir='auto'>{escape(session_name(session))}</span>"
             f"<time>{escape(session.started_at[:10])}</time>"
             f"<span class='marks' aria-hidden='true'>{marks}</span>"
-            f"<span class='count'>{count} {'finding' if count == 1 else 'findings'}</span></a></li>")
+            f"<span class='count'>{count(len(report.findings), 'finding')}</span></a></li>")
     return f"<ul class='legend'>{legend}</ul><ul class='sessions panel'>{''.join(rows)}</ul>"
 
 
 def since_text(sessions: int) -> str:
     if sessions == 0:
-        return "Latest session"
-    return f"{sessions} {'session' if sessions == 1 else 'sessions'} ago"
+        return t("latest_session")
+    return t("sessions_ago", count=count(sessions, "session_ago"))
 
 
 def technique_table(pairs: list[tuple[Session, Report]]) -> str:
     status = technique_status(pairs)
     if not status:
-        return "<p class='muted'>No technique has been flagged yet.</p>"
-    techniques = {t.id: t for t in load_techniques()}
+        return f"<p class='muted'>{t('none_flagged')}</p>"
+    techniques = techniques_by_id()
     rows = "".join(
         f"<tr><td>{escape(techniques[i].name if i in techniques else i)}</td>"
-        f"<td class='number'>{count}</td><td class='number'>{since_text(since)}</td></tr>"
+        f"<td class='number'>{times}</td><td class='number'>{since_text(since)}</td></tr>"
         # Most recent first, then most frequent.
-        for i, (count, since) in sorted(status.items(), key=lambda item: (item[1][1], -item[1][0])))
-    return (f"<section class='panel'><div class='scroll'><table><tr><th scope='col'>Technique</th>"
-            f"<th class='number' scope='col'>Times flagged</th>"
-            f"<th class='number' scope='col'>Last flagged</th></tr>{rows}</table></div></section>")
-
-
-VERDICT_NAMES = {"good": "Understood", "partial": "Partly", "missed": "Not yet"}
+        for i, (times, since) in sorted(status.items(), key=lambda item: (item[1][1], -item[1][0])))
+    return (f"<section class='panel'><div class='scroll'><table><tr><th scope='col'>{t('col_technique')}</th>"
+            f"<th class='number' scope='col'>{t('col_times')}</th>"
+            f"<th class='number' scope='col'>{t('col_last')}</th></tr>{rows}</table></div></section>")
 
 
 def exercise_section(db: Storage) -> str:
     done = db.list_exercises()
     if not done:
-        return ("<h2>Exercises</h2><p class='muted'>Run <code>python -m projectale quiz</code> "
-                "while the AI is working.</p>")
+        return (f"<h2>{t('exercises')}</h2><p class='muted'>"
+                + t("exercises_empty", command="<code>python -m projectale quiz</code>") + "</p>")
     good = sum(e.verdict == "good" for e in done)
     cards = "".join(
-        f"<details><summary>{VERDICT_NAMES.get(e.verdict, escape(e.verdict))} · {escape(e.file)} · "
-        f"<span dir='auto'>{escape(e.question)}</span></summary>"
-        f"{quoted('Your answer', e.answer)}<p dir='auto'>{escape(e.feedback)}</p></details>"
+        f"<details><summary>{t('verdict_' + e.verdict) if e.verdict in ('good', 'partial', 'missed') else escape(e.verdict)}"
+        f" · {escape(e.file)} · <span dir='auto'>{escape(e.question)}</span></summary>"
+        f"{quoted(t('your_answer_label'), e.answer)}<p dir='auto'>{escape(e.feedback)}</p></details>"
         for e in done[:20])
     again_right, again = db.repeat_score()
-    score = f"Understood {good} of {len(done)} on the first try."
+    score = t("ex_score", good=good, count=len(done))
     if again:
-        score += f" Missed ones asked again later: {again_right} of {again}."
-    return (f"<h2>Exercises</h2><section class='panel'>"
+        score += t("ex_repeat", right=again_right, count=again)
+    return (f"<h2>{t('exercises')}</h2><section class='panel'>"
             f"<p class='label' style='margin-top:0'>{score}</p>{cards}</section>")
 
 
 def techniques_page(db: Storage) -> str:
     """The whole technique base, grouped by skill."""
     status = technique_status(analyzed_sessions(db))
-    techniques = load_techniques()
+    techniques = load_techniques(lang=i18n.LANG)
     sections = []
     for skill in SKILLS:
         items = []
-        for t in (t for t in techniques if t.skill == skill):
-            count = status.get(t.id, (0, 0))[0]
-            flagged = f"<span class='chip'>flagged {count}×</span>" if count else ""
+        for x in (x for x in techniques if x.skill == skill):
+            times = status.get(x.id, (0, 0))[0]
+            flagged = f"<span class='chip'>{t('flagged_times', count=times)}</span>" if times else ""
             items.append(
-                f"<details><summary>{escape(t.name)} {flagged}</summary><p>{escape(t.summary)}</p>"
-                f"<p class='label'>{escape(t.details)}</p>{quoted('Example', t.example)}"
-                f"<p><a href='{escape(t.source)}' target='_blank' rel='noreferrer'>Read the source</a></p></details>")
-        sections.append(f"<div data-skill='{skill}' data-name='{SKILL_NAMES[skill]}'>"
-                        f"<h2><span class='swatch' style='--key:var(--{skill})'></span>{SKILL_NAMES[skill]}</h2>"
+                f"<details><summary>{escape(x.name)} {flagged}</summary><p>{escape(x.summary)}</p>"
+                f"<p class='label'>{escape(x.details)}</p>{quoted(t('example'), x.example)}"
+                f"<p><a href='{escape(x.source)}' target='_blank' rel='noreferrer'>{t('read_source')}</a></p></details>")
+        sections.append(f"<div data-skill='{skill}' data-name='{skill_name(skill)}'>"
+                        f"<h2><span class='swatch' style='--key:var(--{skill})'></span>{skill_name(skill)}</h2>"
                         f"<section class='panel library'>{''.join(items)}</section></div>")
-    return page("Techniques", "".join(sections), "/techniques",
-                f"{len(techniques)} practices from Anthropic's documentation.")
+    return page(t("nav_techniques"), "".join(sections), "/techniques",
+                t("practices_count", count=len(techniques)))
 
 
 def index_page(db: Storage) -> str:
     pairs = analyzed_sessions(db)
     if not pairs:
-        return page("No reports yet", "<p>Run <code>python -m projectale analyze</code> "
-                                      "in your project folder, then reload this page.</p>"
-                                      + exercise_section(db), "/")
-    totals = {"Sessions analyzed": len(pairs),
-              "Findings": sum(len(r.findings) for _, r in pairs),
-              "Ideas": sum(len(r.tips) for _, r in pairs)}
+        return page(t("no_reports"), f"<p>{t('no_reports_text')}</p>"
+                                     "<div class='quote better'>python -m projectale analyze</div>"
+                                     + exercise_section(db), "/")
+    totals = {t("sessions_analyzed"): len(pairs),
+              t("findings"): sum(len(r.findings) for _, r in pairs),
+              t("ideas"): sum(len(r.tips) for _, r in pairs)}
     ratings = db.get_ratings()
     if ratings:
-        totals["Findings you confirmed"] = f"{sum(ratings.values())}/{len(ratings)}"
-    stats = "".join(f"<div><dt>{name}</dt><dd>{value}</dd></div>" for name, value in totals.items())
+        totals[t("confirmed")] = f"{sum(ratings.values())}/{len(ratings)}"
+    stats = "".join(f"<div><dt>{name}</dt><dd>{value}</dd></div>" for name, value in totals.items() if value)
     body = (f"<dl class='totals'>{stats}</dl>"
             f"{next_step(pairs)}"
-            f"<h2>Sessions</h2>{session_list(pairs)}"
-            f"<h2>Techniques</h2>{technique_table(pairs)}"
+            f"<h2>{t('sessions')}</h2>{session_list(pairs)}"
+            f"<h2>{t('techniques')}</h2>{technique_table(pairs)}"
             f"{exercise_section(db)}")
-    return page("Your progress", body, "/")
+    return page(t("your_progress"), body, "/")
 
 
 def quoted(label: str, text: str, kind: str = "") -> str:
@@ -195,17 +202,21 @@ def prompt_at(session: Session, index: int) -> str:
     return text[:600] + ("…" if len(text) > 600 else "")
 
 
-def finding_card(session: Session, finding, techniques: dict) -> str:
-    t = techniques.get(finding.technique_id)
-    title = escape(t.name if t else finding.technique_id)
-    source = (f" · <a href='{escape(t.source)}' target='_blank' rel='noreferrer'>source</a>" if t else "")
-    skill = SKILL_NAMES.get(finding.skill, escape(finding.skill))
-    return (f"<article class='panel'><h3>{title}</h3>"
-            f"<p class='meta'>{skill_key(finding.skill)}{skill}{source}</p>"
-            f"{quoted('You wrote', prompt_at(session, finding.message_index))}"
+def finding_card(session: Session, finding, techniques: dict, rating: bool | None, choice: int) -> str:
+    x = techniques.get(finding.technique_id)
+    title = escape(x.name if x else finding.technique_id)
+    source = (f" · <a href='{escape(x.source)}' target='_blank' rel='noreferrer'>{t('source')}</a>" if x else "")
+    # The script adds rating buttons from these.
+    rate = (f" data-session='{escape(session.id)}' data-index='{finding.message_index}'"
+            f" data-technique='{escape(finding.technique_id)}'"
+            f" data-correct='{'' if rating is None else 'yes' if rating else 'no'}'"
+            f" data-choice='{choice}' data-versions='{2 if finding.alternative else 1}'")
+    return (f"<article class='panel finding'{rate}><h3>{title}</h3>"
+            f"<p class='meta'>{skill_key(finding.skill)}{skill_name(finding.skill)}{source}</p>"
+            f"{quoted(t('you_wrote_label'), prompt_at(session, finding.message_index))}"
             f"<p dir='auto'>{escape(finding.problem)}</p>"
-            f"{quoted('Next time, version 1' if finding.alternative else 'Next time', finding.advice, 'better')}"
-            + (quoted('Or version 2', finding.alternative, 'better') if finding.alternative else "")
+            f"{quoted(t('next_time_v1') if finding.alternative else t('next_time'), finding.advice, 'better')}"
+            + (quoted(t('or_v2'), finding.alternative, 'better') if finding.alternative else "")
             + "</article>")
 
 
@@ -213,9 +224,9 @@ def tip_card(session: Session, tip, frameworks: dict) -> str:
     f = frameworks.get(tip.framework_id)
     return (f"<article class='panel'><h3>{escape(f.name if f else tip.framework_id)}</h3>"
             f"<p class='meta'>{escape(f.how if f else '')}</p>"
-            f"{quoted('You wrote', prompt_at(session, tip.message_index))}"
+            f"{quoted(t('you_wrote_label'), prompt_at(session, tip.message_index))}"
             f"<p dir='auto'>{escape(tip.why)}</p>"
-            f"{quoted('You could try', tip.example, 'better')}</article>")
+            f"{quoted(t('you_could_try'), tip.example, 'better')}</article>")
 
 
 def session_page(db: Storage, session_id: str) -> str | None:
@@ -223,21 +234,49 @@ def session_page(db: Storage, session_id: str) -> str | None:
     report = db.get_latest_report(session_id) if session else None
     if not report:
         return None
-    techniques = {t.id: t for t in load_techniques()}
-    frameworks = {f.id: f for f in load_frameworks()}
-    findings = "".join(finding_card(session, f, techniques) for f in report.findings)
-    body = ("<h2>What could have gone better</h2>"
-            + (findings or "<p>No problems found in this session.</p>"))
+    techniques = techniques_by_id()
+    frameworks = {x.id: x for x in load_frameworks(lang=i18n.LANG)}
+    ratings, notes = db.get_ratings(), db.get_notes()
+
+    def card(f):
+        key = (session.id, f.message_index, f.technique_id)
+        return finding_card(session, f, techniques, ratings.get(key), notes.get(key, ("", 0))[1])
+
+    findings = "".join(card(f) for f in report.findings)
+    body = f"<h2>{t('what_better')}</h2>" + (findings or f"<p>{t('no_problems')}</p>")
     if report.tips:
-        body += "<h2>Ideas for next time</h2>" + "".join(tip_card(session, t, frameworks) for t in report.tips)
+        body += f"<h2>{t('ideas_next')}</h2>" + "".join(tip_card(session, x, frameworks) for x in report.tips)
     return page(session_name(session), body, subtitle=session.started_at[:10])
 
 
+def save_rating(db: Storage, data: dict) -> bool:
+    """A rating from the dashboard: {session, index, technique, and correct (bool) or choice (0-2)}."""
+    report = db.get_latest_report(str(data.get("session", "")))
+    if type(data.get("index")) is not int:
+        return False
+    finding = next((f for f in (report.findings if report else [])
+                    if f.message_index == data.get("index") and f.technique_id == data.get("technique")), None)
+    if finding is None:
+        return False
+    if isinstance(data.get("correct"), bool):
+        db.save_rating(report.session_id, finding, data["correct"])
+        return True
+    if data.get("choice") in (0, 1, 2) and finding.alternative and not isinstance(data["choice"], bool):
+        db.save_choice(report.session_id, finding, data["choice"])
+        return True
+    return False
+
+
 def make_server(db_path, port: int) -> ThreadingHTTPServer:
+    token = secrets.token_urlsafe(24)
+
     class Handler(BaseHTTPRequestHandler):
-        def do_GET(self):
+        def local_host(self) -> bool:
             # Refuse requests addressed to other host names (DNS rebinding).
-            if self.headers.get("Host", "").split(":")[0] not in ("127.0.0.1", "localhost"):
+            return self.headers.get("Host", "").split(":")[0] in ("127.0.0.1", "localhost")
+
+        def do_GET(self):
+            if not self.local_host():
                 return self.send_error(403)
             url = urlparse(self.path)
             if url.path == "/app.js":
@@ -256,7 +295,31 @@ def make_server(db_path, port: int) -> ThreadingHTTPServer:
                 db.close()
             if html is None:
                 return self.send_error(404)
-            self.reply(html.encode("utf-8", errors="replace"), "text/html")
+            # The slot is in <head>, before any text from sessions.
+            self.reply(html.replace(TOKEN_SLOT, token, 1).encode("utf-8", errors="replace"), "text/html")
+
+        def do_POST(self):
+            # Other sites cannot read the token, and a custom header needs a CORS check we never pass.
+            if (not self.local_host() or urlparse(self.path).path != "/rate"
+                    or not secrets.compare_digest(self.headers.get("X-Projectale-Token", ""), token)):
+                return self.send_error(403)
+            length = int(self.headers.get("Content-Length") or 0)
+            if not 0 < length <= MAX_BODY:
+                return self.send_error(400)
+            try:
+                data = json.loads(self.rfile.read(length).decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                return self.send_error(400)
+            db = Storage(db_path)
+            try:
+                saved = isinstance(data, dict) and save_rating(db, data)
+            finally:
+                db.close()
+            if not saved:
+                return self.send_error(400)
+            self.send_response(204)
+            self.send_header("Content-Security-Policy", CSP)
+            self.end_headers()
 
         def reply(self, data: bytes, kind: str):
             self.send_response(200)
