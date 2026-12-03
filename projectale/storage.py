@@ -1,5 +1,4 @@
 """Local SQLite storage. Nothing leaves the computer."""
-import os
 import sqlite3
 from pathlib import Path
 
