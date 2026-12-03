@@ -20,7 +20,7 @@ CAUSES = [
     ("err_missing", r"command was not found"),
     ("err_timeout", r"did not answer within"),
     ("err_login", r"not logged in|please log ?in|/login|authenticat|invalid api key|\b401\b|oauth"),
-    ("err_limit", r"usage limit|limit reached|rate.?limit|\b429\b|credit balance|quota"),
+    ("err_limit", r"hit your [\w -]*limit|usage limit|limit reached|rate.?limit|\b429\b|credit balance|quota"),
     ("err_busy", r"overloaded|\b529\b|\b50[234]\b|try again later"),
     ("err_network", r"network|connection|ENOTFOUND|ECONN|getaddrinfo"),
     ("err_format", r"expected JSON|empty answer|3 different options|Unknown verdict"),

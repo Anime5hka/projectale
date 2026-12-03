@@ -294,6 +294,15 @@ class FriendlyErrorTest(unittest.TestCase):
             self.assertIn(words, text.splitlines()[0], message)
             self.assertIn(message[:40], text)  # the original stays visible
 
+    def test_messages_seen_from_real_claude_code(self):
+        """Copied from Claude Code 2.1.335 output, so a change in wording shows up here."""
+        from projectale.llm import LLMError, cause
+        cases = {"claude failed: You've hit your 5-hour limit · resets 1:20am (UTC)": "err_limit",
+                 "claude failed: You've hit your weekly limit · resets Dec 6, 9am (UTC)": "err_limit",
+                 "claude failed: Not logged in · Please run /login": "err_login"}
+        for message, key in cases.items():
+            self.assertEqual(cause(LLMError(message)), key, message)
+
 
 class ProjectFilterTest(unittest.TestCase):
     def test_progress_of_one_project(self):
