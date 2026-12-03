@@ -313,3 +313,19 @@ class ProjectFilterTest(unittest.TestCase):
         self.assertIn("First app", one)
         self.assertNotIn("Second app", one)
         self.assertIn("href='/?project=C%3A/one' aria-current='page'", one)
+
+
+class ChartTest(unittest.TestCase):
+    def test_findings_per_session_from_three_sessions(self):
+        from projectale.dashboard import findings_chart
+        def pair(number, *skills):
+            session = Session(f"s{number}", "claude_code", "C:/p", f"2026-12-0{number}", "", f"<b>{number}</b>")
+            return session, Report(session.id, "now", "m", [Finding(s, 0, "p", "give-a-check", "a") for s in skills])
+        two = [pair(1, "verification"), pair(2)]
+        self.assertEqual(findings_chart(two), "")
+        chart = findings_chart(two + [pair(3, "task_setting", "task_setting", "architecture")])
+        self.assertIn("data-counts='2,0,0,1'", chart)   # skills in their fixed order
+        self.assertIn("data-counts='0,0,1,0'", chart)
+        self.assertIn("&lt;b&gt;3&lt;/b&gt;", chart)
+        self.assertNotIn("<b>3</b>", chart)
+        self.assertEqual(chart.count("class='bar'"), 3)

@@ -99,7 +99,7 @@ def next_step(pairs: list[tuple[Session, Report]]) -> str:
     return ""
 
 
-def session_list(pairs: list[tuple[Session, Report]]) -> str:
+def session_list(pairs: list[tuple[Session, Report]], chart: str = "") -> str:
     """Newest first. One mark per finding, colored by skill, so sessions can be compared."""
     totals = {s: sum(f.skill == s for _, r in pairs for f in r.findings) for s in SKILLS}
     legend = "".join(f"<li>{skill_key(s)}{skill_name(s)} <b>{totals[s]}</b></li>" for s in SKILLS)
@@ -112,7 +112,61 @@ def session_list(pairs: list[tuple[Session, Report]]) -> str:
             f"<time>{escape(session.started_at[:10])}</time>"
             f"<span class='marks' aria-hidden='true'>{marks}</span>"
             f"<span class='count'>{count(len(report.findings), 'finding')}</span></a></li>")
-    return f"<ul class='legend'>{legend}</ul><ul class='sessions panel'>{''.join(rows)}</ul>"
+    return f"<ul class='legend'>{legend}</ul>{chart}<ul class='sessions panel'>{''.join(rows)}</ul>"
+
+
+CHART_SESSIONS = 20  # the latest ones: more would make the columns too thin to read
+CHART_HEIGHT, BAR, GAP, LEFT, TOP, BOTTOM, PLOT = 140, 20, 2, 28, 8, 22, 760
+
+
+def findings_chart(pairs: list[tuple[Session, Report]]) -> str:
+    """Findings per session, oldest to newest, stacked by skill. The session list below is its table."""
+    pairs = pairs[-CHART_SESSIONS:]
+    if len(pairs) < 3:
+        return ""
+    counts = [[sum(f.skill == skill for f in r.findings) for skill in SKILLS] for _, r in pairs]
+    top = max(max(sum(c) for c in counts), 1)
+    step = max(1, -(-top // 4))  # about four clean ticks
+    top = -(-top // step) * step
+    unit = CHART_HEIGHT / top
+    slot = max(BAR + 8, min(72, PLOT / len(pairs)))  # the columns spread over the page width
+    width = LEFT + slot * len(pairs)
+    base = TOP + CHART_HEIGHT
+    parts = []
+    for value in range(0, top + 1, step):
+        y = base - value * unit
+        parts.append(f"<line class='grid' x1='{LEFT}' x2='{width}' y1='{y:.1f}' y2='{y:.1f}'/>"
+                     f"<text class='tick' x='{LEFT - 6}' y='{y + 4:.1f}' text-anchor='end'>{value}</text>")
+    for number, ((session, report), column) in enumerate(zip(pairs, counts)):
+        x = LEFT + number * slot + (slot - BAR) / 2
+        y = base
+        shown = [(skill, n) for skill, n in zip(SKILLS, column) if n]
+        segments = []
+        for index, (skill, n) in enumerate(shown):
+            height = n * unit - (GAP if index else 0)  # the surface gap sits between segments
+            y -= n * unit
+            if index == len(shown) - 1:  # the data end is rounded, the baseline stays square
+                r = min(4, height)
+                segments.append(
+                    f"<path fill='var(--{skill})' d='M{x:.1f},{y + height:.1f}"
+                    f"V{y + r:.1f}Q{x:.1f},{y:.1f} {x + r:.1f},{y:.1f}H{x + BAR - r:.1f}"
+                    f"Q{x + BAR:.1f},{y:.1f} {x + BAR:.1f},{y + r:.1f}V{y + height:.1f}Z'/>")
+            else:
+                segments.append(f"<rect fill='var(--{skill})' x='{x:.1f}' y='{y:.1f}' width='{BAR}' height='{height:.1f}'/>")
+        label = f"{session_name(session)} · {session.started_at[:10]} · {count(sum(column), 'finding')}"
+        parts.append(
+            f"<a class='bar' href='{session_link(session)}' data-title='{escape(session_name(session))}'"
+            f" data-date='{escape(session.started_at[:10])}' data-counts='{','.join(map(str, column))}'"
+            f" aria-label='{escape(label)}'><title>{escape(label)}</title>"
+            f"<rect class='hit' x='{LEFT + number * slot:.1f}' y='{TOP}' width='{slot:.1f}' height='{CHART_HEIGHT}'/>"
+            + "".join(segments) + "</a>")
+    first, last = pairs[0][0].started_at[:10], pairs[-1][0].started_at[:10]
+    parts.append(f"<text class='tick' x='{LEFT}' y='{base + 16}'>{escape(first)}</text>"
+                 f"<text class='tick' x='{width}' y='{base + 16}' text-anchor='end'>{escape(last)}</text>")
+    names = "|".join(skill_name(s) for s in SKILLS)
+    return (f"<figure class='chart' data-skills='{names}' data-skill-keys='{'|'.join(SKILLS)}'>"
+            f"<svg viewBox='0 0 {width} {base + BOTTOM}' style='max-width:{width:.0f}px'"
+            f" role='img' aria-label='{t('chart_label')}'>{''.join(parts)}</svg></figure>")
 
 
 def since_text(sessions: int) -> str:
@@ -209,7 +263,7 @@ def index_page(db: Storage, project: str | None = None) -> str:
     stats = "".join(f"<div><dt>{name}</dt><dd>{value}</dd></div>" for name, value in totals.items() if value)
     body = (f"{project_filter(every, project)}<dl class='totals'>{stats}</dl>{NEW_SESSIONS}"
             f"{next_step(pairs)}"
-            f"<h2>{t('sessions')}</h2>{session_list(pairs)}"
+            f"<h2>{t('sessions')}</h2>{session_list(pairs, findings_chart(pairs))}"
             f"<h2>{t('techniques')}</h2>{technique_table(pairs)}"
             f"{exercise_section(db, project)}")
     return page(t("your_progress"), body, "/")

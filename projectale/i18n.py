@@ -148,6 +148,8 @@ STRINGS = {
     "quiz_link": ("Answer questions about your code", "Ответить на вопросы по своему коду"),
     "your_progress": ("Your progress", "Твой прогресс"),
     "all_projects": ("All projects", "Все проекты"),
+    "chart_label": ("Findings per session, oldest to newest, by skill. The list below has the numbers.",
+                    "Замечания по сессиям, от старых к новым, по навыкам. Числа есть в списке ниже."),
     "no_reports": ("No reports yet", "Отчётов пока нет"),
     "no_reports_text": ("Run this in your project folder, then reload this page:",
                         "Запусти это в папке проекта и обнови страницу:"),

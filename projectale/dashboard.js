@@ -71,6 +71,47 @@ for (const quote of document.querySelectorAll(".quote.better")) {
   quote.after(button);
 }
 
+// A tooltip for the chart of findings per session: every skill at that session, values first.
+for (const chart of document.querySelectorAll(".chart")) {
+  const names = chart.dataset.skills.split("|");
+  const keys = chart.dataset.skillKeys.split("|");
+  const tip = element("div", "chart-tip", null);
+  tip.hidden = true;
+  tip.setAttribute("role", "tooltip");
+  document.body.append(tip);
+  const place = (x, y) => {
+    const box = tip.getBoundingClientRect();
+    tip.style.left = `${Math.min(x + 14, innerWidth - box.width - 8)}px`;
+    tip.style.top = `${Math.max(8, y - box.height - 10)}px`;
+  };
+  for (const bar of chart.querySelectorAll(".bar")) {
+    bar.querySelector("title")?.remove(); // the tooltip replaces the browser's own
+    const fill = () => {
+      const title = element("p", "", null);
+      title.append(element("strong", "", bar.dataset.title));
+      title.dir = "auto";
+      const rows = bar.dataset.counts.split(",").map((value, index) => {
+        const row = element("p", "row", null);
+        const key = element("i", "", null);
+        key.style.setProperty("--key", `var(--${keys[index]})`);
+        row.append(key, element("b", "", value), names[index]);
+        return row;
+      });
+      tip.replaceChildren(title, element("p", "muted", bar.dataset.date), ...rows);
+      tip.hidden = false;
+    };
+    bar.addEventListener("pointerenter", fill);
+    bar.addEventListener("pointermove", (event) => place(event.clientX, event.clientY));
+    bar.addEventListener("pointerleave", () => (tip.hidden = true));
+    bar.addEventListener("focus", () => {
+      fill();
+      const box = bar.getBoundingClientRect();
+      place(box.right, box.top);
+    });
+    bar.addEventListener("blur", () => (tip.hidden = true));
+  }
+}
+
 // Rating buttons on findings: is it right, and which version is better.
 const token = document.querySelector("meta[name='projectale-token']")?.content;
 

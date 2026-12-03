@@ -132,6 +132,21 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .filters.projects a { text-decoration: none; color: var(--text); border: 1px solid var(--line); background: var(--surface); }
 .filters.projects a[aria-current] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
 
+/* Findings per session */
+.chart { margin: 0 0 1rem; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .tick { fill: var(--muted); font: 11px system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.chart .hit { fill: transparent; }
+.chart .bar:hover .hit, .chart .bar:focus-visible .hit { fill: var(--sunken); }
+.chart .bar:focus { outline: none; }
+.chart-tip { position: fixed; z-index: 1; pointer-events: none; min-width: 11rem; padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: 0 4px 16px rgb(0 0 0 / 0.12); font-size: 0.8125rem; line-height: 1.5; }
+.chart-tip p { margin: 0; }
+.chart-tip .muted { margin-bottom: 0.25rem; }
+.chart-tip .row { display: flex; align-items: center; gap: 0.5rem; }
+.chart-tip .row i { width: 0.75rem; height: 2px; border-radius: 1px; background: var(--key); }
+.chart-tip .row b { min-width: 1.25rem; text-align: right; font-variant-numeric: tabular-nums; }
+
 /* New sessions to review */
 .new-sessions h2 { margin: 0 0 0.5rem; font-size: 0.9375rem; color: var(--accent); }
 .new-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 1rem; align-items: center; padding: 0.75rem 0; border-top: 1px solid var(--line); }
