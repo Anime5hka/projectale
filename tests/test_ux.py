@@ -411,3 +411,36 @@ class SessionCacheTest(unittest.TestCase):
             log.write_text(line + line.replace("build it", "and test it"))  # the session grew
             self.assertEqual(len(sessions.read_sessions()[0].messages), 2)
             self.assertEqual(parse.call_count, 2)
+
+
+class StaleFilesTest(unittest.TestCase):
+    def test_questions_follow_files_deleted_and_written_while_the_dashboard_runs(self):
+        from projectale.quiz import BrowserQuiz, NoMaterial
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "p"
+            root.mkdir()
+            old, new = root / "old.py", root / "new.py"
+            old.write_text("x = 1\n" * 100)
+
+            def session(*files):
+                return Session("s", "claude_code", str(root), "2026", "2026", "t",
+                               [Message("user", "text", "make it")]
+                               + [Message("assistant", "tool_use", str(f), "", "Write") for f in files])
+
+            known = [[session(old)]]
+            asked = []
+            card = json.dumps({"question": "q", "options": ["a", "b", "c"], "explanation": "e"})
+            quiz = BrowserQuiz(Path(tmp) / "t.db", lambda: known[0],
+                               ask=lambda prompt, model: asked.append(prompt) or card)
+            self.assertEqual(quiz.next(str(root), 0)["status"], "working")
+            old.unlink()
+            with self.assertRaises(NoMaterial):  # a clear message instead of a crash
+                quiz.next(str(root), 0)
+            new.write_text("y = 2\n" * 100)
+            known[0] = [session(old, new)]  # the dashboard read the sessions again
+            self.assertEqual(quiz.next(str(root), 0)["status"], "working")
+            for _ in range(100):
+                if len(asked) == 2:
+                    break
+                threading.Event().wait(0.02)
+            self.assertIn('<code file="new.py">', asked[-1])

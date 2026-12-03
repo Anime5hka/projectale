@@ -41,6 +41,11 @@ def prepare(sessions: list[Session], project: str) -> Material:
 def next_material(db: Storage, material: Material):
     """The file to ask about: (its name, its code, its connections, earlier questions)."""
     root = material.root
+    if not all(f.is_file() for f in material.files):  # deleted or renamed since
+        material.files = [f for f in material.files if f.is_file()]
+        if not material.files:
+            raise NoMaterial(t("no_ai_code"))
+        material.links = exercises.find_links(material.files)
     done = [e for e in db.list_exercises() if e.project == str(root)]  # newest first
     path = exercises.pick_file(material.files, {e.file for e in done} | set(material.used), root, material.links)
     name = path.relative_to(root).as_posix()
@@ -91,7 +96,7 @@ class BrowserQuiz:
     def __init__(self, db_path: Path, sessions, model: str = "sonnet", ask=ask_claude):
         self.db_path, self.sessions, self.model, self.ask = db_path, sessions, model, ask
         self.lock = threading.Lock()
-        self.materials: dict[str, Material] = {}
+        self.materials: dict[str, tuple[list, Material]] = {}  # project -> (the sessions it came from, it)
         self.ahead: dict[str, Background] = {}  # project -> the next question, being made
         self.jobs: dict[str, tuple[str, Background]] = {}
         self.cards: dict[str, tuple[Path, dict]] = {}
@@ -103,16 +108,22 @@ class BrowserQuiz:
 
     def _prefetch(self, db: Storage, project: str, left: int, reviewing: bool):
         """Make the next question now, unless none is wanted or it will be a missed one asked again."""
-        material = self.materials[project]
+        material = self.materials[project][1]
         if left > 0 and project not in self.ahead and due_count(db, material.root) <= int(reviewing):
             self.ahead[project] = start_choice(db, material, self.model, self.ask)
 
     def next(self, project: str, left: int) -> dict:
         """A card at once (a missed question asked again), or a job to poll."""
         with self.lock, Storage(self.db_path) as db:
-            if project not in self.materials:
-                self.materials[project] = prepare(self.sessions(), project)
-            material = self.materials[project]
+            # Made again when the sessions were read again, so files the AI wrote since come in.
+            sessions = self.sessions()
+            kept = self.materials.get(project)
+            if kept is None or kept[0] is not sessions:
+                fresh = prepare(sessions, project)
+                if kept:  # this round's questions are not asked twice
+                    fresh.used, fresh.asked = kept[1].used, kept[1].asked
+                self.materials[project] = (sessions, fresh)
+            material = self.materials[project][1]
             again = review.next_due(db, material.root)
             if again:
                 reply = self._hand_out(material.root, again)
@@ -133,7 +144,7 @@ class BrowserQuiz:
             del self.jobs[job_id]
             if job.error:
                 return {"status": "error", "message": friendly(job.error)}
-            material = self.materials[project]
+            material = self.materials[project][1]
             material.asked.append(job.result["question"])
             with Storage(self.db_path) as db:
                 reply = self._hand_out(material.root, job.result)
