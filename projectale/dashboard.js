@@ -181,7 +181,8 @@ async function post(path, body) {
   return reply.json();
 }
 
-// Asked once per project before its sessions or code are sent. Resolves true once allowed.
+// Asked once per project before its sessions or code are sent.
+// Resolves true once allowed, false if declined, null if the dashboard did not answer.
 function askConsent(project, reply, place) {
   return new Promise((done) => {
     const panel = element("section", "panel consent", null);
@@ -207,8 +208,8 @@ function askConsent(project, reply, place) {
         panel.remove();
         done(true);
       } catch {
-        panel.remove();
-        done(false);
+        panel.replaceChildren(element("p", "error-text", text.lost));
+        done(null);
       }
     });
     cancel.addEventListener("click", () => {
@@ -266,6 +267,7 @@ if (area && token) {
       if (reply.status === "consent") {
         clearInterval(clock);
         const yes = await askConsent(select.value, reply, (panel) => show(panel));
+        if (yes === null) return failure(text.lost);
         return yes ? ask() : area.replaceChildren(start);
       }
       while (reply.status === "working") {
@@ -387,10 +389,13 @@ async function review(project, row) {
   try {
     const started = await post("/analyze/start", { project });
     if (started.status === "consent") {
-      stop("");
+      clearInterval(clock);
       status.remove();
+      // The buttons stay off while the question is open, so only one panel is ever shown.
       const yes = await askConsent(project, started, (panel) => row.append(panel));
-      return yes ? review(project, row) : undefined;
+      if (yes) return review(project, row);
+      for (const button of newArea.querySelectorAll("button")) button.disabled = false;
+      return undefined;
     }
     if (started.status === "busy") return stop(text.busy);
     if (!started.job) return location.reload();

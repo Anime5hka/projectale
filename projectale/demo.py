@@ -34,7 +34,7 @@ def prepare(base: Path) -> Path:
     base.mkdir(parents=True)
     (base / MARK).write_text("Made by `projectale demo`, deleted on its next start.\n", encoding="utf-8")
     project = base / "habits"
-    shutil.copytree(source() / "project", project)
+    shutil.copytree(source() / "project", project, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     logs = base / "logs" / "demo-habits"
     logs.mkdir(parents=True)
     # JSON escapes the folder like any other string, so a Windows path stays valid.

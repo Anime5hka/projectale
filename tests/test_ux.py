@@ -375,9 +375,11 @@ class ConsentTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {}, clear=False):
             os.environ.pop("PROJECTALE_REPLAY", None)
             db = Storage(Path(tmp) / "test.db")
-            with mock.patch("sys.stdin.isatty", return_value=False), redirect_stdout(io.StringIO()) as out:
-                self.assertFalse(allowed(db, "/one"))  # nobody to ask: nothing is sent
-            self.assertIn("--allow", out.getvalue())
+            with mock.patch("sys.stdin.isatty", return_value=False), redirect_stdout(io.StringIO()), \
+                    self.assertRaises(SystemExit) as stop:
+                allowed(db, "/one")  # nobody to ask: nothing is sent, and the exit code says so
+            self.assertIn("--allow", str(stop.exception.code))
+            self.assertFalse(db.is_allowed("/one"))
             with mock.patch("sys.stdin.isatty", return_value=True), mock.patch("builtins.input", return_value="lf"), \
                     redirect_stdout(io.StringIO()):
                 self.assertTrue(allowed(db, "/one"))  # "да" typed with the English layout

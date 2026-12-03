@@ -155,6 +155,8 @@ STRINGS = {
                   "Claude Code вернул ошибку. Попробуй ещё раз; если повторится, пришли её через feedback."),
     # dashboard (server side)
     "dash_running": ("Dashboard is running", "Дашборд запущен"),
+    "dash_no_port": ("Ports {port}-{port}+9 are busy. Close the other dashboard or add --port.",
+                     "Порты {port}–{port}+9 заняты. Закрой другой дашборд или укажи --port."),
     "dash_stop": ("Ctrl+C to stop", "Ctrl+C — остановить"),
     "nav_progress": ("Progress", "Прогресс"),
     "nav_techniques": ("Techniques", "Техники"),

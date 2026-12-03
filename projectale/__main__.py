@@ -64,8 +64,7 @@ def allowed(db: Storage, project: str, allow: bool = False) -> bool:
             else:
                 print(ui.wrap(line.strip(), "  "))
         if not sys.stdin.isatty():
-            print(ui.under(t("consent_flag"), ui.DIM))
-            return False
+            sys.exit(ui.under(t("consent_flag"), ui.DIM))  # non-zero: nothing was done
         try:
             allow = ui.ask(t("consent_ask")).lower() in YES
         except (KeyboardInterrupt, EOFError):
@@ -181,6 +180,9 @@ def cmd_ask(args):
         if again:  # no model call needed
             print(json.dumps(again, ensure_ascii=False))
             return
+        # The mod runs this only in projects where the person typed /projectale on: that is consent.
+        if consent.needed(db, args.project):
+            db.allow(args.project, quiz.now_stamp())
         material = prepare_quiz(args.project)
         name, code, context, asked = quiz.next_material(db, material)
         choice = exercises.ask_choice(name, code, material.samples, model=args.model, context=context, asked=asked)
@@ -344,7 +346,15 @@ def cmd_feedback(args):
 
 
 def cmd_dashboard(args):
-    server = make_server(config.DB_PATH, args.port, project=os.getcwd())
+    server = None
+    for port in range(args.port, args.port + 10):  # another dashboard may hold the port
+        try:
+            server = make_server(config.DB_PATH, port, project=os.getcwd())
+            break
+        except OSError:
+            continue
+    if server is None:
+        sys.exit(t("dash_no_port", port=args.port))
     url = f"http://127.0.0.1:{server.server_address[1]}"
     print("\n" + ui.box([(t("dash_running"), ui.BOLD), (url, ui.ACCENT), (t("dash_stop"), ui.DIM)]),
           flush=True)

@@ -77,10 +77,12 @@ def clean_log(path: Path, project: str, title: str, days_back: int) -> list[dict
 
 
 def main(lang: str, logs: Path, project: Path, titles: list[str]):
+    logs = sorted(logs.glob("*.jsonl"), key=lambda p: p.stat().st_mtime)
+    if not logs:
+        sys.exit("No .jsonl session logs there: nothing was changed.")
     sessions = DEMO_DIR / lang / "sessions"
     shutil.rmtree(sessions, ignore_errors=True)
     sessions.mkdir(parents=True)
-    logs = sorted(logs.glob("*.jsonl"), key=lambda p: p.stat().st_mtime)
     titles += [""] * len(logs)
     for number, path in enumerate(logs, 1):
         # Two days between sessions, the last one today.
@@ -90,7 +92,7 @@ def main(lang: str, logs: Path, project: Path, titles: list[str]):
     target = DEMO_DIR / lang / "project"
     shutil.rmtree(target, ignore_errors=True)
     shutil.copytree(project, target, ignore=shutil.ignore_patterns("*.json", "*.csv", "__pycache__", ".git"))
-    print(f"{number} sessions and the project written to {DEMO_DIR / lang}")
+    print(f"{len(logs)} sessions and the project written to {DEMO_DIR / lang}")
 
 
 if __name__ == "__main__":
