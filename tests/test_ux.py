@@ -275,3 +275,18 @@ class BrowserAnalysisTest(unittest.TestCase):
         self.assertEqual(self.post("/analyze/start", {"project": str(self.root.parent)}), 400)
         self.assertEqual(self.post("/analyze/new", {}, token="x"), 403)
         self.assertEqual(self.post("/analyze/poll", {"job": "made-up"}), 400)
+
+
+class FriendlyErrorTest(unittest.TestCase):
+    def test_common_failures_say_what_to_do(self):
+        from projectale.llm import LLMError, friendly
+        cases = {"claude failed: Claude AI usage limit reached|1733500000": "limits",
+                 "claude failed: Invalid API key · Please run /login": "/login",
+                 "The model did not answer within 300 seconds.": "too long",
+                 "claude failed: API Error: 529 overloaded": "busy",
+                 "The model did not return the expected JSON: sorry": "unexpected form",
+                 "claude failed: something new": "Try again"}
+        for message, words in cases.items():
+            text = friendly(LLMError(message))
+            self.assertIn(words, text.splitlines()[0], message)
+            self.assertIn(message[:40], text)  # the original stays visible

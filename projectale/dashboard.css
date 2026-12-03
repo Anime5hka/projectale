@@ -135,10 +135,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .new-row .muted { margin: 0.125rem 0 0; font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .new-row .primary { margin: 0; }
 .new-row .primary:disabled { opacity: 0.5; cursor: default; }
-.review-status { grid-column: 1 / -1; margin: 0.25rem 0 0; font-size: 0.9375rem; }
+.review-status { white-space: pre-line; grid-column: 1 / -1; margin: 0.25rem 0 0; font-size: 0.9375rem; }
 .new-sessions .note { font-size: 0.8125rem; margin-top: 0.5rem; }
 
 /* Questions */
+.error-text { white-space: pre-line; }
 .quiz-start { margin-top: 1.5rem; }
 select { width: 100%; font: inherit; margin: 0.25rem 0 0.5rem; padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); }
 .primary { margin-top: 1rem; padding: 0.625rem 1.25rem; background: var(--accent); border-color: var(--accent); color: var(--page); font-weight: 600; }

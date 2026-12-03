@@ -8,7 +8,7 @@ from pathlib import Path
 
 from projectale import exercises, review
 from projectale.i18n import t
-from projectale.llm import ask_claude
+from projectale.llm import ask_claude, friendly
 from projectale.models import Session
 from projectale.sessions import pick_sessions
 from projectale.storage import Storage
@@ -132,7 +132,7 @@ class BrowserQuiz:
                 return {"status": "working", "job": job_id}
             del self.jobs[job_id]
             if job.error:
-                return {"status": "error", "message": str(job.error)[:300]}
+                return {"status": "error", "message": friendly(job.error)}
             material = self.materials[project]
             material.asked.append(job.result["question"])
             with Storage(self.db_path) as db:

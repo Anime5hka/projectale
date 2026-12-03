@@ -4,12 +4,39 @@ It uses the person's existing Claude Code login, so no API key is needed.
 """
 import json
 import os
+import re
 import subprocess
 import tempfile
+
+from projectale.i18n import t
 
 
 class LLMError(Exception):
     pass
+
+
+# What a failure usually means, from words in the message. Checked in this order.
+CAUSES = [
+    ("err_missing", r"command was not found"),
+    ("err_timeout", r"did not answer within"),
+    ("err_login", r"not logged in|please log ?in|/login|authenticat|invalid api key|\b401\b|oauth"),
+    ("err_limit", r"usage limit|limit reached|rate.?limit|\b429\b|credit balance|quota"),
+    ("err_busy", r"overloaded|\b529\b|\b50[234]\b|try again later"),
+    ("err_network", r"network|connection|ENOTFOUND|ECONN|getaddrinfo"),
+    ("err_format", r"expected JSON|empty answer|3 different options|Unknown verdict"),
+]
+
+
+def friendly(error: Exception) -> str:
+    """What went wrong and what to do, then the original message for the curious."""
+    text = str(error)
+    for key, pattern in CAUSES:
+        if re.search(pattern, text, re.IGNORECASE):
+            advice = t(key)
+            break
+    else:
+        advice = t("err_other")
+    return f"{advice}\n({text[:300]})"
 
 
 def find_program(name: str) -> str | None:

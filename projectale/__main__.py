@@ -11,7 +11,7 @@ from projectale import config, exercises, feedback, hook, quiz, review, ui
 from projectale.analyzer import analyze
 from projectale.dashboard import make_server
 from projectale.i18n import LANG, count, t
-from projectale.llm import LLMError
+from projectale.llm import LLMError, friendly
 from projectale.models import SKILLS, Report, Session
 from projectale.sessions import MAX_NEW, is_new, pick_sessions, project_list, read_sessions
 from projectale.storage import Storage
@@ -74,7 +74,7 @@ def cmd_analyze(args):
             db.save_report(report)
             print_report(session, report)
     except LLMError as error:
-        sys.exit(str(error))
+        sys.exit(friendly(error))
     finally:
         db.close()
     print("\n" + ui.color("  " + t("after_analyze"), ui.DIM))
@@ -156,7 +156,7 @@ def cmd_ask(args):
         choice = exercises.ask_choice(name, code, material.samples, model=args.model, context=context, asked=asked)
         print(json.dumps({"file": name, **vars(choice)}, ensure_ascii=False))
     except LLMError as error:
-        sys.exit(str(error))
+        sys.exit(friendly(error))
     finally:
         db.close()
 
@@ -210,7 +210,7 @@ def cmd_quiz(args):
             answered += 1
             right += good
     except LLMError as error:
-        sys.exit(str(error))
+        sys.exit(friendly(error))
     except (KeyboardInterrupt, EOFError):
         print()
     finally:

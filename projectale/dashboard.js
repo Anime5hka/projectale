@@ -161,7 +161,7 @@ if (area && token) {
     again.type = "button";
     again.addEventListener("click", ask);
     const panel = element("section", "panel", null);
-    panel.append(element("p", "", message), again);
+    panel.append(element("p", "error-text", message), again);
     show(panel);
     again.focus();
   };

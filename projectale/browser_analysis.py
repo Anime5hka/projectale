@@ -4,7 +4,7 @@ import threading
 from pathlib import Path
 
 from projectale.analyzer import analyze
-from projectale.llm import ask_claude
+from projectale.llm import ask_claude, friendly
 from projectale.models import Session
 from projectale.storage import Storage
 
@@ -39,7 +39,7 @@ class BrowserAnalysis:
                         state["done"] += 1
         except Exception as error:  # a report already saved stays saved
             with self.lock:
-                state["error"] = str(error)[:300]
+                state["error"] = friendly(error)
         finally:
             with self.lock:
                 state["finished"] = True
