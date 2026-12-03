@@ -68,3 +68,34 @@ test('nothing runs before the person allows the project', async ($, on) => {
   expect(ran.length).toBe(0)
   await ui.unmount()
 })
+
+test('a failure the person must fix is shown; other failures stay quiet', async ($, on) => {
+  const clock = mock.clock(on)
+  let exitCode = 3
+  on('session.cwd', () => ({ value: '/p' }))
+  on('env.get', () => ({ value: '/home/me' }))
+  on('store.get', (_, e) => ({ value: e.key.startsWith('allow:') ? true : -1e12 }))
+  on('store.set', () => ({ value: undefined }))
+  on('process.run', () => ({
+    value: { exitCode, stdout: '', stderr: 'Log in to Claude Code.\n(claude failed: /login)', isStdoutTruncated: false, isStderrTruncated: false },
+  }))
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+
+  await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
+  await clock.advance(5)
+  await clock.advance(5)
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /Log in/ }))?.text).toBe('Projectale: Log in to Claude Code.')
+  await ui.press({ key: 'close' })
+  expect(await ui.find({ type: 'Text', text: /Log in/ })).toBeUndefined()
+  await ui.unmount()
+
+  exitCode = 1
+  await clock.advance(21 * 60 * 1000)
+  await $.prompt.submit({ text: 'more', wait: false, origin: { kind: 'composer' } })
+  await clock.advance(5)
+  await clock.advance(5)
+  const quiet = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await quiet.find({ type: 'Text', text: /Projectale/ })).toBeUndefined()
+  await quiet.unmount()
+})

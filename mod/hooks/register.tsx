@@ -12,6 +12,9 @@ const RUN_MODULE = 'import sys; sys.path[:] = [p for p in sys.path if p]; from p
 const COMMANDS = [['projectale'], ['python', '-c', RUN_MODULE], ['python3', '-c', RUN_MODULE]]
 
 class NotInstalled extends Error {}
+// The program says the person has to act (log in, wait for limits): worth a line above the prompt.
+class NeedsAction extends Error {}
+const NEEDS_ACTION = 3
 
 // The question comes in the person's language; the words around it follow it.
 const LABELS = {
@@ -40,13 +43,18 @@ async function projectale($: EngineInterface, args: string[], stdin?: string) {
 async function fetchQuestion($: EngineInterface) {
   try {
     const ran = await projectale($, [])
+    if (ran.exitCode === NEEDS_ACTION) throw new NeedsAction(ran.stderr.trim().split('\n')[0])
     if (ran.exitCode !== 0) throw new Error(ran.stderr.trim().split('\n').pop())
     const question: Question = JSON.parse(ran.stdout)
     await update($, card, (): Card => ({ status: 'asked', question }))
   } catch (error) {
-    // No question is not worth interrupting the person; a missing program is.
+    // No question is not worth interrupting the person; a missing program or a step for them is.
     $.ui.log(`projectale: no question (${error instanceof Error ? error.message : error})`)
-    await update($, card, (): Card | null => (error instanceof NotInstalled ? { status: 'missing' } : null))
+    await update($, card, (): Card | null => {
+      if (error instanceof NotInstalled) return { status: 'missing' }
+      if (error instanceof NeedsAction) return { status: 'failed', message: error.message }
+      return null
+    })
   }
 }
 
@@ -134,6 +142,16 @@ export const register: Register = on => {
           <Text color="warning">Projectale is not installed or is too old.</Text>
           <Text dimColor>pip install --upgrade https://github.com/Anime5hka/projectale/archive/main.zip</Text>
           <Button key="close" plain hotkey="0" label="Close" onPress={close} />
+        </Box>
+      )
+    }
+
+    if (current.status === 'failed') {
+      return (
+        <Box flexDirection="column">
+          <Text color="warning">Projectale: {current.message}</Text>
+          <Button key="close" plain hotkey="0" label={/[а-яё]/i.test(current.message) ? LABELS.ru.close : LABELS.en.close}
+            onPress={close} />
         </Box>
       )
     }

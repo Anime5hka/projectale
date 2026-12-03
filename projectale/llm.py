@@ -27,15 +27,19 @@ CAUSES = [
 ]
 
 
+def cause(error: Exception) -> str:
+    """The kind of failure, as a key of CAUSES, or "err_other"."""
+    return next((key for key, pattern in CAUSES if re.search(pattern, str(error), re.IGNORECASE)), "err_other")
+
+
+# Failures the person has to fix; waiting or trying again does not help.
+NEEDS_ACTION = ("err_missing", "err_login", "err_limit")
+
+
 def friendly(error: Exception) -> str:
     """What went wrong and what to do, then the original message for the curious."""
     text = str(error)
-    for key, pattern in CAUSES:
-        if re.search(pattern, text, re.IGNORECASE):
-            advice = t(key)
-            break
-    else:
-        advice = t("err_other")
+    advice = t(cause(error))
     return f"{advice}\n({text[:300]})"
 
 

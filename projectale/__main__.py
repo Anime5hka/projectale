@@ -11,7 +11,7 @@ from projectale import config, exercises, feedback, hook, quiz, review, ui
 from projectale.analyzer import analyze
 from projectale.dashboard import make_server
 from projectale.i18n import LANG, count, t
-from projectale.llm import LLMError, friendly
+from projectale.llm import NEEDS_ACTION, LLMError, cause, friendly
 from projectale.models import SKILLS, Report, Session
 from projectale.sessions import MAX_NEW, is_new, pick_sessions, project_list, read_sessions
 from projectale.storage import Storage
@@ -156,7 +156,9 @@ def cmd_ask(args):
         choice = exercises.ask_choice(name, code, material.samples, model=args.model, context=context, asked=asked)
         print(json.dumps({"file": name, **vars(choice)}, ensure_ascii=False))
     except LLMError as error:
-        sys.exit(friendly(error))
+        # Exit code 3 asks the mod to show the advice: the person has to do something about it.
+        print(friendly(error), file=sys.stderr)
+        sys.exit(3 if cause(error) in NEEDS_ACTION else 1)
     finally:
         db.close()
 
