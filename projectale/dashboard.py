@@ -174,7 +174,7 @@ def findings_chart(pairs: list[tuple[Session, Report]]) -> str:
     names = "|".join(skill_name(s) for s in SKILLS)
     return (f"<figure class='chart' data-skills='{names}' data-skill-keys='{'|'.join(SKILLS)}'>"
             f"<svg viewBox='0 0 {width} {base + BOTTOM}' style='max-width:{width:.0f}px'"
-            f" role='img' aria-label='{t('chart_label')}'>{''.join(parts)}</svg></figure>")
+            f" role='group' aria-label='{t('chart_label')}'>{''.join(parts)}</svg></figure>")
 
 
 def since_text(sessions: int) -> str:
