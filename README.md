@@ -2,9 +2,11 @@
 
 [![tests](https://github.com/Anime5hka/projectale/actions/workflows/tests.yml/badge.svg)](https://github.com/Anime5hka/projectale/actions/workflows/tests.yml)
 
-An AI coach for people who write code with AI. [Описание на русском](README.ru.md)
+An AI coach for people who already build software with AI and want to get better at it, using their own real projects. [Описание на русском](README.ru.md)
 
 Projectale reads your Claude Code sessions, shows the moments where you could have worked better and what to write next time, and asks short questions about how your project is built.
+
+It is not a course. You need the basics: you have used an AI coding agent and know a little programming. Projectale picks up from there and trains you on the work you are already doing.
 
 ![Dashboard with sample data](docs/dashboard.png)
 
