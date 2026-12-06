@@ -68,23 +68,38 @@ def ring(count: int) -> float:
     return max(90.0, count * 34 / (2 * math.pi))
 
 
+FAN = 5      # up to this many concepts fan out away from the middle; more fill the whole circle
+LABEL = 170  # room for a concept's name (about 22 characters) outside a full circle
+
+
+def reach(count: int) -> float:
+    """How far an area's cluster reaches from its hub. A full circle's names point every way,
+    neighbours included; a fan's names point away from the middle."""
+    return ring(count) + (LABEL if count > FAN else 0)
+
+
 def layout(groups: dict[str, list[Concept]]) -> dict[str, tuple[float, float]]:
     """Areas on a big circle, each area's concepts on a small circle around it, the first one
-    pointing away from the middle. Sets x, y of every concept; returns area -> (x, y)."""
+    pointing away from the middle. Bigger areas get a bigger share of the big circle.
+    Sets x, y of every concept; returns area -> (x, y)."""
     names = list(groups)
     rings = [ring(len(groups[a])) for a in names]
-    if len(names) == 1:
-        big = 0.0
-    else:  # neighbouring clusters must not overlap
-        big = (2 * max(rings) + 60) / (2 * math.sin(math.pi / len(names)))
+    reaches = [reach(len(groups[a])) for a in names]
+    shares = [2 * r + 60 for r in reaches]
+    total = sum(shares)
+    angles = [-math.pi / 2 + 2 * math.pi * (sum(shares[:n]) + (shares[n] - shares[0]) / 2) / total
+              for n in range(len(names))]
+    big = 0.0
+    for n in range(len(names) if len(names) > 1 else 0):  # neighbouring clusters must not overlap
+        m = (n + 1) % len(names)
+        apart = 2 * math.pi * (shares[n] + shares[m]) / 2 / total
+        big = max(big, (reaches[n] + reaches[m] + 60) / (2 * math.sin(apart / 2)))
     hubs = {}
-    for number, (area, r) in enumerate(zip(names, rings)):
-        angle = -math.pi / 2 + 2 * math.pi * number / len(names)
+    for area, r, angle in zip(names, rings, angles):
         hx, hy = big * math.cos(angle), big * math.sin(angle)
         hubs[area] = (hx, hy)
         items = groups[area]
-        # Up to five fan out away from the middle; more fill the whole circle.
-        step = 2 * math.pi / max(len(items), 5 if big else 1)
+        step = 2 * math.pi / max(len(items), FAN if big else 1)
         for index, c in enumerate(items):
             a = angle + step * (index - (len(items) - 1) / 2)
             c.x, c.y = hx + r * math.cos(a), hy + r * math.sin(a)

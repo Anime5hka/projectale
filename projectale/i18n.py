@@ -168,7 +168,7 @@ STRINGS = {
     "graph_label": ("Concepts around their areas, by how well you know them. The table below has the same.",
                     "Темы вокруг своих областей, по тому, как хорошо ты их знаешь. То же есть в таблице ниже."),
     "graph_size": ("bigger: more answers", "крупнее — больше ответов"),
-    "graph_same_file": ("asked about in the same file", "спрашивались в одном файле"),
+    "graph_same_file": ("same area, asked about in the same file", "одна область, спрашивались в одном файле"),
     "concepts_weak_first": ("Concepts, weakest first", "Темы, сначала слабые"),
     "col_concept": ("Concept", "Тема"),
     "col_level": ("Level", "Уровень"),

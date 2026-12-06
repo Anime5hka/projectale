@@ -1,3 +1,4 @@
+import math
 import re
 import tempfile
 import threading
@@ -47,6 +48,17 @@ class MasteryTest(unittest.TestCase):
         spots = {(round(c.x), round(c.y)) for c in first} | {(round(x), round(y)) for x, y in hubs.values()}
         self.assertEqual(len(spots), 12)
 
+    def test_a_big_area_leaves_room_for_its_names(self):
+        # neighbours were placed by the circles only, so their names ran into the big area's names
+        rows = [(f"concept {n}", "Python", "/p", "f.py", "2026-12-01", 1.0) for n in range(20)]
+        rows += [(f"thing {n}", f"area {n:02d}", "/p", "f.py", "2026-12-01", 1.0) for n in range(14)]
+        hubs = knowledge.layout(knowledge.areas(knowledge.concepts(rows)))
+        names = list(hubs)
+        big = names.index("Python")
+        for other in (names[big - 1], names[(big + 1) % len(names)]):
+            apart = math.dist(hubs["Python"], hubs[other])
+            self.assertGreaterEqual(apart, knowledge.ring(20) + knowledge.LABEL + knowledge.ring(1))
+
 
 class KnowledgePageTest(unittest.TestCase):
     def setUp(self):
@@ -89,6 +101,50 @@ class KnowledgePageTest(unittest.TestCase):
         progress = index_page(self.db)
         self.assertIn("href='/knowledge#concept-1'>async/await</a>", progress)
         self.assertNotIn("CORS</a>", progress)
+
+    def test_same_file_links_stay_inside_an_area(self):
+        # lines between areas ran across the whole graph and hid it
+        answer(self.db, "/p", "server.py", "CORS", "Web", "good", 1)
+        answer(self.db, "/p", "server.py", "cookies", "Web", "good", 2)
+        answer(self.db, "/p", "server.py", "architecture", "Architecture", "good", 3)
+        answer(self.db, "/p", "server.py", "SQL injection", "Security", "good", 4)
+        page = knowledge_page(self.db)
+        self.assertEqual(page.count("class='same-file'"), 1)  # CORS and cookies only
+
+    def test_many_concepts_of_one_file_are_linked_in_a_chain(self):
+        # every pair linked made 190 lines for 20 concepts: a gray disc
+        for n in range(20):
+            answer(self.db, "/p", "big.py", f"concept {n:02d}", "Python", "good", 1 + n)
+        page = knowledge_page(self.db)
+        self.assertEqual(page.count("class='same-file'"), 19)
+        # names on a full circle point outward, so neighbours at its top and bottom do not overlap
+        self.assertEqual(page.count("<text transform='rotate("), 20)
+
+    def test_a_wide_graph_scrolls_instead_of_shrinking_its_text(self):
+        # fifteen areas squeezed into the page made 14 px names about 5 px
+        for n in range(15):
+            answer(self.db, "/p", "a.py", f"concept {n}", f"area {n}", "good", 1 + n)
+        page = knowledge_page(self.db)
+        width = float(re.search(r"<svg viewBox='\S+ \S+ (\S+) \S+'", page[page.index("chart graph"):])[1])
+        self.assertIn(f"--min-width:{width * 0.65:.0f}px", page)
+        css = Path(__file__).parent.parent.joinpath("projectale", "dashboard.css").read_text()
+        self.assertIn(".graph { overflow-x: auto; }", css.rsplit("@media (max-width: 36rem)", 1)[0])
+
+    def test_names_of_a_small_area_stay_level(self):
+        for n in range(3):
+            answer(self.db, "/p", "a.py", f"concept {n}", "Python", "good", 1 + n)
+        self.assertNotIn("rotate(", knowledge_page(self.db))
+
+    def test_area_name_is_on_the_side_away_from_its_concepts(self):
+        # under the hub it sat on the line to a concept below it
+        answer(self.db, "/p", "a.py", "one", "A", "missed", 1)
+        answer(self.db, "/p", "a.py", "two", "B", "missed", 2)
+        page = knowledge_page(self.db)
+        hubs = [float(y) for y in re.findall(r"class='hub' cx='[^']+' cy='([^']+)'", page)]
+        labels = [float(y) for y in re.findall(r"class='hub-label' x='[^']+' y='([^']+)'", page)]
+        concepts = [float(y) for y in re.findall(r"class='node weak' cx='[^']+' cy='([^']+)' r='1", page)]
+        for hub, label, concept in zip(hubs, labels, concepts):
+            self.assertEqual(label < hub, concept > hub)
 
     def test_names_from_the_model_are_escaped(self):
         answer(self.db, "/p", "<b>.py", "<script>alert(1)</script>", "<i>x</i>' onmouseover='y", "missed", 1)

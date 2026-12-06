@@ -292,48 +292,69 @@ def area_name(area: str) -> str:
 
 
 def knowledge_graph(items: list) -> str:
-    """Areas are hubs, concepts sit around their area, concepts asked about in the same file are linked.
+    """Areas are hubs, concepts sit around their area, concepts of one area asked about in the same file
+    are linked (links between areas would cross the whole graph and hide it), one after another around
+    the area: every pair would make a gray disc of a big area.
     Every concept node links to its row in the table below, which is the graph's text version."""
     groups = knowledge.areas(items)
     hubs = knowledge.layout(groups)
     ids = {id(c): concept_id(n) for n, c in enumerate(items)}
-    by_file = {}
-    for c in items:
-        for place in c.files:
-            by_file.setdefault(place, []).append(c)
-    linked = {tuple(sorted((ids[id(a)], ids[id(b)]))): (a, b)
-              for together in by_file.values() for a in together for b in together if a is not b}
+    linked = {}
+    for group in groups.values():
+        by_file = {}
+        for c in group:  # in their order around the area
+            for place in c.files:
+                by_file.setdefault(place, []).append(c)
+        for together in by_file.values():
+            for a, b in zip(together, together[1:]):
+                linked[tuple(sorted((ids[id(a)], ids[id(b)])))] = (a, b)
     lines = [f"<line class='same-file' x1='{a.x:.1f}' y1='{a.y:.1f}' x2='{b.x:.1f}' y2='{b.y:.1f}'/>"
              for a, b in linked.values()]
     hub_marks = []
     for area, group in groups.items():
         hx, hy = hubs[area]
         lines += [f"<line class='to-area' x1='{hx:.1f}' y1='{hy:.1f}' x2='{c.x:.1f}' y2='{c.y:.1f}'/>" for c in group]
+        # The name goes toward the middle of the graph: the concepts fan out the other way.
+        size = math.hypot(hx, hy)
+        ux, uy = (-hx / size, -hy / size) if size else (0.0, 1.0)
+        anchor = "start" if ux > 0.3 else "end" if ux < -0.3 else "middle"
         hub_marks.append(f"<circle class='hub' cx='{hx:.1f}' cy='{hy:.1f}' r='14'/>"
-                         f"<text class='hub-label' x='{hx:.1f}' y='{hy + 30:.1f}' text-anchor='middle'>"
+                         f"<text class='hub-label' x='{hx + ux * 22:.1f}' y='{hy + uy * 26 + 5:.1f}'"
+                         f" text-anchor='{anchor}'>"
                          f"{area_name(short(area))}</text>")
     nodes = []
+    xs = [c.x for c in items] + [x for x, _ in hubs.values()]
+    ys = [c.y for c in items] + [y for _, y in hubs.values()]
     for c in items:
         hx, hy = hubs[c.area]
         size = math.hypot(c.x - hx, c.y - hy) or 1
         dx, dy = (c.x - hx) / size, (c.y - hy) / size  # the label goes outward
         r = 7 + 3 * math.sqrt(min(len(c.scores), 9))  # bigger when it rests on more answers
-        anchor = "start" if dx > 0.3 else "end" if dx < -0.3 else "middle"
-        lx, ly = c.x + dx * (r + 5), c.y + dy * (r + 5) + 4 + (dy * 8 if anchor == "middle" else 0)
+        name = short(c.name)
+        if len(groups[c.area]) > knowledge.FAN:
+            # A full circle: names would overlap at its top and bottom, so they point outward.
+            lx, ly = c.x + dx * (r + 5), c.y + dy * (r + 5)
+            ys.append(c.y + dy * (r + 5 + 7.5 * len(name)))  # reaches up or down
+            turn = math.degrees(math.atan2(dy, dx)) + (180 if dx < 0 else 0)  # never upside down
+            text = (f"<text transform='rotate({turn:.1f} {lx:.1f} {ly:.1f})' x='{lx:.1f}' y='{ly:.1f}'"
+                    f" dominant-baseline='central' text-anchor='{'end' if dx < 0 else 'start'}'>")
+        else:
+            anchor = "start" if dx > 0.3 else "end" if dx < -0.3 else "middle"
+            lx, ly = c.x + dx * (r + 5), c.y + dy * (r + 5) + 4 + (dy * 8 if anchor == "middle" else 0)
+            text = f"<text x='{lx:.1f}' y='{ly:.1f}' text-anchor='{anchor}'>"
         label = f"{c.name} · {t('level_' + c.level)} · {count(len(c.scores), 'answer')}"
         nodes.append(f"<a class='concept' href='#{ids[id(c)]}' aria-label='{escape(label)}'>"
                      f"<title>{escape(label)}</title>"
                      f"<circle class='node {c.level}' cx='{c.x:.1f}' cy='{c.y:.1f}' r='{r:.1f}'/>"
-                     f"<text x='{lx:.1f}' y='{ly:.1f}' text-anchor='{anchor}'>{escape(short(c.name))}</text></a>")
-    xs = [c.x for c in items] + [x for x, _ in hubs.values()]
-    ys = [c.y for c in items] + [y for _, y in hubs.values()]
+                     f"{text}{escape(name)}</text></a>")
     left, top = min(xs) - 170, min(ys) - 40
     width, height = max(xs) - min(xs) + 340, max(ys) - min(ys) + 90
     legend = "".join(f"<li>{level_key(level)}{t('level_' + level)}</li>" for level in knowledge.LEVELS)
     return (f"<ul class='legend'>{legend}<li>{t('graph_size')}</li>"
             f"<li><i class='dash' aria-hidden='true'></i>{t('graph_same_file')}</li></ul>"
             f"<figure class='chart graph'><svg viewBox='{left:.0f} {top:.0f} {width:.0f} {height:.0f}'"
-            f" style='max-width:{width:.0f}px' role='group' aria-label='{t('graph_label')}'>"
+            f" style='max-width:{width:.0f}px;--min-width:{width * 0.65:.0f}px' role='group'"
+            f" aria-label='{t('graph_label')}'>"
             + "".join(lines) + "".join(hub_marks) + "".join(nodes) + "</svg></figure>")
 
 
