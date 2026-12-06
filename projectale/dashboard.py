@@ -293,18 +293,21 @@ def area_name(area: str) -> str:
 
 def knowledge_graph(items: list) -> str:
     """Areas are hubs, concepts sit around their area, concepts of one area asked about in the same file
-    are linked (links between areas would cross the whole graph and hide it).
+    are linked (links between areas would cross the whole graph and hide it), one after another around
+    the area: every pair would make a gray disc of a big area.
     Every concept node links to its row in the table below, which is the graph's text version."""
     groups = knowledge.areas(items)
     hubs = knowledge.layout(groups)
     ids = {id(c): concept_id(n) for n, c in enumerate(items)}
-    by_file = {}
-    for c in items:
-        for place in c.files:
-            by_file.setdefault(place, []).append(c)
-    linked = {tuple(sorted((ids[id(a)], ids[id(b)]))): (a, b)
-              for together in by_file.values() for a in together for b in together
-              if a is not b and a.area == b.area}
+    linked = {}
+    for group in groups.values():
+        by_file = {}
+        for c in group:  # in their order around the area
+            for place in c.files:
+                by_file.setdefault(place, []).append(c)
+        for together in by_file.values():
+            for a, b in zip(together, together[1:]):
+                linked[tuple(sorted((ids[id(a)], ids[id(b)])))] = (a, b)
     lines = [f"<line class='same-file' x1='{a.x:.1f}' y1='{a.y:.1f}' x2='{b.x:.1f}' y2='{b.y:.1f}'/>"
              for a, b in linked.values()]
     hub_marks = []

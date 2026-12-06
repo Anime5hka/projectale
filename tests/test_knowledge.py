@@ -99,6 +99,13 @@ class KnowledgePageTest(unittest.TestCase):
         page = knowledge_page(self.db)
         self.assertEqual(page.count("class='same-file'"), 1)  # CORS and cookies only
 
+    def test_many_concepts_of_one_file_are_linked_in_a_chain(self):
+        # every pair linked made 190 lines for 20 concepts: a gray disc
+        for n in range(20):
+            answer(self.db, "/p", "big.py", f"concept {n:02d}", "Python", "good", 1 + n)
+        page = knowledge_page(self.db)
+        self.assertEqual(page.count("class='same-file'"), 19)
+
     def test_area_name_is_on_the_side_away_from_its_concepts(self):
         # under the hub it sat on the line to a concept below it
         answer(self.db, "/p", "a.py", "one", "A", "missed", 1)
