@@ -211,6 +211,7 @@ table.concepts td { font-size: 0.9375rem; }
 table.concepts .level, table.concepts time { white-space: nowrap; }
 table.concepts .files { color: var(--muted); font: 0.8125rem/1.6 var(--mono); }
 table.concepts tr:target td { background: var(--accent-soft); }
+.weak-concepts { margin-top: 1rem; }
 .weak-concepts h2 { margin: 0 0 0.5rem; font-size: 0.9375rem; color: var(--accent); }
 .weak-concepts ul { margin: 0; padding-left: 1.25rem; }
 nav { flex-wrap: wrap; }

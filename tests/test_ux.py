@@ -74,6 +74,11 @@ class LanguageTest(unittest.TestCase):
         css = Path(i18n.__file__).with_name("dashboard.css").read_text(encoding="utf-8")
         self.assertRegex(css, r"\.top \{[^}]*padding-block: 0\.5rem;")
 
+    def test_worth_repeating_does_not_touch_the_copy_button(self):
+        # with no reports yet the panel came right under the "Copy prompt" button
+        css = Path(i18n.__file__).with_name("dashboard.css").read_text(encoding="utf-8")
+        self.assertRegex(css, r"\.weak-concepts \{[^}]*margin-top: 1rem;")
+
 
 class NewSessionTest(unittest.TestCase):
     def test_new_until_analyzed_and_again_when_it_grows(self):
