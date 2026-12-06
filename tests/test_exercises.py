@@ -77,7 +77,7 @@ class ExercisesTest(unittest.TestCase):
         self.assertEqual(ask_question("a.py", "x", "hi", ask=answers('{"question": "Why?"}'), architecture=False),
                          ("Why?", "", ""))
         reply = json.dumps({"question": "Why?", "concept": " async/await ", "area": "Python"})
-        self.assertEqual(ask_question("a.py", "x", "hi", ask=answers(reply)), ("Why?", "async/await", "Python"))
+        self.assertEqual(ask_question("a.py", "x", "hi", ask=answers(reply), architecture=False), ("Why?", "async/await", "Python"))
         reply = json.dumps({"verdict": "partial", "feedback": "Almost."})
         self.assertEqual(check_answer("q", "x", "a", ask=answers(reply)), ("partial", "Almost."))
         for bad in ("nope", '{"verdict": "great", "feedback": "f"}', '{"verdict": "good", "feedback": ""}'):
