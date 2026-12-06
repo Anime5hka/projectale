@@ -41,7 +41,7 @@ def prepare(sessions: list[Session], project: str) -> Material:
 def next_material(db: Storage, material: Material):
     """The file to ask about: (its name, its code, its connections, earlier questions, known concepts)."""
     root = material.root
-    if not all(f.is_file() for f in material.files):  # deleted or renamed since
+    if not material.files or not all(f.is_file() for f in material.files):  # deleted or renamed since
         material.files = [f for f in material.files if f.is_file()]
         if not material.files:
             raise NoMaterial(t("no_ai_code"))

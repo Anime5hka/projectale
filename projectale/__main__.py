@@ -188,6 +188,8 @@ def cmd_ask(args):
         choice = exercises.ask_choice(name, code, material.samples, model=args.model, context=context,
                                       asked=asked, known=known)
         print(json.dumps({"file": name, **vars(choice)}, ensure_ascii=False))
+    except quiz.NoMaterial as error:
+        sys.exit(str(error))
     except LLMError as error:
         # Exit code 3 asks the mod to show the advice: the person has to do something about it.
         print(friendly(error), file=sys.stderr)
@@ -250,6 +252,8 @@ def cmd_quiz(args):
             right += good
     except LLMError as error:
         sys.exit(friendly(error))
+    except quiz.NoMaterial as error:  # the files asked about were deleted meanwhile
+        sys.exit(str(error))
     except (KeyboardInterrupt, EOFError):
         print()
     finally:

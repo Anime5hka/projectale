@@ -162,6 +162,10 @@ class BrowserQuizTest(unittest.TestCase):
             "concept": "file I/O", "area": "Python"}
 
     def setUp(self):
+        # Concept questions: an architecture question would always get the architecture concept.
+        patcher = mock.patch("projectale.exercises.pick_architecture", return_value=False)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.tmp = tempfile.TemporaryDirectory()
         base = Path(self.tmp.name).resolve()
         self.root = base / "project"
@@ -447,6 +451,8 @@ class StaleFilesTest(unittest.TestCase):
             old.unlink()
             with self.assertRaises(NoMaterial):  # a clear message instead of a crash
                 quiz.next(str(root), 0)
+            with self.assertRaises(NoMaterial):  # and again when the person tries again
+                quiz.next(str(root), 0)
             new.write_text("y = 2\n" * 100)
             known[0] = [session(old, new)]  # the dashboard read the sessions again
             self.assertEqual(quiz.next(str(root), 0)["status"], "working")
@@ -494,3 +500,18 @@ class OpenQuizTest(unittest.TestCase):
             with Storage(root / "t.db") as db:
                 self.assertEqual(db.list_exercises()[0].question, "Q?")
                 self.assertEqual(db.knowledge()[0][:2], ("CORS", "Web & HTTP"))
+
+    def test_files_deleted_during_a_quiz_end_it_with_a_message(self):
+        from argparse import Namespace
+        from projectale import __main__ as cli, config, quiz
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            for is_open in (False, True):
+                material = quiz.Material(root, [root / "gone.py"], {}, "hi")  # the AI deleted it meanwhile
+                args = Namespace(project=str(root), count=1, model="m", open=is_open, allow=True)
+                with mock.patch.object(config, "DB_PATH", root / "t.db"), \
+                        mock.patch.object(cli, "prepare_quiz", return_value=material), \
+                        mock.patch.object(cli, "allowed", return_value=True), \
+                        redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as stop:
+                    cli.cmd_quiz(args)
+                self.assertEqual(stop.exception.code, i18n.t("no_ai_code"))

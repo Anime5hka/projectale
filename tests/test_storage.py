@@ -72,3 +72,10 @@ class KnowledgeTest(unittest.TestCase):
             db.save_exercise(Exercise("2026-12-02T00:00:00+00:00", "/p", "app.py", "No concept", "x", "good", "f"))
             self.assertEqual([(r[0], r[5]) for r in db.knowledge()], [("async/await", 0.0), ("async/await", 1.0)])
             self.assertEqual(db.concept_names(), ["async/await"])
+
+    def test_concept_names_differing_in_case_are_listed_once(self):
+        with tempfile.TemporaryDirectory() as tmp, Storage(Path(tmp) / "k.db") as db:
+            db.save_concept("/p", "Q1", "a.py", "CORS", "Web & HTTP")
+            db.save_concept("/p", "Q2", "a.py", "cors ", "Web & HTTP")
+            db.save_concept("/p", "Q3", "a.py", "SQL JOIN", "Databases")
+            self.assertEqual(db.concept_names(), ["cors", "SQL JOIN"])  # the latest spelling, as in the graph

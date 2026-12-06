@@ -77,7 +77,7 @@ class ExercisesTest(unittest.TestCase):
         self.assertEqual(ask_question("a.py", "x", "hi", ask=answers('{"question": "Why?"}'), architecture=False),
                          ("Why?", "", ""))
         reply = json.dumps({"question": "Why?", "concept": " async/await ", "area": "Python"})
-        self.assertEqual(ask_question("a.py", "x", "hi", ask=answers(reply)), ("Why?", "async/await", "Python"))
+        self.assertEqual(ask_question("a.py", "x", "hi", ask=answers(reply), architecture=False), ("Why?", "async/await", "Python"))
         reply = json.dumps({"verdict": "partial", "feedback": "Almost."})
         self.assertEqual(check_answer("q", "x", "a", ask=answers(reply)), ("partial", "Almost."))
         for bad in ("nope", '{"verdict": "great", "feedback": "f"}', '{"verdict": "good", "feedback": ""}'):
@@ -125,6 +125,34 @@ class ExercisesTest(unittest.TestCase):
             self.assertEqual((choice.concept, choice.area), ("", ""))
         choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply, architecture=True)
         self.assertEqual((choice.concept, choice.area), (ARCHITECTURE, "Architecture"))
+
+    def test_an_architecture_question_always_has_the_architecture_concept(self):
+        # The prompt says "always"; a model that names something else must not scatter them in the graph.
+        for extra in ({"concept": "Data flow", "area": "Python"}, {"concept": "project architecture", "area": ""}):
+            reply = json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.", **extra})
+            choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply, architecture=True)
+            self.assertEqual((choice.concept, choice.area), (ARCHITECTURE, "Architecture"))
+            self.assertEqual(ask_question("a.py", "x", "hi", ask=lambda prompt, model: reply,
+                                          architecture=True)[1:], (ARCHITECTURE, "Architecture"))
+
+    def test_the_area_is_one_of_the_fixed_areas(self):
+        # Another spelling, or a translated name in a Russian session, must not make a second hub.
+        for area, expected in (("databases", "Databases"), (" Web & HTTP ", "Web & HTTP"),
+                               ("Базы данных", ""), ("DevOps", "")):
+            reply = json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.",
+                                "concept": "SQL JOIN", "area": area})
+            choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply, architecture=False)
+            self.assertEqual((choice.concept, choice.area), ("SQL JOIN", expected))
+
+    def test_a_known_concept_keeps_its_spelling(self):
+        for name, expected in (("sql  join ", "SQL JOIN"), ("CORS", "CORS"), ("async /\tawait", "async / await")):
+            reply = json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.",
+                                "concept": name, "area": "Databases"})
+            choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply, known=["SQL JOIN", "CORS"],
+                                architecture=False)
+            self.assertEqual(choice.concept, expected)
+            self.assertEqual(ask_question("a.py", "x", "hi", ask=lambda prompt, model: reply,
+                                          known=["SQL JOIN", "CORS"], architecture=False)[1], expected)
 
     def test_saved_and_shown_escaped(self):
         db = Storage(self.base / "test.db")

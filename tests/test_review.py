@@ -57,6 +57,29 @@ class ReviewTest(unittest.TestCase):
         (self.root / "app.py").write_text("save(data)\n", encoding="utf-8")
         self.assertIsNone(review.next_due(self.db, self.root, LATER))
 
+    def test_a_missed_concept_returns_even_when_the_code_changed(self):
+        # General knowledge stays true when the AI edits the file; only the quote may be gone.
+        card = {**CARD, "concept": "atomic file writes", "area": "Python"}
+        review.record(self.db, self.root, card, None, START)
+        (self.root / "app.py").write_text("x = 1\nsave(data)\n", encoding="utf-8")
+        self.assertEqual(review.next_due(self.db, self.root, LATER)["quote"], "save(data)")
+        (self.root / "app.py").write_text("send(data)\n", encoding="utf-8")
+        again = review.next_due(self.db, self.root, LATER)
+        self.assertEqual((again["question"], again["quote"]), (CARD["question"], ""))
+        (self.root / "app.py").unlink()
+        self.assertEqual(review.next_due(self.db, self.root, LATER)["quote"], "")
+        review.record(self.db, self.root, again, None, LATER)  # missed again, the file is gone
+        self.assertIsNone(review.next_due(self.db, self.root, LATER))
+        self.assertIsNotNone(review.next_due(self.db, self.root, LATER + review.DELAY))
+        review.record(self.db, self.root, {**card, "question": "New?"}, None, LATER)  # missed with no file
+        self.assertIsNotNone(review.next_due(self.db, self.root, LATER + review.DELAY * 2))
+
+    def test_an_architecture_question_still_needs_the_same_code(self):
+        card = {**CARD, "concept": "Project architecture", "area": "Architecture", "quote": ""}
+        review.record(self.db, self.root, card, None, START)
+        (self.root / "app.py").write_text("send(data)\n", encoding="utf-8")
+        self.assertIsNone(review.next_due(self.db, self.root, LATER))
+
 
 if __name__ == "__main__":
     unittest.main()

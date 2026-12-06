@@ -279,7 +279,10 @@ class Storage:
 
     def concept_names(self) -> list[str]:
         """Every concept asked about so far, so the model reuses a name instead of inventing a new one."""
-        return [r[0] for r in self.conn.execute("SELECT DISTINCT concept FROM concepts ORDER BY concept")]
+        names = {}  # one per spelling that differs only in case: the latest saved
+        for (name,) in self.conn.execute("SELECT concept FROM concepts ORDER BY rowid"):
+            names[name.casefold()] = name
+        return sorted(names.values(), key=str.casefold)
 
     def knowledge(self) -> list[tuple[str, str, str, str, str, float]]:
         """Every answer to a question with a concept, oldest first:

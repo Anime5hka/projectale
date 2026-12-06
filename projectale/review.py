@@ -8,7 +8,7 @@ import random
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from projectale.exercises import Exercise, find_quote
+from projectale.exercises import ARCHITECTURE, Exercise, find_quote
 from projectale.redact import redact
 from projectale.storage import Storage
 
@@ -30,6 +30,12 @@ def _digest(code: str) -> str:
     return hashlib.sha256(code.encode("utf-8", errors="replace")).hexdigest()
 
 
+def _general(card: dict) -> bool:
+    """A question on general knowledge stays true when the code changes; one on the project does not.
+    Cards saved before concepts were kept have none: they were about the project."""
+    return bool(card.get("concept")) and card["concept"] != ARCHITECTURE
+
+
 def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetime | None = None):
     """Save an answer. card: file, question, options, correct, explanation, quote, concept, area, review."""
     now = now or datetime.now(timezone.utc)
@@ -46,10 +52,10 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
         db.drop_review(str(root), card["question"])
         return
     code = _read(root, card["file"])
-    if code is not None:
+    if code is not None or _general(card):
         stored = {k: card[k] for k in ("file", "question", "options", "correct", "explanation", "quote")}
         stored.update(concept=card.get("concept") or "", area=card.get("area") or "")
-        stored["digest"] = _digest(code)
+        stored["digest"] = "" if code is None else _digest(code)
         db.save_review(str(root), card["question"], json.dumps(stored, ensure_ascii=False), _stamp(now + DELAY))
 
 
@@ -61,7 +67,9 @@ def next_due(db: Storage, root: Path, now: datetime | None = None) -> dict | Non
         code = _read(root, card["file"])
         # The code the question was about must still be there, or its answer may now be wrong.
         digest = card.pop("digest")
-        still_true = code is not None and (
+        if _general(card):  # only the quote must still be there to be shown
+            card["quote"] = find_quote(card["quote"], code) if code is not None else ""
+        still_true = _general(card) or code is not None and (
             find_quote(card["quote"], code) if card["quote"] else _digest(code) == digest)
         if not still_true:
             db.drop_review(str(root), card["question"])
