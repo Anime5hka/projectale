@@ -135,6 +135,15 @@ class ExercisesTest(unittest.TestCase):
             self.assertEqual(ask_question("a.py", "x", "hi", ask=lambda prompt, model: reply,
                                           architecture=True)[1:], (ARCHITECTURE, "Architecture"))
 
+    def test_the_area_is_one_of_the_fixed_areas(self):
+        # Another spelling, or a translated name in a Russian session, must not make a second hub.
+        for area, expected in (("databases", "Databases"), (" Web & HTTP ", "Web & HTTP"),
+                               ("Базы данных", ""), ("DevOps", "")):
+            reply = json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.",
+                                "concept": "SQL JOIN", "area": area})
+            choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply, architecture=False)
+            self.assertEqual((choice.concept, choice.area), ("SQL JOIN", expected))
+
     def test_saved_and_shown_escaped(self):
         db = Storage(self.base / "test.db")
         done = Exercise("now", "p", "a.py", "<script>q</script>", "my answer", "good", "yes")

@@ -215,6 +215,8 @@ def _concept(data, architecture: bool) -> tuple[str, str]:
     if architecture:  # one node for all of them, whatever name the model gave
         return ARCHITECTURE, "Architecture"
     concept, area = text("concept"), text("area")
+    # Only the fixed areas, in their own spelling: anything else is shown as "Other".
+    area = next((a for a in AREAS if a.casefold() == area.casefold()), "")
     return (concept, area) if concept else ("", "")
 
 
