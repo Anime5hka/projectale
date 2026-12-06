@@ -84,6 +84,14 @@ CREATE TABLE IF NOT EXISTS allowed (
     project TEXT PRIMARY KEY,
     allowed_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS concepts (
+    project TEXT NOT NULL,
+    question TEXT NOT NULL,
+    file TEXT NOT NULL,
+    concept TEXT NOT NULL,
+    area TEXT NOT NULL,
+    PRIMARY KEY (project, question)
+);
 CREATE TABLE IF NOT EXISTS exercises (
     created_at TEXT NOT NULL,
     project TEXT NOT NULL,
@@ -261,6 +269,30 @@ class Storage:
             wanted = folder_key(project)
             rows = [r for r in rows if folder_key(r[0]) == wanted]
         return sum(r[1] for r in rows), len(rows)
+
+    # --- concepts: what general knowledge a question tests, for the knowledge graph ---
+
+    def save_concept(self, project: str, question: str, file: str, concept: str, area: str):
+        with self.conn:
+            self.conn.execute("INSERT OR REPLACE INTO concepts VALUES (?, ?, ?, ?, ?)",
+                              (project, question, file, concept.strip(), area.strip()))
+
+    def concept_names(self) -> list[str]:
+        """Every concept asked about so far, so the model reuses a name instead of inventing a new one."""
+        return [r[0] for r in self.conn.execute("SELECT DISTINCT concept FROM concepts ORDER BY concept")]
+
+    def knowledge(self) -> list[tuple[str, str, str, str, str, float]]:
+        """Every answer to a question with a concept, oldest first:
+        (concept, area, project, file, answered_at, score). First tries score good 1, partial 0.5,
+        missed 0; a question asked again scores 1 or 0."""
+        return self.conn.execute(
+            "SELECT c.concept, c.area, c.project, c.file, e.created_at,"
+            " CASE e.verdict WHEN 'good' THEN 1.0 WHEN 'partial' THEN 0.5 ELSE 0.0 END"
+            " FROM concepts c JOIN exercises e ON e.project = c.project AND e.question = c.question"
+            " UNION ALL"
+            " SELECT c.concept, c.area, c.project, c.file, r.created_at, CAST(r.correct AS REAL)"
+            " FROM concepts c JOIN repeats r ON r.project = c.project AND r.question = c.question"
+            " ORDER BY 5").fetchall()
 
     # --- consent: projects whose sessions and code the person allowed to send ---
 

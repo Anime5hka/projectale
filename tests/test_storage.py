@@ -2,6 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from projectale.exercises import Exercise
 from projectale.models import Finding, Message, Report, Session
 from projectale.storage import Storage
 
@@ -60,3 +61,14 @@ class StoredSecretsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class KnowledgeTest(unittest.TestCase):
+    def test_answers_are_joined_to_their_concept(self):
+        with tempfile.TemporaryDirectory() as tmp, Storage(Path(tmp) / "k.db") as db:
+            db.save_concept("/p", "Why await?", "app.py", "async/await", "Python")
+            db.save_exercise(Exercise("2026-12-01T00:00:00+00:00", "/p", "app.py", "Why await?", "x", "missed", "f"))
+            db.save_repeat("2026-12-03T00:00:00+00:00", "/p", "Why await?", True)
+            db.save_exercise(Exercise("2026-12-02T00:00:00+00:00", "/p", "app.py", "No concept", "x", "good", "f"))
+            self.assertEqual([(r[0], r[5]) for r in db.knowledge()], [("async/await", 0.0), ("async/await", 1.0)])
+            self.assertEqual(db.concept_names(), ["async/await"])
