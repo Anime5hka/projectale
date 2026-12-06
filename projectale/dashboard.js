@@ -74,7 +74,7 @@ for (const quote of document.querySelectorAll(".quote.better")) {
 }
 
 // A tooltip for the chart of findings per session: every skill at that session, values first.
-for (const chart of document.querySelectorAll(".chart")) {
+for (const chart of document.querySelectorAll(".chart[data-skills]")) {
   const names = chart.dataset.skills.split("|");
   const keys = chart.dataset.skillKeys.split("|");
   const tip = element("div", "chart-tip", null);

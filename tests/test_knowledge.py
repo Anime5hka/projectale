@@ -181,3 +181,10 @@ class KnowledgePageTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ScriptTest(unittest.TestCase):
+    def test_chart_tooltips_skip_the_knowledge_graph(self):
+        # The graph is a .chart too, without the findings chart's data: a bare ".chart" broke the page's script.
+        script = (Path(__file__).parent.parent / "projectale" / "dashboard.js").read_text(encoding="utf-8")
+        self.assertNotIn('querySelectorAll(".chart")', script)
