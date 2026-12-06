@@ -90,6 +90,15 @@ class KnowledgePageTest(unittest.TestCase):
         self.assertIn("href='/knowledge#concept-1'>async/await</a>", progress)
         self.assertNotIn("CORS</a>", progress)
 
+    def test_same_file_links_stay_inside_an_area(self):
+        # lines between areas ran across the whole graph and hid it
+        answer(self.db, "/p", "server.py", "CORS", "Web", "good", 1)
+        answer(self.db, "/p", "server.py", "cookies", "Web", "good", 2)
+        answer(self.db, "/p", "server.py", "architecture", "Architecture", "good", 3)
+        answer(self.db, "/p", "server.py", "SQL injection", "Security", "good", 4)
+        page = knowledge_page(self.db)
+        self.assertEqual(page.count("class='same-file'"), 1)  # CORS and cookies only
+
     def test_names_from_the_model_are_escaped(self):
         answer(self.db, "/p", "<b>.py", "<script>alert(1)</script>", "<i>x</i>' onmouseover='y", "missed", 1)
         page, progress = knowledge_page(self.db), index_page(self.db)
