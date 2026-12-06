@@ -312,7 +312,7 @@ def cmd_feedback(args):
 
 
 def cmd_dashboard(args):
-    server = make_server(config.DB_PATH, args.port, project=os.getcwd())
+    server = make_server(config.DB_PATH, args.port, project=args.project)
     url = f"http://127.0.0.1:{server.server_address[1]}"
     print("\n" + ui.box([(t("dash_running"), ui.BOLD), (url, ui.ACCENT), (t("dash_stop"), ui.DIM)]),
           flush=True)
@@ -328,7 +328,7 @@ def cmd_dashboard(args):
 # (command, label key, takes --project)
 MENU = [("analyze", "menu_analyze", True),
         ("quiz", "menu_quiz", True),
-        ("dashboard", "menu_dashboard", False),
+        ("dashboard", "menu_dashboard", True),
         ("rate", "menu_rate", False),
         ("feedback", "menu_feedback", False),
         ("folder", "menu_folder", False)]
@@ -464,6 +464,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = commands.add_parser("dashboard", help="open the local website with reports")
     p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--project", default=os.getcwd(), help="project folder shown first (default: current)")
     p.set_defaults(run=cmd_dashboard)
     return parser
 
