@@ -196,7 +196,9 @@ select { width: 100%; font: inherit; margin: 0.25rem 0 0.5rem; padding: 0.5rem 0
 .level-key { width: 0.875rem; height: 0.875rem; margin-right: 0.4rem; vertical-align: -0.1rem; overflow: visible; }
 .level-key .node { stroke-width: 2; }
 .legend .dash { display: inline-block; width: 1.25rem; margin-right: 0.4rem; vertical-align: middle; border-top: 1.5px dashed var(--muted); }
-.graph svg { margin: 0 auto; }
+/* Wide graphs scroll: shrunk to the page, their names would be too small to read. */
+.graph { overflow-x: auto; }
+.graph svg { margin: 0 auto; min-width: var(--min-width); }
 .graph .to-area { stroke: var(--line); stroke-width: 1.5; }
 .graph .same-file { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; opacity: 0.6; }
 .graph .hub { fill: var(--sunken); stroke: var(--muted); stroke-width: 1.5; }
@@ -214,6 +216,5 @@ table.concepts tr:target td { background: var(--accent-soft); }
 nav { flex-wrap: wrap; }
 @media (max-width: 36rem) {
   nav a { padding: 0.375rem 0.5rem; }
-  .graph { overflow-x: auto; }
-  .graph svg { min-width: 36rem; }
+  .graph svg { min-width: max(36rem, var(--min-width)); }
 }

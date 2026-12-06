@@ -353,7 +353,8 @@ def knowledge_graph(items: list) -> str:
     return (f"<ul class='legend'>{legend}<li>{t('graph_size')}</li>"
             f"<li><i class='dash' aria-hidden='true'></i>{t('graph_same_file')}</li></ul>"
             f"<figure class='chart graph'><svg viewBox='{left:.0f} {top:.0f} {width:.0f} {height:.0f}'"
-            f" style='max-width:{width:.0f}px' role='group' aria-label='{t('graph_label')}'>"
+            f" style='max-width:{width:.0f}px;--min-width:{width * 0.65:.0f}px' role='group'"
+            f" aria-label='{t('graph_label')}'>"
             + "".join(lines) + "".join(hub_marks) + "".join(nodes) + "</svg></figure>")
 
 

@@ -120,6 +120,16 @@ class KnowledgePageTest(unittest.TestCase):
         # names on a full circle point outward, so neighbours at its top and bottom do not overlap
         self.assertEqual(page.count("<text transform='rotate("), 20)
 
+    def test_a_wide_graph_scrolls_instead_of_shrinking_its_text(self):
+        # fifteen areas squeezed into the page made 14 px names about 5 px
+        for n in range(15):
+            answer(self.db, "/p", "a.py", f"concept {n}", f"area {n}", "good", 1 + n)
+        page = knowledge_page(self.db)
+        width = float(re.search(r"<svg viewBox='\S+ \S+ (\S+) \S+'", page[page.index("chart graph"):])[1])
+        self.assertIn(f"--min-width:{width * 0.65:.0f}px", page)
+        css = Path(__file__).parent.parent.joinpath("projectale", "dashboard.css").read_text()
+        self.assertIn(".graph { overflow-x: auto; }", css.rsplit("@media (max-width: 36rem)", 1)[0])
+
     def test_names_of_a_small_area_stay_level(self):
         for n in range(3):
             answer(self.db, "/p", "a.py", f"concept {n}", "Python", "good", 1 + n)
