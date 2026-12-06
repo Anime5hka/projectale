@@ -126,6 +126,15 @@ class ExercisesTest(unittest.TestCase):
         choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply, architecture=True)
         self.assertEqual((choice.concept, choice.area), (ARCHITECTURE, "Architecture"))
 
+    def test_an_architecture_question_always_has_the_architecture_concept(self):
+        # The prompt says "always"; a model that names something else must not scatter them in the graph.
+        for extra in ({"concept": "Data flow", "area": "Python"}, {"concept": "project architecture", "area": ""}):
+            reply = json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.", **extra})
+            choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply, architecture=True)
+            self.assertEqual((choice.concept, choice.area), (ARCHITECTURE, "Architecture"))
+            self.assertEqual(ask_question("a.py", "x", "hi", ask=lambda prompt, model: reply,
+                                          architecture=True)[1:], (ARCHITECTURE, "Architecture"))
+
     def test_saved_and_shown_escaped(self):
         db = Storage(self.base / "test.db")
         done = Exercise("now", "p", "a.py", "<script>q</script>", "my answer", "good", "yes")

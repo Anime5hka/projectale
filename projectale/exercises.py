@@ -212,9 +212,9 @@ def _concept(data, architecture: bool) -> tuple[str, str]:
         value = data.get(key) if isinstance(data, dict) else None
         return value.strip()[:60] if isinstance(value, str) else ""
 
+    if architecture:  # one node for all of them, whatever name the model gave
+        return ARCHITECTURE, "Architecture"
     concept, area = text("concept"), text("area")
-    if architecture and not concept:
-        concept, area = ARCHITECTURE, "Architecture"
     return (concept, area) if concept else ("", "")
 
 
