@@ -304,6 +304,29 @@ test('a question may take as long as the program gives the model', async ($, on)
   expect(limits[0]).toBeGreaterThan(300_000) // projectale/llm.py waits up to 300 s for the model
 })
 
+test('a question that arrives after /projectale off is not shown', async ($, on) => {
+  const stored: Record<string, unknown> = { 'allow:/p': true }
+  const clock = mock.clock(on)
+  on('session.cwd', () => ({ value: '/p' }))
+  on('session.id', () => ({ value: 'now' }))
+  on('env.get', () => ({ value: '/home/me' }))
+  on('store.get', (_, e) => ({ value: (e.key.startsWith('asked:') ? -1e12 : stored[e.key]) as never }))
+  on('store.set', (_, e) => {
+    stored[e.key] = e.value
+    return { value: undefined }
+  })
+  on('process.run', () => ({ value: { ...RAN, exitCode: 0, stdout: JSON.stringify(QUESTION) } }))
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+
+  await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
+  await $.command.run({ command: 'projectale', args: 'off' } as never) // while the question is made
+  await clock.advance(5)
+  await clock.advance(5)
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: /Where is data/ })).toBeUndefined()
+  await ui.unmount()
+})
+
 test('on Windows the program ends its lines with \\r\\n: the message keeps none of it', async ($, on) => {
   const clock = mock.clock(on)
   on('session.cwd', () => ({ value: 'C:\\p' }))

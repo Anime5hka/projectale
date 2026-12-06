@@ -63,11 +63,13 @@ async function fetchQuestion($: EngineInterface) {
     if (ran.exitCode === NEEDS_ACTION) throw new NeedsAction(ran.stderr.trim().split(/\r?\n/)[0])
     if (ran.exitCode !== 0) throw new Error(ran.stderr.trim().split(/\r?\n/).pop())
     const question: Question = JSON.parse(ran.stdout)
-    await update($, card, (): Card => ({ status: 'asked', question }))
+    // Only in place of its own "loading": /projectale off meanwhile cleared it.
+    await update($, card, (current): Card | null => (current?.status === 'loading' ? { status: 'asked', question } : current))
   } catch (error) {
     // No question is not worth interrupting the person; a missing program or a step for them is.
     $.ui.log(`projectale: no question (${error instanceof Error ? error.message : error})`)
-    await update($, card, (): Card | null => {
+    await update($, card, (current): Card | null => {
+      if (current?.status !== 'loading') return current
       if (error instanceof NotInstalled) return { status: 'missing' }
       if (error instanceof NeedsAction) return { status: 'failed', message: error.message }
       return null
