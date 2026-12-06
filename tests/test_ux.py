@@ -69,6 +69,12 @@ class LanguageTest(unittest.TestCase):
         self.assertIn("Проверка", library)
 
 
+    def test_header_keeps_room_when_the_nav_wraps(self):
+        # on a phone the nav wraps to two lines and the brand touched the top of the screen
+        css = Path(i18n.__file__).with_name("dashboard.css").read_text(encoding="utf-8")
+        self.assertRegex(css, r"\.top \{[^}]*padding-block: 0\.5rem;")
+
+
 class NewSessionTest(unittest.TestCase):
     def test_new_until_analyzed_and_again_when_it_grows(self):
         with tempfile.TemporaryDirectory() as tmp:
