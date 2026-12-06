@@ -8,9 +8,20 @@ Projectale reads your Claude Code sessions, shows the moments where you could ha
 
 It is not a course. You need the basics: you have used an AI coding agent and know a little programming. Projectale picks up from there and trains you on the work you are already doing.
 
-![Dashboard with sample data](docs/dashboard.png)
+## What it does
 
-*The dashboard, filled with sample data.*
+| | |
+|---|---|
+| **Reviews your sessions** | Finds the prompt where a clearer task, a smaller step or a check would have helped, quotes it, says what it cost in that session and gives a better prompt to use next time. Every finding comes with a practice from the documentation of Anthropic, OpenAI and Google. |
+| **Asks about what your code uses** | Short questions on the concepts behind your own code (async/await, SQL JOIN, CORS…), asked in general form so you learn the idea, not the project by heart. One in five is about how your project is built. Missed questions come back two days later. |
+| **Shows what you know** | A knowledge graph of every concept you were asked about: known well, learning, or worth repeating. |
+| **Works inside Claude Code** | An optional mod shows a question above the prompt while the AI works, and adds `/projectale analyze` and `/projectale dashboard`. |
+
+![The Progress page with sample data](docs/dashboard.png)
+
+![The Knowledge page with sample data](docs/knowledge.png)
+
+*Screenshots with sample data.*
 
 ## Install
 
@@ -86,8 +97,8 @@ Then delete the folder `~/.projectale/`.
 
 Early version, tried on Windows and Linux. How accurate the analysis is has not been measured yet: `rate` is there for that.
 
-Works: Claude Code sessions, 49 practices from the documentation of Anthropic, OpenAI and Google, AI analysis, dashboard, questions about your code.
-Planned: an Antigravity adapter.
+Works: Claude Code sessions, 49 practices from the documentation of Anthropic, OpenAI and Google, AI analysis, dashboard, questions on the concepts your code uses, knowledge graph, Claude Code mod.
+Planned: a new offline demo, an Antigravity adapter.
 
 ## Development
 
