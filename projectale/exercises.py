@@ -206,17 +206,19 @@ def _question_prompt(rules: str, name: str, code: str, samples: str, context: st
     ])
 
 
-def _concept(data, architecture: bool) -> tuple[str, str]:
-    """(concept, area) from the model's answer. "" when missing: then nothing is saved for the graph."""
+def _concept(data, architecture: bool, known: list[str] = []) -> tuple[str, str]:
+    """(concept, area) from the model's answer. "" when missing: then nothing is saved for the graph.
+    A concept asked about before keeps its earlier spelling, so "sql  join" does not make a new one."""
     def text(key):
         value = data.get(key) if isinstance(data, dict) else None
-        return value.strip()[:60] if isinstance(value, str) else ""
+        return " ".join(value.split())[:60] if isinstance(value, str) else ""
 
     if architecture:  # one node for all of them, whatever name the model gave
         return ARCHITECTURE, "Architecture"
     concept, area = text("concept"), text("area")
     # Only the fixed areas, in their own spelling: anything else is shown as "Other".
     area = next((a for a in AREAS if a.casefold() == area.casefold()), "")
+    concept = next((k for k in known if k.casefold() == concept.casefold()), concept)
     return (concept, area) if concept else ("", "")
 
 
@@ -230,7 +232,7 @@ def ask_question(name: str, code: str, samples: str, model: str = "sonnet", ask=
                               context if architecture else "", asked, known)
     answer = ask(prompt, model=model)
     question = _json_fields(answer, "question")[0]
-    return (question, *_concept(json.loads(answer[answer.find("{"):answer.rfind("}") + 1]), architecture))
+    return (question, *_concept(json.loads(answer[answer.find("{"):answer.rfind("}") + 1]), architecture, known))
 
 
 @dataclass
@@ -275,7 +277,7 @@ def ask_choice(name: str, code: str, samples: str, model: str = "sonnet", ask=as
     # The model lists the right option first; shuffle so its place tells nothing.
     shuffled = random.sample(options, 3)
     return Choice(question, shuffled, shuffled.index(options[0]), explanation,
-                  find_quote(data.get("quote"), code), *_concept(data, architecture))
+                  find_quote(data.get("quote"), code), *_concept(data, architecture, known))
 
 
 def check_answer(question: str, code: str, reply: str, model: str = "sonnet",

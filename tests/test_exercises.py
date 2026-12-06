@@ -144,6 +144,16 @@ class ExercisesTest(unittest.TestCase):
             choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply, architecture=False)
             self.assertEqual((choice.concept, choice.area), ("SQL JOIN", expected))
 
+    def test_a_known_concept_keeps_its_spelling(self):
+        for name, expected in (("sql  join ", "SQL JOIN"), ("CORS", "CORS"), ("async /\tawait", "async / await")):
+            reply = json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.",
+                                "concept": name, "area": "Databases"})
+            choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply, known=["SQL JOIN", "CORS"],
+                                architecture=False)
+            self.assertEqual(choice.concept, expected)
+            self.assertEqual(ask_question("a.py", "x", "hi", ask=lambda prompt, model: reply,
+                                          known=["SQL JOIN", "CORS"], architecture=False)[1], expected)
+
     def test_saved_and_shown_escaped(self):
         db = Storage(self.base / "test.db")
         done = Exercise("now", "p", "a.py", "<script>q</script>", "my answer", "good", "yes")
