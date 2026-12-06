@@ -11,6 +11,7 @@ export type Question = {
 export type Card =
   | { status: 'consent' }
   | { status: 'missing' }
+  | { status: 'hint' } // the last session here can be analyzed
   | { status: 'failed'; message: string } // the person has to act: log in, wait for limits
   | { status: 'loading' }
   | { status: 'asked'; question: Question }

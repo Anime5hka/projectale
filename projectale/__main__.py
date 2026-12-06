@@ -349,7 +349,7 @@ def cmd_dashboard(args):
     server = None
     for port in range(args.port, args.port + 10):  # another dashboard may hold the port
         try:
-            server = make_server(config.DB_PATH, port, project=os.getcwd())
+            server = make_server(config.DB_PATH, port, project=args.project)
             break
         except OSError:
             continue
@@ -443,7 +443,7 @@ def cmd_menu(parser: argparse.ArgumentParser):
         if reply == "q":
             return
         if reply == "":
-            argv = ["dashboard"]
+            argv = ["dashboard", "--project", project]
         elif reply.isdigit() and 1 <= int(reply) <= len(MENU):
             name, _, takes_project = MENU[int(reply) - 1]
             if name == "folder":
@@ -518,6 +518,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = commands.add_parser("dashboard", help="open the local website with reports")
     p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--project", default=os.getcwd(), help="project folder shown first (default: current)")
     p.set_defaults(run=cmd_dashboard)
 
     p = commands.add_parser("demo", help="show Projectale on a sample project, without internet")

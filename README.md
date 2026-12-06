@@ -46,18 +46,9 @@ python -m projectale feedback     # send your comment and ratings to the authors
 - The interface is in English or Russian, following your system. Set `PROJECTALE_LANG=en` or `ru` to choose.
 - If your Python scripts folder is on PATH, you can type `projectale` instead of `python -m projectale`.
 
-## Offline demo
+## Inside Claude Code
 
-```
-python -m projectale demo             # the dashboard
-python -m projectale demo --terminal  # the terminal menu
-```
-
-A sample project (a habit tracker) with four real Claude Code sessions and the model's answers recorded earlier. It needs no internet and no Claude Code, sends nothing and leaves your own data alone: everything lives in `~/.projectale-demo/`, made anew on each start. The sample is in the interface language.
-
-## Questions while Claude works
-
-An optional Claude Code mod shows a question above the prompt while Claude is busy. Nothing new opens. Install the program first, then type this in Claude Code (in a terminal):
+An optional Claude Code mod shows a question above the prompt while Claude is busy, and lets you start Projectale without leaving Claude Code. Nothing new opens. The mod only runs the installed program: Projectale works the same without it. Install the program first, then type this in Claude Code (in a terminal):
 
 ```
 /plugin install projectale-quiz --marketplace Anime5hka/projectale
@@ -66,6 +57,10 @@ An optional Claude Code mod shows a question above the prompt while Claude is bu
 - Nothing is sent until you type `/projectale on` in a project. `/projectale off` stops it.
 - Answer with `1`, `2` or `3` in an **empty** prompt, `4` if you do not know, `0` closes. A wrong answer shows how it works, with lines from your code.
 - At most one question in 20 minutes per project.
+- `/projectale analyze` analyzes the latest session of this project (inside a session, that is the current one), the same as `python -m projectale analyze`. It uses your limits.
+- `/projectale dashboard` starts the dashboard for this project and shows its address. It stops when the Claude Code session ends.
+- Where questions are on, a new session after one with work offers `/projectale analyze`. It never analyzes by itself.
+- If the program is not installed, the commands show how to install it.
 - It needs a Claude Code version that supports mods (made with 2.1.335). Without it, use `quiz`.
 - Remove it with `/plugin uninstall projectale-quiz@projectale`.
 
@@ -120,8 +115,7 @@ projectale/
   demo.py          — the offline demo (demo_data/: sample sessions and answers)
   dashboard.py     — local website (dashboard.css, dashboard.js)
   __main__.py      — commands
-mod/               — Claude Code mod: questions above the prompt
-scripts/           — rebuild the demo: make_demo.py, record_demo.py
+mod/               — Claude Code mod: questions above the prompt, /projectale commands
 tests/             — unit tests
 ```
 

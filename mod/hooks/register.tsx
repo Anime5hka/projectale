@@ -11,6 +11,12 @@ const PAUSE = 20 * 60 * 1000 // between two questions: each one uses the person'
 const RUN_MODULE = 'import sys; sys.path[:] = [p for p in sys.path if p]; from projectale.__main__ import main; main()'
 const COMMANDS = [['projectale'], ['python', '-c', RUN_MODULE], ['python3', '-c', RUN_MODULE]]
 
+// A missing program, or one older than the commands used here.
+const TOO_OLD = /No module named|invalid choice|unrecognized arguments/
+const INSTALL = 'python -m pip install --upgrade https://github.com/Anime5hka/projectale/archive/main.zip'
+const NOT_INSTALLED = `Projectale is not installed or is too old. Install it:\n  ${INSTALL}\n` +
+  'If pip says externally-managed-environment, use pipx install --force with the same link. More in INSTALL.md.'
+
 class NotInstalled extends Error {}
 // The program says the person has to act (log in, wait for limits): worth a line above the prompt.
 class NeedsAction extends Error {}
@@ -23,16 +29,20 @@ const LABELS = {
 }
 const labelsFor = (question: Question) => (/[а-яё]/i.test(question.question) ? LABELS.ru : LABELS.en)
 
-async function projectale($: EngineInterface, args: string[], stdin?: string) {
-  const full = ['ask', '--project', await $.session.cwd(), ...args]
-  // Never start programs from the project folder: it may hold its own python.exe.
+// Never start programs from the project folder: it may hold its own python.exe.
+async function homeFolder($: EngineInterface) {
   const home = (await $.env.get('USERPROFILE')) ?? (await $.env.get('HOME'))
   if (!home) throw new NotInstalled('no home folder to start from')
+  return home
+}
+
+async function projectale($: EngineInterface, args: string[], stdin?: string, timeoutMs = 120_000) {
+  const home = await homeFolder($)
   for (const command of COMMANDS) {
     try {
-      const ran = await $.process.run([...command, ...full], { cwd: home, stdin, timeoutMs: 120_000 })
+      const ran = await $.process.run([...command, ...args], { cwd: home, stdin, timeoutMs })
       // A missing or old program: try the next way to start it.
-      if (!/No module named|invalid choice: 'ask'/.test(ran.stderr)) return ran
+      if (!TOO_OLD.test(ran.stderr)) return ran
     } catch {
       // This command does not exist on this computer.
     }
@@ -42,7 +52,7 @@ async function projectale($: EngineInterface, args: string[], stdin?: string) {
 
 async function fetchQuestion($: EngineInterface) {
   try {
-    const ran = await projectale($, [])
+    const ran = await projectale($, ['ask', '--project', await $.session.cwd()])
     if (ran.exitCode === NEEDS_ACTION) throw new NeedsAction(ran.stderr.trim().split('\n')[0])
     if (ran.exitCode !== 0) throw new Error(ran.stderr.trim().split('\n').pop())
     const question: Question = JSON.parse(ran.stdout)
@@ -60,7 +70,7 @@ async function fetchQuestion($: EngineInterface) {
 
 async function answer($: EngineInterface, question: Question, picked: number | null) {
   await update($, card, (): Card => ({ status: 'answered', question, picked }))
-  await projectale($, ['--save'], JSON.stringify({ ...question, picked }))
+  await projectale($, ['ask', '--project', await $.session.cwd(), '--save'], JSON.stringify({ ...question, picked }))
 }
 
 // Each question uses the person's Claude limits, so at most one per PAUSE in a project.
@@ -82,18 +92,85 @@ async function setAllowed($: EngineInterface, isAllowed: boolean) {
   if (isAllowed) await startQuestion($)
 }
 
+// The person asked for it, so it may use their limits. Up to ten minutes: the most a program may run.
+async function analyzeLatest($: EngineInterface) {
+  const cwd = await $.session.cwd()
+  await update($, card, current => (current?.status === 'hint' ? null : current))
+  try {
+    const ran = await projectale($, ['analyze', '--project', cwd], undefined, 10 * 60 * 1000)
+    await $.store.set(`worked:${cwd}`, await $.session.id()) // the hint has done its job
+    return (ran.stdout + '\n' + ran.stderr).trim() || 'Projectale: no output.'
+  } catch (error) {
+    if (error instanceof NotInstalled) return NOT_INSTALLED
+    return `Projectale: ${error instanceof Error ? error.message : error}`
+  }
+}
+
+// The dashboard is a local web server: it runs while this session is open.
+let dashboardUrl: string | undefined
+
+async function openDashboard($: EngineInterface) {
+  if (dashboardUrl) return `The Projectale dashboard is running: ${dashboardUrl}`
+  const argv = ['dashboard', '--project', await $.session.cwd()]
+  let home: string
+  try {
+    home = await homeFolder($)
+  } catch {
+    return NOT_INSTALLED
+  }
+  for (const command of COMMANDS) {
+    let output = ''
+    try {
+      const pieces = $.process.spawn({ argv: [...command, ...argv], cwd: home })[Symbol.asyncIterator]()
+      for (let piece = await pieces.next(); !piece.done; piece = await pieces.next()) {
+        output += piece.value.text
+        const url = output.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0]
+        if (!url) continue
+        dashboardUrl = url
+        // Keep reading, so the server lives on; it stops with the session.
+        void (async () => {
+          try {
+            while (!(await pieces.next()).done);
+          } catch {
+            // the session or the module ended it
+          }
+          dashboardUrl = undefined
+        })()
+        return `The Projectale dashboard is running: ${url}\nIt stops when this Claude Code session ends.`
+      }
+    } catch {
+      continue // this command does not exist on this computer
+    }
+    if (!TOO_OLD.test(output)) return `Projectale: ${output.trim().split('\n').pop() || 'the dashboard stopped.'}`
+  }
+  return NOT_INSTALLED
+}
+
+const USAGE = 'Type /projectale on, off, analyze or dashboard.'
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'projectale',
-      description: 'Questions about your code in this project: on or off',
+      description: 'Projectale: questions on or off, analyze the latest session, open the dashboard',
+      argumentHint: 'on | off | analyze | dashboard',
     })
+    // Since the last session here there was work to look at: say so once, never analyze by itself.
+    const cwd = await $.session.cwd()
+    const worked = await $.store.get(`worked:${cwd}`)
+    const id = await $.session.id()
+    if (typeof worked === 'string' && worked !== id && (await $.store.get(`allow:${cwd}`)) === true) {
+      await $.store.set(`worked:${cwd}`, id)
+      await update($, card, (): Card => ({ status: 'hint' }))
+    }
     return next(e)
   })
 
   on('command.run', { command: 'projectale' }, async ($, e) => {
     const word = e.args.trim()
-    if (word !== 'on' && word !== 'off') return { text: 'Type /projectale on or /projectale off.' }
+    if (word === 'analyze') return { text: await analyzeLatest($), isTextDisplayOnly: true }
+    if (word === 'dashboard') return { text: await openDashboard($) }
+    if (word !== 'on' && word !== 'off') return { text: USAGE }
     await setAllowed($, word === 'on')
     return {
       text: word === 'on'
@@ -112,8 +189,12 @@ export const register: Register = on => {
     if (current?.status === 'asked') return result
     if (current && current.status !== 'loading') await update($, card, () => null)
 
-    const isAllowed = await $.store.get(`allow:${await $.session.cwd()}`)
-    if (isAllowed === true) await startQuestion($)
+    const cwd = await $.session.cwd()
+    const isAllowed = await $.store.get(`allow:${cwd}`)
+    if (isAllowed === true) {
+      await $.store.set(`worked:${cwd}`, await $.session.id())
+      await startQuestion($)
+    }
     else if (isAllowed === undefined) await update($, card, (): Card => ({ status: 'consent' }))
 
     return result
@@ -136,11 +217,20 @@ export const register: Register = on => {
       )
     }
 
+    if (current.status === 'hint') {
+      return (
+        <Box flexDirection="column">
+          <Text>Projectale: your last session here can be analyzed. Type /projectale analyze (it uses your limits).</Text>
+          <Button key="close" plain hotkey="0" label="Close" onPress={close} />
+        </Box>
+      )
+    }
+
     if (current.status === 'missing') {
       return (
         <Box flexDirection="column">
           <Text color="warning">Projectale is not installed or is too old.</Text>
-          <Text dimColor>pip install --upgrade https://github.com/Anime5hka/projectale/archive/main.zip</Text>
+          <Text dimColor>{INSTALL}</Text>
           <Button key="close" plain hotkey="0" label="Close" onPress={close} />
         </Box>
       )
