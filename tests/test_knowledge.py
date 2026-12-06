@@ -1,3 +1,4 @@
+import math
 import re
 import tempfile
 import threading
@@ -46,6 +47,17 @@ class MasteryTest(unittest.TestCase):
         self.assertEqual(len(hubs), 3)
         spots = {(round(c.x), round(c.y)) for c in first} | {(round(x), round(y)) for x, y in hubs.values()}
         self.assertEqual(len(spots), 12)
+
+    def test_a_big_area_leaves_room_for_its_names(self):
+        # neighbours were placed by the circles only, so their names ran into the big area's names
+        rows = [(f"concept {n}", "Python", "/p", "f.py", "2026-12-01", 1.0) for n in range(20)]
+        rows += [(f"thing {n}", f"area {n:02d}", "/p", "f.py", "2026-12-01", 1.0) for n in range(14)]
+        hubs = knowledge.layout(knowledge.areas(knowledge.concepts(rows)))
+        names = list(hubs)
+        big = names.index("Python")
+        for other in (names[big - 1], names[(big + 1) % len(names)]):
+            apart = math.dist(hubs["Python"], hubs[other])
+            self.assertGreaterEqual(apart, knowledge.ring(20) + knowledge.LABEL + knowledge.ring(1))
 
 
 class KnowledgePageTest(unittest.TestCase):
@@ -105,6 +117,13 @@ class KnowledgePageTest(unittest.TestCase):
             answer(self.db, "/p", "big.py", f"concept {n:02d}", "Python", "good", 1 + n)
         page = knowledge_page(self.db)
         self.assertEqual(page.count("class='same-file'"), 19)
+        # names on a full circle point outward, so neighbours at its top and bottom do not overlap
+        self.assertEqual(page.count("<text transform='rotate("), 20)
+
+    def test_names_of_a_small_area_stay_level(self):
+        for n in range(3):
+            answer(self.db, "/p", "a.py", f"concept {n}", "Python", "good", 1 + n)
+        self.assertNotIn("rotate(", knowledge_page(self.db))
 
     def test_area_name_is_on_the_side_away_from_its_concepts(self):
         # under the hub it sat on the line to a concept below it

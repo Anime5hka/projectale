@@ -323,20 +323,30 @@ def knowledge_graph(items: list) -> str:
                          f" text-anchor='{anchor}'>"
                          f"{area_name(short(area))}</text>")
     nodes = []
+    xs = [c.x for c in items] + [x for x, _ in hubs.values()]
+    ys = [c.y for c in items] + [y for _, y in hubs.values()]
     for c in items:
         hx, hy = hubs[c.area]
         size = math.hypot(c.x - hx, c.y - hy) or 1
         dx, dy = (c.x - hx) / size, (c.y - hy) / size  # the label goes outward
         r = 7 + 3 * math.sqrt(min(len(c.scores), 9))  # bigger when it rests on more answers
-        anchor = "start" if dx > 0.3 else "end" if dx < -0.3 else "middle"
-        lx, ly = c.x + dx * (r + 5), c.y + dy * (r + 5) + 4 + (dy * 8 if anchor == "middle" else 0)
+        name = short(c.name)
+        if len(groups[c.area]) > knowledge.FAN:
+            # A full circle: names would overlap at its top and bottom, so they point outward.
+            lx, ly = c.x + dx * (r + 5), c.y + dy * (r + 5)
+            ys.append(c.y + dy * (r + 5 + 7.5 * len(name)))  # reaches up or down
+            turn = math.degrees(math.atan2(dy, dx)) + (180 if dx < 0 else 0)  # never upside down
+            text = (f"<text transform='rotate({turn:.1f} {lx:.1f} {ly:.1f})' x='{lx:.1f}' y='{ly:.1f}'"
+                    f" dominant-baseline='central' text-anchor='{'end' if dx < 0 else 'start'}'>")
+        else:
+            anchor = "start" if dx > 0.3 else "end" if dx < -0.3 else "middle"
+            lx, ly = c.x + dx * (r + 5), c.y + dy * (r + 5) + 4 + (dy * 8 if anchor == "middle" else 0)
+            text = f"<text x='{lx:.1f}' y='{ly:.1f}' text-anchor='{anchor}'>"
         label = f"{c.name} · {t('level_' + c.level)} · {count(len(c.scores), 'answer')}"
         nodes.append(f"<a class='concept' href='#{ids[id(c)]}' aria-label='{escape(label)}'>"
                      f"<title>{escape(label)}</title>"
                      f"<circle class='node {c.level}' cx='{c.x:.1f}' cy='{c.y:.1f}' r='{r:.1f}'/>"
-                     f"<text x='{lx:.1f}' y='{ly:.1f}' text-anchor='{anchor}'>{escape(short(c.name))}</text></a>")
-    xs = [c.x for c in items] + [x for x, _ in hubs.values()]
-    ys = [c.y for c in items] + [y for _, y in hubs.values()]
+                     f"{text}{escape(name)}</text></a>")
     left, top = min(xs) - 170, min(ys) - 40
     width, height = max(xs) - min(xs) + 340, max(ys) - min(ys) + 90
     legend = "".join(f"<li>{level_key(level)}{t('level_' + level)}</li>" for level in knowledge.LEVELS)
