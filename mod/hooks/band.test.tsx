@@ -137,6 +137,19 @@ test('/projectale analyze runs the program on this project and shows what it pri
   expect(runs[0]?.slice(-3)).toEqual(['analyze', '--project', '/p'])
 })
 
+test('/projectale analyze in a project the person allowed passes that on', async ($, on) => {
+  const runs: string[][] = []
+  engine(on, { 'allow:/p': true })
+  on('process.run', (_, e) => {
+    runs.push([...e.argv])
+    return { value: { ...RAN, exitCode: 0, stdout: 'done' } }
+  })
+
+  await $.command.run({ command: 'projectale', args: 'analyze' } as never)
+  // without --allow the program, not run in a terminal, stops and asks for it
+  expect(runs[0]?.slice(-4)).toEqual(['analyze', '--project', '/p', '--allow'])
+})
+
 test('without the program, the commands say how to install it', async ($, on) => {
   engine(on, {})
   on('process.run', () => ({ value: { ...RAN, exitCode: 1, stdout: '', stderr: 'No module named projectale' } }))

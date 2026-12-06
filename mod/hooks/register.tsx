@@ -106,7 +106,9 @@ async function analyzeLatest($: EngineInterface) {
   const cwd = await $.session.cwd()
   await update($, card, current => (current?.status === 'hint' ? null : current))
   try {
-    const ran = await projectale($, ['analyze', '--project', cwd], undefined, 10 * 60 * 1000)
+    // /projectale on is the person's consent, as for questions; without it the program asks in a terminal.
+    const allow = (await $.store.get(`allow:${cwd}`)) === true ? ['--allow'] : []
+    const ran = await projectale($, ['analyze', '--project', cwd, ...allow], undefined, 10 * 60 * 1000)
     if (ran.exitCode === 0) await $.store.delete(`worked:${cwd}`) // the hint has done its job
     return (ran.stdout + '\n' + ran.stderr).replace(/\r\n/g, '\n').trim() || 'Projectale: no output.'
   } catch (error) {
