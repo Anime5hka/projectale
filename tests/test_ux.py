@@ -440,6 +440,8 @@ class StaleFilesTest(unittest.TestCase):
             old.unlink()
             with self.assertRaises(NoMaterial):  # a clear message instead of a crash
                 quiz.next(str(root), 0)
+            with self.assertRaises(NoMaterial):  # and again when the person tries again
+                quiz.next(str(root), 0)
             new.write_text("y = 2\n" * 100)
             known[0] = [session(old, new)]  # the dashboard read the sessions again
             self.assertEqual(quiz.next(str(root), 0)["status"], "working")
