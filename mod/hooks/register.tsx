@@ -36,14 +36,20 @@ async function homeFolder($: EngineInterface) {
   return home
 }
 
-async function projectale($: EngineInterface, args: string[], stdin?: string, timeoutMs = 120_000) {
+// Longer than the program waits for the model (300 s in projectale/llm.py), so its own message comes back.
+async function projectale($: EngineInterface, args: string[], stdin?: string, timeoutMs = 6 * 60 * 1000) {
   const home = await homeFolder($)
   for (const command of COMMANDS) {
+    const started = await $.clock.now()
     try {
       const ran = await $.process.run([...command, ...args], { cwd: home, stdin, timeoutMs })
       // A missing or old program: try the next way to start it.
       if (!TOO_OLD.test(ran.stderr)) return ran
     } catch {
+      // It started and ran out of time: starting it another way would only run it again.
+      if ((await $.clock.now()) - started >= timeoutMs * 0.9) {
+        throw new Error(`the program did not finish within ${Math.round(timeoutMs / 60_000)} minutes`)
+      }
       // This command does not exist on this computer.
     }
   }

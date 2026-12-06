@@ -106,7 +106,8 @@ test('a failure the person must fix is shown; other failures stay quiet', async 
 
 const RAN = { stderr: '', isStdoutTruncated: false, isStderrTruncated: false }
 
-function engine(on: Parameters<TestBody>[1], stored: Record<string, unknown>) {
+function engine(on: Parameters<TestBody>[1], stored: Record<string, unknown>, now = () => 0) {
+  on('clock.now', () => ({ value: now() }))
   on('session.cwd', () => ({ value: '/p' }))
   on('session.id', () => ({ value: 'now' }))
   on('env.get', () => ({ value: '/home/me' }))
@@ -198,4 +199,39 @@ test('an unknown word lists the commands', async ($, on) => {
   engine(on, {})
   const done = await $.command.run({ command: 'projectale', args: 'quiz' } as never)
   expect(done.text).toBe('Type /projectale on, off, analyze or dashboard.')
+})
+
+test('a program that runs out of time is not taken for a missing one, and is not started again', async ($, on) => {
+  const runs: string[][] = []
+  let now = 0
+  engine(on, {}, () => now)
+  on('process.run', (_, e) => {
+    runs.push([...e.argv])
+    now += e.init?.timeoutMs ?? 30_000 // the engine kills it and rejects
+    throw new Error('Command timed out')
+  })
+
+  const done = await $.command.run({ command: 'projectale', args: 'analyze' } as never)
+  expect(runs.length).toBe(1) // another way to start it would run the model again
+  expect(done.text).not.toContain('pip install')
+})
+
+test('a question may take as long as the program gives the model', async ($, on) => {
+  const limits: number[] = []
+  const clock = mock.clock(on)
+  on('session.cwd', () => ({ value: '/p' }))
+  on('session.id', () => ({ value: 'now' }))
+  on('env.get', () => ({ value: '/home/me' }))
+  on('store.get', (_, e) => ({ value: e.key.startsWith('allow:') ? true : -1e12 }))
+  on('store.set', () => ({ value: undefined }))
+  on('process.run', (_, e) => {
+    limits.push(e.init?.timeoutMs ?? 30_000)
+    return { value: { ...RAN, exitCode: 0, stdout: JSON.stringify(QUESTION) } }
+  })
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+
+  await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
+  await clock.advance(5)
+  await clock.advance(5)
+  expect(limits[0]).toBeGreaterThan(300_000) // projectale/llm.py waits up to 300 s for the model
 })
