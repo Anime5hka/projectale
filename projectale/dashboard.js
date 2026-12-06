@@ -16,7 +16,6 @@ const TEXT = {
     lost: "No answer from the dashboard. Is it still running in the terminal?", keys: "Keys 1, 2, 3, 4 work too.",
     newTitle: "Not reviewed yet", review: "Review",
     newCount: (n) => (n === 1 ? "1 new session" : `${n} new sessions`),
-    demoNote: "Demo: the answers were recorded earlier, nothing is sent.",
     allow: "Allow and continue", cancel: "Not now",
     reviewNote: "Each session is shortened and sent to Anthropic through your Claude Code, which uses your limits. "
       + "Usually 1-2 minutes per session.",
@@ -41,7 +40,6 @@ const TEXT = {
       const form = tens >= 11 && tens <= 14 ? 2 : ones === 1 ? 0 : ones >= 2 && ones <= 4 ? 1 : 2;
       return `${n} ${["новая сессия", "новые сессии", "новых сессий"][form]}`;
     },
-    demoNote: "Демо: ответы записаны заранее, ничего не отправляется.",
     allow: "Разрешить и продолжить", cancel: "Не сейчас",
     reviewNote: "Каждая сессия в сокращённом виде отправляется в Anthropic через твой Claude Code и тратит лимиты. "
       + "Обычно 1–2 минуты на сессию.",
@@ -433,8 +431,7 @@ if (newArea && token) {
       row.append(about, button);
       panel.append(row);
     }
-    const demo = "demo" in document.documentElement.dataset;
-    panel.append(element("p", "muted note", demo ? text.demoNote : text.reviewNote));
+    panel.append(element("p", "muted note", text.reviewNote));
     newArea.replaceChildren(panel);
   }).catch(() => {});
 }

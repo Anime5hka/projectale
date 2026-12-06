@@ -111,8 +111,6 @@ projectale/
   ui.py            — terminal formatting
   llm.py           — calls `claude -p`
   storage.py       — local SQLite storage
-  replay.py        — records the model's answers and plays them back
-  demo.py          — the offline demo (demo_data/: sample sessions and answers)
   dashboard.py     — local website (dashboard.css, dashboard.js)
   knowledge.py     — mastery per concept and the layout of the knowledge graph
   __main__.py      — commands

@@ -24,12 +24,3 @@ jobs:
         run: python -m pip install . pytest
       - name: Unit tests
         run: python -m pytest -q
-      - name: The offline demo runs from the installed package
-        shell: bash
-        env:
-          PROJECTALE_LANG: en
-          PROJECTALE_DEMO_DIR: ${{ runner.temp }}/projectale-demo
-        run: |
-          cd "$RUNNER_TEMP"
-          printf '1\nq\n' | python -m projectale demo --terminal > demo.txt
-          grep -q "Say how to reproduce a bug" demo.txt

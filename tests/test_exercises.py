@@ -108,7 +108,7 @@ class ExercisesTest(unittest.TestCase):
         self.assertIn("general knowledge", prompts[-1])
         self.assertIn("<known_concepts>\nCORS\nSQL JOIN\n</known_concepts>", prompts[-1])
         self.assertNotIn("<project_map>", prompts[-1])  # a concept needs only the code
-        self.assertIn('"options"', prompts[-1])  # replay.about() tells a choice by it
+        self.assertIn('"options"', prompts[-1])
         ask_choice("a.py", "x", "hi", ask=ask, context="<project_map>\nmap\n</project_map>", architecture=True)
         self.assertIn("<project_map>", prompts[-1])
         self.assertIn(ARCHITECTURE, prompts[-1])

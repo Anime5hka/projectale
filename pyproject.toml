@@ -19,8 +19,7 @@ projectale = "projectale.__main__:main"
 packages = ["projectale", "projectale.adapters"]
 
 [tool.setuptools.package-data]
-projectale = ["techniques.json", "techniques.ru.json", "frameworks.json", "dashboard.css", "dashboard.js",
-              "demo_data/*/answers.json", "demo_data/*/sessions/*.jsonl", "demo_data/*/project/*.py"]
+projectale = ["techniques.json", "techniques.ru.json", "frameworks.json", "dashboard.css", "dashboard.js"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]  # not the demo project's own tests
+testpaths = ["tests"]

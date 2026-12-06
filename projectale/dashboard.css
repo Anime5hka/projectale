@@ -179,7 +179,6 @@ select { width: 100%; font: inherit; margin: 0.25rem 0 0.5rem; padding: 0.5rem 0
 .score { font: 700 1.125rem var(--mono); margin-top: 1.25rem !important; }
 .hint { font-size: 0.8125rem; margin-top: 1rem !important; }
 [hidden] { display: none !important; }
-.demo-banner { margin: 0; padding: 0.5rem 1.25rem; text-align: center; background: var(--accent-soft); color: var(--accent); font-size: 0.875rem; font-weight: 600; }
 /* Asked once per project before anything is sent */
 .consent { grid-column: 1 / -1; margin: 0.75rem 0 0; border-color: var(--accent); }
 .consent h2 { margin: 0 0 0.5rem; font-size: 1.0625rem; color: var(--text); }

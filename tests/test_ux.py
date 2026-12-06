@@ -376,7 +376,6 @@ class ConsentTest(unittest.TestCase):
     def test_terminal_asks_once_per_project(self):
         from projectale.__main__ import allowed
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {}, clear=False):
-            os.environ.pop("PROJECTALE_REPLAY", None)
             db = Storage(Path(tmp) / "test.db")
             with mock.patch("sys.stdin.isatty", return_value=False), redirect_stdout(io.StringIO()), \
                     self.assertRaises(SystemExit) as stop:
@@ -391,8 +390,6 @@ class ConsentTest(unittest.TestCase):
                     redirect_stdout(io.StringIO()):
                 self.assertFalse(allowed(db, "/two"))  # Enter means no
             self.assertTrue(allowed(db, "/two", allow=True))
-            with mock.patch.dict(os.environ, {"PROJECTALE_REPLAY": "answers.json"}):
-                self.assertTrue(allowed(db, "/three"))  # the offline demo sends nothing
             db.close()
 
 

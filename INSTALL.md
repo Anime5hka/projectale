@@ -21,6 +21,5 @@ Do not do these without the person's clear yes:
 - `analyze` or `quiz`: they send parts of the person's sessions or code to Anthropic and use their limits.
   The first time in a project they show what is sent and ask; run without a terminal they stop there.
   Add `--allow` only after you have shown the person that text and they said yes.
-- To show how it works without sending anything, `python -m projectale demo` is always safe.
 - Installing the optional mod (`/plugin install projectale-quiz --marketplace Anime5hka/projectale`, or `claude plugin install projectale-quiz --marketplace Anime5hka/projectale`).
 - `feedback`: it can lead to a public GitHub issue.

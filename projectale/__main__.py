@@ -7,7 +7,7 @@ import webbrowser
 from datetime import datetime, timezone
 from pathlib import Path
 
-from projectale import config, consent, demo, exercises, feedback, hook, quiz, review, ui
+from projectale import config, consent, exercises, feedback, hook, quiz, review, ui
 from projectale.analyzer import analyze
 from projectale.dashboard import make_server
 from projectale.i18n import LANG, count, t
@@ -467,17 +467,6 @@ def cmd_menu(parser: argparse.ArgumentParser):
         sessions = read_sessions()  # Claude Code may have written more meanwhile
 
 
-def cmd_demo(args):
-    """The offline demo: a sample project, its sessions and answers recorded from the model."""
-    base = Path(os.environ.get("PROJECTALE_DEMO_DIR", config.HOME / ".projectale-demo"))
-    project = demo.start(base, record=args.record)
-    os.chdir(project)
-    print("\n" + ui.box([(t("demo_title"), ui.BOLD), (t("demo_text"), ""), (str(project), ui.DIM)]))
-    if args.terminal:
-        cmd_menu(build_parser())  # made anew: its default folder is the current one
-    else:
-        cmd_dashboard(args)
-
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="projectale", description="AI coach for vibe coding.")
@@ -524,11 +513,6 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--project", default=os.getcwd(), help="project folder shown first (default: current)")
     p.set_defaults(run=cmd_dashboard)
 
-    p = commands.add_parser("demo", help="show Projectale on a sample project, without internet")
-    p.add_argument("--terminal", action="store_true", help="the terminal menu instead of the dashboard")
-    p.add_argument("--port", type=int, default=8765)
-    p.add_argument("--record", action="store_true", help=argparse.SUPPRESS)  # authors: record new answers
-    p.set_defaults(run=cmd_demo)
     return parser
 
 

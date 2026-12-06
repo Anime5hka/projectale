@@ -1,5 +1,4 @@
 """Asking once per project before its sessions or code are sent to the model."""
-import os
 from pathlib import Path
 
 from projectale.i18n import t
@@ -7,8 +6,7 @@ from projectale.storage import Storage
 
 
 def needed(db: Storage, project: str) -> bool:
-    """The offline demo sends nothing, so it never asks."""
-    return not os.environ.get("PROJECTALE_REPLAY") and not db.is_allowed(project)
+    return not db.is_allowed(project)
 
 
 def title(project: str) -> str:
