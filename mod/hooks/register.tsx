@@ -105,7 +105,7 @@ async function analyzeLatest($: EngineInterface) {
   await update($, card, current => (current?.status === 'hint' ? null : current))
   try {
     const ran = await projectale($, ['analyze', '--project', cwd], undefined, 10 * 60 * 1000)
-    await $.store.set(`worked:${cwd}`, await $.session.id()) // the hint has done its job
+    if (ran.exitCode === 0) await $.store.delete(`worked:${cwd}`) // the hint has done its job
     return (ran.stdout + '\n' + ran.stderr).replace(/\r\n/g, '\n').trim() || 'Projectale: no output.'
   } catch (error) {
     if (error instanceof NotInstalled) return NOT_INSTALLED
@@ -168,7 +168,7 @@ export const register: Register = on => {
     const worked = await $.store.get(`worked:${cwd}`)
     const id = await $.session.id()
     if (typeof worked === 'string' && worked !== id && (await $.store.get(`allow:${cwd}`)) === true) {
-      await $.store.set(`worked:${cwd}`, id)
+      await $.store.delete(`worked:${cwd}`) // only work in this session offers it again
       await update($, card, (): Card => ({ status: 'hint' }))
     }
     return next(e)

@@ -106,15 +106,19 @@ test('a failure the person must fix is shown; other failures stay quiet', async 
 
 const RAN = { stderr: '', isStdoutTruncated: false, isStderrTruncated: false }
 
-function engine(on: Parameters<TestBody>[1], stored: Record<string, unknown>, now = () => 0) {
+function engine(on: Parameters<TestBody>[1], stored: Record<string, unknown>, now = () => 0, id = () => 'now') {
   on('clock.now', () => ({ value: now() }))
   on('session.cwd', () => ({ value: '/p' }))
-  on('session.id', () => ({ value: 'now' }))
+  on('session.id', () => ({ value: id() }))
   on('env.get', () => ({ value: '/home/me' }))
   on('store.get', (_, e) => ({ value: stored[e.key] as never }))
   on('store.set', (_, e) => {
     stored[e.key] = e.value
     return { value: undefined }
+  })
+  on('store.delete', (_, e) => {
+    delete stored[e.key]
+    return { value: undefined as never }
   })
 }
 
@@ -213,9 +217,39 @@ test('after a session with work in an allowed project, the next one offers analy
   await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true } as never)
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect(await ui.find({ type: 'Text', text: /projectale analyze/ })).toBeDefined()
-  expect(stored['worked:/p']).toBe('now') // once only
+  expect(stored['worked:/p']).toBeUndefined() // once only: work in this session offers it again
   expect(ran.length).toBe(0)
   await ui.unmount()
+})
+
+test('a session without work, or one that was analyzed, offers nothing to the next', async ($, on) => {
+  const stored: Record<string, unknown> = { 'allow:/p': true, 'worked:/p': 'first' }
+  let id = 'second'
+  engine(on, stored, () => 0, () => id)
+  on('command.register', () => ({ value: undefined as never }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('process.run', () => ({ value: { ...RAN, exitCode: 0, stdout: 'Task setting: fine' } }))
+  const hint = async () => {
+    const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+    const found = await ui.find({ type: 'Text', text: /projectale analyze/ })
+    if (found) await ui.press({ key: 'close' })
+    await ui.unmount()
+    return found !== undefined
+  }
+
+  // the second session shows the hint for the first, and nobody works in it
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true } as never)
+  expect(await hint()).toBe(true)
+  id = 'third'
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true } as never)
+  expect(await hint()).toBe(false)
+
+  // the third works and analyzes it: the fourth has nothing new to look at
+  stored['worked:/p'] = 'third'
+  await $.command.run({ command: 'projectale', args: 'analyze' } as never)
+  id = 'fourth'
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true } as never)
+  expect(await hint()).toBe(false)
 })
 
 test('no hint where questions are off', async ($, on) => {
