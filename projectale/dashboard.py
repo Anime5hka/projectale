@@ -1,5 +1,6 @@
 """A local website with reports and progress. Listens on this computer only."""
 import json
+import math
 import os
 import secrets
 from datetime import datetime, timezone
@@ -8,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
-from projectale import consent, i18n
+from projectale import consent, i18n, knowledge
 from projectale.i18n import count, t, word
 from projectale.llm import ask_claude
 from projectale.quiz import BrowserQuiz, NoMaterial
@@ -42,7 +43,8 @@ def demo_mode() -> bool:
 
 def page(title: str, body: str, current: str = "", subtitle: str = "") -> str:
     style = STYLE_PATH.read_text(encoding="utf-8")
-    nav = (("/", t("nav_progress")), ("/quiz", t("nav_quiz")), ("/techniques", t("nav_techniques")))
+    nav = (("/", t("nav_progress")), ("/quiz", t("nav_quiz")), ("/knowledge", t("nav_knowledge")),
+           ("/techniques", t("nav_techniques")))
     return (f"<!doctype html><html lang='{i18n.LANG}'{' data-demo' if demo_mode() else ''}><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width, initial-scale=1'>"
             f"<meta name='projectale-token' content='{TOKEN_SLOT}'>"
@@ -260,7 +262,7 @@ def index_page(db: Storage, project: str | None = None) -> str:
     if not every:
         return page(t("no_reports"), NEW_SESSIONS + f"<p>{t('no_reports_text')}</p>"
                                      "<div class='quote better'>python -m projectale analyze</div>"
-                                     + exercise_section(db), "/")
+                                     + weak_concepts(db) + exercise_section(db), "/")
     numbers = {"reviewed": len(pairs), "finding": sum(len(r.findings) for _, r in pairs),
                "idea": sum(len(r.tips) for _, r in pairs)}
     totals = {word(number, key): number for key, number in numbers.items()}
@@ -270,11 +272,123 @@ def index_page(db: Storage, project: str | None = None) -> str:
         totals[t("confirmed")] = f"{sum(ratings.values())}/{len(ratings)}"
     stats = "".join(f"<div><dt>{name}</dt><dd>{value}</dd></div>" for name, value in totals.items() if value)
     body = (f"{project_filter(every, project)}<dl class='totals'>{stats}</dl>{NEW_SESSIONS}"
-            f"{next_step(pairs)}"
+            f"{next_step(pairs)}{weak_concepts(db)}"
             f"<h2>{t('sessions')}</h2>{session_list(pairs, findings_chart(pairs))}"
             f"<h2>{t('techniques')}</h2>{technique_table(pairs)}"
             f"{exercise_section(db, project)}")
     return page(t("your_progress"), body, "/")
+
+
+def concept_id(number: int) -> str:
+    """Anchor of a concept's row; by position, so names from the model never reach an id."""
+    return f"concept-{number + 1}"
+
+
+def level_key(level: str) -> str:
+    """The level's mark, the same shape as in the graph: color is not the only sign."""
+    return (f"<svg class='level-key' viewBox='0 0 16 16' aria-hidden='true'>"
+            f"<circle class='node {level}' cx='8' cy='8' r='5.5'/></svg>")
+
+
+def short(text: str, size: int = 22) -> str:
+    return text if len(text) <= size else text[:size - 1] + "…"
+
+
+def area_name(area: str) -> str:
+    return escape(area) if area else t("area_other")
+
+
+def knowledge_graph(items: list) -> str:
+    """Areas are hubs, concepts sit around their area, concepts asked about in the same file are linked.
+    Every concept node links to its row in the table below, which is the graph's text version."""
+    groups = knowledge.areas(items)
+    hubs = knowledge.layout(groups)
+    ids = {id(c): concept_id(n) for n, c in enumerate(items)}
+    by_file = {}
+    for c in items:
+        for place in c.files:
+            by_file.setdefault(place, []).append(c)
+    linked = {tuple(sorted((ids[id(a)], ids[id(b)]))): (a, b)
+              for together in by_file.values() for a in together for b in together if a is not b}
+    lines = [f"<line class='same-file' x1='{a.x:.1f}' y1='{a.y:.1f}' x2='{b.x:.1f}' y2='{b.y:.1f}'/>"
+             for a, b in linked.values()]
+    hub_marks = []
+    for area, group in groups.items():
+        hx, hy = hubs[area]
+        lines += [f"<line class='to-area' x1='{hx:.1f}' y1='{hy:.1f}' x2='{c.x:.1f}' y2='{c.y:.1f}'/>" for c in group]
+        hub_marks.append(f"<circle class='hub' cx='{hx:.1f}' cy='{hy:.1f}' r='14'/>"
+                         f"<text class='hub-label' x='{hx:.1f}' y='{hy + 30:.1f}' text-anchor='middle'>"
+                         f"{area_name(short(area))}</text>")
+    nodes = []
+    for c in items:
+        hx, hy = hubs[c.area]
+        size = math.hypot(c.x - hx, c.y - hy) or 1
+        dx, dy = (c.x - hx) / size, (c.y - hy) / size  # the label goes outward
+        r = 7 + 3 * math.sqrt(min(len(c.scores), 9))  # bigger when it rests on more answers
+        anchor = "start" if dx > 0.3 else "end" if dx < -0.3 else "middle"
+        lx, ly = c.x + dx * (r + 5), c.y + dy * (r + 5) + 4 + (dy * 8 if anchor == "middle" else 0)
+        label = f"{c.name} · {t('level_' + c.level)} · {count(len(c.scores), 'answer')}"
+        nodes.append(f"<a class='concept' href='#{ids[id(c)]}' aria-label='{escape(label)}'>"
+                     f"<title>{escape(label)}</title>"
+                     f"<circle class='node {c.level}' cx='{c.x:.1f}' cy='{c.y:.1f}' r='{r:.1f}'/>"
+                     f"<text x='{lx:.1f}' y='{ly:.1f}' text-anchor='{anchor}'>{escape(short(c.name))}</text></a>")
+    xs = [c.x for c in items] + [x for x, _ in hubs.values()]
+    ys = [c.y for c in items] + [y for _, y in hubs.values()]
+    left, top = min(xs) - 170, min(ys) - 40
+    width, height = max(xs) - min(xs) + 340, max(ys) - min(ys) + 90
+    legend = "".join(f"<li>{level_key(level)}{t('level_' + level)}</li>" for level in knowledge.LEVELS)
+    return (f"<ul class='legend'>{legend}<li>{t('graph_size')}</li>"
+            f"<li><i class='dash' aria-hidden='true'></i>{t('graph_same_file')}</li></ul>"
+            f"<figure class='chart graph'><svg viewBox='{left:.0f} {top:.0f} {width:.0f} {height:.0f}'"
+            f" style='max-width:{width:.0f}px' role='group' aria-label='{t('graph_label')}'>"
+            + "".join(lines) + "".join(hub_marks) + "".join(nodes) + "</svg></figure>")
+
+
+def concept_table(items: list) -> str:
+    rows = []
+    for number, c in enumerate(items):
+        places = list(reversed(c.files))  # latest first
+        files = ", ".join(f"<span title='{escape(project)}' dir='auto'>{escape(file)}</span>"
+                          for project, file in places[:4])
+        if len(places) > 4:
+            files += f" +{len(places) - 4}"
+        rows.append(
+            f"<tr id='{concept_id(number)}'><td dir='auto'>{escape(c.name)}</td>"
+            f"<td class='level'>{level_key(c.level)}{t('level_' + c.level)}</td>"
+            f"<td class='number'>{len(c.scores)}</td><td class='number'>{round(c.value * 100)}%</td>"
+            f"<td><time>{escape(c.last[:10])}</time></td>"
+            f"<td dir='auto'>{area_name(c.area)}</td><td class='files'>{files}</td></tr>")
+    head = "".join(f"<th scope='col' class='number'>{t(key)}</th>" if key in ("col_answers", "col_recent")
+                   else f"<th scope='col'>{t(key)}</th>"
+                   for key in ("col_concept", "col_level", "col_answers", "col_recent", "col_last_answer",
+                               "col_area", "col_files"))
+    return (f"<section class='panel'><div class='scroll'><table class='concepts'><tr>{head}</tr>"
+            f"{''.join(rows)}</table></div></section>")
+
+
+def knowledge_page(db: Storage) -> str:
+    """Every project: the knowledge belongs to the person, not to one project."""
+    items = knowledge.concepts(db.knowledge())
+    if not items:
+        return page(t("nav_knowledge"), "<p class='muted'>"
+                    + t("knowledge_empty", link=f"<a href='/quiz'>{t('nav_quiz')}</a>") + "</p>", "/knowledge")
+    totals = "".join(f"<div><dt>{t('level_' + level)}</dt><dd>{sum(c.level == level for c in items)}</dd></div>"
+                     for level in knowledge.LEVELS)
+    body = (f"<dl class='totals'>{totals}</dl>{knowledge_graph(items)}"
+            f"<h2>{t('concepts_weak_first')}</h2><p class='muted'>{t('knowledge_how')}</p>{concept_table(items)}")
+    return page(t("nav_knowledge"), body, "/knowledge", t("knowledge_subtitle"))
+
+
+def weak_concepts(db: Storage) -> str:
+    """A short pointer from the progress page: up to three weak concepts, from every project."""
+    items = knowledge.concepts(db.knowledge())
+    weak = [(n, c) for n, c in enumerate(items) if c.level == "weak"][:3]
+    if not weak:
+        return ""
+    links = "".join(f"<li><a dir='auto' href='/knowledge#{concept_id(n)}'>{escape(c.name)}</a>"
+                    f" <span class='muted' dir='auto'>{area_name(c.area)}</span></li>" for n, c in weak)
+    return (f"<section class='panel weak-concepts'><h2>{t('worth_repeating')}</h2><ul>{links}</ul>"
+            f"<p><a href='/knowledge'>{t('see_knowledge')}</a></p></section>")
 
 
 # Filled by the script: finding new sessions means reading every log, which takes seconds.
@@ -464,6 +578,8 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
                     html = index_page(db, parse_qs(url.query).get("project", [""])[0] or None)
                 elif url.path == "/techniques":
                     html = techniques_page(db)
+                elif url.path == "/knowledge":
+                    html = knowledge_page(db)
                 elif url.path == "/quiz":
                     known["sessions"] = None  # Claude Code may have written more since
                     found = folders()

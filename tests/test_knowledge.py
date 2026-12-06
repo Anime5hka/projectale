@@ -1,0 +1,127 @@
+import re
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from unittest import mock
+from urllib.request import urlopen
+
+from projectale import i18n, knowledge
+from projectale.dashboard import index_page, knowledge_page, make_server
+from projectale.exercises import Exercise
+from projectale.storage import Storage
+
+
+def answer(db, project, file, concept, area, verdict, day, question=None):
+    question = question or f"{concept}?"
+    db.save_concept(project, question, file, concept, area)
+    db.save_exercise(Exercise(f"2026-12-{day:02d}T10:00:00", project, file, question, "a", verdict, "f"))
+
+
+class MasteryTest(unittest.TestCase):
+    def test_levels(self):
+        self.assertEqual(knowledge.mastery([0.0]), (0.0, "weak"))
+        self.assertEqual(knowledge.mastery([1.0])[1], "learning")  # one answer can be luck
+        self.assertEqual(knowledge.mastery([1.0, 1.0])[1], "strong")
+        self.assertEqual(knowledge.mastery([1.0, 0.5])[1], "learning")
+        self.assertEqual(knowledge.mastery([0.5, 0.0])[1], "weak")
+        # only the latest five count: early misses are forgotten
+        self.assertEqual(knowledge.mastery([0.0, 0.0, 1, 1, 1, 1, 1]), (1.0, "strong"))
+
+    def test_concepts_weakest_first_and_case_merged(self):
+        rows = [("CORS", "Web", "/a", "s.js", "2026-12-01", 1.0), ("cors", "Web", "/b", "t.js", "2026-12-02", 1.0),
+                ("SQL", "DB", "/a", "db.py", "2026-12-03", 0.0), ("Hooks", "React", "/a", "x.js", "2026-12-04", 0.5)]
+        items = knowledge.concepts(rows)
+        self.assertEqual([(c.name, c.level) for c in items],
+                         [("SQL", "weak"), ("Hooks", "learning"), ("cors", "strong")])
+        self.assertEqual(list(items[2].files), [("/a", "s.js"), ("/b", "t.js")])
+        self.assertEqual(items[2].last, "2026-12-02")
+
+    def test_layout_is_fixed_and_apart(self):
+        rows = [(f"c{n}", f"area{n % 3}", "/p", "f.py", "2026-12-01", 1.0) for n in range(9)]
+        first, second = knowledge.concepts(rows), knowledge.concepts(rows)
+        knowledge.layout(knowledge.areas(first))
+        hubs = knowledge.layout(knowledge.areas(second))
+        self.assertEqual([(c.x, c.y) for c in first], [(c.x, c.y) for c in second])
+        self.assertEqual(len(hubs), 3)
+        spots = {(round(c.x), round(c.y)) for c in first} | {(round(x), round(y)) for x, y in hubs.values()}
+        self.assertEqual(len(spots), 12)
+
+
+class KnowledgePageTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.path = Path(self.tmp.name) / "test.db"
+        self.db = Storage(self.path)
+
+    def tearDown(self):
+        self.db.close()
+        self.tmp.cleanup()
+
+    def test_empty_state_points_to_questions(self):
+        page = knowledge_page(self.db)
+        self.assertIn("No answers yet", page)
+        self.assertIn("href='/quiz'", page)
+        self.assertNotIn("<svg", page)
+        self.assertNotIn(i18n.t("worth_repeating"), index_page(self.db))
+
+    def test_graph_and_table_from_two_projects(self):
+        answer(self.db, "/one", "app.py", "async/await", "Python", "missed", 1)
+        self.db.save_repeat("2026-12-03T10:00:00", "/one", "async/await?", False)
+        answer(self.db, "/one", "app.py", "context managers", "Python", "good", 2)
+        answer(self.db, "/two", "server.js", "CORS", "Web", "good", 4)
+        self.db.save_repeat("2026-12-05T10:00:00", "/two", "CORS?", True)
+        page = knowledge_page(self.db)
+
+        self.assertIn("href='/knowledge' aria-current='page'", page)
+        self.assertEqual(page.count("class='hub'"), 2)          # Python and Web
+        self.assertEqual(page.count("class='to-area'"), 3)
+        self.assertEqual(page.count("class='same-file'"), 1)     # both from app.py
+        self.assertEqual(page.count("<a class='concept' href='#concept-"), 3)
+        rows = re.findall(r"<tr id='(concept-\d)'><td dir='auto'>([^<]+)</td><td class='level'>.*?</svg>([^<]+)</td>"
+                          r"<td class='number'>(\d+)</td>.*?<time>([^<]+)</time>", page)
+        self.assertEqual(rows, [("concept-1", "async/await", "Worth repeating", "2", "2026-12-03"),
+                                ("concept-2", "context managers", "Learning", "1", "2026-12-02"),
+                                ("concept-3", "CORS", "Known well", "2", "2026-12-05")])
+        self.assertIn("server.js", page)
+        self.assertIn("class='node weak'", page)
+
+        progress = index_page(self.db)
+        self.assertIn("href='/knowledge#concept-1'>async/await</a>", progress)
+        self.assertNotIn("CORS</a>", progress)
+
+    def test_names_from_the_model_are_escaped(self):
+        answer(self.db, "/p", "<b>.py", "<script>alert(1)</script>", "<i>x</i>' onmouseover='y", "missed", 1)
+        page, progress = knowledge_page(self.db), index_page(self.db)
+        for html in (page, progress):
+            self.assertNotIn("<script>alert", html)
+            self.assertNotIn("<i>x</i>", html)
+            self.assertNotIn("' onmouseover", html)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", page)
+        self.assertIn("&lt;b&gt;.py", page)
+
+    def test_russian(self):
+        answer(self.db, "/p", "a.py", "SQL", "", "missed", 1)
+        with mock.patch.object(i18n, "LANG", "ru"):
+            page = knowledge_page(self.db)
+        self.assertIn(">Знания<", page)
+        self.assertIn("Стоит повторить", page)
+        self.assertIn("Другое", page)  # no area given
+
+    def test_served(self):
+        answer(self.db, "/p", "a.py", "SQL", "Databases", "good", 1)
+        server = make_server(self.path, 0, sessions=lambda: [])
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            page = urlopen(f"http://127.0.0.1:{server.server_address[1]}/knowledge").read().decode()
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join()
+        self.assertIn("SQL", page)
+        self.assertNotIn("<script>", page)  # only /app.js, by src
+
+
+if __name__ == "__main__":
+    unittest.main()
