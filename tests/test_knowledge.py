@@ -99,6 +99,17 @@ class KnowledgePageTest(unittest.TestCase):
         page = knowledge_page(self.db)
         self.assertEqual(page.count("class='same-file'"), 1)  # CORS and cookies only
 
+    def test_area_name_is_on_the_side_away_from_its_concepts(self):
+        # under the hub it sat on the line to a concept below it
+        answer(self.db, "/p", "a.py", "one", "A", "missed", 1)
+        answer(self.db, "/p", "a.py", "two", "B", "missed", 2)
+        page = knowledge_page(self.db)
+        hubs = [float(y) for y in re.findall(r"class='hub' cx='[^']+' cy='([^']+)'", page)]
+        labels = [float(y) for y in re.findall(r"class='hub-label' x='[^']+' y='([^']+)'", page)]
+        concepts = [float(y) for y in re.findall(r"class='node weak' cx='[^']+' cy='([^']+)' r='1", page)]
+        for hub, label, concept in zip(hubs, labels, concepts):
+            self.assertEqual(label < hub, concept > hub)
+
     def test_names_from_the_model_are_escaped(self):
         answer(self.db, "/p", "<b>.py", "<script>alert(1)</script>", "<i>x</i>' onmouseover='y", "missed", 1)
         page, progress = knowledge_page(self.db), index_page(self.db)

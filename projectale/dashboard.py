@@ -311,8 +311,13 @@ def knowledge_graph(items: list) -> str:
     for area, group in groups.items():
         hx, hy = hubs[area]
         lines += [f"<line class='to-area' x1='{hx:.1f}' y1='{hy:.1f}' x2='{c.x:.1f}' y2='{c.y:.1f}'/>" for c in group]
+        # The name goes toward the middle of the graph: the concepts fan out the other way.
+        size = math.hypot(hx, hy)
+        ux, uy = (-hx / size, -hy / size) if size else (0.0, 1.0)
+        anchor = "start" if ux > 0.3 else "end" if ux < -0.3 else "middle"
         hub_marks.append(f"<circle class='hub' cx='{hx:.1f}' cy='{hy:.1f}' r='14'/>"
-                         f"<text class='hub-label' x='{hx:.1f}' y='{hy + 30:.1f}' text-anchor='middle'>"
+                         f"<text class='hub-label' x='{hx + ux * 22:.1f}' y='{hy + uy * 26 + 5:.1f}'"
+                         f" text-anchor='{anchor}'>"
                          f"{area_name(short(area))}</text>")
     nodes = []
     for c in items:
