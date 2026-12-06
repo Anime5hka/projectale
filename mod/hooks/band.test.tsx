@@ -167,6 +167,20 @@ test('the Windows "python" that only opens the Store counts as no program', asyn
   }
 })
 
+test('the dashboard address is read whole when its port comes in two pieces', async ($, on) => {
+  engine(on, {})
+  on('process.spawn', async function* () {
+    // 8765 was busy, so the program took 8766; the pipe cut the line in two
+    yield { stream: 'stdout' as const, text: 'Dashboard is running\nhttp://127.0.0.1:87' }
+    yield { stream: 'stdout' as const, text: '66\n' }
+    await new Promise(() => {})
+    return { value: { code: 0, signal: null } }
+  })
+
+  const done = await $.command.run({ command: 'projectale', args: 'dashboard' } as never)
+  expect(done.text).toContain('http://127.0.0.1:8766\n')
+})
+
 test('/projectale dashboard starts the server once and gives its address', async ($, on) => {
   const started: string[][] = []
   engine(on, {})

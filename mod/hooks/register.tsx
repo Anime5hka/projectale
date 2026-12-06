@@ -131,7 +131,8 @@ async function openDashboard($: EngineInterface) {
       const pieces = $.process.spawn({ argv: [...command, ...argv], cwd: home })[Symbol.asyncIterator]()
       for (let piece = await pieces.next(); !piece.done; piece = await pieces.next()) {
         output += piece.value.text
-        const url = output.match(/http:\/\/127\.0\.0\.1:\d+/)?.[0]
+        // Only a port followed by something else is whole: the output comes in pieces of any size.
+        const url = output.match(/http:\/\/127\.0\.0\.1:\d+(?=\D)/)?.[0]
         if (!url) continue
         dashboardUrl = url
         // Keep reading, so the server lives on; it stops with the session.
