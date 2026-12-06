@@ -186,3 +186,11 @@ class SmallFixesTest(unittest.TestCase):
         block = prompts[0].rsplit("<known_concepts>", 1)[1].split("</known_concepts>")[0]
         self.assertNotIn(ARCHITECTURE, block)
         self.assertIn("CORS", block)
+
+
+class AreaTest(unittest.TestCase):
+    def test_a_concept_question_never_lands_in_architecture(self):
+        from projectale.exercises import _concept
+        self.assertEqual(_concept({"concept": "atomic writes", "area": "Architecture"}, False),
+                         ("atomic writes", "Software design"))
+        self.assertEqual(_concept({"concept": "x", "area": "Python"}, True), ("Project architecture", "Architecture"))

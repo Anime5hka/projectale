@@ -362,7 +362,10 @@ def concept_table(items: list) -> str:
     rows = []
     for number, c in enumerate(items):
         places = list(reversed(c.files))  # latest first
-        files = ", ".join(f"<span title='{escape(project)}' dir='auto'>{escape(file)}</span>"
+        names = [file for _, file in places]
+        # The same file name in two projects is told apart by the project's folder.
+        files = ", ".join(f"<span title='{escape(project)}' dir='auto'>"
+                          f"{escape((Path(project).name + '/' if names.count(file) > 1 else '') + file)}</span>"
                           for project, file in places[:4])
         if len(places) > 4:
             files += f" +{len(places) - 4}"

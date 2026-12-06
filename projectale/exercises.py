@@ -29,8 +29,10 @@ MAX_RELATED = 3
 
 ARCHITECTURE_SHARE = 0.2  # part of the questions that are about how the project's files connect
 ARCHITECTURE = "Project architecture"  # the concept of those questions
+# Areas of concept questions. "Architecture" belongs to questions about the person's own project only,
+# so a general idea such as atomic writes or MVC goes to "Software design" instead.
 AREAS = ("Python", "JavaScript", "Databases", "Web & HTTP", "Security", "Testing", "Git", "Frontend",
-         "Architecture", "Tools")
+         "Software design", "Tools")
 
 # Most questions: general knowledge of a concept the code uses, so the person learns more than their project.
 CONCEPT_ABOUT = """Test general knowledge, not memory of this project. Pick ONE concept or technology that the
@@ -219,6 +221,8 @@ def _concept(data, architecture: bool, known: list[str] = []) -> tuple[str, str]
         return ARCHITECTURE, "Architecture"
     concept, area = text("concept"), text("area")
     # Only the fixed areas, in their own spelling: anything else is shown as "Other".
+    if area.casefold() == "architecture":
+        area = "Software design"
     area = next((a for a in AREAS if a.casefold() == area.casefold()), "")
     concept = next((k for k in known if k.casefold() == concept.casefold()), concept)
     return (concept, area) if concept else ("", "")

@@ -188,3 +188,16 @@ class ScriptTest(unittest.TestCase):
         # The graph is a .chart too, without the findings chart's data: a bare ".chart" broke the page's script.
         script = (Path(__file__).parent.parent / "projectale" / "dashboard.js").read_text(encoding="utf-8")
         self.assertNotIn('querySelectorAll(".chart")', script)
+
+
+class SameNameTest(unittest.TestCase):
+    def test_same_file_name_in_two_projects_shows_the_folder(self):
+        from projectale.exercises import Exercise
+        from projectale.storage import Storage
+        with tempfile.TemporaryDirectory() as tmp, Storage(Path(tmp) / "k.db") as db:
+            for project in ("/p/habits", "/p/habits-en"):
+                db.save_concept(project, "q", "habits.py", "sets", "Python")
+                db.save_exercise(Exercise("2026-12-06T10:00:00", project, "habits.py", "q", "a", "good", "f"))
+            page = knowledge_page(db)
+        self.assertIn("habits/habits.py", page)
+        self.assertIn("habits-en/habits.py", page)
