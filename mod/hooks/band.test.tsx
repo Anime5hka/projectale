@@ -317,6 +317,30 @@ test('a question may take as long as the program gives the model', async ($, on)
   expect(limits[0]).toBeGreaterThan(300_000) // projectale/llm.py waits up to 300 s for the model
 })
 
+test('the answer sends the whole card back, concept and area included', async ($, on) => {
+  const card = { ...QUESTION, concept: 'File I/O', area: 'Python', review: true }
+  const saved: string[] = []
+  const clock = mock.clock(on)
+  on('session.cwd', () => ({ value: '/p' }))
+  on('session.id', () => ({ value: 'now' }))
+  on('env.get', () => ({ value: '/home/me' }))
+  on('store.get', (_, e) => ({ value: e.key.startsWith('allow:') ? true : -1e12 }))
+  on('store.set', () => ({ value: undefined }))
+  on('process.run', (_, e) => {
+    if (e.argv.includes('--save')) saved.push(e.init?.stdin ?? '')
+    return { value: { ...RAN, exitCode: 0, stdout: e.argv.includes('--save') ? '' : JSON.stringify(card) } }
+  })
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+
+  await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
+  await clock.advance(5)
+  await clock.advance(5)
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  await ui.press({ key: 'unknown' })
+  expect(JSON.parse(saved[0] ?? '{}')).toEqual({ ...card, picked: null })
+  await ui.unmount()
+})
+
 test('a question that arrives after /projectale off is not shown', async ($, on) => {
   const stored: Record<string, unknown> = { 'allow:/p': true }
   const clock = mock.clock(on)
