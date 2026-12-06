@@ -151,6 +151,10 @@ class BrowserQuizTest(unittest.TestCase):
             "concept": "file I/O", "area": "Python"}
 
     def setUp(self):
+        # Concept questions: an architecture question would always get the architecture concept.
+        patcher = mock.patch("projectale.exercises.pick_architecture", return_value=False)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.tmp = tempfile.TemporaryDirectory()
         base = Path(self.tmp.name).resolve()
         self.root = base / "project"
