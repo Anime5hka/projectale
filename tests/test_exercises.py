@@ -167,3 +167,22 @@ class ExercisesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SmallFixesTest(unittest.TestCase):
+    def test_verdict_in_another_case_is_accepted(self):
+        from projectale.exercises import check_answer
+        answer = '{"verdict": "Good", "feedback": "ok"}'
+        self.assertEqual(check_answer("q", "code", "reply", ask=lambda p, model: answer), ("good", "ok"))
+
+    def test_concept_prompt_does_not_offer_the_architecture_name(self):
+        from projectale.exercises import ARCHITECTURE, ask_choice
+        prompts = []
+
+        def fake(prompt, model):
+            prompts.append(prompt)
+            return '{"question": "q?", "options": ["a", "b", "c"], "explanation": "e", "quote": "", "concept": "CORS", "area": "Web & HTTP"}'
+        ask_choice("a.py", "x = 1", "hi", ask=fake, known=[ARCHITECTURE, "CORS"], architecture=False)
+        block = prompts[0].rsplit("<known_concepts>", 1)[1].split("</known_concepts>")[0]
+        self.assertNotIn(ARCHITECTURE, block)
+        self.assertIn("CORS", block)

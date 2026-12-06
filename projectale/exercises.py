@@ -200,7 +200,8 @@ def _question_prompt(rules: str, name: str, code: str, samples: str, context: st
         rules,
         f"<person_writes>\n{redact(samples)[:600]}\n</person_writes>",
         "<already_asked>\n" + "\n".join(asked[:10]) + "\n</already_asked>",
-        "<known_concepts>\n" + "\n".join(known[:200]) + "\n</known_concepts>",
+        # Architecture is its own kind of question: a concept question must not borrow its name.
+        "<known_concepts>\n" + "\n".join([k for k in known if k != ARCHITECTURE][:200]) + "\n</known_concepts>",
         context,
         f"<code file={json.dumps(name)}>\n{code}\n</code>",
     ])
@@ -286,6 +287,7 @@ def check_answer(question: str, code: str, reply: str, model: str = "sonnet",
     prompt = (f"{FEEDBACK_PROMPT}\n\n<code>\n{code}\n</code>\n\n<question>\n{question}\n</question>\n\n"
               f"<answer>\n{redact(reply)[:2000]}\n</answer>")
     verdict, feedback = _json_fields(ask(prompt, model=model), "verdict", "feedback")
+    verdict = verdict.strip().lower()  # "Good" is still good
     if verdict not in VERDICTS:
         raise LLMError(f"Unknown verdict: {verdict}")
     return verdict, feedback

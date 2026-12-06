@@ -111,7 +111,10 @@ class BrowserQuiz:
         """Make the next question now, unless none is wanted or it will be a missed one asked again."""
         material = self.materials[project][1]
         if left > 0 and project not in self.ahead and due_count(db, material.root) <= int(reviewing):
-            self.ahead[project] = start_choice(db, material, self.model, self.ask)
+            try:
+                self.ahead[project] = start_choice(db, material, self.model, self.ask)
+            except NoMaterial:
+                pass  # the files are gone: the next request says so
 
     def next(self, project: str, left: int) -> dict:
         """A card at once (a missed question asked again), or a job to poll."""
