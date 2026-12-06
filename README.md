@@ -42,7 +42,7 @@ python -m projectale feedback     # send your comment and ratings to the authors
 - In the menu, Enter opens the dashboard, the main place to work; the menu also says what is worth doing there now (new sessions to review, missed questions to repeat). Started outside a project, it lets you pick a folder.
 - A question you miss comes back after two days, unless that code has changed. The dashboard compares first tries with repeats.
 - `analyze --last 3` reviews several sessions, `--project <folder>` picks another folder, `projects` lists folders that have sessions. A session already reviewed is not sent again: its saved report is shown. `--again` reviews it anew.
-- In the dashboard you can also review new sessions (a button on the Progress page), answer the questions (the Questions tab) and rate findings (on a session's page).
+- In the dashboard you can also review new sessions (a button on the Progress page), answer the questions (the Questions tab) and rate findings (on a session's page). The Knowledge tab shows, across all projects, which concepts from the questions you know well and which are worth repeating.
 - The interface is in English or Russian, following your system. Set `PROJECTALE_LANG=en` or `ru` to choose.
 - If your Python scripts folder is on PATH, you can type `projectale` instead of `python -m projectale`.
 
@@ -114,6 +114,7 @@ projectale/
   replay.py        — records the model's answers and plays them back
   demo.py          — the offline demo (demo_data/: sample sessions and answers)
   dashboard.py     — local website (dashboard.css, dashboard.js)
+  knowledge.py     — mastery per concept and the layout of the knowledge graph
   __main__.py      — commands
 mod/               — Claude Code mod: questions above the prompt, /projectale commands
 tests/             — unit tests
