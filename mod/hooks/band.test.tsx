@@ -147,6 +147,26 @@ test('without the program, the commands say how to install it', async ($, on) =>
   }
 })
 
+test('the Windows "python" that only opens the Store counts as no program', async ($, on) => {
+  const STORE = 'Python was not found; run without arguments to install from the Microsoft Store, ' +
+    'or disable this shortcut from Settings > Manage App Execution Aliases.\r\n'
+  engine(on, {})
+  on('process.run', (_, e) => {
+    if (e.argv[0] === 'projectale') throw new Error('not found')
+    return { value: { ...RAN, exitCode: 9009, stdout: '', stderr: STORE } }
+  })
+  on('process.spawn', async function* (_, e) {
+    if (e.argv[0] === 'projectale') throw new Error('not found')
+    yield { stream: 'stderr' as const, text: STORE }
+    return { value: { code: 9009, signal: null } }
+  })
+
+  for (const args of ['analyze', 'dashboard']) {
+    const done = await $.command.run({ command: 'projectale', args } as never)
+    expect(done.text).toContain('pip install --upgrade')
+  }
+})
+
 test('/projectale dashboard starts the server once and gives its address', async ($, on) => {
   const started: string[][] = []
   engine(on, {})

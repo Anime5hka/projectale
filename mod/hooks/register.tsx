@@ -11,8 +11,9 @@ const PAUSE = 20 * 60 * 1000 // between two questions: each one uses the person'
 const RUN_MODULE = 'import sys; sys.path[:] = [p for p in sys.path if p]; from projectale.__main__ import main; main()'
 const COMMANDS = [['projectale'], ['python', '-c', RUN_MODULE], ['python3', '-c', RUN_MODULE]]
 
-// A missing program, or one older than the commands used here.
-const TOO_OLD = /No module named|invalid choice|unrecognized arguments/
+// A missing program, or one older than the commands used here. On Windows "python" may be only
+// the alias that offers the Microsoft Store: it says "Python was not found".
+const TOO_OLD = /No module named|invalid choice|unrecognized arguments|Python was not found/
 const INSTALL = 'python -m pip install --upgrade https://github.com/Anime5hka/projectale/archive/main.zip'
 const NOT_INSTALLED = `Projectale is not installed or is too old. Install it:\n  ${INSTALL}\n` +
   'If pip says externally-managed-environment, use pipx install --force with the same link. More in INSTALL.md.'
