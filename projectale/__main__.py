@@ -184,8 +184,9 @@ def cmd_ask(args):
         if consent.needed(db, args.project):
             db.allow(args.project, quiz.now_stamp())
         material = prepare_quiz(args.project)
-        name, code, context, asked = quiz.next_material(db, material)
-        choice = exercises.ask_choice(name, code, material.samples, model=args.model, context=context, asked=asked)
+        name, code, context, asked, known = quiz.next_material(db, material)
+        choice = exercises.ask_choice(name, code, material.samples, model=args.model, context=context,
+                                      asked=asked, known=known)
         print(json.dumps({"file": name, **vars(choice)}, ensure_ascii=False))
     except LLMError as error:
         # Exit code 3 asks the mod to show the advice: the person has to do something about it.
@@ -207,9 +208,9 @@ def cmd_quiz(args):
     def start() -> quiz.Background:
         if not args.open:
             return quiz.start_choice(db, material, args.model)
-        name, code, context, earlier = quiz.next_material(db, material)
-        return quiz.Background(name, lambda: (code + "\n\n" + context, exercises.ask_question(
-            name, code, material.samples, model=args.model, context=context, asked=earlier)))
+        name, code, context, earlier, known = quiz.next_material(db, material)
+        return quiz.Background(name, lambda: (code + "\n\n" + context, *exercises.ask_question(
+            name, code, material.samples, model=args.model, context=context, asked=earlier, known=known)))
 
     try:
         for number in range(1, args.count + 1):
@@ -223,7 +224,7 @@ def cmd_quiz(args):
             if job:
                 result = wait(job, t("making_question"))
                 if args.open:
-                    code, question = result
+                    code, question, concept, area = result
                 else:
                     card, question = result, result["question"]
                 material.asked.append(question)
@@ -237,6 +238,8 @@ def cmd_quiz(args):
                     break
                 good = result[2] == "good"
                 db.save_exercise(exercises.Exercise(quiz.now_stamp(), str(root), job.name, *result))
+                if concept:
+                    db.save_concept(str(root), question, job.name, concept, area)
             else:
                 result = show_choice(card["file"], card)
                 if result is None:

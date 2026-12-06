@@ -2,10 +2,12 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from projectale.dashboard import exercise_section
-from projectale.exercises import (MAX_CODE, Exercise, ask_choice, ask_question, check_answer, edited_files,
-                                  find_links, find_quote, pick_file, project_context, read_code)
+from projectale.exercises import (ARCHITECTURE, MAX_CODE, Exercise, ask_choice, ask_question, check_answer,
+                                  edited_files, find_links, find_quote, pick_architecture, pick_file,
+                                  project_context, question_prompt, read_code)
 from projectale.llm import LLMError
 from projectale.models import Message, Session
 from projectale.storage import Storage
@@ -72,7 +74,10 @@ class ExercisesTest(unittest.TestCase):
     def test_question_and_verdict_are_checked(self):
         def answers(reply):
             return lambda prompt, model: reply
-        self.assertEqual(ask_question("a.py", "x", "hi", ask=answers('{"question": "Why?"}')), "Why?")
+        self.assertEqual(ask_question("a.py", "x", "hi", ask=answers('{"question": "Why?"}'), architecture=False),
+                         ("Why?", "", ""))
+        reply = json.dumps({"question": "Why?", "concept": " async/await ", "area": "Python"})
+        self.assertEqual(ask_question("a.py", "x", "hi", ask=answers(reply)), ("Why?", "async/await", "Python"))
         reply = json.dumps({"verdict": "partial", "feedback": "Almost."})
         self.assertEqual(check_answer("q", "x", "a", ask=answers(reply)), ("partial", "Almost."))
         for bad in ("nope", '{"verdict": "great", "feedback": "f"}', '{"verdict": "good", "feedback": ""}'):
@@ -89,6 +94,37 @@ class ExercisesTest(unittest.TestCase):
         for bad in (["a", "b"], ["a", "a", "b"], "abc", ["a", "b", ""]):
             with self.assertRaises(LLMError):
                 ask_choice("a.py", "x", "hi", ask=answers(bad))
+
+    def test_concept_questions_by_default_architecture_now_and_then(self):
+        prompts = []
+
+        def ask(prompt, model):
+            prompts.append(prompt)
+            return json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.",
+                               "concept": "SQL JOIN", "area": "Databases"})
+        choice = ask_choice("a.py", "x", "hi", ask=ask, context="<project_map>\nmap\n</project_map>",
+                            known=["CORS", "SQL JOIN"], architecture=False)
+        self.assertEqual((choice.concept, choice.area), ("SQL JOIN", "Databases"))
+        self.assertIn("general knowledge", prompts[-1])
+        self.assertIn("<known_concepts>\nCORS\nSQL JOIN\n</known_concepts>", prompts[-1])
+        self.assertNotIn("<project_map>", prompts[-1])  # a concept needs only the code
+        self.assertIn('"options"', prompts[-1])  # replay.about() tells a choice by it
+        ask_choice("a.py", "x", "hi", ask=ask, context="<project_map>\nmap\n</project_map>", architecture=True)
+        self.assertIn("<project_map>", prompts[-1])
+        self.assertIn(ARCHITECTURE, prompts[-1])
+        with mock.patch("projectale.exercises.random.random", return_value=0.1):
+            self.assertTrue(pick_architecture())
+        with mock.patch("projectale.exercises.random.random", return_value=0.5):
+            self.assertFalse(pick_architecture())
+        self.assertNotIn('"options"', question_prompt(False) + question_prompt(True))
+
+    def test_a_missing_concept_is_left_empty(self):
+        for extra in ({}, {"concept": 5, "area": "Python"}, {"concept": " ", "area": "Python"}):
+            reply = json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.", **extra})
+            choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply, architecture=False)
+            self.assertEqual((choice.concept, choice.area), ("", ""))
+        choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply, architecture=True)
+        self.assertEqual((choice.concept, choice.area), (ARCHITECTURE, "Architecture"))
 
     def test_saved_and_shown_escaped(self):
         db = Storage(self.base / "test.db")

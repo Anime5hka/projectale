@@ -30,8 +30,9 @@ def main(questions: int):
         with Storage(config.DB_PATH) as db:
             for _ in range(questions):
                 material.used.clear()  # the demo project has one file: ask about it again
-                name, code, context, earlier = quiz.next_material(db, material)
-                choice = exercises.ask_choice(name, code, material.samples, context=context, asked=earlier)
+                name, code, context, earlier, known = quiz.next_material(db, material)
+                choice = exercises.ask_choice(name, code, material.samples, context=context, asked=earlier,
+                                              known=known)
                 material.asked.append(choice.question)
                 print(f"  {name}: {choice.question}")
     print("Saved to", demo.answers_file())
