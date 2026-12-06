@@ -1,4 +1,5 @@
 import { expect, mock, test } from 'claude-code/testing'
+import type { TestBody } from 'claude-code/testing'
 
 const BAND = {
   plugin: 'projectale-quiz',
@@ -16,6 +17,7 @@ test('a wrong answer shows the explanation and the quote, and is saved', async (
   const saved: string[] = []
   const clock = mock.clock(on)
   on('session.cwd', () => ({ value: '/p' }))
+  on('session.id', () => ({ value: 'now' }))
   on('env.get', () => ({ value: '/home/me' }))
   // allowed in this project, and asked long ago: the mock clock starts at 0
   on('store.get', (_, e) => ({ value: e.key.startsWith('allow:') ? true : -1e12 }))
@@ -45,6 +47,7 @@ test('nothing runs before the person allows the project', async ($, on) => {
   const stored: Record<string, unknown> = {}
   mock.clock(on)
   on('session.cwd', () => ({ value: '/p' }))
+  on('session.id', () => ({ value: 'now' }))
   on('env.get', () => ({ value: '/home/me' }))
   on('store.get', (_, e) => ({ value: stored[e.key] as never }))
   on('store.set', (_, e) => {
@@ -73,6 +76,7 @@ test('a failure the person must fix is shown; other failures stay quiet', async 
   const clock = mock.clock(on)
   let exitCode = 3
   on('session.cwd', () => ({ value: '/p' }))
+  on('session.id', () => ({ value: 'now' }))
   on('env.get', () => ({ value: '/home/me' }))
   on('store.get', (_, e) => ({ value: e.key.startsWith('allow:') ? true : -1e12 }))
   on('store.set', () => ({ value: undefined }))
@@ -98,4 +102,100 @@ test('a failure the person must fix is shown; other failures stay quiet', async 
   const quiet = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect(await quiet.find({ type: 'Text', text: /Projectale/ })).toBeUndefined()
   await quiet.unmount()
+})
+
+const RAN = { stderr: '', isStdoutTruncated: false, isStderrTruncated: false }
+
+function engine(on: Parameters<TestBody>[1], stored: Record<string, unknown>) {
+  on('session.cwd', () => ({ value: '/p' }))
+  on('session.id', () => ({ value: 'now' }))
+  on('env.get', () => ({ value: '/home/me' }))
+  on('store.get', (_, e) => ({ value: stored[e.key] as never }))
+  on('store.set', (_, e) => {
+    stored[e.key] = e.value
+    return { value: undefined }
+  })
+}
+
+test('/projectale analyze runs the program on this project and shows what it printed', async ($, on) => {
+  const runs: string[][] = []
+  engine(on, {})
+  on('process.run', (_, e) => {
+    runs.push([...e.argv])
+    expect(e.init?.cwd).toBe('/home/me')
+    expect(e.init?.timeoutMs).toBe(600_000) // an analysis takes minutes
+    return { value: { ...RAN, exitCode: 0, stdout: 'Task setting: say what done looks like' } }
+  })
+
+  const done = await $.command.run({ command: 'projectale', args: 'analyze' } as never)
+  expect(done.text).toBe('Task setting: say what done looks like')
+  expect(runs[0]?.slice(-3)).toEqual(['analyze', '--project', '/p'])
+})
+
+test('without the program, the commands say how to install it', async ($, on) => {
+  engine(on, {})
+  on('process.run', () => ({ value: { ...RAN, exitCode: 1, stdout: '', stderr: 'No module named projectale' } }))
+  on('process.spawn', async function* () {
+    yield { stream: 'stderr' as const, text: 'No module named projectale' }
+    return { value: { code: 1, signal: null } }
+  })
+
+  for (const args of ['analyze', 'dashboard']) {
+    const done = await $.command.run({ command: 'projectale', args } as never)
+    expect(done.text).toContain('pip install --upgrade')
+  }
+})
+
+test('/projectale dashboard starts the server once and gives its address', async ($, on) => {
+  const started: string[][] = []
+  engine(on, {})
+  on('process.spawn', async function* (_, e) {
+    started.push([...e.argv])
+    yield { stream: 'stdout' as const, text: 'Dashboard is running\nhttp://127.0.0.1:8765\n' }
+    await new Promise(() => {}) // a server runs until stopped
+    return { value: { code: 0, signal: null } }
+  })
+
+  const first = await $.command.run({ command: 'projectale', args: 'dashboard' } as never)
+  expect(first.text).toContain('http://127.0.0.1:8765')
+  const again = await $.command.run({ command: 'projectale', args: 'dashboard' } as never)
+  expect(again.text).toContain('http://127.0.0.1:8765')
+  expect(started.length).toBe(1)
+  expect(started[0]?.slice(-3)).toEqual(['dashboard', '--project', '/p'])
+})
+
+test('after a session with work in an allowed project, the next one offers analysis and runs nothing', async ($, on) => {
+  const ran: string[] = []
+  const stored: Record<string, unknown> = { 'allow:/p': true, 'worked:/p': 'before' }
+  engine(on, stored)
+  on('command.register', () => ({ value: undefined as never }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('process.run', (_, e) => {
+    ran.push(e.argv.join(' '))
+    return { value: { ...RAN, exitCode: 0, stdout: '' } }
+  })
+
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true } as never)
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: /projectale analyze/ })).toBeDefined()
+  expect(stored['worked:/p']).toBe('now') // once only
+  expect(ran.length).toBe(0)
+  await ui.unmount()
+})
+
+test('no hint where questions are off', async ($, on) => {
+  engine(on, { 'allow:/p': false, 'worked:/p': 'before' })
+  on('command.register', () => ({ value: undefined as never }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+
+  await $.session.start({ cwd: '/p', surface: 'terminal', isInteractive: true } as never)
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: /projectale analyze/ })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('an unknown word lists the commands', async ($, on) => {
+  engine(on, {})
+  const done = await $.command.run({ command: 'projectale', args: 'quiz' } as never)
+  expect(done.text).toBe('Type /projectale on, off, analyze or dashboard.')
 })
