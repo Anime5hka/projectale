@@ -59,8 +59,8 @@ async function projectale($: EngineInterface, args: string[], stdin?: string, ti
 async function fetchQuestion($: EngineInterface) {
   try {
     const ran = await projectale($, ['ask', '--project', await $.session.cwd()])
-    if (ran.exitCode === NEEDS_ACTION) throw new NeedsAction(ran.stderr.trim().split('\n')[0])
-    if (ran.exitCode !== 0) throw new Error(ran.stderr.trim().split('\n').pop())
+    if (ran.exitCode === NEEDS_ACTION) throw new NeedsAction(ran.stderr.trim().split(/\r?\n/)[0])
+    if (ran.exitCode !== 0) throw new Error(ran.stderr.trim().split(/\r?\n/).pop())
     const question: Question = JSON.parse(ran.stdout)
     await update($, card, (): Card => ({ status: 'asked', question }))
   } catch (error) {
@@ -105,7 +105,7 @@ async function analyzeLatest($: EngineInterface) {
   try {
     const ran = await projectale($, ['analyze', '--project', cwd], undefined, 10 * 60 * 1000)
     await $.store.set(`worked:${cwd}`, await $.session.id()) // the hint has done its job
-    return (ran.stdout + '\n' + ran.stderr).trim() || 'Projectale: no output.'
+    return (ran.stdout + '\n' + ran.stderr).replace(/\r\n/g, '\n').trim() || 'Projectale: no output.'
   } catch (error) {
     if (error instanceof NotInstalled) return NOT_INSTALLED
     return `Projectale: ${error instanceof Error ? error.message : error}`
@@ -147,7 +147,7 @@ async function openDashboard($: EngineInterface) {
     } catch {
       continue // this command does not exist on this computer
     }
-    if (!TOO_OLD.test(output)) return `Projectale: ${output.trim().split('\n').pop() || 'the dashboard stopped.'}`
+    if (!TOO_OLD.test(output)) return `Projectale: ${output.trim().split(/\r?\n/).pop() || 'the dashboard stopped.'}`
   }
   return NOT_INSTALLED
 }

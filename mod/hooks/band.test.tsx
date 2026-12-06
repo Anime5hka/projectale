@@ -235,3 +235,23 @@ test('a question may take as long as the program gives the model', async ($, on)
   await clock.advance(5)
   expect(limits[0]).toBeGreaterThan(300_000) // projectale/llm.py waits up to 300 s for the model
 })
+
+test('on Windows the program ends its lines with \\r\\n: the message keeps none of it', async ($, on) => {
+  const clock = mock.clock(on)
+  on('session.cwd', () => ({ value: 'C:\\p' }))
+  on('session.id', () => ({ value: 'now' }))
+  on('env.get', () => ({ value: 'C:\\Users\\me' }))
+  on('store.get', (_, e) => ({ value: e.key.startsWith('allow:') ? true : -1e12 }))
+  on('store.set', () => ({ value: undefined }))
+  on('process.run', () => ({
+    value: { ...RAN, exitCode: 3, stdout: '', stderr: 'Log in to Claude Code.\r\n(claude failed: /login)\r\n' },
+  }))
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+
+  await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
+  await clock.advance(5)
+  await clock.advance(5)
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /Log in/ }))?.text).toBe('Projectale: Log in to Claude Code.')
+  await ui.unmount()
+})
