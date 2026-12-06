@@ -4,7 +4,7 @@
 
 An AI coach for people who already build software with AI and want to get better at it, using their own real projects. [Описание на русском](README.ru.md)
 
-Projectale reads your Claude Code sessions, shows the moments where you could have worked better and what to write next time, and asks short questions about how your project is built.
+Projectale reads your Claude Code sessions, shows the moments where you could have worked better and what to write next time, and asks short questions on the concepts and technologies your code uses (now and then on how your project is built).
 
 It is not a course. You need the basics: you have used an AI coding agent and know a little programming. Projectale picks up from there and trains you on the work you are already doing.
 
@@ -34,7 +34,7 @@ In your project folder:
 python -m projectale              # menu
 python -m projectale analyze      # review the latest session
 python -m projectale dashboard    # reports and progress in the browser
-python -m projectale quiz         # short questions about how your code fits together
+python -m projectale quiz         # short questions on concepts your code uses
 python -m projectale rate         # mark findings right or wrong, comment, pick between two versions
 python -m projectale feedback     # send your comment and ratings to the authors, only if you want
 ```
@@ -73,7 +73,7 @@ An optional Claude Code mod shows a question above the prompt while Claude is bu
 
 - Only sessions of the project you choose are analyzed. The first time in each project, Projectale shows what will be sent and asks you to allow it.
 - The analysis runs through your own Claude Code (`claude -p`): a shortened transcript of the session is **sent to Anthropic**, and it uses your usage limits.
-- `quiz` sends a part of one code file the AI edited, a list of which of those files use which, function names from up to 3 connected files, a few of your recent prompts (to match your language), earlier questions and your answer.
+- `quiz` sends a part of one code file the AI edited, names of concepts asked about before, for one question in five also a list of which of those files use which and function names from up to 3 connected files, a few of your recent prompts (to match your language), earlier questions and your answer.
 - Before sending, common kinds of keys, passwords and email addresses are hidden. This is pattern matching and can miss things.
 - Reports and a copy of the analyzed sessions, with the same kinds of secrets masked, are stored on your computer in `~/.projectale/`. The dashboard is reachable only from your computer.
 - The mod sends the same data as `quiz`, only in projects where you allowed it.
