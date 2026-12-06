@@ -147,7 +147,8 @@ if __name__ == "__main__":
 
 class BrowserQuizTest(unittest.TestCase):
     CARD = {"question": "Where is data saved?", "options": ["In a file", "In memory", "Nowhere"],
-            "explanation": "app.py writes a file.", "quote": "path.write_text(data)"}
+            "explanation": "app.py writes a file.", "quote": "path.write_text(data)",
+            "concept": "file I/O", "area": "Python"}
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -214,9 +215,11 @@ class BrowserQuizTest(unittest.TestCase):
         with Storage(self.db_path) as db:
             self.assertEqual(db.list_exercises()[0].verdict, "missed")
             self.assertEqual(len(db.due_reviews(str(self.root), "2100-01-01")), 1)
+            self.assertEqual(db.concept_names(), ["file I/O"])
 
         self.card(left=1)
         self.assertEqual(len(self.asked), 3)  # the second was made while the first was answered
+        self.assertIn("<known_concepts>\nfile I/O\n</known_concepts>", self.asked[-1])
 
     def test_asks_once_before_sending_anything(self):
         reply = self.post("/quiz/next", {"project": str(self.root), "left": 0})
@@ -462,3 +465,24 @@ class RatingAfterNewReviewTest(unittest.TestCase):
             self.assertEqual(db.get_ratings(), {("s1", 0, "give-a-check"): True})
             self.assertEqual(db.get_notes(), {})
             db.close()
+
+
+class OpenQuizTest(unittest.TestCase):
+    def test_an_open_answer_saves_its_concept(self):
+        from argparse import Namespace
+        from projectale import __main__ as cli, config, quiz
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            (root / "app.py").write_text("x = 1\n" * 50, encoding="utf-8")
+            material = quiz.Material(root, [root / "app.py"], {}, "hi")
+            args = Namespace(project=str(root), count=1, model="m", open=True, allow=True)
+            with mock.patch.object(config, "DB_PATH", root / "t.db"), \
+                    mock.patch.object(cli, "prepare_quiz", return_value=material), \
+                    mock.patch.object(cli, "allowed", return_value=True), \
+                    mock.patch.object(cli.exercises, "ask_question", return_value=("Q?", "CORS", "Web & HTTP")), \
+                    mock.patch.object(cli, "run_open", return_value=("Q?", "my answer", "good", "Yes.")), \
+                    redirect_stdout(io.StringIO()):
+                cli.cmd_quiz(args)
+            with Storage(root / "t.db") as db:
+                self.assertEqual(db.list_exercises()[0].question, "Q?")
+                self.assertEqual(db.knowledge()[0][:2], ("CORS", "Web & HTTP"))

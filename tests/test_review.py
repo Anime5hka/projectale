@@ -35,6 +35,17 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual([e.verdict for e in self.db.list_exercises()], ["missed"])
         self.assertEqual(self.db.repeat_score(), (1, 1))
 
+    def test_the_concept_is_saved_with_first_tries_and_repeats(self):
+        card = {**CARD, "concept": "atomic file writes", "area": "Python"}
+        review.record(self.db, self.root, card, 1, START)
+        again = review.next_due(self.db, self.root, LATER)
+        self.assertEqual((again["concept"], again["area"]), ("atomic file writes", "Python"))
+        review.record(self.db, self.root, again, again["correct"], LATER)
+        self.assertEqual(self.db.concept_names(), ["atomic file writes"])
+        self.assertEqual([row[0] for row in self.db.knowledge()], ["atomic file writes"] * 2)
+        review.record(self.db, self.root, {**CARD, "question": "Other?"}, 0, LATER)  # no concept: none saved
+        self.assertEqual(self.db.concept_names(), ["atomic file writes"])
+
     def test_right_answers_are_not_repeated(self):
         review.record(self.db, self.root, CARD, 0, START)
         self.assertIsNone(review.next_due(self.db, self.root, LATER))

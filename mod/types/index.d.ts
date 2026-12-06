@@ -5,6 +5,8 @@ export type Question = {
   correct: number
   explanation: string
   quote: string
+  concept?: string // what general knowledge it tests; sent back with the answer
+  area?: string
   review?: boolean // asked again after a miss
 }
 

@@ -31,7 +31,7 @@ def _digest(code: str) -> str:
 
 
 def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetime | None = None):
-    """Save an answer. card: file, question, options, correct, explanation, quote, and review."""
+    """Save an answer. card: file, question, options, correct, explanation, quote, concept, area, review."""
     now = now or datetime.now(timezone.utc)
     right = picked == card["correct"]
     if card.get("review"):
@@ -40,12 +40,15 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
         answer = "don't know" if picked is None else card["options"][picked]
         db.save_exercise(Exercise(_stamp(now), str(root), card["file"], card["question"], answer,
                                   "good" if right else "missed", card["explanation"]))
+    if card.get("concept"):
+        db.save_concept(str(root), card["question"], card["file"], card["concept"], card.get("area") or "")
     if right:
         db.drop_review(str(root), card["question"])
         return
     code = _read(root, card["file"])
     if code is not None:
         stored = {k: card[k] for k in ("file", "question", "options", "correct", "explanation", "quote")}
+        stored.update(concept=card.get("concept") or "", area=card.get("area") or "")
         stored["digest"] = _digest(code)
         db.save_review(str(root), card["question"], json.dumps(stored, ensure_ascii=False), _stamp(now + DELAY))
 

@@ -39,7 +39,7 @@ def prepare(sessions: list[Session], project: str) -> Material:
 
 
 def next_material(db: Storage, material: Material):
-    """The file to ask about: (its name, its code, its connections, earlier questions)."""
+    """The file to ask about: (its name, its code, its connections, earlier questions, known concepts)."""
     root = material.root
     if not all(f.is_file() for f in material.files):  # deleted or renamed since
         material.files = [f for f in material.files if f.is_file()]
@@ -51,7 +51,8 @@ def next_material(db: Storage, material: Material):
     name = path.relative_to(root).as_posix()
     material.used.append(name)
     earlier = list(dict.fromkeys([*reversed(material.asked), *(e.question for e in done)]))
-    return name, exercises.read_code(path), exercises.project_context(path, material.links, root), earlier
+    return (name, exercises.read_code(path), exercises.project_context(path, material.links, root), earlier,
+            db.concept_names())
 
 
 def now_stamp() -> str:
@@ -82,9 +83,9 @@ class Background:
 
 def start_choice(db: Storage, material: Material, model: str, ask=ask_claude) -> Background:
     """Begin making a 3-option question; its result is a card."""
-    name, code, context, earlier = next_material(db, material)
+    name, code, context, earlier, known = next_material(db, material)
     return Background(name, lambda: {"file": name, **vars(exercises.ask_choice(
-        name, code, material.samples, model=model, ask=ask, context=context, asked=earlier))})
+        name, code, material.samples, model=model, ask=ask, context=context, asked=earlier, known=known))})
 
 
 PUBLIC = ("file", "question", "options", "review")
