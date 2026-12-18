@@ -171,6 +171,9 @@ def wait(job: quiz.Background, text: str):
     return job.result
 
 
+NO_MATERIAL = 4
+
+
 def cmd_ask(args):
     """For the Claude Code mod: print one question as JSON, or with --save store the answer from stdin."""
     sys.stdout.reconfigure(encoding="utf-8")
@@ -195,7 +198,9 @@ def cmd_ask(args):
                                       asked=asked, known=known)
         print(json.dumps({"file": name, **vars(choice)}, ensure_ascii=False))
     except quiz.NoMaterial as error:
-        sys.exit(str(error))
+        # Exit code 4: nothing to ask about yet, and no model was called; the plugin may try again soon.
+        print(error, file=sys.stderr)
+        sys.exit(NO_MATERIAL)
     except LLMError as error:
         # Exit code 3 asks the mod to show the advice: the person has to do something about it.
         print(friendly(error), file=sys.stderr)

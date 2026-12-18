@@ -423,3 +423,27 @@ test('a question answered as a guess says so and is saved as not sure', async ($
   expect(JSON.parse(saved[0] ?? '{}')).toMatchObject({ picked: 0, sure: false })
   await ui.unmount()
 })
+
+test('a project with no code from the AI yet does not use up the pause', async ($, on) => {
+  const deleted: string[] = []
+  const clock = mock.clock(on)
+  on('session.cwd', () => ({ value: '/p' }))
+  on('session.id', () => ({ value: 'now' }))
+  on('env.get', () => ({ value: '/home/me' }))
+  on('store.get', (_, e) => ({ value: e.key.startsWith('allow:') ? true : -1e12 }))
+  on('store.set', () => ({ value: undefined }))
+  on('store.delete', (_, e) => {
+    deleted.push(e.key)
+    return { value: undefined }
+  })
+  on('process.run', () => ({ value: { ...RAN, exitCode: 4, stderr: 'No code written by the AI was found.' } }))
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+
+  await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
+  await clock.advance(5)
+  await clock.advance(5)
+  expect(deleted).toContain('asked:/p')
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text' })).toBeUndefined() // nothing to show for it
+  await ui.unmount()
+})

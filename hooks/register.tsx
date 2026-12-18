@@ -32,6 +32,10 @@ class NotInstalled extends Error {}
 // The program says the person has to act (log in, wait for limits): worth a line above the prompt.
 class NeedsAction extends Error {}
 const NEEDS_ACTION = 3
+// Nothing to ask about yet (the AI has edited no code here): no model was called, so the next
+// prompt may try again without waiting out the pause.
+const NO_MATERIAL = 4
+class NoMaterial extends Error {}
 
 // The question comes in the person's language; the words around it follow it.
 const LABELS = {
@@ -77,6 +81,7 @@ async function fetchQuestion($: EngineInterface) {
   try {
     const ran = await projectale($, ['ask', '--project', await $.session.cwd()])
     if (ran.exitCode === NEEDS_ACTION) throw new NeedsAction(ran.stderr.trim().split(/\r?\n/)[0])
+    if (ran.exitCode === NO_MATERIAL) throw new NoMaterial(ran.stderr.trim().split(/\r?\n/)[0])
     if (ran.exitCode !== 0) throw new Error(ran.stderr.trim().split(/\r?\n/).pop())
     const question: Question = JSON.parse(ran.stdout)
     // Only in place of its own "loading": /projectale off meanwhile cleared it.
@@ -84,6 +89,7 @@ async function fetchQuestion($: EngineInterface) {
   } catch (error) {
     // No question is not worth interrupting the person; a missing program or a step for them is.
     $.ui.log(`projectale: no question (${error instanceof Error ? error.message : error})`)
+    if (error instanceof NoMaterial) await $.store.delete(`asked:${await $.session.cwd()}`)
     await update($, card, (current): Card | null => {
       if (current?.status !== 'loading') return current
       if (error instanceof NotInstalled) return { status: 'missing' }

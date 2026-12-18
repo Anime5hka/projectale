@@ -58,9 +58,9 @@ STRINGS = {
                       "Прогресс и полные отчёты в дашборде: /projectale в Claude Code"),
     # quiz
     "no_ai_code": ("No code written by the AI was found in this folder's Claude Code sessions.\n"
-                   "Run this in a project folder, or pass --project <folder>.",
+                   "Questions start once the AI has edited code here (or pass --project <folder>).",
                    "В сессиях Claude Code этой папки нет кода, который написал ИИ.\n"
-                   "Запусти в папке проекта или укажи --project <папка>."),
+                   "Вопросы появятся, когда ИИ поправит здесь код (или укажи --project <папка>)."),
     "question_of": ("Question {number} of {count}", "Вопрос {number} из {count}"),
     "asked_again": ("{file}, asked again", "{file}, повтор"),
     "making_question": ("Making a question", "Готовлю вопрос"),
