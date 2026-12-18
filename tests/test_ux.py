@@ -538,10 +538,14 @@ class TerminalGuessTest(unittest.TestCase):
     CARD = {"question": "Where is data saved?", "options": ["In a file", "In memory", "Nowhere"],
             "correct": 0, "explanation": "It writes a file.", "quote": ""}
 
-    def pick(self, *replies):
+    def pick(self, *replies, back=True):
+        """(picked, sure) as saved, or None if nothing was; and what was printed."""
         from projectale import __main__ as cli
+        saved = []
+        save = lambda picked, sure: saved.append((picked, sure)) or back
         with mock.patch.object(cli.ui, "ask", side_effect=replies), redirect_stdout(io.StringIO()) as out:
-            return cli.show_choice("app.py", self.CARD), out.getvalue()
+            cli.show_choice("app.py", self.CARD, save)
+        return (saved or [None])[0], out.getvalue()
 
     def test_a_trailing_g_marks_a_guess_in_either_layout(self):
         self.assertEqual(self.pick("1g")[0], (0, False))
@@ -551,6 +555,28 @@ class TerminalGuessTest(unittest.TestCase):
         self.assertIsNone(self.pick("q")[0])
         with mock.patch.object(i18n, "LANG", "en"):
             self.assertIn("though a guess", self.pick("1g")[1])
+            self.assertNotIn("though a guess", self.pick("1g", back=False)[1])  # nothing comes back
+            self.assertNotIn("again in 3 days", self.pick("2", back=False)[1])
+
+    def test_the_terminal_quiz_saves_answers(self):
+        from projectale import __main__ as cli
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(cli.config, "DB_PATH", Path(folder) / "db"):
+            root = Path(folder).resolve()
+            (root / "app.py").write_text("path.write_text(data)\n")
+            card = {**self.CARD, "file": "app.py"}
+            material = mock.Mock(root=root, asked=[])
+            job = mock.Mock(name="job")
+            job.name = "app.py"
+            for reply, sure in (("1", 1), ("1g", 0)):
+                with mock.patch.object(cli, "prepare_quiz", return_value=material), \
+                        mock.patch.object(cli, "allowed", return_value=True), \
+                        mock.patch.object(cli.quiz, "start_choice", return_value=job), \
+                        mock.patch.object(cli, "wait", return_value=card), \
+                        mock.patch.object(cli.ui, "ask", side_effect=[reply]), redirect_stdout(io.StringIO()):
+                    cli.cmd_quiz(mock.Mock(project=folder, count=1, open=False, model="sonnet", allow=True))
+                with Storage(Path(folder) / "db") as db:
+                    rows = db.conn.execute("SELECT sure, correct FROM confidence ORDER BY rowid").fetchall()
+                self.assertEqual(rows[-1], (sure, 1))
 
     def test_the_plugin_answer_keeps_its_guess(self):
         from projectale import __main__ as cli

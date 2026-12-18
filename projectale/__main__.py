@@ -109,8 +109,9 @@ def cmd_analyze(args):
     print("\n" + ui.color("  " + t("after_analyze"), ui.DIM))
 
 
-def show_choice(name: str, card: dict) -> tuple | None:
-    """Show a 3-option question. Returns (picked or None for "don't know", sure), or None to stop."""
+def show_choice(name: str, card: dict, save) -> tuple | None:
+    """Show a 3-option question and save the answer with save(picked, sure), which says whether the
+    question comes back. Returns (picked or None for "don't know",), or None to stop."""
     print("\n" + ui.box([(card["question"], ui.BOLD)]) + "\n")
     for number, option in enumerate(card["options"], 1):
         # Wrap first, then color the number, so color codes do not count as width.
@@ -128,15 +129,16 @@ def show_choice(name: str, card: dict) -> tuple | None:
         return None
     picked = None if reply == "?" else int(reply[0]) - 1
     right = picked == card["correct"]
-    print("\n" + (ui.success(t("right_guess" if guess else "right")) if right else ui.color(
+    back = save(picked, None if picked is None else not guess)
+    print("\n" + (ui.success(t("right_guess" if guess and back else "right")) if right else ui.color(
         "  " + t("not_quite", number=card["correct"] + 1), ui.YELLOW)))
     print(ui.under(card["explanation"]))
     if not right:
         if card["quote"]:
             print("\n" + ui.color("    " + t("from_file", file=name), ui.DIM))
             print(ui.code(card["quote"]))
-        print(ui.under(t("see_again"), ui.DIM))
-    return picked, None if picked is None else not guess
+        if back:
+            print(ui.under(t("see_again"), ui.DIM))
     return (picked,)
 
 
@@ -254,11 +256,11 @@ def cmd_quiz(args):
                 if concept:
                     db.save_concept(str(root), question, job.name, concept, area)
             else:
-                result = show_choice(card["file"], card)
+                result = show_choice(card["file"], card,
+                                     lambda picked, sure: review.record(db, root, card, picked, sure=sure))
                 if result is None:
                     break
                 good = result[0] == card["correct"]
-                review.record(db, root, card, *result)
             answered += 1
             right += good
     except LLMError as error:
