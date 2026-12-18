@@ -265,8 +265,11 @@ export const register: Register = on => {
   on('prompt.submit', async ($, e, next) => {
     const result = await next(e)
     if (e.command) return result
-    // The plugin speaks the language of the person's latest prompt with letters.
-    if (/\p{L}/u.test(e.text)) await $.store.set('lang', /[а-яё]/i.test(e.text) ? 'ru' : 'en')
+    // The plugin speaks the language the person writes in. Any Russian is enough; English needs a
+    // sentence of the person's own, not "ok" or a pasted error, which a Russian speaker sends too.
+    const latin = e.text.match(/\b[a-z]{2,}\b/gi) ?? []
+    if (/[а-яё]/i.test(e.text)) await $.store.set('lang', 'ru')
+    else if (latin.length >= 5 && !e.text.trim().includes('\n')) await $.store.set('lang', 'en')
 
     const current = await read($, card)
     // An unanswered question stays. A finished card has been read by now. "loading" is left to

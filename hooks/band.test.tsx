@@ -467,4 +467,10 @@ test('the plugin speaks the language the person writes in', async ($, on) => {
   expect(await ui.find({ type: 'Text', text: /задавать вопросы/ })).toBeDefined()
   await ui.unmount()
   expect((await $.command.run({ command: 'projectale', args: 'off' } as never) as { text: string }).text).toMatch(/выключены/)
+  // "ok" or a pasted error does not switch it to English; an English request does
+  await $.prompt.submit({ text: 'ok', wait: false, origin: { kind: 'composer' } })
+  await $.prompt.submit({ text: 'npm ERR! missing script: dev\nat run', wait: false, origin: { kind: 'composer' } })
+  expect(stored.lang).toBe('ru')
+  await $.prompt.submit({ text: 'please add a button that saves the list', wait: false, origin: { kind: 'composer' } })
+  expect(stored.lang).toBe('en')
 })
