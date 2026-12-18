@@ -561,3 +561,12 @@ class TerminalGuessTest(unittest.TestCase):
                 cli.cmd_ask(mock.Mock(save=True, project=folder))
             with Storage(Path(folder) / "db") as db:
                 self.assertEqual(len(db.due_reviews(str(Path(folder).resolve()), "2100-01-01")), 1)
+
+    def test_a_project_without_ai_code_exits_with_4_for_the_plugin(self):
+        from projectale import __main__ as cli
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(cli.config, "DB_PATH", Path(folder) / "db"), \
+                mock.patch.object(cli, "read_sessions", return_value=[]), \
+                mock.patch.object(cli.sys, "stderr", io.StringIO()):
+            with self.assertRaises(SystemExit) as stop:
+                cli.cmd_ask(mock.Mock(save=False, project=folder))
+            self.assertEqual(stop.exception.code, cli.NO_MATERIAL)
