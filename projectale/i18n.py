@@ -138,8 +138,10 @@ STRINGS = {
         "Про другие проекты спросим отдельно."),
     "consent_ask": ("Allow for this project? y = yes, Enter = no", "Разрешить для этого проекта? y = да, Enter = нет"),
     "consent_declined": ("Nothing was sent.", "Ничего не отправлено."),
-    "consent_flag": ("Run it in a terminal to answer, or add --allow if the person has already agreed.",
-                     "Запусти в терминале, чтобы ответить, или добавь --allow, если человек уже согласился."),
+    "consent_flag": ("To allow it: type /projectale on in Claude Code, or run this in a terminal to answer "
+                     "(an agent adds --allow once the person has agreed).",
+                     "Чтобы разрешить: напиши /projectale on в Claude Code или запусти это в терминале и ответь "
+                     "(агент добавляет --allow, когда человек уже согласился)."),
     "err_missing": ("Claude Code is not installed or not on PATH. Install it and log in, then try again.",
                     "Claude Code не установлен или не найден в PATH. Установи его, войди и попробуй снова."),
     "err_timeout": ("The model took too long. Check the internet (without it Claude Code keeps retrying "
