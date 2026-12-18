@@ -3,20 +3,30 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Card, Question } from '../types'
 
-const card = atom({ plugin: 'projectale-quiz', key: 'card' } as const, null)
+const card = atom({ plugin: 'projectale', key: 'card' } as const, null)
 const PAUSE = 20 * 60 * 1000 // between two questions: each one uses the person's Claude limits
 
-// The program may be on PATH (pipx) or only importable (pip). With -c, drop the project
-// folder from the import path, so its files can never run in place of ours.
-const RUN_MODULE = 'import sys; sys.path[:] = [p for p in sys.path if p]; from projectale.__main__ import main; main()'
-const COMMANDS = [['projectale'], ['python', '-c', RUN_MODULE], ['python3', '-c', RUN_MODULE]]
+// The plugin ships the program: its Python code is in this plugin's folder, the same version as
+// these hooks, so nothing else has to be installed but Python. The code folder goes first on the
+// import path and the empty entry (the current folder) is dropped, so no other files named
+// projectale can run in place of ours. Python older than 3.10 says so in words TOO_OLD knows.
+const OWN = 'import os, sys; sys.version_info < (3, 10) and sys.exit("Python was not found: Projectale needs 3.10 or newer");' +
+  ' sys.path[:] = [os.environ["PROJECTALE_CODE"]] + [p for p in sys.path if p];' +
+  ' from projectale.__main__ import main; main()'
+// "py -3" is the Windows launcher; a program installed with pipx brings its own Python.
+const PYTHONS = [['python'], ['python3'], ['py', '-3']]
 
-// A missing program, or one older than the commands used here. On Windows "python" may be only
-// the alias that offers the Microsoft Store: it says "Python was not found".
+type Launch = { argv: string[]; env?: Record<string, string> }
+const launches = ($: EngineInterface): Launch[] => [
+  ...PYTHONS.map(python => ({ argv: [...python, '-c', OWN], env: { PROJECTALE_CODE: $.plugin.root } })),
+  { argv: ['projectale'] },
+]
+
+// No Python, or one too old. On Windows "python" may be only the alias that offers the Microsoft
+// Store: it says "Python was not found". An old program from pipx does not know newer commands.
 const TOO_OLD = /No module named|invalid choice|unrecognized arguments|Python was not found/
-const INSTALL = 'python -m pip install --upgrade https://github.com/Anime5hka/projectale/archive/main.zip'
-const NOT_INSTALLED = `Projectale is not installed or is too old. Install it:\n  ${INSTALL}\n` +
-  'If pip says externally-managed-environment, use pipx install --force with the same link. More in INSTALL.md.'
+const NOT_INSTALLED = 'Projectale needs Python 3.10 or newer: https://www.python.org/downloads/\n' +
+  'Install it (on Windows, tick "Add python.exe to PATH"), then restart Claude Code.'
 
 class NotInstalled extends Error {}
 // The program says the person has to act (log in, wait for limits): worth a line above the prompt.
@@ -40,10 +50,10 @@ async function homeFolder($: EngineInterface) {
 // Longer than the program waits for the model (300 s in projectale/llm.py), so its own message comes back.
 async function projectale($: EngineInterface, args: string[], stdin?: string, timeoutMs = 6 * 60 * 1000) {
   const home = await homeFolder($)
-  for (const command of COMMANDS) {
+  for (const launch of launches($)) {
     const started = await $.clock.now()
     try {
-      const ran = await $.process.run([...command, ...args], { cwd: home, stdin, timeoutMs })
+      const ran = await $.process.run([...launch.argv, ...args], { cwd: home, stdin, timeoutMs, env: launch.env })
       // A missing or old program: try the next way to start it.
       if (!TOO_OLD.test(ran.stderr)) return ran
     } catch {
@@ -54,7 +64,7 @@ async function projectale($: EngineInterface, args: string[], stdin?: string, ti
       // This command does not exist on this computer.
     }
   }
-  throw new NotInstalled('the projectale program was not found')
+  throw new NotInstalled('no Python 3.10 or newer was found')
 }
 
 async function fetchQuestion($: EngineInterface) {
@@ -129,10 +139,10 @@ async function openDashboard($: EngineInterface) {
   } catch {
     return NOT_INSTALLED
   }
-  for (const command of COMMANDS) {
+  for (const launch of launches($)) {
     let output = ''
     try {
-      const pieces = $.process.spawn({ argv: [...command, ...argv], cwd: home })[Symbol.asyncIterator]()
+      const pieces = $.process.spawn({ argv: [...launch.argv, ...argv], cwd: home, env: launch.env })[Symbol.asyncIterator]()
       for (let piece = await pieces.next(); !piece.done; piece = await pieces.next()) {
         output += piece.value.text
         // Only a port followed by something else is whole: the output comes in pieces of any size.
@@ -242,8 +252,8 @@ export const register: Register = on => {
     if (current.status === 'missing') {
       return (
         <Box flexDirection="column">
-          <Text color="warning">Projectale is not installed or is too old.</Text>
-          <Text dimColor>{INSTALL}</Text>
+          <Text color="warning">Projectale needs Python 3.10 or newer.</Text>
+          <Text dimColor>https://www.python.org/downloads/ (then restart Claude Code)</Text>
           <Button key="close" plain hotkey="0" label="Close" onPress={close} />
         </Box>
       )

@@ -2,7 +2,7 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
 const BAND = {
-  plugin: 'projectale-quiz',
+  plugin: 'projectale',
   component: 'AbovePrompt',
   requestId: 'band',
   props: { hasSurvey: false, isCollapsed: false, isWorking: true, maxRows: 20, bodyColumns: 80, scroll: { offset: 0, bodyRows: 19 }, view: {} },
@@ -150,7 +150,7 @@ test('/projectale analyze in a project the person allowed passes that on', async
   expect(runs[0]?.slice(-4)).toEqual(['analyze', '--project', '/p', '--allow'])
 })
 
-test('without the program, the commands say how to install it', async ($, on) => {
+test('without Python, the commands say where to get it', async ($, on) => {
   engine(on, {})
   on('process.run', () => ({ value: { ...RAN, exitCode: 1, stdout: '', stderr: 'No module named projectale' } }))
   on('process.spawn', async function* () {
@@ -160,8 +160,22 @@ test('without the program, the commands say how to install it', async ($, on) =>
 
   for (const args of ['analyze', 'dashboard']) {
     const done = await $.command.run({ command: 'projectale', args } as never)
-    expect(done.text).toContain('pip install --upgrade')
+    expect(done.text).toContain('python.org/downloads')
   }
+})
+
+test('the plugin runs its own copy of the program first, from its folder', async ($, on) => {
+  const runs: { argv: string[]; env?: Record<string, string> }[] = []
+  engine(on, {})
+  on('process.run', (_, e) => {
+    runs.push({ argv: [...e.argv], env: e.init?.env })
+    return { value: { ...RAN, exitCode: 0, stdout: 'done' } }
+  })
+  await $.command.run({ command: 'projectale', args: 'analyze' } as never)
+  expect(runs.length).toBe(1)
+  expect(runs[0]?.argv.slice(0, 2)).toEqual(['python', '-c'])
+  expect(runs[0]?.argv[2]).toContain('os.environ["PROJECTALE_CODE"]')
+  expect(runs[0]?.env?.PROJECTALE_CODE).toMatch(/./) // the plugin's own folder
 })
 
 test('the Windows "python" that only opens the Store counts as no program', async ($, on) => {
@@ -180,7 +194,7 @@ test('the Windows "python" that only opens the Store counts as no program', asyn
 
   for (const args of ['analyze', 'dashboard']) {
     const done = await $.command.run({ command: 'projectale', args } as never)
-    expect(done.text).toContain('pip install --upgrade')
+    expect(done.text).toContain('python.org/downloads')
   }
 })
 

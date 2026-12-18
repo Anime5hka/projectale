@@ -1,6 +1,6 @@
 """Removes the hook that version 0.2 added to a project's .claude/settings.local.json.
 
-Questions now come from the Claude Code mod in the mod/ folder.
+Questions now come from the Claude Code plugin (hooks/ at the root of the repository).
 """
 import json
 from pathlib import Path

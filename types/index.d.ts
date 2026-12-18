@@ -21,6 +21,6 @@ export type Card =
 
 declare module 'claude-code' {
   interface PluginState {
-    'projectale-quiz': { card: Card | null }
+    projectale: { card: Card | null }
   }
 }

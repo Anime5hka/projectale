@@ -11,3 +11,7 @@ dist/
 00_General_Rules.md
 01_AI_Solutions.md
 image.png
+
+# Written by Claude Code for type-checking the plugin
+.claude-plugin/types/
+tsconfig.json

@@ -15,7 +15,7 @@ It is not a course. You need the basics: you have used an AI coding agent and kn
 | **Reviews your sessions** | Finds the prompt where a clearer task, a smaller step or a check would have helped, quotes it, says what it cost in that session and gives a better prompt to use next time. Every finding comes with a practice from the documentation of Anthropic, OpenAI and Google. |
 | **Asks about what your code uses** | Short questions on the concepts behind your own code (async/await, SQL JOIN, CORS…), asked in general form so you learn the idea, not the project by heart. One in five is about how your project is built. Missed questions come back after 3, 10 and 20 days. |
 | **Shows what you know** | A knowledge graph of every concept you were asked about: known well, learning, or worth repeating. Known well needs right answers at least 3 days apart, so one lucky guess does not count. |
-| **Works inside Claude Code** | An optional mod shows a question above the prompt while the AI works, and `/projectale` opens the dashboard. |
+| **Works inside Claude Code** | It is a Claude Code plugin: a question shows above the prompt while the AI works, and `/projectale` opens the dashboard. |
 
 ![The Progress page with sample data](docs/dashboard.png)
 
@@ -25,30 +25,32 @@ It is not a course. You need the basics: you have used an AI coding agent and kn
 
 ## Install
 
-You need [Claude Code](https://code.claude.com) (logged in) and Python 3.10+.
+You need [Claude Code](https://code.claude.com) (logged in, version 2.1.335 or later) and [Python 3.10+](https://www.python.org/downloads/). Nothing else: Projectale comes as a Claude Code plugin with its program inside.
 
-**Ask your AI agent.** Paste this into Claude Code:
+In Claude Code, type:
 
-> Install Projectale. Read https://raw.githubusercontent.com/Anime5hka/projectale/main/INSTALL.md and follow it.
+```
+/plugin install projectale --marketplace Anime5hka/projectale
+```
 
-**Or do it yourself.** The same command updates an older version:
+Then, in a project where you want questions, type `/projectale on`. To update later: `/plugin marketplace update projectale`.
+
+<details>
+<summary>Without the plugin: install with pip, for the terminal</summary>
 
 ```
 python -m pip install --upgrade https://github.com/Anime5hka/projectale/archive/main.zip
 ```
 
+Or paste this into Claude Code and let it install: *Install Projectale. Read https://raw.githubusercontent.com/Anime5hka/projectale/main/INSTALL.md and follow it.*
+</details>
+
 ## Use
 
 Two places, nothing else to learn:
 
-- **Claude Code, where you work.** With the [mod](#inside-claude-code), a question about your project shows up while the AI writes code. `/projectale` opens the dashboard.
-- **The dashboard, where you look.** In your project folder run:
-
-  ```
-  python -m projectale
-  ```
-
-  It opens in your browser and is reachable only from your computer. Then:
+- **Claude Code, where you work.** With the plugin, a question about your project shows up while the AI writes code. `/projectale` opens the dashboard.
+- **The dashboard, where you look.** Type `/projectale` in Claude Code and open the address it gives (with pip: run `python -m projectale` in your project folder). It is reachable only from your computer. Then:
 
   1. **Progress:** press **Review** for new sessions. Each finding shows what you wrote, what was missing and a better prompt to copy.
   2. **Questions:** three short questions at a time. Press **Not sure, guessing** (or G) if you guess: a right guess still comes back. At the end you see how the round went.
@@ -63,7 +65,7 @@ Two places, nothing else to learn:
 </details>
 
 <details>
-<summary>Terminal commands, if you prefer them</summary>
+<summary>Terminal commands, if you installed with pip</summary>
 
 ```
 python -m projectale analyze      # review the latest session (--last 3, --again, --project <folder>)
@@ -80,21 +82,14 @@ python -m projectale projects     # folders that have sessions
 
 ## Inside Claude Code
 
-An optional Claude Code mod shows a question above the prompt while Claude is busy, and lets you start Projectale without leaving Claude Code. Nothing new opens. The mod only runs the installed program: Projectale works the same without it. Install the program first, then type this in Claude Code (in a terminal):
-
-```
-/plugin install projectale-quiz --marketplace Anime5hka/projectale
-```
-
 - Nothing is sent until you type `/projectale on` in a project. `/projectale off` stops it.
 - Answer by pressing `1`, `2` or `3` in an **empty** prompt, without Enter (with Enter it goes to Claude as a message); `4` if you do not know, `0` closes. A wrong answer shows how it works, with lines from your code.
 - At most one question in 20 minutes per project.
-- `/projectale analyze` analyzes the latest session of this project (inside a session, that is the current one), the same as `python -m projectale analyze`. It uses your limits.
 - `/projectale` starts the dashboard for this project and shows its address. It stops when the Claude Code session ends.
+- `/projectale analyze` analyzes the latest session of this project (inside a session, that is the current one). It uses your limits.
 - Where questions are on, a new session after one with work offers `/projectale analyze`. It never analyzes by itself.
-- If the program is not installed, the commands show how to install it.
-- It needs a Claude Code version that supports mods (made with 2.1.335). Without it, use `quiz`.
-- Remove it with `/plugin uninstall projectale-quiz@projectale`.
+- Without Python 3.10+, the commands say where to get it.
+- Had the older `projectale-quiz` mod? Remove it with `/plugin uninstall projectale-quiz@projectale`, then install as above.
 
 ## Where your data goes
 
@@ -103,29 +98,25 @@ An optional Claude Code mod shows a question above the prompt while Claude is bu
 - `quiz` sends a part of one code file the AI edited, names of concepts asked about before, for one question in five also a list of which of those files use which and function names from up to 3 connected files, a few of your recent prompts (to match your language), earlier questions and your answer.
 - Before sending, common kinds of keys, passwords and email addresses are hidden. This is pattern matching and can miss things.
 - Reports and a copy of the analyzed sessions, with the same kinds of secrets masked, are stored on your computer in `~/.projectale/`. The dashboard is reachable only from your computer.
-- The mod sends the same data as `quiz`, only in projects where you allowed it.
+- Questions in Claude Code send the same data as `quiz`, only in projects where you typed `/projectale on`.
 - `feedback` shows the whole text first. By default it has ratings, comments, the version and the system, no session text. It is sent only if you submit the GitHub issue yourself, and that issue is public.
 
 ## Uninstall
 
-```
-python -m pip uninstall projectale
-```
-
-Then delete the folder `~/.projectale/`.
+`/plugin uninstall projectale@projectale` in Claude Code (with pip: `python -m pip uninstall projectale`). Then delete the folder `~/.projectale/`.
 
 ## Status
 
 Early version, tried on Windows and Linux. How accurate the analysis is has not been measured yet: `rate` is there for that.
 
-Works: Claude Code sessions, 49 practices from the documentation of Anthropic, OpenAI and Google, AI analysis, dashboard, questions on the concepts your code uses, knowledge graph, Claude Code mod.
+Works: Claude Code sessions, 49 practices from the documentation of Anthropic, OpenAI and Google, AI analysis, dashboard, questions on the concepts your code uses, knowledge graph, Claude Code plugin.
 Planned: a new offline demo, an Antigravity adapter.
 
 ## Development
 
 ```
 python -m unittest discover -s tests -v
-claude plugin test mod
+claude plugin test .
 ```
 
 ```
@@ -146,7 +137,9 @@ projectale/
   dashboard.py     — local website (dashboard.css, dashboard.js)
   knowledge.py     — mastery per concept and the layout of the knowledge graph
   __main__.py      — commands
-mod/               — Claude Code mod: questions above the prompt, /projectale commands
+.claude-plugin/    — the plugin manifest and the marketplace that lists it
+hooks/             — the plugin's hooks: questions above the prompt, /projectale commands
+types/             — types of the plugin's state
 tests/             — unit tests
 ```
 

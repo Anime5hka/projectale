@@ -1,5 +1,5 @@
 {
   "name": "projectale",
   "owner": { "name": "Anime5hka" },
-  "plugins": [{ "name": "projectale-quiz", "source": "./mod" }]
+  "plugins": [{ "name": "projectale", "source": "./" }]
 }

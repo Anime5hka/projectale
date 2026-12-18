@@ -223,8 +223,7 @@ def exercise_section(db: Storage, project: str | None = None) -> str:
     done = [e for e in db.list_exercises() if not project or same_folder(e.project, project)]
     if not done:
         return (f"<h2>{t('exercises')}</h2><p class='muted'>"
-                + t("exercises_empty", link=f"<a href='/quiz'>{t('nav_quiz')}</a>",
-                    command="<code>python -m projectale quiz</code>") + "</p>")
+                + t("exercises_empty", link=f"<a href='/quiz'>{t('nav_quiz')}</a>") + "</p>")
     good = sum(e.verdict == "good" for e in done)
     cards = "".join(
         f"<details><summary>{t('verdict_' + e.verdict) if e.verdict in ('good', 'partial', 'missed') else escape(e.verdict)}"
@@ -280,7 +279,6 @@ def index_page(db: Storage, project: str | None = None) -> str:
     pairs = [(s, r) for s, r in every if not project or same_folder(s.project, project)]
     if not every:
         return page(t("no_reports"), NEW_SESSIONS + f"<p>{t('no_reports_text')}</p>"
-                                     "<div class='quote better'>python -m projectale analyze</div>"
                                      + weak_concepts(db) + exercise_section(db), "/")
     numbers = {"reviewed": len(pairs), "finding": sum(len(r.findings) for _, r in pairs),
                "idea": sum(len(r.tips) for _, r in pairs)}

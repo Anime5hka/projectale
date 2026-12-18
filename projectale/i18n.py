@@ -38,10 +38,10 @@ STRINGS = {
     "menu_hint_enter": ("Enter, or choose a number (q = quit)", "Enter или номер (q — выход)"),
     "menu_wrong": ("Type a number from 1 to {count}, or q.", "Введи номер от 1 до {count} или q."),
     # analyze
-    "no_sessions_for": ("No Claude Code sessions for {project}\nSee your folders with: projectale projects\n"
-                        "Then run: projectale analyze --project <folder>",
-                        "Нет сессий Claude Code для {project}\nСписок папок: projectale projects\n"
-                        "Потом: projectale analyze --project <папка>"),
+    "no_sessions_for": ("No Claude Code sessions for {project} yet. Work on it with Claude Code first.\n"
+                        "The dashboard (/projectale in Claude Code) shows every folder that has sessions.",
+                        "Для {project} ещё нет сессий Claude Code. Сначала поработай в нём с Claude Code.\n"
+                        "Дашборд (/projectale в Claude Code) показывает все папки, где есть сессии."),
     "session_of": ("Session {number} of {count}", "Сессия {number} из {count}"),
     "reading_session": ("Reading the session, usually 1-2 minutes", "Читаю сессию, обычно 1–2 минуты"),
     "already_analyzed": ("Already reviewed, nothing new in it. The saved report (to redo it: analyze --again):",
@@ -51,11 +51,11 @@ STRINGS = {
     "next_time": ("Next time", "В следующий раз"),
     "next_time_v1": ("Next time, version 1", "В следующий раз, вариант 1"),
     "or_v2": ("Or version 2", "Или вариант 2"),
-    "say_which": ("Say which is better: python -m projectale rate, or in the dashboard",
-                  "Какой лучше? Скажи в python -m projectale rate или в дашборде"),
+    "say_which": ("Say which is better on the session's page in the dashboard",
+                  "Какой лучше, можно отметить на странице сессии в дашборде"),
     "idea": ("Idea: ", "Идея: "),
-    "after_analyze": ("Progress and full reports: python -m projectale dashboard",
-                      "Прогресс и полные отчёты: python -m projectale dashboard"),
+    "after_analyze": ("Progress and full reports are in the dashboard: /projectale in Claude Code",
+                      "Прогресс и полные отчёты в дашборде: /projectale в Claude Code"),
     # quiz
     "no_ai_code": ("No code written by the AI was found in this folder's Claude Code sessions.\n"
                    "Run this in a project folder, or pass --project <folder>.",
@@ -213,8 +213,10 @@ STRINGS = {
     "chart_label": ("Findings per session, oldest to newest, by skill. The list below has the numbers.",
                     "Замечания по сессиям, от старых к новым, по навыкам. Числа есть в списке ниже."),
     "no_reports": ("No reports yet", "Отчётов пока нет"),
-    "no_reports_text": ("Run this in your project folder, then reload this page:",
-                        "Запусти это в папке проекта и обнови страницу:"),
+    "no_reports_text": ("Sessions you can review show up above, with a Review button. "
+                        "If there are none, work on a project with Claude Code first.",
+                        "Сессии, которые можно разобрать, появятся выше, с кнопкой «Разобрать». "
+                        "Если их нет, сначала поработай над проектом с Claude Code."),
     "confirmed": ("findings you confirmed", "замечаний подтверждено"),
     "try_next": ("Try this next", "Попробуй в следующий раз"),
     "from": ("From", "Из сессии"),
@@ -227,8 +229,8 @@ STRINGS = {
     "col_times": ("Times flagged", "Сколько раз"),
     "col_last": ("Last flagged", "Последний раз"),
     "exercises": ("Exercises", "Упражнения"),
-    "exercises_empty": ("None yet. Open {link}, or run {command} while the AI is working.",
-                        "Пока нет. Открой {link} или запусти {command}, пока ИИ работает."),
+    "exercises_empty": ("None yet. Open {link}. With the plugin, questions also show up in Claude Code while the AI works.",
+                        "Пока нет. Открой {link}. С плагином вопросы появляются и в Claude Code, пока ИИ работает."),
     "ex_score": ("Understood {good} of {count} on the first try.", "С первого раза понято: {good} из {count}."),
     "ex_repeat": (" Missed ones asked again later: {right} of {count}.",
                   " Повторы ошибочных: верно {right} из {count}."),
