@@ -158,14 +158,14 @@ async function openDashboard($: EngineInterface) {
   return NOT_INSTALLED
 }
 
-const USAGE = 'Type /projectale on, off, analyze or dashboard.'
+const USAGE = 'Type /projectale to open the dashboard, or /projectale on, off or analyze.'
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'projectale',
-      description: 'Projectale: questions on or off, analyze the latest session, open the dashboard',
-      argumentHint: 'on | off | analyze | dashboard',
+      description: 'Projectale: open the dashboard; on or off for questions; analyze the latest session',
+      argumentHint: '[on | off | analyze]',
     })
     // Since the last session here there was work to look at: say so once, never analyze by itself.
     const cwd = await $.session.cwd()
@@ -181,7 +181,8 @@ export const register: Register = on => {
   on('command.run', { command: 'projectale' }, async ($, e) => {
     const word = e.args.trim()
     if (word === 'analyze') return { text: await analyzeLatest($), isTextDisplayOnly: true }
-    if (word === 'dashboard') return { text: await openDashboard($) }
+    // Alone, the command opens the one place to look at everything.
+    if (word === '' || word === 'dashboard') return { text: await openDashboard($) }
     if (word !== 'on' && word !== 'off') return { text: USAGE }
     await setAllowed($, word === 'on')
     return {

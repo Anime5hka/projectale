@@ -15,7 +15,7 @@ It is not a course. You need the basics: you have used an AI coding agent and kn
 | **Reviews your sessions** | Finds the prompt where a clearer task, a smaller step or a check would have helped, quotes it, says what it cost in that session and gives a better prompt to use next time. Every finding comes with a practice from the documentation of Anthropic, OpenAI and Google. |
 | **Asks about what your code uses** | Short questions on the concepts behind your own code (async/await, SQL JOIN, CORS…), asked in general form so you learn the idea, not the project by heart. One in five is about how your project is built. Missed questions come back after 3, 10 and 20 days. |
 | **Shows what you know** | A knowledge graph of every concept you were asked about: known well, learning, or worth repeating. Known well needs right answers at least 3 days apart, so one lucky guess does not count. |
-| **Works inside Claude Code** | An optional mod shows a question above the prompt while the AI works, and adds `/projectale analyze` and `/projectale dashboard`. |
+| **Works inside Claude Code** | An optional mod shows a question above the prompt while the AI works, and `/projectale` opens the dashboard. |
 
 ![The Progress page with sample data](docs/dashboard.png)
 
@@ -39,24 +39,44 @@ python -m pip install --upgrade https://github.com/Anime5hka/projectale/archive/
 
 ## Use
 
-In your project folder:
+Two places, nothing else to learn:
+
+- **Claude Code, where you work.** With the [mod](#inside-claude-code), a question about your project shows up while the AI writes code. `/projectale` opens the dashboard.
+- **The dashboard, where you look.** In your project folder run:
+
+  ```
+  python -m projectale
+  ```
+
+  It opens in your browser and is reachable only from your computer. Then:
+
+  1. **Progress:** press **Review** for new sessions. Each finding shows what you wrote, what was missing and a better prompt to copy.
+  2. **Questions:** three short questions at a time. Press **Not sure, guessing** (or G) if you guess: a right guess still comes back. At the end you see how the round went.
+  3. **Knowledge:** what you know well, what you are learning, and the answers you were sure of but got wrong.
+
+<details>
+<summary>How repeats and levels work</summary>
+
+- A question you miss comes back after 3 days; answered right, again after 10 and then 20 days. A miss starts over from 3 days. If that code has changed, it is not asked again.
+- Known well needs right answers at least 3 days apart, so one lucky guess does not count.
+- A session already reviewed is not sent again: its saved report is shown.
+</details>
+
+<details>
+<summary>Terminal commands, if you prefer them</summary>
 
 ```
-python -m projectale              # menu
-python -m projectale analyze      # review the latest session
-python -m projectale dashboard    # reports and progress in the browser
-python -m projectale quiz         # short questions on concepts your code uses
-python -m projectale rate         # mark findings right or wrong, comment, pick between two versions
-python -m projectale feedback     # send your comment and ratings to the authors, only if you want
+python -m projectale analyze      # review the latest session (--last 3, --again, --project <folder>)
+python -m projectale quiz         # questions in the terminal
+python -m projectale rate         # mark findings right or wrong
+python -m projectale feedback     # send a comment to the authors (also a link at the bottom of the dashboard)
+python -m projectale menu         # all of the above as a menu
+python -m projectale projects     # folders that have sessions
 ```
 
-- In the menu, Enter opens the dashboard, the main place to work; the menu also says what is worth doing there now (new sessions to review, missed questions to repeat). Started outside a project, it lets you pick a folder.
-- A question you miss comes back after 3 days; answered right, again after 10 and then 20 days. A miss starts over from 3 days. If that code has changed, it is not asked again. The dashboard compares first tries with repeats.
-- `analyze --last 3` reviews several sessions, `--project <folder>` picks another folder, `projects` lists folders that have sessions. A session already reviewed is not sent again: its saved report is shown. `--again` reviews it anew.
-- On the Questions tab, press "Not sure, guessing" (or G) before you answer if you are guessing: a right guess still comes back for a repeat. Answers you were sure of but got wrong are listed first on the Knowledge tab, since those gaps are the easiest to miss. After three questions you see how the round went and what comes back.
-- In the dashboard you can also review new sessions (a button on the Progress page), answer the questions (the Questions tab) and rate findings (on a session's page). The Knowledge tab shows, across all projects, which concepts from the questions you know well (right answers at least 3 days apart) and which are worth repeating.
 - The interface is in English or Russian, following your system. Set `PROJECTALE_LANG=en` or `ru` to choose.
 - If your Python scripts folder is on PATH, you can type `projectale` instead of `python -m projectale`.
+</details>
 
 ## Inside Claude Code
 
@@ -70,7 +90,7 @@ An optional Claude Code mod shows a question above the prompt while Claude is bu
 - Answer by pressing `1`, `2` or `3` in an **empty** prompt, without Enter (with Enter it goes to Claude as a message); `4` if you do not know, `0` closes. A wrong answer shows how it works, with lines from your code.
 - At most one question in 20 minutes per project.
 - `/projectale analyze` analyzes the latest session of this project (inside a session, that is the current one), the same as `python -m projectale analyze`. It uses your limits.
-- `/projectale dashboard` starts the dashboard for this project and shows its address. It stops when the Claude Code session ends.
+- `/projectale` starts the dashboard for this project and shows its address. It stops when the Claude Code session ends.
 - Where questions are on, a new session after one with work offers `/projectale analyze`. It never analyzes by itself.
 - If the program is not installed, the commands show how to install it.
 - It needs a Claude Code version that supports mods (made with 2.1.335). Without it, use `quiz`.

@@ -15,6 +15,7 @@ You are installing Projectale for the person you work with. Follow the steps in 
 
 3. Check it: `python -m projectale --help` must list the commands.
 4. Tell the person how to start: run `python -m projectale` in their project folder, in their own terminal.
+   It opens the dashboard in the browser, where everything else is. Ctrl+C stops it.
 
 Do not do these without the person's clear yes:
 

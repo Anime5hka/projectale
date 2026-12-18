@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
-from projectale import consent, i18n, knowledge
+from projectale import consent, feedback, i18n, knowledge
 from projectale.i18n import count, t, word
 from projectale.llm import ask_claude
 from projectale.quiz import BrowserQuiz, NoMaterial
@@ -48,7 +48,33 @@ def page(title: str, body: str, current: str = "", subtitle: str = "") -> str:
             f"<nav>{''.join(nav_link(url, name, current) for url, name in nav)}</nav></div></header>"
             + f"<main><h1 dir='auto'>{escape(title)}</h1>"
             + (f"<p class='subtitle'>{escape(subtitle)}</p>" if subtitle else "")
-            + f"{body}</main></body></html>")
+            + f"{body}</main><footer><a href='/feedback'>{t('nav_feedback')}</a></footer></body></html>")
+
+
+def feedback_page(db: Storage, query: dict) -> str:
+    """Write a comment, see everything that would be sent, then open GitHub. Nothing is sent from here:
+    the person submits the issue themselves."""
+    comment = query.get("comment", [""])[0][:4000]
+    texts = query.get("texts", [""])[0] == "1" and bool(db.get_ratings())
+    box = (f"<label class='label' for='comment'>{t('fb_comment_label')}</label>"
+           f"<textarea id='comment' name='comment' rows='5' dir='auto'>{escape(comment)}</textarea>")
+    if db.get_ratings():
+        box += (f"<label class='check'><input type='checkbox' name='texts' value='1'{' checked' if texts else ''}>"
+                f" {t('fb_texts_label')}</label>")
+    form = (f"<form class='panel feedback' method='get' action='/feedback'>{box}"
+            f"<input type='hidden' name='preview' value='1'>"
+            f"<button class='primary' type='submit'>{t('fb_preview')}</button></form>")
+    if "preview" not in query:
+        return page(t("nav_feedback"), form, "/feedback", t("fb_subtitle"))
+    report = feedback.build(db, comment, texts)
+    url, filled = feedback.issue_url(report)
+    shown = (f"<section class='panel'><h2>{t('fb_everything')}</h2>"
+             f"<pre class='quote report' dir='auto'>{escape(report)}</pre>"
+             f"<p class='warning'>{t('fb_public')}</p>"
+             + ("" if filled else f"<p>{t('fb_too_long_page')}</p>")
+             + f"<a class='primary button' href='{escape(url)}' target='_blank' rel='noopener noreferrer'>"
+             f"{t('fb_open_page')}</a><p class='muted'>{t('fb_check')}</p></section>")
+    return page(t("nav_feedback"), shown + form, "/feedback", t("fb_subtitle"))
 
 
 def nav_link(url: str, name: str, current: str) -> str:
@@ -608,6 +634,8 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
                     html = techniques_page(db)
                 elif url.path == "/knowledge":
                     html = knowledge_page(db)
+                elif url.path == "/feedback":
+                    html = feedback_page(db, parse_qs(url.query))
                 elif url.path == "/quiz":
                     known["sessions"] = None  # Claude Code may have written more since
                     found = folders()

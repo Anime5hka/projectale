@@ -210,7 +210,7 @@ test('/projectale dashboard starts the server once and gives its address', async
 
   const first = await $.command.run({ command: 'projectale', args: 'dashboard' } as never)
   expect(first.text).toContain('http://127.0.0.1:8765')
-  const again = await $.command.run({ command: 'projectale', args: 'dashboard' } as never)
+  const again = await $.command.run({ command: 'projectale', args: '' } as never) // the command alone
   expect(again.text).toContain('http://127.0.0.1:8765')
   expect(started.length).toBe(1)
   expect(started[0]?.slice(-3)).toEqual(['dashboard', '--project', '/p'])
@@ -279,7 +279,7 @@ test('no hint where questions are off', async ($, on) => {
 test('an unknown word lists the commands', async ($, on) => {
   engine(on, {})
   const done = await $.command.run({ command: 'projectale', args: 'quiz' } as never)
-  expect(done.text).toBe('Type /projectale on, off, analyze or dashboard.')
+  expect(done.text).toBe('Type /projectale to open the dashboard, or /projectale on, off or analyze.')
 })
 
 test('a program that runs out of time is not taken for a missing one, and is not started again', async ($, on) => {

@@ -22,6 +22,19 @@ class FeedbackTest(unittest.TestCase):
         self.db.close()
         self.tmp.cleanup()
 
+    def test_the_dashboard_shows_everything_before_github(self):
+        from projectale.dashboard import feedback_page
+        form = feedback_page(self.db, {})
+        self.assertIn("<textarea", form)
+        self.assertNotIn("github.com", form)  # nothing to open before the text is shown
+        self.db.save_rating("s1", self.finding, True)
+        shown = feedback_page(self.db, {"comment": ["<b>nice</b>"], "preview": ["1"]})
+        self.assertIn("&lt;b&gt;nice&lt;/b&gt;", shown)
+        self.assertIn("Findings rated right: 1 of 1", shown)
+        self.assertIn("https://github.com/Anime5hka/projectale/issues/new?", shown)
+        self.assertNotIn("SecretProject", shown)  # finding texts only when asked
+        self.assertIn("SecretProject", feedback_page(self.db, {"texts": ["1"], "preview": ["1"]}))
+
     def test_both_versions_are_kept(self):
         self.assertEqual(self.db.get_latest_report("s1").findings, [self.finding])
 

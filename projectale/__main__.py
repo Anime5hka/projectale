@@ -1,4 +1,4 @@
-"""Command line entry point. Run `python -m projectale` for the menu."""
+"""Command line entry point. `python -m projectale` opens the dashboard; `menu` is the terminal menu."""
 import argparse
 import json
 import os
@@ -363,8 +363,8 @@ def cmd_dashboard(args):
     if server is None:
         sys.exit(t("dash_no_port", port=args.port))
     url = f"http://127.0.0.1:{server.server_address[1]}"
-    print("\n" + ui.box([(t("dash_running"), ui.BOLD), (url, ui.ACCENT), (t("dash_stop"), ui.DIM)]),
-          flush=True)
+    print("\n" + ui.box([(t("dash_running"), ui.BOLD), (url, ui.ACCENT), (t("dash_stop"), ui.DIM),
+                         (t("dash_more"), ui.DIM)]), flush=True)
     webbrowser.open(url)
     try:
         server.serve_forever()
@@ -512,10 +512,13 @@ def build_parser() -> argparse.ArgumentParser:
     p = commands.add_parser("feedback", help="send your comment and ratings to the authors, if you want")
     p.set_defaults(run=cmd_feedback)
 
-    p = commands.add_parser("dashboard", help="open the local website with reports")
+    p = commands.add_parser("dashboard", help="open the local website with reports (the default)")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--project", default=os.getcwd(), help="project folder shown first (default: current)")
     p.set_defaults(run=cmd_dashboard)
+
+    p = commands.add_parser("menu", help="the menu in the terminal, for those who prefer it")
+    p.set_defaults(run=lambda args: cmd_menu(parser))
 
     return parser
 
@@ -526,11 +529,12 @@ def main():
         # Redirected output (an AI agent, a file) is written as UTF-8, or non-Latin text is lost.
         stream.reconfigure(errors="replace", **({} if stream.isatty() else {"encoding": "utf-8"}))
     parser = build_parser()
-    args = parser.parse_args()
+    # No command: the dashboard, the one place to work. Commands stay for those who want them.
+    args = parser.parse_args(sys.argv[1:] or ["dashboard"])
     if hasattr(args, "run"):
         args.run(args)
-    else:
-        cmd_menu(parser)
+    else:  # only options, such as --help handled above: nothing to run
+        parser.print_help()
 
 
 if __name__ == "__main__":
