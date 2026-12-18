@@ -417,7 +417,7 @@ test('a question answered as a guess says so and is saved as not sure', async ($
   await clock.advance(5)
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   await ui.press({ key: 'guess' })
-  expect(await ui.find({ type: 'Button', label: /Guessing/ })).toBeDefined()
+  expect((await ui.find({ key: 'guess' }))?.props.label).toBe('✓ Guessing')
   await ui.press({ key: 'option0' })
   expect(await ui.find({ type: 'Text', text: /though a guess/ })).toBeDefined()
   expect(JSON.parse(saved[0] ?? '{}')).toMatchObject({ picked: 0, sure: false })
