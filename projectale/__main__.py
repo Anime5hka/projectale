@@ -195,7 +195,7 @@ def cmd_ask(args):
         # The mod runs this only in projects where the person typed /projectale on: that is consent.
         if consent.needed(db, args.project):
             db.allow(args.project, quiz.now_stamp())
-        material = quiz.prepare(read_sessions(), args.project)  # NoMaterial is answered below
+        material = quiz.prepare(read_sessions(args.project), args.project)  # NoMaterial is answered below
         name, code, context, asked, known = quiz.next_material(db, material)
         choice = exercises.ask_choice(name, code, material.samples, model=args.model, context=context,
                                       asked=asked, known=known)

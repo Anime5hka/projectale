@@ -25,9 +25,13 @@ def _parse(path) -> Session | None:
     return cached[1]
 
 
-def read_sessions() -> list[Session]:
-    """All Claude Code sessions, newest first."""
+def read_sessions(project: str | None = None) -> list[Session]:
+    """All Claude Code sessions, newest first. With a project, only the logs Claude Code keeps for
+    that folder when it can tell which they are: the plugin runs this on every prompt."""
     logs = claude_code.find_logs(config.CLAUDE_LOGS_DIR)
+    if project:
+        own = claude_code.folder_logs(config.CLAUDE_LOGS_DIR, project)
+        logs = own if own else logs
     sessions = filter(None, (_parse(path) for path in logs))
     return sorted(sessions, key=lambda s: s.ended_at, reverse=True)
 

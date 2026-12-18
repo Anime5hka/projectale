@@ -1,9 +1,10 @@
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
 
-from projectale.adapters.claude_code import find_logs, parse_session
+from projectale.adapters.claude_code import find_logs, folder_logs, parse_session
 
 
 def user(content, **extra):
@@ -69,6 +70,17 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
         long = self.parse(user("x" * 100)).title
         self.assertEqual((len(long), long[-1]), (60, "…"))
         self.assertEqual(self.parse({"type": "ai-title", "aiTitle": "Demo"}, user("hi")).title, "Demo")
+
+    def test_the_logs_of_one_folder_are_found_by_its_name(self):
+        project = self.root / "my app.v2"
+        project.mkdir()
+        logs = self.root / "logs"
+        (logs / re.sub(r"[^A-Za-z0-9]", "-", str(project))).mkdir(parents=True)
+        (logs / re.sub(r"[^A-Za-z0-9]", "-", str(project)) / "a.jsonl").write_text("{}")
+        (logs / "-other").mkdir()
+        (logs / "-other" / "b.jsonl").write_text("{}")
+        self.assertEqual([p.name for p in folder_logs(logs, str(project))], ["a.jsonl"])
+        self.assertEqual(folder_logs(logs, str(self.root / "unknown")), [])  # then all are read
 
     def test_generated_user_records_are_skipped(self):
         s = self.parse(

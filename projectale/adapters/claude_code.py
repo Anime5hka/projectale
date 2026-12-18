@@ -26,6 +26,17 @@ def find_logs(logs_dir: Path) -> list[Path]:
     return sorted(logs_dir.glob("*/*.jsonl"))
 
 
+def folder_logs(logs_dir: Path, project: str) -> list[Path]:
+    """The logs of one project folder: Claude Code names the folder of its logs after the project's
+    path with every other character than a letter or digit made "-". [] when there is no such folder
+    (or the name was shortened), so the caller reads them all."""
+    for path in dict.fromkeys((str(project), str(Path(project).resolve()))):  # as typed, then resolved
+        found = sorted((logs_dir / re.sub(r"[^A-Za-z0-9]", "-", path)).glob("*.jsonl"))
+        if found:
+            return found
+    return []
+
+
 def parse_session(path: Path) -> Session | None:
     """Read one log file. Returns None if the person never typed anything."""
     session = Session(id=path.stem, source=SOURCE, project="")
