@@ -13,6 +13,7 @@ from projectale.models import Message, Session
 SOURCE = "claude_code"
 # Long file contents and command output are cut: the analyzer needs the gist.
 TOOL_LIMIT = 500
+TITLE_LIMIT = 60
 # The tool argument that best describes the action, in order of preference.
 MAIN_ARGUMENTS = ("file_path", "command", "pattern", "query", "url", "description")
 # The tool name given to a file changed by a shell command.
@@ -48,8 +49,13 @@ def parse_session(path: Path) -> Session | None:
             session.ended_at = timestamp or session.ended_at
             session.messages.extend(_messages(record, timestamp))
 
-    if not any(m.role == "user" and m.kind == "text" for m in session.messages):
+    prompts = [m.text for m in session.messages if m.role == "user" and m.kind == "text"]
+    if not prompts:
         return None
+    # Sessions run with claude -p get no title: the first request says what it was about.
+    if not session.title:
+        first = prompts[0].splitlines()[0].strip()
+        session.title = first if len(first) <= TITLE_LIMIT else first[:TITLE_LIMIT - 1].rstrip() + "…"
     return session
 
 

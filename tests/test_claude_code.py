@@ -57,6 +57,12 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
         edits = [(m.role, m.text, m.tool_name) for m in s.messages if m.tool_name == "Bash edit"]
         self.assertEqual(edits, [("assistant", "C:/demo/a.py", "Bash edit")])
 
+    def test_without_a_title_the_first_request_names_the_session(self):
+        self.assertEqual(self.parse(user("fix the streak\nit resets")).title, "fix the streak")
+        long = self.parse(user("x" * 100)).title
+        self.assertEqual((len(long), long[-1]), (60, "…"))
+        self.assertEqual(self.parse({"type": "ai-title", "aiTitle": "Demo"}, user("hi")).title, "Demo")
+
     def test_generated_user_records_are_skipped(self):
         s = self.parse(
             user("real prompt"),
