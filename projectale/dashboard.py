@@ -57,7 +57,7 @@ def feedback_page(db: Storage, query: dict) -> str:
     comment = query.get("comment", [""])[0][:4000]
     texts = query.get("texts", [""])[0] == "1" and bool(db.get_ratings())
     box = (f"<label class='label' for='comment'>{t('fb_comment_label')}</label>"
-           f"<textarea id='comment' name='comment' rows='5' dir='auto'>{escape(comment)}</textarea>")
+           f"<textarea id='comment' name='comment' rows='5' dir='auto' maxlength='4000'>{escape(comment)}</textarea>")
     if db.get_ratings():
         box += (f"<label class='check'><input type='checkbox' name='texts' value='1'{' checked' if texts else ''}>"
                 f" {t('fb_texts_label')}</label>")
@@ -226,7 +226,7 @@ def exercise_section(db: Storage, project: str | None = None) -> str:
                 + t("exercises_empty", link=f"<a href='/quiz'>{t('nav_quiz')}</a>") + "</p>")
     good = sum(e.verdict == "good" for e in done)
     cards = "".join(
-        f"<details><summary>{t('verdict_' + e.verdict) if e.verdict in ('good', 'partial', 'missed') else escape(e.verdict)}"
+        f"<details><summary>{t('verdict_' + e.verdict) if e.verdict in ('good', 'partial', 'guessed', 'missed') else escape(e.verdict)}"
         f" · {escape(e.file)} · <span dir='auto'>{escape(e.question)}</span></summary>"
         f"{quoted(t('your_answer_label'), e.answer)}<p dir='auto'>{escape(e.feedback)}</p></details>"
         for e in done[:20])
@@ -411,7 +411,7 @@ def knowledge_page(db: Storage) -> str:
     """Every project: the knowledge belongs to the person, not to one project."""
     items = knowledge.concepts(db.knowledge())
     if not items:
-        return page(t("nav_knowledge"), "<p class='muted'>"
+        return page(t("nav_knowledge"), sure_but_wrong(db) + "<p class='muted'>"
                     + t("knowledge_empty", link=f"<a href='/quiz'>{t('nav_quiz')}</a>") + "</p>", "/knowledge")
     totals = "".join(f"<div><dt>{t('level_' + level)}</dt><dd>{sum(c.level == level for c in items)}</dd></div>"
                      for level in knowledge.LEVELS)

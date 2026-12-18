@@ -1,7 +1,7 @@
 """What the person knows: mastery per concept from their answers, and a fixed layout for the graph."""
 import math
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import datetime, timedelta, timezone
 
 LEVELS = ("weak", "learning", "strong")
 RECENT = 5  # mastery is the mean of the latest answers: what you knew a month ago matters less
@@ -22,8 +22,9 @@ class Concept:
     y: float = 0.0
 
 
-def _day(stamp: str) -> date:
-    return date.fromisoformat(stamp[:10])
+def _moment(stamp: str) -> datetime:
+    moment = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
 def mastery(scores: list[float], times: list[str]) -> tuple[float, str]:
@@ -35,7 +36,7 @@ def mastery(scores: list[float], times: list[str]) -> tuple[float, str]:
     """
     recent = scores[-RECENT:]
     value = sum(recent) / len(recent)
-    right = [_day(at) for score, at in zip(scores, times) if score == 1]
+    right = [_moment(at) for score, at in zip(scores, times) if score == 1]
     recalled = len(right) >= 2 and right[-1] - right[0] >= RECALL
     level = "weak" if value < 0.5 else "learning" if value < 0.8 or not recalled else "strong"
     return value, level

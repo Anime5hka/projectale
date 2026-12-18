@@ -3,7 +3,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from projectale import review
+from projectale import knowledge, review
 from projectale.storage import Storage
 
 CARD = {"file": "app.py", "question": "Where is data saved?", "options": ["file", "memory", "nowhere"],
@@ -36,6 +36,15 @@ class ReviewTest(unittest.TestCase):
         # The first try and the repeat are counted apart.
         self.assertEqual([e.verdict for e in self.db.list_exercises()], ["missed"])
         self.assertEqual(self.db.repeat_score(), (1, 1))
+
+    def test_right_guesses_are_never_known_well(self):
+        card = {**CARD, "concept": "File I/O", "area": "Python"}
+        review.record(self.db, self.root, card, 0, START, sure=False)
+        again = review.next_due(self.db, self.root, LATER)
+        review.record(self.db, self.root, again, again["correct"], LATER, sure=False)
+        self.assertEqual([e.verdict for e in self.db.list_exercises()], ["guessed"])
+        self.assertEqual([row[-1] for row in self.db.knowledge()], [0.5, 0.5])
+        self.assertEqual(knowledge.concepts(self.db.knowledge())[0].level, "learning")
 
     def test_right_repeats_climb_the_ladder_and_a_miss_starts_it_again(self):
         def answer(moment, right):

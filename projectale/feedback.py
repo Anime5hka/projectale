@@ -25,7 +25,7 @@ def build(db: Storage, comment: str, with_texts: bool) -> str:
              f"Version: {release}, system: {platform.system()}",
              f"Findings rated right: {sum(ratings.values())} of {len(ratings)}",
              f"Quiz answers understood: {sum(e.verdict == 'good' for e in exercises)} of {len(exercises)}",
-             "Missed questions asked again, right: {} of {}".format(*db.repeat_score())]
+             "Asked again later, right: {} of {}".format(*db.repeat_score())]
     if comment:
         lines += ["", "### Comment", redact(comment)]
     if ratings:

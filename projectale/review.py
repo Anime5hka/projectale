@@ -40,6 +40,11 @@ def _general(card: dict) -> bool:
     return bool(card.get("concept")) and card["concept"] != ARCHITECTURE
 
 
+def verdict(right: bool, sure: bool | None) -> str:
+    """A right guess is kept apart from a known answer: it is not known yet."""
+    return "missed" if not right else "guessed" if sure is False else "good"
+
+
 def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetime | None = None,
            sure: bool | None = None):
     """Save an answer. card: file, question, options, correct, explanation, quote, concept, area, review.
@@ -54,7 +59,7 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
     else:
         answer = "don't know" if picked is None else card["options"][picked]
         db.save_exercise(Exercise(_stamp(now), str(root), card["file"], card["question"], answer,
-                                  "good" if right else "missed", card["explanation"]))
+                                  verdict(right, sure), card["explanation"]))
     if card.get("concept"):
         db.save_concept(str(root), card["question"], card["file"], card["concept"], card.get("area") or "")
     known = right and sure is not False

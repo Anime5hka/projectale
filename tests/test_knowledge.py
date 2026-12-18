@@ -30,6 +30,9 @@ class MasteryTest(unittest.TestCase):
         self.assertEqual(level([1.0, 1.0], [1, 4])[1], "strong")
         self.assertEqual(level([1.0, 1.0], [1, 3])[1], "learning")  # two days apart: not yet remembered
         self.assertEqual(level([1.0, 1.0], [1, 1])[1], "learning")
+        # three days of time, not three dates: late on the 1st to just after midnight on the 4th
+        late = knowledge.mastery([1.0, 1.0], ["2026-12-01T23:30:00+00:00", "2026-12-04T00:10:00+00:00"])
+        self.assertEqual(late[1], "learning")
         self.assertEqual(level([1.0, 0.5], [1, 9])[1], "learning")
         self.assertEqual(level([0.5, 0.0])[1], "weak")
         # only the latest five count: early misses are forgotten

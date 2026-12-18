@@ -311,15 +311,19 @@ class Storage:
 
     def knowledge(self) -> list[tuple[str, str, str, str, str, float]]:
         """Every answer to a question with a concept, oldest first:
-        (concept, area, project, file, answered_at, score). First tries score good 1, partial 0.5,
-        missed 0; a question asked again scores 1 or 0."""
+        (concept, area, project, file, answered_at, score). First tries score good 1, partial and
+        guessed 0.5, missed 0; a question asked again scores 1, or 0.5 if right by a guess, or 0."""
         return self.conn.execute(
             "SELECT c.concept, c.area, c.project, c.file, e.created_at,"
-            " CASE e.verdict WHEN 'good' THEN 1.0 WHEN 'partial' THEN 0.5 ELSE 0.0 END"
+            " CASE e.verdict WHEN 'good' THEN 1.0 WHEN 'partial' THEN 0.5 WHEN 'guessed' THEN 0.5 ELSE 0.0 END"
             " FROM concepts c JOIN exercises e ON e.project = c.project AND e.question = c.question"
             " UNION ALL"
-            " SELECT c.concept, c.area, c.project, c.file, r.created_at, CAST(r.correct AS REAL)"
+            " SELECT c.concept, c.area, c.project, c.file, r.created_at,"
+            " CASE WHEN r.correct = 1 AND g.sure = 0 THEN 0.5 ELSE CAST(r.correct AS REAL) END"
             " FROM concepts c JOIN repeats r ON r.project = c.project AND r.question = c.question"
+            # the same answer's confidence, saved at the same moment
+            " LEFT JOIN confidence g ON g.project = r.project AND g.question = r.question"
+            " AND g.created_at = r.created_at"
             " ORDER BY 5").fetchall()
 
     # --- consent: projects whose sessions and code the person allowed to send ---
