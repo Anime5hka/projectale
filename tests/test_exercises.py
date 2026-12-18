@@ -24,6 +24,7 @@ class ExercisesTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def write(self, path, text="x = 1"):
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
         return path
 
@@ -56,7 +57,8 @@ class ExercisesTest(unittest.TestCase):
         newer = self.write(self.root / "web.js")
         others = [self.write(self.base / "outside.py"), self.write(self.root / "secrets.py"),
                   self.write(self.root / ".env"), self.write(self.root / "notes.md"),
-                  self.root / "deleted.py", self.root / ".." / "outside.py"]
+                  self.root / "deleted.py", self.root / ".." / "outside.py",
+                  self.write(self.root / "config" / "secrets" / "prod.js")]
         files = edited_files([self.session(good, *others, newer, good)], str(self.root))
         self.assertEqual(files, [good, newer])
 

@@ -126,7 +126,9 @@ def edited_files(sessions: list[Session], project: str) -> list[Path]:
             path = Path(message.text).resolve()
             if (path not in found and path.is_relative_to(root) and path.is_file()
                     and path.suffix.lower() in CODE_SUFFIXES
-                    and not any(word in path.name.lower() for word in SECRET_NAMES)):
+                    # config/secrets/prod.js too: the folder can say it as well as the name
+                    and not any(word in part.lower() for part in path.relative_to(root).parts
+                                for word in SECRET_NAMES)):
                 found.append(path)
     return found
 
