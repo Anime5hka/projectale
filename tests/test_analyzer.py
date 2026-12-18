@@ -73,6 +73,19 @@ class AnalyzerTest(unittest.TestCase):
             self.assertNotIn(value, cleaned)
         self.assertEqual(redact("fix the login bug in app.py"), "fix the login bug in app.py")
 
+    def test_more_secret_forms_are_hidden_and_ordinary_text_is_not(self):
+        hidden = {"export DB_PASS=Hunter2Secret99": "Hunter2", 'Stripe("sk_live_51Hc8abcdefghijklmnop")': "51Hc8",
+                  "hf_" + "a" * 34: "aaaa", "npm_" + "b" * 36: "bbbb", "glpat-" + "c" * 20: "cccc",
+                  "Authorization: Basic YWRtaW46cGFzc3dvcmQ=": "YWRt", "curl -u admin:S3cr3tPassw0rd x": "S3cr3t",
+                  "mysql -u root -pS3cr3tPw db": "S3cr3t", "define('DB_PASSWORD', 'S3cr3tPw')": "S3cr3t",
+                  "'password' => 'S3cr3tPw',": "S3cr3t", "my password is S3cr3tPw": "S3cr3t",
+                  'password: "correct horse battery staple"': "battery", "пароль: S3cr3tPw": "S3cr3t"}
+        for text, secret in hidden.items():
+            self.assertNotIn(secret, redact(text), text)
+        for text in ("add password validation to the form", "passed = run_tests()", "bypass = enabled_flag",
+                     "ls -p /tmp", "mysql -u root -p db", 'git commit -m "pass tests"', "the token, which expires"):
+            self.assertEqual(redact(text), text)
+
     def test_transcript_is_redacted(self):
         session = make_session()
         session.messages[0].text = "my token=abcdef123456"

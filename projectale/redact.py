@@ -9,6 +9,10 @@ HIDDEN = "[HIDDEN]"
 PATTERNS = [
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.DOTALL),
     re.compile(r"\bsk-[A-Za-z0-9_\-]{16,}"),                  # OpenAI, Anthropic
+    re.compile(r"\b[sr]k_(?:live|test)_[A-Za-z0-9]{16,}"),     # Stripe
+    re.compile(r"\bhf_[A-Za-z0-9]{30,}"),                      # Hugging Face
+    re.compile(r"\bnpm_[A-Za-z0-9]{30,}"),                     # npm
+    re.compile(r"\bglpat-[A-Za-z0-9_\-]{20,}"),                # GitLab
     re.compile(r"\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}"),  # GitHub
     re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}"),
     re.compile(r"\bAKIA[0-9A-Z]{16}\b"),                      # AWS
@@ -17,19 +21,31 @@ PATTERNS = [
     re.compile(r"\b\d{8,10}:[A-Za-z0-9_\-]{35}\b"),           # Telegram bot
     re.compile(r"\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}"),  # JWT
     re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._\-]{16,}"),
+    re.compile(r"(?i)\bbasic\s+[A-Za-z0-9+/]{12,}={0,2}"),     # Authorization: Basic user:password
     re.compile(r"[\w.+\-]{1,64}@[\w\-]{1,63}(?:\.[\w\-]{1,63})+"),               # email addresses
 ]
 # user:password@host inside a URL
 URL_PASSWORD = re.compile(r"(://[^/\s:@]{1,100}:)[^/\s@]{1,200}(@)")
-# PASSWORD=..., "api_key": "...", token: ...
-ASSIGNMENT = re.compile(
-    r"""(?i)([A-Z0-9_\-]{0,40}(?:password|passwd|secret|token|api[_\-]?key)[A-Z0-9_\-]{0,40}["']?\s*[:=]\s*["']?)"""
-    r"""[^\s"',;]{6,}"""
-)
+# curl -u user:password, mysql -pPASSWORD
+COMMAND_PASSWORD = [re.compile(r"((?:\s-u|--user)\s+[^\s:]+:)\S+"),
+                    re.compile(r"(\b(?:mysql|mysqldump|mysqladmin)\b[^\n]*?\s-p)(?=\S)[^\s-]\S*")]
+# The name of a secret, then what separates it from its value: PASSWORD=, "api_key": , 'pass' => ,
+# define('DB_PASSWORD', ...
+KEY = (r"""(?i)([A-Z0-9_\-]{0,40}(?:password|passwd|(?<![a-z])pass(?![a-z])|secret|token|api[_\-]?key|credential|private[_\-]?key)"""
+       r"""[A-Z0-9_\-]{0,40}["']?\s*(?:[:=]|=>|(?<=["'])\s*,)\s*""")
+# A quoted value may have spaces: hide all of it.
+QUOTED_ASSIGNMENT = re.compile(KEY + r"""(["']))[^"'\n]{6,}(?=\2)""")
+ASSIGNMENT = re.compile(KEY + r"""["']?)[^\s"',;]{6,}""")
+# "my password is ...", "пароль: ..."
+SAID_PASSWORD = re.compile(r"(?i)(\b(?:password|пароль)\s*(?:\sis|\sэто|:)\s*)[^\s\"',;]{6,}")
 
 
 def redact(text: str) -> str:
     text = URL_PASSWORD.sub(rf"\1{HIDDEN}\2", text)
     for pattern in PATTERNS:
         text = pattern.sub(HIDDEN, text)
-    return ASSIGNMENT.sub(rf"\1{HIDDEN}", text)
+    for pattern in COMMAND_PASSWORD:
+        text = pattern.sub(rf"\1{HIDDEN}", text)
+    text = QUOTED_ASSIGNMENT.sub(rf"\1{HIDDEN}", text)
+    text = ASSIGNMENT.sub(rf"\1{HIDDEN}", text)
+    return SAID_PASSWORD.sub(rf"\1{HIDDEN}", text)
