@@ -77,7 +77,7 @@ def allowed(db: Storage, project: str, allow: bool = False) -> bool:
 
 
 def cmd_analyze(args):
-    sessions = pick_sessions(read_sessions(), args.project, args.last)
+    sessions = pick_sessions(read_sessions(args.project), args.project, args.last)
     if not sessions:
         sys.exit(t("no_sessions_for", project=args.project))
     db = Storage(config.DB_PATH)
@@ -158,7 +158,7 @@ def run_open(question: str, code: str, model: str) -> tuple | None:
 
 def prepare_quiz(project: str) -> quiz.Material:
     try:
-        return quiz.prepare(read_sessions(), project)
+        return quiz.prepare(read_sessions(project), project)
     except quiz.NoMaterial as error:
         sys.exit(str(error))
 
