@@ -161,6 +161,11 @@ STRINGS = {
                       "Known well needs right answers at least 3 days apart: one right answer can be luck.",
                       "Недавно — доля верных ответов среди последних пяти. "
                       "«Знаю хорошо» — верные ответы с разницей хотя бы в 3 дня: один верный ответ мог быть случайным."),
+    "sure_wrong_title": ("Sure, but wrong", "Был уверен, но ошибся"),
+    "sure_wrong_how": ("You were sure of these answers, and they were wrong. Such gaps are the easiest to miss. "
+                       "They come back for a repeat.",
+                       "В этих ответах ты был уверен, но ошибся. Такие пробелы заметить труднее всего. "
+                       "Они вернутся на повтор."),
     "level_weak": ("Worth repeating", "Стоит повторить"),
     "level_learning": ("Learning", "Учу"),
     "level_strong": ("Known well", "Знаю хорошо"),

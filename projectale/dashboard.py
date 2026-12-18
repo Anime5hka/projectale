@@ -391,9 +391,20 @@ def knowledge_page(db: Storage) -> str:
                     + t("knowledge_empty", link=f"<a href='/quiz'>{t('nav_quiz')}</a>") + "</p>", "/knowledge")
     totals = "".join(f"<div><dt>{t('level_' + level)}</dt><dd>{sum(c.level == level for c in items)}</dd></div>"
                      for level in knowledge.LEVELS)
-    body = (f"<dl class='totals'>{totals}</dl>{knowledge_graph(items)}"
+    body = (f"<dl class='totals'>{totals}</dl>{sure_but_wrong(db)}{knowledge_graph(items)}"
             f"<h2>{t('concepts_weak_first')}</h2><p class='muted'>{t('knowledge_how')}</p>{concept_table(items)}")
     return page(t("nav_knowledge"), body, "/knowledge", t("knowledge_subtitle"))
+
+
+def sure_but_wrong(db: Storage) -> str:
+    """Questions answered wrong while sure: the gaps a person does not see, so they come first."""
+    rows = db.sure_but_wrong()
+    if not rows:
+        return ""
+    items = "".join(f"<li><span dir='auto'>{escape(question)}</span> <span class='muted'>{escape(file)}</span></li>"
+                    for question, file, _ in rows)
+    return (f"<section class='panel sure-wrong'><h2>{t('sure_wrong_title')}</h2>"
+            f"<p class='muted'>{t('sure_wrong_how')}</p><ul>{items}</ul></section>")
 
 
 def weak_concepts(db: Storage) -> str:
@@ -572,10 +583,10 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
         if path == "/quiz/poll":
             return questions.poll(str(data.get("job", "")), left)
         if path == "/quiz/answer":
-            picked = data.get("picked")
-            if picked is not None and not small_int(picked, 0, 2):
+            picked, sure = data.get("picked"), data.get("sure")
+            if picked is not None and not small_int(picked, 0, 2) or not (sure is None or isinstance(sure, bool)):
                 return None
-            return questions.answer(str(data.get("id", "")), picked)
+            return questions.answer(str(data.get("id", "")), picked, sure)
         return None
 
     class Handler(BaseHTTPRequestHandler):

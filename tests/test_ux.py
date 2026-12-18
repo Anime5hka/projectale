@@ -13,7 +13,7 @@ from urllib.request import Request, urlopen
 
 from projectale import i18n
 from projectale.__main__ import is_new, suggestion
-from projectale.dashboard import index_page, make_server, session_page, techniques_page
+from projectale.dashboard import index_page, knowledge_page, make_server, session_page, techniques_page
 from projectale.models import Finding, Message, Report, Session, Tip
 from projectale.storage import Storage
 from projectale.techniques import load_frameworks, load_techniques
@@ -235,6 +235,22 @@ class BrowserQuizTest(unittest.TestCase):
         self.card(left=1)
         self.assertEqual(len(self.asked), 3)  # the second was made while the first was answered
         self.assertIn("<known_concepts>\nfile I/O\n</known_concepts>", self.asked[-1])
+
+    def test_a_sure_wrong_answer_is_listed_and_a_right_guess_comes_back(self):
+        reply = self.card(left=1)
+        wrong = next(i for i, o in enumerate(reply["card"]["options"]) if o != "In a file")
+        self.assertEqual(self.post("/quiz/answer", {"id": reply["id"], "picked": wrong, "sure": "yes"}), 400)
+        self.assertFalse(self.post("/quiz/answer", {"id": reply["id"], "picked": wrong, "sure": True})["right"])
+        with Storage(self.db_path) as db:
+            self.assertEqual([row[0] for row in db.sure_but_wrong()], ["Where is data saved?"])
+            self.assertIn("Sure, but wrong", knowledge_page(db))
+            db.drop_review(str(self.root), "Where is data saved?")
+        again = self.card(left=0)
+        right = again["card"]["options"].index("In a file")
+        self.assertTrue(self.post("/quiz/answer", {"id": again["id"], "picked": right, "sure": False})["right"])
+        with Storage(self.db_path) as db:
+            self.assertEqual(db.sure_but_wrong(), [])  # the latest answer was right
+            self.assertEqual(len(db.due_reviews(str(self.root), "2100-01-01")), 1)  # a guess is not known yet
 
     def test_asks_once_before_sending_anything(self):
         reply = self.post("/quiz/next", {"project": str(self.root), "left": 0})

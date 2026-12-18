@@ -40,10 +40,15 @@ def _general(card: dict) -> bool:
     return bool(card.get("concept")) and card["concept"] != ARCHITECTURE
 
 
-def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetime | None = None):
-    """Save an answer. card: file, question, options, correct, explanation, quote, concept, area, review."""
+def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetime | None = None,
+           sure: bool | None = None):
+    """Save an answer. card: file, question, options, correct, explanation, quote, concept, area, review.
+    sure: True if the person was sure, False if guessing, None if not asked. A right guess still
+    comes back later, like a miss: it was not known."""
     now = now or datetime.now(timezone.utc)
     right = picked == card["correct"]
+    if sure is not None and picked is not None:
+        db.save_confidence(_stamp(now), str(root), card["file"], card["question"], sure, right)
     if card.get("review"):
         db.save_repeat(_stamp(now), str(root), card["question"], right)
     else:
@@ -52,9 +57,10 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
                                   "good" if right else "missed", card["explanation"]))
     if card.get("concept"):
         db.save_concept(str(root), card["question"], card["file"], card["concept"], card.get("area") or "")
-    # The next step of the ladder after a right repeat, the first one after any miss.
-    step = card.get("step", 0) + 1 if right else 0
-    if right and (not card.get("review") or step >= len(STEPS)):
+    known = right and sure is not False
+    # The next step of the ladder after a right repeat, the first one after any miss or guess.
+    step = card.get("step", 0) + 1 if known else 0
+    if known and (not card.get("review") or step >= len(STEPS)):
         db.drop_review(str(root), card["question"])
         return
     code = _read(root, card["file"])

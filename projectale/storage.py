@@ -80,6 +80,14 @@ CREATE TABLE IF NOT EXISTS repeats (
     question TEXT NOT NULL,
     correct INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS confidence (
+    created_at TEXT NOT NULL,
+    project TEXT NOT NULL,
+    file TEXT NOT NULL,
+    question TEXT NOT NULL,
+    sure INTEGER NOT NULL,
+    correct INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS allowed (
     project TEXT PRIMARY KEY,
     allowed_at TEXT NOT NULL
@@ -269,6 +277,23 @@ class Storage:
             wanted = folder_key(project)
             rows = [r for r in rows if folder_key(r[0]) == wanted]
         return sum(r[1] for r in rows), len(rows)
+
+    # --- confidence: was the person sure of an answer, or guessing? ---
+
+    def save_confidence(self, created_at: str, project: str, file: str, question: str, sure: bool, correct: bool):
+        with self.conn:
+            self.conn.execute("INSERT INTO confidence VALUES (?, ?, ?, ?, ?, ?)",
+                              (created_at, project, file, question, int(sure), int(correct)))
+
+    def sure_but_wrong(self, limit: int = 5) -> list[tuple[str, str, str]]:
+        """(question, file, when) of questions whose latest answer was sure and wrong, newest first:
+        the gaps the person does not know they have."""
+        latest = {}
+        for created_at, project, file, question, sure, correct in self.conn.execute(
+                "SELECT * FROM confidence ORDER BY created_at"):
+            latest[(folder_key(project), question)] = (question, file, created_at, sure and not correct)
+        found = sorted((row for row in latest.values() if row[3]), key=lambda row: row[2], reverse=True)
+        return [row[:3] for row in found[:limit]]
 
     # --- concepts: what general knowledge a question tests, for the knowledge graph ---
 
