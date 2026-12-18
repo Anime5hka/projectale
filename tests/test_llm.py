@@ -81,3 +81,35 @@ class OfflineTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipIf(os.name == "nt", "the fake claude is a shell script")
+class CallClaudeTest(unittest.TestCase):
+    """The real call, with a fake claude that records how it was run."""
+
+    def call(self, reply: str, code: int = 0):
+        from projectale import llm
+        with tempfile.TemporaryDirectory() as tmp:
+            fake = Path(tmp) / "claude"
+            fake.write_text(f"#!/bin/sh\necho \"$@\" > {tmp}/args\npwd > {tmp}/cwd\ncat > {tmp}/stdin\n"
+                            f"cat <<'EOF'\n{reply}\nEOF\nexit {code}\n")
+            fake.chmod(0o755)
+            with patch.object(llm.os, "get_exec_path", return_value=[tmp]), patch.object(llm, "offline", return_value=False):
+                try:
+                    return llm.ask_claude("the prompt", model="sonnet"), (Path(tmp) / "args").read_text(), \
+                        (Path(tmp) / "stdin").read_text(), (Path(tmp) / "cwd").read_text().strip()
+                finally:
+                    self.ran_in = tmp
+
+    def test_runs_without_tools_or_plugins_in_an_empty_folder_and_returns_the_result(self):
+        result, args, stdin, cwd = self.call('{"result": "hello", "is_error": false}')
+        self.assertEqual((result, stdin), ("hello", "the prompt"))
+        for flag in ("-p", "--model sonnet", "--tools", "--safe-mode", "--strict-mcp-config", "--no-session-persistence"):
+            self.assertIn(flag, args)
+        self.assertNotEqual(cwd, self.ran_in)  # a fresh empty folder, not where claude lives
+
+    def test_failures_become_llm_errors(self):
+        from projectale.llm import LLMError
+        for reply, code in (('{"result": "You have hit your limit", "is_error": true}', 1), ("not json", 1)):
+            with self.assertRaises(LLMError):
+                self.call(reply, code)
