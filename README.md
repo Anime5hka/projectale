@@ -92,7 +92,7 @@ python -m projectale projects     # folders that have sessions
 - `/projectale analyze` analyzes the latest session of this project (inside a session, that is the current one). It uses your limits.
 - Where questions are on, a new session after one with work offers `/projectale analyze`. It never analyzes by itself.
 - Without Python 3.10+, the commands say where to get it.
-- Had the older `projectale-quiz` mod? Remove it with `/plugin uninstall projectale-quiz@projectale`, then install as above.
+- Had the older `projectale-quiz` mod? Remove it with `/plugin uninstall projectale-quiz@projectale`, then install as above and type `/projectale on` again in your projects.
 
 ## Where your data goes
 

@@ -89,7 +89,7 @@ python -m projectale projects     # папки, где есть сессии
 - `/projectale analyze` разберёт последнюю сессию этого проекта (если запустить внутри сессии, то текущую). Тратит твои лимиты.
 - Если вопросы включены, новая сессия после сессии с работой предложит `/projectale analyze`. Сам плагин ничего не разбирает.
 - Если нет Python 3.10+, команды подскажут, где его взять.
-- Стоял старый мод `projectale-quiz`? Удали его: `/plugin uninstall projectale-quiz@projectale`, потом поставь, как выше.
+- Стоял старый мод `projectale-quiz`? Удали его: `/plugin uninstall projectale-quiz@projectale`, потом поставь, как выше, и снова напиши `/projectale on` в своих проектах.
 
 ## Куда уходят данные
 
