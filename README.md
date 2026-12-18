@@ -17,6 +17,8 @@ It is not a course. You need the basics: you have used an AI coding agent and kn
 | **Shows what you know** | A knowledge graph of every concept you were asked about: known well, learning, or worth repeating. Known well needs right answers at least 3 days apart, so one lucky guess does not count. |
 | **Works inside Claude Code** | It is a Claude Code plugin: a question shows above the prompt while the AI works, and `/projectale` opens the dashboard. |
 
+![A question about the code: why write to a temporary file, then rename it](docs/question.png)
+
 ![The Progress page with sample data](docs/dashboard.png)
 
 ![The Knowledge page with sample data](docs/knowledge.png)
