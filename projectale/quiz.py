@@ -161,6 +161,6 @@ class BrowserQuiz:
             if card is None:
                 return None
             with Storage(self.db_path) as db:
-                review.record(db, root, card, picked, sure=sure)
-        return {"right": picked == card["correct"], "correct": card["correct"],
+                back = review.record(db, root, card, picked, sure=sure)
+        return {"right": picked == card["correct"], "correct": card["correct"], "back": back,
                 "explanation": card["explanation"], "quote": card["quote"], "file": card["file"]}

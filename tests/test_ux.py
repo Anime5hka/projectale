@@ -240,7 +240,8 @@ class BrowserQuizTest(unittest.TestCase):
         reply = self.card(left=1)
         wrong = next(i for i, o in enumerate(reply["card"]["options"]) if o != "In a file")
         self.assertEqual(self.post("/quiz/answer", {"id": reply["id"], "picked": wrong, "sure": "yes"}), 400)
-        self.assertFalse(self.post("/quiz/answer", {"id": reply["id"], "picked": wrong, "sure": True})["right"])
+        answered = self.post("/quiz/answer", {"id": reply["id"], "picked": wrong, "sure": True})
+        self.assertEqual((answered["right"], answered["back"]), (False, True))
         with Storage(self.db_path) as db:
             self.assertEqual([row[0] for row in db.sure_but_wrong()], ["Where is data saved?"])
             self.assertIn("Sure, but wrong", knowledge_page(db))

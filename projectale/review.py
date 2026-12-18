@@ -49,7 +49,7 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
            sure: bool | None = None):
     """Save an answer. card: file, question, options, correct, explanation, quote, concept, area, review.
     sure: True if the person was sure, False if guessing, None if not asked. A right guess still
-    comes back later, like a miss: it was not known."""
+    comes back later, like a miss: it was not known. Returns whether the question comes back."""
     now = now or datetime.now(timezone.utc)
     right = picked == card["correct"]
     if sure is not None and picked is not None:
@@ -67,7 +67,7 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
     step = card.get("step", 0) + 1 if known else 0
     if known and (not card.get("review") or step >= len(STEPS)):
         db.drop_review(str(root), card["question"])
-        return
+        return False
     code = _read(root, card["file"])
     if code is not None or _general(card):
         stored = {k: card[k] for k in ("file", "question", "options", "correct", "explanation", "quote")}
@@ -75,8 +75,10 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
         stored.update(digest="" if code is None else _digest(code), step=step)
         db.save_review(str(root), card["question"], json.dumps(stored, ensure_ascii=False),
                        _stamp(now + STEPS[step]))
-    else:
-        db.drop_review(str(root), card["question"])
+        return True
+    # The file is gone and the question was about it: there is nothing to ask again.
+    db.drop_review(str(root), card["question"])
+    return False
 
 
 def next_due(db: Storage, root: Path, now: datetime | None = None) -> dict | None:

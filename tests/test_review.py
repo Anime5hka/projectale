@@ -37,6 +37,12 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual([e.verdict for e in self.db.list_exercises()], ["missed"])
         self.assertEqual(self.db.repeat_score(), (1, 1))
 
+    def test_says_whether_the_question_comes_back(self):
+        self.assertTrue(review.record(self.db, self.root, CARD, 1, START))
+        self.assertFalse(review.record(self.db, self.root, CARD, 0, START))  # right: done
+        gone = {**CARD, "file": "gone.py", "question": "Where else?"}
+        self.assertFalse(review.record(self.db, self.root, gone, 1, START))  # nothing left to ask about
+
     def test_right_guesses_are_never_known_well(self):
         card = {**CARD, "concept": "File I/O", "area": "Python"}
         review.record(self.db, self.root, card, 0, START, sure=False)

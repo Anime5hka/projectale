@@ -359,13 +359,13 @@ if (area && token) {
     }
     const guessed = result.right && !sure;
     if (result.right) right += 1;
-    results.push({ question: card.question, explanation: result.explanation,
+    results.push({ question: card.question, explanation: result.explanation, back: result.back,
       mark: picked === null ? "unknown" : !result.right ? "missed" : guessed ? "guessed" : "good" });
     buttons[result.correct].classList.add("correct");
     if (picked !== null && !result.right) buttons[picked].classList.add("wrong");
 
     const verdict = element("p", result.right ? "verdict good" : "verdict", result.right
-      ? (guessed ? text.luckyGuess : text.right) : text.notQuite(result.correct + 1));
+      ? (guessed && result.back ? text.luckyGuess : text.right) : text.notQuite(result.correct + 1));
     const explanation = element("p", "", result.explanation);
     explanation.dir = "auto";
     panel.querySelector(".hint")?.remove();
@@ -375,7 +375,7 @@ if (area && token) {
       if (result.quote) {
         panel.append(element("p", "label", `${text.from} ${result.file}`), element("pre", "quote code", result.quote));
       }
-      panel.append(element("p", "muted", text.seeAgain));
+      if (result.back) panel.append(element("p", "muted", text.seeAgain));
     }
     const last = number >= TOTAL;
     const go = element("button", "primary", last ? text.finish : text.next);
@@ -407,7 +407,7 @@ if (area && token) {
       }
       list.append(row);
     }
-    const back = results.filter((item) => item.mark !== "good").length;
+    const back = results.filter((item) => item.back).length;
     const more = element("button", "primary", text.more);
     more.type = "button";
     more.addEventListener("click", begin);
