@@ -200,8 +200,8 @@ STRINGS = {
     "worth_repeating": ("Worth repeating", "Стоит повторить"),
     "see_knowledge": ("Everything you know", "Все твои знания"),
     "quiz_title": ("Questions about your code", "Вопросы по твоему коду"),
-    "quiz_subtitle": ("Three short questions about how the code the AI wrote fits together.",
-                      "Три коротких вопроса о том, как связан код, который написал ИИ."),
+    "quiz_subtitle": ("Three short questions on what the code the AI wrote uses and how it fits together.",
+                      "Три коротких вопроса о том, на чём держится код, который написал ИИ, и как он связан."),
     "quiz_project": ("Project", "Проект"),
     "quiz_privacy": ("Part of one file of this project, and how its files are connected, is sent to Anthropic "
                      "through your Claude Code. It uses your limits.",
