@@ -15,3 +15,4 @@ image.png
 # Written by Claude Code for type-checking the plugin
 .claude-plugin/types/
 tsconfig.json
+.coverage
