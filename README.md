@@ -130,14 +130,19 @@ projectale/
   frameworks.json  — thinking and task-setting frameworks
   redact.py        — hides secrets before sending
   analyzer.py      — builds the prompt, checks the model's answer
+  sessions.py      — finds sessions and which ones are new
   exercises.py     — questions about your code and feedback on answers
-  review.py        — asks missed questions again
+  quiz.py          — picks the file to ask about, makes the next question ahead
+  review.py        — asks missed questions again (3, 10, 20 days)
+  consent.py       — asks once per project before anything is sent
   hook.py          — removes the hook of version 0.2
   feedback.py      — builds the text a person may send to the authors
   ui.py            — terminal formatting
   llm.py           — calls `claude -p`
   storage.py       — local SQLite storage
   dashboard.py     — local website (dashboard.css, dashboard.js)
+  browser_analysis.py — reviews sessions from the dashboard in the background
+  i18n.py          — English and Russian texts
   knowledge.py     — mastery per concept and the layout of the knowledge graph
   __main__.py      — commands
 .claude-plugin/    — the plugin manifest and the marketplace that lists it
