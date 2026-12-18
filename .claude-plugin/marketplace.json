@@ -1,5 +1,13 @@
 {
   "name": "projectale",
-  "owner": { "name": "Anime5hka" },
-  "plugins": [{ "name": "projectale", "source": "./" }]
+  "owner": {
+    "name": "Anime5hka"
+  },
+  "plugins": [
+    {
+      "name": "projectale",
+      "source": "./"
+    }
+  ],
+  "description": "Projectale: a coach for people who build with Claude Code"
 }
