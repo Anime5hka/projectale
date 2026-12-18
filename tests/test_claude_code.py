@@ -49,6 +49,14 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
         ])
         self.assertEqual(s.messages[2].tool_name, "Edit")
 
+    def test_a_file_changed_by_a_shell_command_counts_as_edited(self):
+        diff = {"bashEditDiff": {"changedFiles": ["C:/demo/a.py"], "files": [{"filePath": "C:/demo/a.py", "hunks": []}]}}
+        s = self.parse(user("add a function"),
+                       assistant({"type": "tool_use", "name": "Bash", "input": {"command": "python3 edit.py"}}),
+                       user([{"type": "tool_result", "content": "done"}], toolUseResult=diff))
+        edits = [(m.role, m.text, m.tool_name) for m in s.messages if m.tool_name == "Bash edit"]
+        self.assertEqual(edits, [("assistant", "C:/demo/a.py", "Bash edit")])
+
     def test_generated_user_records_are_skipped(self):
         s = self.parse(
             user("real prompt"),

@@ -15,6 +15,8 @@ SOURCE = "claude_code"
 TOOL_LIMIT = 500
 # The tool argument that best describes the action, in order of preference.
 MAIN_ARGUMENTS = ("file_path", "command", "pattern", "query", "url", "description")
+# The tool name given to a file changed by a shell command.
+BASH_EDIT = "Bash edit"
 
 
 def find_logs(logs_dir: Path) -> list[Path]:
@@ -76,6 +78,14 @@ def _messages(record: dict, timestamp: str) -> list[Message]:
         elif kind == "tool_result":
             result.append(Message(role, "tool_result", _describe_result(block), timestamp))
         # "thinking" and images are ignored.
+    # A file the AI changed with a shell command (sed, a script) instead of the Edit tool:
+    # Claude Code notes it under the command's result.
+    diff = record.get("toolUseResult")
+    files = diff.get("bashEditDiff", {}).get("files", []) if isinstance(diff, dict) else []
+    for changed in files if isinstance(files, list) else []:
+        if isinstance(changed, dict) and changed.get("filePath"):
+            result.append(Message("assistant", "tool_use", str(changed["filePath"])[:TOOL_LIMIT],
+                                  timestamp, BASH_EDIT))
     return result
 
 

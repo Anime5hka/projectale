@@ -16,7 +16,7 @@ from projectale.redact import redact
 
 MAX_CODE = 6000  # characters of one file sent to the model
 VERDICTS = ("good", "partial", "missed")
-EDIT_TOOLS = ("Edit", "Write", "NotebookEdit")
+EDIT_TOOLS = ("Edit", "Write", "NotebookEdit", "Bash edit")  # "Bash edit": see adapters/claude_code.py
 CODE_SUFFIXES = {".py", ".js", ".jsx", ".ts", ".tsx", ".java", ".kt", ".go", ".rs", ".c", ".h", ".cpp",
                  ".cs", ".php", ".rb", ".swift", ".dart", ".html", ".css", ".sql", ".sh", ".vue", ".svelte"}
 SECRET_NAMES = ("secret", "credential", ".env", "id_rsa")
