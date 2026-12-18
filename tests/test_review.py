@@ -30,10 +30,30 @@ class ReviewTest(unittest.TestCase):
         self.assertTrue(again["review"])
         self.assertEqual(again["options"][again["correct"]], "file")
         review.record(self.db, self.root, again, again["correct"], LATER)
-        self.assertIsNone(review.next_due(self.db, self.root, LATER + timedelta(days=30)))
+        # Right once: it comes back on the next step of the ladder, not sooner.
+        self.assertIsNone(review.next_due(self.db, self.root, LATER + review.STEPS[1] - timedelta(seconds=1)))
+        self.assertIsNotNone(review.next_due(self.db, self.root, LATER + review.STEPS[1]))
         # The first try and the repeat are counted apart.
         self.assertEqual([e.verdict for e in self.db.list_exercises()], ["missed"])
         self.assertEqual(self.db.repeat_score(), (1, 1))
+
+    def test_right_repeats_climb_the_ladder_and_a_miss_starts_it_again(self):
+        def answer(moment, right):
+            card = review.next_due(self.db, self.root, moment)
+            self.assertIsNotNone(card, moment)
+            review.record(self.db, self.root, card, card["correct"] if right else None, moment)
+            return moment
+
+        review.record(self.db, self.root, CARD, 1, START)
+        day = START
+        day = answer(day + review.STEPS[0], right=True)          # 3 days: right
+        self.assertIsNone(review.next_due(self.db, self.root, day + review.STEPS[1] - timedelta(seconds=1)))
+        day = answer(day + review.STEPS[1], right=False)         # 10 days later: missed, back to 3 days
+        self.assertIsNone(review.next_due(self.db, self.root, day + review.STEPS[0] - timedelta(seconds=1)))
+        for step in review.STEPS:                                # 3, 10, 20: right every time
+            day = answer(day + step, right=True)
+        self.assertIsNone(review.next_due(self.db, self.root, day + timedelta(days=365)))
+        self.assertEqual(self.db.repeat_score(), (4, 5))
 
     def test_the_concept_is_saved_with_first_tries_and_repeats(self):
         card = {**CARD, "concept": "atomic file writes", "area": "Python"}

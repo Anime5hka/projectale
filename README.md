@@ -13,7 +13,7 @@ It is not a course. You need the basics: you have used an AI coding agent and kn
 | | |
 |---|---|
 | **Reviews your sessions** | Finds the prompt where a clearer task, a smaller step or a check would have helped, quotes it, says what it cost in that session and gives a better prompt to use next time. Every finding comes with a practice from the documentation of Anthropic, OpenAI and Google. |
-| **Asks about what your code uses** | Short questions on the concepts behind your own code (async/await, SQL JOIN, CORS…), asked in general form so you learn the idea, not the project by heart. One in five is about how your project is built. Missed questions come back two days later. |
+| **Asks about what your code uses** | Short questions on the concepts behind your own code (async/await, SQL JOIN, CORS…), asked in general form so you learn the idea, not the project by heart. One in five is about how your project is built. Missed questions come back after 3, 10 and 20 days. |
 | **Shows what you know** | A knowledge graph of every concept you were asked about: known well, learning, or worth repeating. |
 | **Works inside Claude Code** | An optional mod shows a question above the prompt while the AI works, and adds `/projectale analyze` and `/projectale dashboard`. |
 
@@ -51,7 +51,7 @@ python -m projectale feedback     # send your comment and ratings to the authors
 ```
 
 - In the menu, Enter opens the dashboard, the main place to work; the menu also says what is worth doing there now (new sessions to review, missed questions to repeat). Started outside a project, it lets you pick a folder.
-- A question you miss comes back after two days, unless that code has changed. The dashboard compares first tries with repeats.
+- A question you miss comes back after 3 days; answered right, again after 10 and then 20 days. A miss starts over from 3 days. If that code has changed, it is not asked again. The dashboard compares first tries with repeats.
 - `analyze --last 3` reviews several sessions, `--project <folder>` picks another folder, `projects` lists folders that have sessions. A session already reviewed is not sent again: its saved report is shown. `--again` reviews it anew.
 - In the dashboard you can also review new sessions (a button on the Progress page), answer the questions (the Questions tab) and rate findings (on a session's page). The Knowledge tab shows, across all projects, which concepts from the questions you know well and which are worth repeating.
 - The interface is in English or Russian, following your system. Set `PROJECTALE_LANG=en` or `ru` to choose.

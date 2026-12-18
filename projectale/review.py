@@ -1,5 +1,8 @@
 """Ask a missed question again some days later. No model call: the question is already stored.
 
+A missed question comes back after 3 days, then, while it is answered right, after 10 and 20 days.
+A miss on any step starts the ladder again.
+
 First tries stay in `exercises`, later tries go to `repeats`, so the two can be compared.
 """
 import hashlib
@@ -12,7 +15,8 @@ from projectale.exercises import ARCHITECTURE, Exercise, find_quote
 from projectale.redact import redact
 from projectale.storage import Storage
 
-DELAY = timedelta(days=2)
+STEPS = (timedelta(days=3), timedelta(days=10), timedelta(days=20))
+DELAY = STEPS[0]
 
 
 def _stamp(moment: datetime) -> str:
@@ -48,15 +52,20 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
                                   "good" if right else "missed", card["explanation"]))
     if card.get("concept"):
         db.save_concept(str(root), card["question"], card["file"], card["concept"], card.get("area") or "")
-    if right:
+    # The next step of the ladder after a right repeat, the first one after any miss.
+    step = card.get("step", 0) + 1 if right else 0
+    if right and (not card.get("review") or step >= len(STEPS)):
         db.drop_review(str(root), card["question"])
         return
     code = _read(root, card["file"])
     if code is not None or _general(card):
         stored = {k: card[k] for k in ("file", "question", "options", "correct", "explanation", "quote")}
         stored.update(concept=card.get("concept") or "", area=card.get("area") or "")
-        stored["digest"] = "" if code is None else _digest(code)
-        db.save_review(str(root), card["question"], json.dumps(stored, ensure_ascii=False), _stamp(now + DELAY))
+        stored.update(digest="" if code is None else _digest(code), step=step)
+        db.save_review(str(root), card["question"], json.dumps(stored, ensure_ascii=False),
+                       _stamp(now + STEPS[step]))
+    else:
+        db.drop_review(str(root), card["question"])
 
 
 def next_due(db: Storage, root: Path, now: datetime | None = None) -> dict | None:
