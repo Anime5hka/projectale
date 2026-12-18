@@ -190,8 +190,9 @@ def findings_chart(pairs: list[tuple[Session, Report]]) -> str:
             f"<rect class='hit' x='{LEFT + number * slot:.1f}' y='{TOP}' width='{slot:.1f}' height='{CHART_HEIGHT}'/>"
             + "".join(segments) + "</a>")
     first, last = pairs[0][0].started_at[:10], pairs[-1][0].started_at[:10]
-    parts.append(f"<text class='tick' x='{LEFT}' y='{base + 16}'>{escape(first)}</text>"
-                 f"<text class='tick' x='{width}' y='{base + 16}' text-anchor='end'>{escape(last)}</text>")
+    parts.append(f"<text class='tick' x='{LEFT}' y='{base + 16}'>{escape(first)}</text>")
+    if last != first:  # sessions of one day: one date is enough
+        parts.append(f"<text class='tick' x='{width}' y='{base + 16}' text-anchor='end'>{escape(last)}</text>")
     names = "|".join(skill_name(s) for s in SKILLS)
     return (f"<figure class='chart' data-skills='{names}' data-skill-keys='{'|'.join(SKILLS)}'>"
             f"<svg viewBox='0 0 {width} {base + BOTTOM}' style='max-width:{width:.0f}px'"
