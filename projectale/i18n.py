@@ -156,8 +156,10 @@ STRINGS = {
                     "Нет связи с Anthropic. Проверь интернет и попробуй снова."),
     "err_format": ("The model answered in an unexpected form. Trying again usually helps.",
                    "Модель ответила в неожиданном виде. Обычно помогает попробовать ещё раз."),
-    "err_other": ("Claude Code returned an error. Try again; if it repeats, send it with feedback.",
-                  "Claude Code вернул ошибку. Попробуй ещё раз; если повторится, пришли её через feedback."),
+    "err_other": ("Claude Code returned an error. Try again; if it repeats, tell us with \"Send feedback\" "
+                  "at the bottom of the dashboard.",
+                  "Claude Code вернул ошибку. Попробуй ещё раз; если повторится, напиши нам через «Отправить отзыв» "
+                  "внизу дашборда."),
     # dashboard (server side)
     "dash_running": ("Dashboard is running", "Дашборд запущен"),
     "dash_no_port": ("Ports {port}-{port}+9 are busy. Close the other dashboard or add --port.",
