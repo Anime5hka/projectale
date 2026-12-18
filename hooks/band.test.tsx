@@ -408,7 +408,7 @@ test('a question answered as a guess says so and is saved as not sure', async ($
   on('store.set', () => ({ value: undefined }))
   on('process.run', (_, e) => {
     if (e.argv.includes('--save')) saved.push(e.init?.stdin ?? '')
-    return { value: { ...RAN, exitCode: 0, stdout: e.argv.includes('--save') ? '' : JSON.stringify(QUESTION) } }
+    return { value: { ...RAN, exitCode: 0, stdout: e.argv.includes('--save') ? '{"back": true}' : JSON.stringify(QUESTION) } }
   })
   on('prompt.submit', (_, e) => ({ text: e.text }))
 
@@ -419,7 +419,7 @@ test('a question answered as a guess says so and is saved as not sure', async ($
   await ui.press({ key: 'guess' })
   expect((await ui.find({ key: 'guess' }))?.props.label).toBe('✓ Guessing')
   await ui.press({ key: 'option0' })
-  expect(await ui.find({ type: 'Text', text: /though a guess/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /though a guess. It comes back/ })).toBeDefined()
   expect(JSON.parse(saved[0] ?? '{}')).toMatchObject({ picked: 0, sure: false })
   await ui.unmount()
 })

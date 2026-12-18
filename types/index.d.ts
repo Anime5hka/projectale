@@ -17,7 +17,7 @@ export type Card =
   | { status: 'failed'; message: string } // the person has to act: log in, wait for limits
   | { status: 'loading' }
   | { status: 'asked'; question: Question; guessing?: boolean } // guessing: the person marked a guess
-  | { status: 'answered'; question: Question; picked: number | null; guessing?: boolean }
+  | { status: 'answered'; question: Question; picked: number | null; guessing?: boolean; back?: boolean } // back: it comes back later
 
 declare module 'claude-code' {
   interface PluginState {

@@ -184,8 +184,9 @@ def cmd_ask(args):
         if args.save:
             data = json.loads(sys.stdin.buffer.read().decode("utf-8"))
             sure = data.get("sure")  # True, False for a guess; absent from older plugins
-            review.record(db, Path(args.project).resolve(), data, data["picked"],
-                          sure=sure if isinstance(sure, bool) else None)
+            back = review.record(db, Path(args.project).resolve(), data, data["picked"],
+                                 sure=sure if isinstance(sure, bool) else None)
+            print(json.dumps({"back": back}))
             return
         again = review.next_due(db, Path(args.project).resolve())
         if again:  # no model call needed

@@ -407,12 +407,14 @@ if (area && token) {
       }
       list.append(row);
     }
-    const back = results.filter((item) => item.back).length;
+    // Only misses and guesses start again at 3 days; a right, sure repeat moves on to 10 or 20.
+    const back = results.filter((item) => item.back && item.mark !== "good").length;
+    const allGood = results.every((item) => item.mark === "good");
     const more = element("button", "primary", text.more);
     more.type = "button";
     more.addEventListener("click", begin);
     panel.append(title, element("p", "score", text.score(right, TOTAL)), list,
-      element("p", "muted", back ? text.comeBack(back) : text.allKnown), more);
+      element("p", "muted", back ? text.comeBack(back) : allGood ? text.allKnown : ""), more);
     show(panel);
     more.focus();
   }

@@ -584,8 +584,11 @@ class TerminalGuessTest(unittest.TestCase):
             (Path(folder) / "app.py").write_text("path.write_text(data)\n")
             card = {**self.CARD, "file": "app.py", "picked": 0, "sure": False}
             stdin = mock.Mock(buffer=io.BytesIO(json.dumps(card).encode()))
-            with mock.patch.object(cli.sys, "stdin", stdin):
+            out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")  # it reconfigures stdout
+            with mock.patch.object(cli.sys, "stdin", stdin), redirect_stdout(out):
                 cli.cmd_ask(mock.Mock(save=True, project=folder))
+            out.flush()
+            self.assertEqual(json.loads(out.buffer.getvalue()), {"back": True})
             with Storage(Path(folder) / "db") as db:
                 self.assertEqual(len(db.due_reviews(str(Path(folder).resolve()), "2100-01-01")), 1)
 

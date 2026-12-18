@@ -82,11 +82,11 @@ class NoMaterial extends Error {}
 const LABELS = {
   en: {
     again: 'Again: ', unknown: "Don't know", close: 'Close', right: 'Right.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
-    guess: 'Not sure, guessing', guessing: '✓ Guessing', luckyGuess: 'Right, though a guess. It comes back in 3 days to make it stick.',
+    guess: 'Not sure, guessing', guessing: '✓ Guessing', luckyGuess: 'Right, though a guess.', comesBack: ' It comes back in 3 days to make it stick.',
   },
   ru: {
     again: 'Повтор: ', unknown: 'Не знаю', close: 'Закрыть', right: 'Верно.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
-    guess: 'Не уверен, угадываю', guessing: '✓ Угадываю', luckyGuess: 'Верно, хоть и наугад. Вопрос вернётся через 3 дня, чтобы закрепить.',
+    guess: 'Не уверен, угадываю', guessing: '✓ Угадываю', luckyGuess: 'Верно, хоть и наугад.', comesBack: ' Вопрос вернётся через 3 дня, чтобы закрепить.',
   },
 }
 const labelsFor = (question: Question) => (/[а-яё]/i.test(question.question) ? LABELS.ru : LABELS.en)
@@ -144,7 +144,15 @@ async function fetchQuestion($: EngineInterface) {
 async function answer($: EngineInterface, question: Question, picked: number | null, guessing = false) {
   await update($, card, (): Card => ({ status: 'answered', question, picked, guessing }))
   const sure = picked === null ? {} : { sure: !guessing }
-  await projectale($, ['ask', '--project', await $.session.cwd(), '--save'], JSON.stringify({ ...question, picked, ...sure }))
+  const ran = await projectale($, ['ask', '--project', await $.session.cwd(), '--save'], JSON.stringify({ ...question, picked, ...sure }))
+  // Whether it comes back: a question about a file that is gone does not.
+  let back = false
+  try {
+    back = JSON.parse(ran.stdout).back === true
+  } catch {
+    // an older program prints nothing
+  }
+  await update($, card, current => (current?.status === 'answered' && current.question.question === question.question ? { ...current, back } : current))
 }
 
 // Each question uses the person's Claude limits, so at most one per PAUSE in a project.
@@ -356,7 +364,8 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column">
         <Text color={right ? 'success' : 'warning'}>
-          {right ? (current.guessing ? label.luckyGuess : label.right) : label.wrong + question.options[question.correct]}
+          {right ? (current.guessing ? label.luckyGuess + (current.back ? label.comesBack : '') : label.right)
+            : label.wrong + question.options[question.correct]}
         </Text>
         <Text>{question.explanation}</Text>
         {!right && question.quote !== '' && (
