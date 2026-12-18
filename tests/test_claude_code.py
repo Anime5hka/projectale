@@ -50,15 +50,22 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
         self.assertEqual(s.messages[2].tool_name, "Edit")
 
     def test_a_file_changed_by_a_shell_command_counts_as_edited(self):
-        diff = {"bashEditDiff": {"changedFiles": ["C:/demo/a.py"], "files": [{"filePath": "C:/demo/a.py", "hunks": []}]}}
+        # "files" has the first few with diffs, "changedFiles" all of them
+        diff = {"bashEditDiff": {"changedFiles": ["C:/demo/a.py", "C:/demo/b.py"],
+                                 "files": [{"filePath": "C:/demo/a.py", "hunks": []}]}}
         s = self.parse(user("add a function"),
                        assistant({"type": "tool_use", "name": "Bash", "input": {"command": "python3 edit.py"}}),
-                       user([{"type": "tool_result", "content": "done"}], toolUseResult=diff))
+                       user([{"type": "tool_result", "content": "done"}], toolUseResult=diff),
+                       user([{"type": "tool_result", "content": "x"}], toolUseResult={"bashEditDiff": None}),
+                       user([{"type": "tool_result", "content": "y"}], toolUseResult={"bashEditDiff": {"files": [{"filePath": "C:/demo/c.py"}]}}))
         edits = [(m.role, m.text, m.tool_name) for m in s.messages if m.tool_name == "Bash edit"]
-        self.assertEqual(edits, [("assistant", "C:/demo/a.py", "Bash edit")])
+        self.assertEqual(edits, [("assistant", f"C:/demo/{n}.py", "Bash edit") for n in "abc"])
 
     def test_without_a_title_the_first_request_names_the_session(self):
         self.assertEqual(self.parse(user("fix the streak\nit resets")).title, "fix the streak")
+        self.assertEqual(self.parse(user("<command-name>/model</command-name><command-args>opus</command-args>"),
+                                    user("use key sk-ant-api03-" + "a" * 40)).title[:8], "use key ")
+        self.assertNotIn("aaaa", self.parse(user("use key sk-ant-api03-" + "a" * 40)).title)
         long = self.parse(user("x" * 100)).title
         self.assertEqual((len(long), long[-1]), (60, "…"))
         self.assertEqual(self.parse({"type": "ai-title", "aiTitle": "Demo"}, user("hi")).title, "Demo")

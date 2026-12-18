@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 
 from projectale.models import Message, Session
+from projectale.redact import redact
 
 SOURCE = "claude_code"
 # Long file contents and command output are cut: the analyzer needs the gist.
@@ -53,8 +54,9 @@ def parse_session(path: Path) -> Session | None:
     if not prompts:
         return None
     # Sessions run with claude -p get no title: the first request says what it was about.
-    if not session.title:
-        first = prompts[0].splitlines()[0].strip()
+    requests = [p for p in prompts if not p.startswith("/")]
+    if not session.title and requests:
+        first = redact(requests[0].splitlines()[0].strip())
         session.title = first if len(first) <= TITLE_LIMIT else first[:TITLE_LIMIT - 1].rstrip() + "…"
     return session
 
@@ -86,12 +88,14 @@ def _messages(record: dict, timestamp: str) -> list[Message]:
         # "thinking" and images are ignored.
     # A file the AI changed with a shell command (sed, a script) instead of the Edit tool:
     # Claude Code notes it under the command's result.
+    # "files" holds only the first few, with their diffs; "changedFiles" names them all.
     diff = record.get("toolUseResult")
-    files = diff.get("bashEditDiff", {}).get("files", []) if isinstance(diff, dict) else []
-    for changed in files if isinstance(files, list) else []:
-        if isinstance(changed, dict) and changed.get("filePath"):
-            result.append(Message("assistant", "tool_use", str(changed["filePath"])[:TOOL_LIMIT],
-                                  timestamp, BASH_EDIT))
+    edits = diff.get("bashEditDiff") if isinstance(diff, dict) else None
+    edits = edits if isinstance(edits, dict) else {}
+    paths = edits.get("changedFiles") or [f.get("filePath") for f in edits.get("files") or [] if isinstance(f, dict)]
+    for path in paths if isinstance(paths, list) else []:
+        if isinstance(path, str) and path:
+            result.append(Message("assistant", "tool_use", path[:TOOL_LIMIT], timestamp, BASH_EDIT))
     return result
 
 
