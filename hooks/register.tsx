@@ -25,8 +25,49 @@ const launches = ($: EngineInterface): Launch[] => [
 // No Python, or one too old. On Windows "python" may be only the alias that offers the Microsoft
 // Store: it says "Python was not found". An old program from pipx does not know newer commands.
 const TOO_OLD = /No module named|invalid choice|unrecognized arguments|Python was not found/
-const NOT_INSTALLED = 'Projectale needs Python 3.10 or newer: https://www.python.org/downloads/\n' +
-  'Install it (on Windows, tick "Add python.exe to PATH"), then restart Claude Code.'
+
+// The words of the plugin itself, in the language the person writes in (see langOf).
+type Lang = 'en' | 'ru'
+const TEXTS = {
+  en: {
+    notInstalled: 'Projectale needs Python 3.10 or newer: https://www.python.org/downloads/\n' +
+      'Install it (on Windows, tick "Add python.exe to PATH"), then restart Claude Code.',
+    missing: 'Projectale needs Python 3.10 or newer.', missingWhere: 'https://www.python.org/downloads/ (then restart Claude Code)',
+    consent: 'Projectale: ask questions about your code while Claude works?',
+    consentCost: "Parts of this project's code are sent to Anthropic and use your limits.",
+    consentHow: 'Type /projectale on to allow, or /projectale off to stop asking.',
+    hint: 'Projectale: your last session here can be analyzed. Type /projectale analyze (it uses your limits).',
+    on: 'Questions are on for this project. Parts of its code are sent to Anthropic.',
+    off: 'Questions are off for this project.',
+    usage: 'Type /projectale to open the dashboard, or /projectale on, off or analyze.',
+    running: 'The Projectale dashboard is running: ', stops: 'It stops when this Claude Code session ends.',
+    stopped: 'the dashboard stopped.', noOutput: 'Projectale: no output.', loading: 'projectale is preparing a question…',
+    close: 'Close',
+  },
+  ru: {
+    notInstalled: 'Projectale нужен Python 3.10 или новее: https://www.python.org/downloads/\n' +
+      'Установи его (на Windows отметь «Add python.exe to PATH») и перезапусти Claude Code.',
+    missing: 'Projectale нужен Python 3.10 или новее.', missingWhere: 'https://www.python.org/downloads/ (потом перезапусти Claude Code)',
+    consent: 'Projectale: задавать вопросы по твоему коду, пока Claude работает?',
+    consentCost: 'Части кода этого проекта уходят в Anthropic и тратят твои лимиты.',
+    consentHow: 'Напиши /projectale on, чтобы разрешить, или /projectale off, чтобы больше не спрашивать.',
+    hint: 'Projectale: прошлую сессию здесь можно разобрать. Напиши /projectale analyze (тратит лимиты).',
+    on: 'Вопросы для этого проекта включены. Части его кода уходят в Anthropic.',
+    off: 'Вопросы для этого проекта выключены.',
+    usage: 'Напиши /projectale, чтобы открыть дашборд, или /projectale on, off или analyze.',
+    running: 'Дашборд Projectale работает: ', stops: 'Он остановится, когда закончится эта сессия Claude Code.',
+    stopped: 'дашборд остановился.', noOutput: 'Projectale: программа ничего не вывела.', loading: 'projectale готовит вопрос…',
+    close: 'Закрыть',
+  },
+}
+
+// The language of the person's latest prompt with letters; before any, the one Projectale is set to.
+async function langOf($: EngineInterface): Promise<Lang> {
+  const saved = await $.store.get('lang')
+  if (saved === 'en' || saved === 'ru') return saved
+  const set = (await $.env.get('PROJECTALE_LANG')) ?? (await $.env.get('LANG')) ?? ''
+  return /^ru/i.test(set) ? 'ru' : 'en'
+}
 
 class NotInstalled extends Error {}
 // The program says the person has to act (log in, wait for limits): worth a line above the prompt.
@@ -134,9 +175,9 @@ async function analyzeLatest($: EngineInterface) {
     const allow = (await $.store.get(`allow:${cwd}`)) === true ? ['--allow'] : []
     const ran = await projectale($, ['analyze', '--project', cwd, ...allow], undefined, 10 * 60 * 1000)
     if (ran.exitCode === 0) await $.store.delete(`worked:${cwd}`) // the hint has done its job
-    return (ran.stdout + '\n' + ran.stderr).replace(/\r\n/g, '\n').trim() || 'Projectale: no output.'
+    return (ran.stdout + '\n' + ran.stderr).replace(/\r\n/g, '\n').trim() || TEXTS[await langOf($)].noOutput
   } catch (error) {
-    if (error instanceof NotInstalled) return NOT_INSTALLED
+    if (error instanceof NotInstalled) return TEXTS[await langOf($)].notInstalled
     return `Projectale: ${error instanceof Error ? error.message : error}`
   }
 }
@@ -145,13 +186,14 @@ async function analyzeLatest($: EngineInterface) {
 let dashboardUrl: string | undefined
 
 async function openDashboard($: EngineInterface) {
-  if (dashboardUrl) return `The Projectale dashboard is running: ${dashboardUrl}`
+  const words = TEXTS[await langOf($)]
+  if (dashboardUrl) return words.running + dashboardUrl
   const argv = ['dashboard', '--project', await $.session.cwd()]
   let home: string
   try {
     home = await homeFolder($)
   } catch {
-    return NOT_INSTALLED
+    return words.notInstalled
   }
   for (const launch of launches($)) {
     let output = ''
@@ -172,17 +214,16 @@ async function openDashboard($: EngineInterface) {
           }
           dashboardUrl = undefined
         })()
-        return `The Projectale dashboard is running: ${url}\nIt stops when this Claude Code session ends.`
+        return `${words.running}${url}\n${words.stops}`
       }
     } catch {
       continue // this command does not exist on this computer
     }
-    if (!TOO_OLD.test(output)) return `Projectale: ${output.trim().split(/\r?\n/).pop() || 'the dashboard stopped.'}`
+    if (!TOO_OLD.test(output)) return `Projectale: ${output.trim().split(/\r?\n/).pop() || words.stopped}`
   }
-  return NOT_INSTALLED
+  return words.notInstalled
 }
 
-const USAGE = 'Type /projectale to open the dashboard, or /projectale on, off or analyze.'
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
@@ -207,18 +248,17 @@ export const register: Register = on => {
     if (word === 'analyze') return { text: await analyzeLatest($), isTextDisplayOnly: true }
     // Alone, the command opens the one place to look at everything.
     if (word === '' || word === 'dashboard') return { text: await openDashboard($) }
-    if (word !== 'on' && word !== 'off') return { text: USAGE }
+    const words = TEXTS[await langOf($)]
+    if (word !== 'on' && word !== 'off') return { text: words.usage }
     await setAllowed($, word === 'on')
-    return {
-      text: word === 'on'
-        ? 'Questions are on for this project. Parts of its code are sent to Anthropic.'
-        : 'Questions are off for this project.',
-    }
+    return { text: word === 'on' ? words.on : words.off }
   })
 
   on('prompt.submit', async ($, e, next) => {
     const result = await next(e)
     if (e.command) return result
+    // The plugin speaks the language of the person's latest prompt with letters.
+    if (/\p{L}/u.test(e.text)) await $.store.set('lang', /[а-яё]/i.test(e.text) ? 'ru' : 'en')
 
     const current = await read($, card)
     // An unanswered question stays. A finished card has been read by now. "loading" is left to
@@ -240,6 +280,7 @@ export const register: Register = on => {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const current = await read($, card)
     if (e.props.hasSurvey || current === null) return next(e)
+    const words = TEXTS[await langOf($)]
 
     const { Box, Button, Text } = $.ui.resolve(e)
     const close = () => update($, card, () => null)
@@ -247,9 +288,9 @@ export const register: Register = on => {
     if (current.status === 'consent') {
       return (
         <Box flexDirection="column">
-          <Text bold>Projectale: ask questions about your code while Claude works?</Text>
-          <Text dimColor>Parts of this project's code are sent to Anthropic and use your limits.</Text>
-          <Text>Type /projectale on to allow, or /projectale off to stop asking.</Text>
+          <Text bold>{words.consent}</Text>
+          <Text dimColor>{words.consentCost}</Text>
+          <Text>{words.consentHow}</Text>
         </Box>
       )
     }
@@ -257,8 +298,8 @@ export const register: Register = on => {
     if (current.status === 'hint') {
       return (
         <Box flexDirection="column">
-          <Text>Projectale: your last session here can be analyzed. Type /projectale analyze (it uses your limits).</Text>
-          <Button key="close" plain hotkey="0" label="Close" onPress={close} />
+          <Text>{words.hint}</Text>
+          <Button key="close" plain hotkey="0" label={words.close} onPress={close} />
         </Box>
       )
     }
@@ -266,9 +307,9 @@ export const register: Register = on => {
     if (current.status === 'missing') {
       return (
         <Box flexDirection="column">
-          <Text color="warning">Projectale needs Python 3.10 or newer.</Text>
-          <Text dimColor>https://www.python.org/downloads/ (then restart Claude Code)</Text>
-          <Button key="close" plain hotkey="0" label="Close" onPress={close} />
+          <Text color="warning">{words.missing}</Text>
+          <Text dimColor>{words.missingWhere}</Text>
+          <Button key="close" plain hotkey="0" label={words.close} onPress={close} />
         </Box>
       )
     }
@@ -284,7 +325,7 @@ export const register: Register = on => {
     }
 
     if (current.status === 'loading') {
-      return e.props.isWorking ? <Text dimColor>projectale is preparing a question…</Text> : next(e)
+      return e.props.isWorking ? <Text dimColor>{words.loading}</Text> : next(e)
     }
 
     const { question } = current
