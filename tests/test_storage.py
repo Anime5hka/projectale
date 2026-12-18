@@ -1,3 +1,4 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -79,3 +80,14 @@ class KnowledgeTest(unittest.TestCase):
             db.save_concept("/p", "Q2", "a.py", "cors ", "Web & HTTP")
             db.save_concept("/p", "Q3", "a.py", "SQL JOIN", "Databases")
             self.assertEqual(db.concept_names(), ["cors", "SQL JOIN"])  # the latest spelling, as in the graph
+
+
+@unittest.skipIf(os.name == "nt", "Windows has no such file modes")
+class PrivateTest(unittest.TestCase):
+    def test_only_the_person_can_read_what_is_stored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / ".projectale"
+            folder.mkdir(mode=0o755)  # as older versions left it
+            Storage(folder / "projectale.db").close()
+            self.assertEqual(folder.stat().st_mode & 0o777, 0o700)
+            self.assertEqual((folder / "projectale.db").stat().st_mode & 0o777, 0o600)

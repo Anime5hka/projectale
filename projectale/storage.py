@@ -1,4 +1,5 @@
 """Local SQLite storage. Nothing leaves the computer."""
+import os
 import sqlite3
 from pathlib import Path
 
@@ -112,9 +113,24 @@ CREATE TABLE IF NOT EXISTS exercises (
 """
 
 
+def _private(db_path: Path):
+    """Only the person may read what is stored: it holds their sessions, as Claude Code's own logs do.
+    Projectale's own folder is closed too, also when an older version made it open."""
+    folder = db_path.parent
+    new = not folder.exists()
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    try:
+        if new or folder.name == ".projectale":
+            os.chmod(folder, 0o700)
+        db_path.touch(mode=0o600)
+        os.chmod(db_path, 0o600)
+    except OSError:
+        pass  # e.g. a folder of someone else's; SQLite says so if it cannot write
+
+
 class Storage:
     def __init__(self, db_path: Path):
-        db_path.parent.mkdir(parents=True, exist_ok=True)
+        _private(db_path)
         self.conn = sqlite3.connect(db_path)
         self.conn.executescript(SCHEMA)
 
