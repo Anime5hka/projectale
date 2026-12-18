@@ -110,22 +110,25 @@ def cmd_analyze(args):
 
 
 def show_choice(name: str, card: dict) -> tuple | None:
-    """Show a 3-option question. Returns (picked or None for "don't know",), or None to stop."""
+    """Show a 3-option question. Returns (picked or None for "don't know", sure), or None to stop."""
     print("\n" + ui.box([(card["question"], ui.BOLD)]) + "\n")
     for number, option in enumerate(card["options"], 1):
         # Wrap first, then color the number, so color codes do not count as width.
         line = ui.wrap(option, "     ", f"  {number}. ")
         print(line.replace(f"{number}.", ui.color(f"{number}.", ui.ACCENT), 1))
-    reply = ""
     hint = t("choice_hint")
-    while reply not in ("1", "2", "3", "?", "q"):
-        reply = ui.ask(hint).lower()
+    while True:
+        reply = ui.ask(hint).lower().replace(" ", "")
+        # A trailing g (or the Russian key in its place) marks a guess.
+        guess = len(reply) == 2 and reply[1] in "gп"
+        if reply in ("1", "2", "3", "?", "q") or guess and reply[0] in "123":
+            break
         hint = t("choice_retry")
     if reply == "q":
         return None
-    picked = None if reply == "?" else int(reply) - 1
+    picked = None if reply == "?" else int(reply[0]) - 1
     right = picked == card["correct"]
-    print("\n" + (ui.success(t("right")) if right else ui.color(
+    print("\n" + (ui.success(t("right_guess" if guess else "right")) if right else ui.color(
         "  " + t("not_quite", number=card["correct"] + 1), ui.YELLOW)))
     print(ui.under(card["explanation"]))
     if not right:
@@ -133,6 +136,7 @@ def show_choice(name: str, card: dict) -> tuple | None:
             print("\n" + ui.color("    " + t("from_file", file=name), ui.DIM))
             print(ui.code(card["quote"]))
         print(ui.under(t("see_again"), ui.DIM))
+    return picked, None if picked is None else not guess
     return (picked,)
 
 
@@ -174,7 +178,9 @@ def cmd_ask(args):
     try:
         if args.save:
             data = json.loads(sys.stdin.buffer.read().decode("utf-8"))
-            review.record(db, Path(args.project).resolve(), data, data["picked"])
+            sure = data.get("sure")  # True, False for a guess; absent from older plugins
+            review.record(db, Path(args.project).resolve(), data, data["picked"],
+                          sure=sure if isinstance(sure, bool) else None)
             return
         again = review.next_due(db, Path(args.project).resolve())
         if again:  # no model call needed
@@ -247,7 +253,7 @@ def cmd_quiz(args):
                 if result is None:
                     break
                 good = result[0] == card["correct"]
-                review.record(db, root, card, result[0])
+                review.record(db, root, card, *result)
             answered += 1
             right += good
     except LLMError as error:

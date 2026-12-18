@@ -35,8 +35,14 @@ const NEEDS_ACTION = 3
 
 // The question comes in the person's language; the words around it follow it.
 const LABELS = {
-  en: { again: 'Again: ', unknown: "Don't know", close: 'Close', right: 'Right.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ' },
-  ru: { again: 'Повтор: ', unknown: 'Не знаю', close: 'Закрыть', right: 'Верно.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ' },
+  en: {
+    again: 'Again: ', unknown: "Don't know", close: 'Close', right: 'Right.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
+    guess: 'Not sure, guessing', guessing: '✓ Guessing', luckyGuess: 'Right, though a guess. It comes back in 3 days to make it stick.',
+  },
+  ru: {
+    again: 'Повтор: ', unknown: 'Не знаю', close: 'Закрыть', right: 'Верно.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
+    guess: 'Не уверен, угадываю', guessing: '✓ Угадываю', luckyGuess: 'Верно, хоть и наугад. Вопрос вернётся через 3 дня, чтобы закрепить.',
+  },
 }
 const labelsFor = (question: Question) => (/[а-яё]/i.test(question.question) ? LABELS.ru : LABELS.en)
 
@@ -87,9 +93,11 @@ async function fetchQuestion($: EngineInterface) {
   }
 }
 
-async function answer($: EngineInterface, question: Question, picked: number | null) {
-  await update($, card, (): Card => ({ status: 'answered', question, picked }))
-  await projectale($, ['ask', '--project', await $.session.cwd(), '--save'], JSON.stringify({ ...question, picked }))
+// A right guess is not counted as known, so it comes back. "Don't know" needs no such mark.
+async function answer($: EngineInterface, question: Question, picked: number | null, guessing = false) {
+  await update($, card, (): Card => ({ status: 'answered', question, picked, guessing }))
+  const sure = picked === null ? {} : { sure: !guessing }
+  await projectale($, ['ask', '--project', await $.session.cwd(), '--save'], JSON.stringify({ ...question, picked, ...sure }))
 }
 
 // Each question uses the person's Claude limits, so at most one per PAUSE in a project.
@@ -276,15 +284,20 @@ export const register: Register = on => {
     const { question } = current
     const label = labelsFor(question)
     if (current.status === 'asked') {
+      const guessing = current.guessing === true
+      const toggle = () => update($, card, now => (now?.status === 'asked' ? { ...now, guessing: !guessing } : now))
       return (
         <Box flexDirection="column">
           <Text bold>{question.review ? label.again : ''}{question.question}</Text>
           {question.options.map((option, index) => (
             <Button key={`option${index}`} plain hotkey={String(index + 1)} label={option}
-              onPress={() => answer($, question, index)} />
+              onPress={() => answer($, question, index, guessing)} />
           ))}
           <Box>
             <Button key="unknown" plain hotkey="4" label={label.unknown} onPress={() => answer($, question, null)} />
+            <Text>   </Text>
+            <Text>   </Text>
+            <Button key="guess" plain hotkey="5" label={guessing ? label.guessing : label.guess} onPress={toggle} />
             <Text>   </Text>
             <Button key="close" plain hotkey="0" label={label.close} onPress={close} />
           </Box>
@@ -296,7 +309,7 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column">
         <Text color={right ? 'success' : 'warning'}>
-          {right ? label.right : label.wrong + question.options[question.correct]}
+          {right ? (current.guessing ? label.luckyGuess : label.right) : label.wrong + question.options[question.correct]}
         </Text>
         <Text>{question.explanation}</Text>
         {!right && question.quote !== '' && (

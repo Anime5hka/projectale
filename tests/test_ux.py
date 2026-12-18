@@ -531,3 +531,33 @@ class OpenQuizTest(unittest.TestCase):
                         redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as stop:
                     cli.cmd_quiz(args)
                 self.assertEqual(stop.exception.code, i18n.t("no_ai_code"))
+
+
+class TerminalGuessTest(unittest.TestCase):
+    CARD = {"question": "Where is data saved?", "options": ["In a file", "In memory", "Nowhere"],
+            "correct": 0, "explanation": "It writes a file.", "quote": ""}
+
+    def pick(self, *replies):
+        from projectale import __main__ as cli
+        with mock.patch.object(cli.ui, "ask", side_effect=replies), redirect_stdout(io.StringIO()) as out:
+            return cli.show_choice("app.py", self.CARD), out.getvalue()
+
+    def test_a_trailing_g_marks_a_guess_in_either_layout(self):
+        self.assertEqual(self.pick("1g")[0], (0, False))
+        self.assertEqual(self.pick("2П")[0], (1, False))
+        self.assertEqual(self.pick("x", "4g", "1")[0], (0, True))
+        self.assertEqual(self.pick("?")[0], (None, None))
+        self.assertIsNone(self.pick("q")[0])
+        with mock.patch.object(i18n, "LANG", "en"):
+            self.assertIn("though a guess", self.pick("1g")[1])
+
+    def test_the_plugin_answer_keeps_its_guess(self):
+        from projectale import __main__ as cli
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(cli.config, "DB_PATH", Path(folder) / "db"):
+            (Path(folder) / "app.py").write_text("path.write_text(data)\n")
+            card = {**self.CARD, "file": "app.py", "picked": 0, "sure": False}
+            stdin = mock.Mock(buffer=io.BytesIO(json.dumps(card).encode()))
+            with mock.patch.object(cli.sys, "stdin", stdin):
+                cli.cmd_ask(mock.Mock(save=True, project=folder))
+            with Storage(Path(folder) / "db") as db:
+                self.assertEqual(len(db.due_reviews(str(Path(folder).resolve()), "2100-01-01")), 1)

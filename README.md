@@ -83,7 +83,7 @@ python -m projectale projects     # folders that have sessions
 ## Inside Claude Code
 
 - Nothing is sent until you type `/projectale on` in a project. `/projectale off` stops it.
-- Answer by pressing `1`, `2` or `3` in an **empty** prompt, without Enter (with Enter it goes to Claude as a message); `4` if you do not know, `0` closes. A wrong answer shows how it works, with lines from your code.
+- Answer by pressing `1`, `2` or `3` in an **empty** prompt, without Enter (with Enter it goes to Claude as a message); `4` if you do not know, `5` first if you are guessing, `0` closes. A wrong answer shows how it works, with lines from your code.
 - At most one question in 20 minutes per project.
 - `/projectale` starts the dashboard for this project and shows its address. It stops when the Claude Code session ends.
 - `/projectale analyze` analyzes the latest session of this project (inside a session, that is the current one). It uses your limits.
