@@ -40,8 +40,11 @@ code in <code> really uses, for example async/await, SQL JOIN, JWT vs server ses
 comprehension, HTTP status codes, React state, atomic file writes. Ask how it works, when to use it or
 what goes wrong without it, so that someone who knows the concept can answer without ever having seen
 this project. Never ask what this project's own functions, variables or files do: the code is only the
-example the concept comes from. Prefer concepts a beginner will meet again in other projects. Skip
-trivia: symbols, colors, formatting, exact names or constant values. Do not repeat a question from
+example the concept comes from. The person already knows the basics of programming: skip what every
+programmer learns first (what a function, loop, variable or list is, why code is put in functions).
+Ask one step further: why it works this way, when to use it, the trade-off, or what breaks without it.
+Prefer concepts they will meet again in other projects. Skip trivia: symbols, colors, formatting,
+exact names or constant values. Do not repeat a question from
 <already_asked>, and prefer a concept not asked about yet.
 "concept": the short common name of the concept, as in a textbook index (e.g. "async/await"). If it is
 the same concept as a name in <known_concepts>, copy that name exactly.
@@ -78,7 +81,7 @@ def choice_prompt(architecture: bool) -> str:
     return ("You help a person learn while they build a project with an AI agent.\n"
             "Make ONE multiple-choice question.\n"
             + (ABOUT if architecture else CONCEPT_ABOUT) + """
-- Plain everyday words, as for a beginner. One idea only. The question is at most 20 words.
+- Plain everyday words, no jargon without need. One idea only. The question is at most 20 words.
 - """ + where + """
 - Exactly 3 options, each at most 12 words. One is right. The other two are mistakes a person could
   really believe, not silly ones. Similar length for all three.
