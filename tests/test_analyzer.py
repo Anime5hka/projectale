@@ -129,7 +129,11 @@ class DashboardTest(unittest.TestCase):
             thread.start()
             try:
                 base = f"http://127.0.0.1:{server.server_address[1]}"
-                index = urlopen(base).read().decode()
+                page = urlopen(base)
+                # no other site may show it in a frame and click for the person
+                self.assertIn("frame-ancestors 'none'", page.headers["Content-Security-Policy"])
+                self.assertEqual(page.headers["X-Frame-Options"], "DENY")
+                index = page.read().decode()
                 detail = urlopen(base + "/session?id=s1").read().decode()
                 script = urlopen(base + "/app.js")
                 self.assertIn("script-src 'self'", script.headers["Content-Security-Policy"])

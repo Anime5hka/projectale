@@ -21,7 +21,8 @@ from projectale.techniques import load_frameworks, load_techniques
 STYLE_PATH = Path(__file__).with_name("dashboard.css")
 SCRIPT_PATH = Path(__file__).with_name("dashboard.js")
 # Only our own script may run, it may talk only to this server, and nothing is loaded from other sites.
-CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'"
+# No other page may show it in a frame: an invisible one would let a site click "Allow" for the person.
+CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'"
 # Replaced by the server with a secret per run, so other sites cannot send ratings.
 TOKEN_SLOT = "%projectale-token%"
 MAX_BODY = 2048
@@ -687,6 +688,7 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
             self.send_response(200)
             self.send_header("Content-Type", f"{kind}; charset=utf-8")
             self.send_header("Content-Security-Policy", CSP)
+            self.send_header("X-Frame-Options", "DENY")  # for browsers that ignore frame-ancestors
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
