@@ -47,6 +47,7 @@ STRINGS = {
     "already_analyzed": ("Already reviewed, nothing new in it. The saved report (to redo it: analyze --again):",
                          "Уже разобрана, нового в ней нет. Сохранённый отчёт (заново: analyze --again):"),
     "nothing_to_improve": ("Nothing to improve found in this session.", "В этой сессии нечего улучшать."),
+    "no_mistakes": ("No mistakes found in this session. Something to try:", "Ошибок в этой сессии нет. Что можно попробовать:"),
     "you_wrote": ("You wrote: ", "Твой запрос: "),
     "next_time": ("Next time", "В следующий раз"),
     "next_time_v1": ("Next time, version 1", "В следующий раз, вариант 1"),
