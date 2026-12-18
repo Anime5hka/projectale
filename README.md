@@ -60,7 +60,7 @@ Two places, nothing else to learn:
 <summary>How repeats and levels work</summary>
 
 - A question you miss comes back after 3 days; answered right, again after 10 and then 20 days. A miss starts over from 3 days. If that code has changed, it is not asked again.
-- Known well needs right answers at least 3 days apart, so one lucky guess does not count.
+- Known well needs right answers at least 3 days apart, so one lucky guess does not count. An answer marked as a guess counts half, even when right.
 - A session already reviewed is not sent again: its saved report is shown.
 </details>
 
