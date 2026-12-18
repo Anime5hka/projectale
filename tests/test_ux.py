@@ -600,3 +600,39 @@ class TerminalGuessTest(unittest.TestCase):
             with self.assertRaises(SystemExit) as stop:
                 cli.cmd_ask(mock.Mock(save=False, project=folder))
             self.assertEqual(stop.exception.code, cli.NO_MATERIAL)
+
+
+class TerminalAnalyzeTest(unittest.TestCase):
+    """projectale analyze: also what /projectale analyze runs in Claude Code."""
+
+    def run_analyze(self, folder, **flags):
+        from projectale import __main__ as cli
+        from projectale.models import Finding, Report, Tip
+        session = Session("abc12345", "claude_code", folder, "2026-12-01T09:00:00", "2026-12-01T10:00:00",
+                          "Fix the streak", [Message("user", "text", "fix it")])
+        report = Report("abc12345", "2026-12-01T11:00:00", "sonnet",
+                        [Finding("task_setting", 0, "It did not say how to reproduce.", "specific-prompt",
+                                 "Say the steps first.")],
+                        [Tip(0, "definition-of-done", "Say when it is done.", "Done when the test passes.")])
+        args = mock.Mock(**{"project": folder, "last": 1, "again": False, "allow": False, "model": "sonnet", **flags})
+        out = io.StringIO()
+        with mock.patch.object(cli.config, "DB_PATH", Path(folder) / "db"), \
+                mock.patch.object(cli, "read_sessions", return_value=[session]), \
+                mock.patch.object(cli, "analyze", return_value=report) as model, \
+                mock.patch.object(i18n, "LANG", "en"), redirect_stdout(out):
+            cli.cmd_analyze(args)
+        return out.getvalue(), model.call_count
+
+    def test_needs_consent_then_analyzes_once_and_shows_the_saved_report_after(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with mock.patch("sys.stdin", mock.Mock(isatty=lambda: False)):
+                with self.assertRaises(SystemExit):  # no terminal to ask in, and no --allow
+                    self.run_analyze(folder)
+            printed, calls = self.run_analyze(folder, allow=True)
+            self.assertEqual(calls, 1)
+            for part in ("Fix the streak", "fix it", "Say the steps first.", "Done when the test passes."):
+                self.assertIn(part, printed)
+            printed, calls = self.run_analyze(folder)  # allowed now, and nothing new
+            self.assertEqual(calls, 0)
+            self.assertIn("Already reviewed", printed)
+            self.assertIn("Say the steps first.", printed)
