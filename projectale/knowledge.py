@@ -1,9 +1,11 @@
 """What the person knows: mastery per concept from their answers, and a fixed layout for the graph."""
 import math
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 
 LEVELS = ("weak", "learning", "strong")
 RECENT = 5  # mastery is the mean of the latest answers: what you knew a month ago matters less
+RECALL = timedelta(days=3)  # known well needs right answers this far apart: remembered, not just seen
 
 
 @dataclass
@@ -11,6 +13,7 @@ class Concept:
     name: str
     area: str
     scores: list[float] = field(default_factory=list)  # oldest first, 0..1
+    times: list[str] = field(default_factory=list)     # when each score was given
     last: str = ""                                     # when it was last answered
     files: dict = field(default_factory=dict)          # (project, file) -> last answered there
     value: float = 0.0
@@ -19,15 +22,22 @@ class Concept:
     y: float = 0.0
 
 
-def mastery(scores: list[float]) -> tuple[float, str]:
-    """(mean of the latest RECENT scores, level).
+def _day(stamp: str) -> date:
+    return date.fromisoformat(stamp[:10])
 
-    Below 0.5 is weak, below 0.8 learning, else strong. One answer can be luck,
-    so a single right answer counts as learning at most: strong needs two or more.
+
+def mastery(scores: list[float], times: list[str]) -> tuple[float, str]:
+    """(mean of the latest RECENT scores, level). times: when each score was given, ISO.
+
+    Below 0.5 is weak, below 0.8 learning, else strong. Right answers right after each other
+    can be luck or short memory, so strong also needs two right answers at least RECALL apart:
+    the idea was remembered days later.
     """
     recent = scores[-RECENT:]
     value = sum(recent) / len(recent)
-    level = "weak" if value < 0.5 else "learning" if value < 0.8 or len(scores) < 2 else "strong"
+    right = [_day(at) for score, at in zip(scores, times) if score == 1]
+    recalled = len(right) >= 2 and right[-1] - right[0] >= RECALL
+    level = "weak" if value < 0.5 else "learning" if value < 0.8 or not recalled else "strong"
     return value, level
 
 
@@ -42,11 +52,12 @@ def concepts(rows) -> list[Concept]:
         c = found.setdefault(name.casefold(), Concept(name, area))
         c.name, c.area = name, area
         c.scores.append(score)
+        c.times.append(answered_at)
         c.last = answered_at
         c.files.pop((project, file), None)
         c.files[(project, file)] = answered_at  # the latest stays last
     for c in found.values():
-        c.value, c.level = mastery(c.scores)
+        c.value, c.level = mastery(c.scores, c.times)
     return sorted(found.values(), key=lambda c: (LEVELS.index(c.level), c.value, c.name.casefold()))
 
 

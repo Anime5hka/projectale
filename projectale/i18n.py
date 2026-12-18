@@ -158,9 +158,9 @@ STRINGS = {
     "knowledge_empty": ("No answers yet. Answer a few on {link}, and the concepts they test show up here.",
                         "Ответов пока нет. Ответь на несколько в разделе {link}, и темы этих вопросов появятся здесь."),
     "knowledge_how": ("Recent is the share of right answers among the latest five. "
-                      "One right answer counts as learning: it can be luck.",
+                      "Known well needs right answers at least 3 days apart: one right answer can be luck.",
                       "Недавно — доля верных ответов среди последних пяти. "
-                      "Один верный ответ — это пока «учу»: он мог быть случайным."),
+                      "«Знаю хорошо» — верные ответы с разницей хотя бы в 3 дня: один верный ответ мог быть случайным."),
     "level_weak": ("Worth repeating", "Стоит повторить"),
     "level_learning": ("Learning", "Учу"),
     "level_strong": ("Known well", "Знаю хорошо"),

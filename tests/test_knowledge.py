@@ -21,22 +21,28 @@ def answer(db, project, file, concept, area, verdict, day, question=None):
 
 class MasteryTest(unittest.TestCase):
     def test_levels(self):
-        self.assertEqual(knowledge.mastery([0.0]), (0.0, "weak"))
-        self.assertEqual(knowledge.mastery([1.0])[1], "learning")  # one answer can be luck
-        self.assertEqual(knowledge.mastery([1.0, 1.0])[1], "strong")
-        self.assertEqual(knowledge.mastery([1.0, 0.5])[1], "learning")
-        self.assertEqual(knowledge.mastery([0.5, 0.0])[1], "weak")
+        def level(scores, days=None):
+            days = days or range(1, len(scores) + 1)
+            return knowledge.mastery(scores, [f"2026-12-{d:02d}T10:00:00" for d in days])
+
+        self.assertEqual(level([0.0]), (0.0, "weak"))
+        self.assertEqual(level([1.0])[1], "learning")  # one answer can be luck
+        self.assertEqual(level([1.0, 1.0], [1, 4])[1], "strong")
+        self.assertEqual(level([1.0, 1.0], [1, 3])[1], "learning")  # two days apart: not yet remembered
+        self.assertEqual(level([1.0, 1.0], [1, 1])[1], "learning")
+        self.assertEqual(level([1.0, 0.5], [1, 9])[1], "learning")
+        self.assertEqual(level([0.5, 0.0])[1], "weak")
         # only the latest five count: early misses are forgotten
-        self.assertEqual(knowledge.mastery([0.0, 0.0, 1, 1, 1, 1, 1]), (1.0, "strong"))
+        self.assertEqual(level([0.0, 0.0, 1, 1, 1, 1, 1]), (1.0, "strong"))
 
     def test_concepts_weakest_first_and_case_merged(self):
-        rows = [("CORS", "Web", "/a", "s.js", "2026-12-01", 1.0), ("cors", "Web", "/b", "t.js", "2026-12-02", 1.0),
+        rows = [("CORS", "Web", "/a", "s.js", "2026-12-01", 1.0), ("cors", "Web", "/b", "t.js", "2026-12-05", 1.0),
                 ("SQL", "DB", "/a", "db.py", "2026-12-03", 0.0), ("Hooks", "React", "/a", "x.js", "2026-12-04", 0.5)]
         items = knowledge.concepts(rows)
         self.assertEqual([(c.name, c.level) for c in items],
                          [("SQL", "weak"), ("Hooks", "learning"), ("cors", "strong")])
         self.assertEqual(list(items[2].files), [("/a", "s.js"), ("/b", "t.js")])
-        self.assertEqual(items[2].last, "2026-12-02")
+        self.assertEqual(items[2].last, "2026-12-05")
 
     def test_layout_is_fixed_and_apart(self):
         rows = [(f"c{n}", f"area{n % 3}", "/p", "f.py", "2026-12-01", 1.0) for n in range(9)]
@@ -82,7 +88,7 @@ class KnowledgePageTest(unittest.TestCase):
         self.db.save_repeat("2026-12-03T10:00:00", "/one", "async/await?", False)
         answer(self.db, "/one", "app.py", "context managers", "Python", "good", 2)
         answer(self.db, "/two", "server.js", "CORS", "Web", "good", 4)
-        self.db.save_repeat("2026-12-05T10:00:00", "/two", "CORS?", True)
+        self.db.save_repeat("2026-12-08T10:00:00", "/two", "CORS?", True)
         page = knowledge_page(self.db)
 
         self.assertIn("href='/knowledge' aria-current='page'", page)
@@ -94,7 +100,7 @@ class KnowledgePageTest(unittest.TestCase):
                           r"<td class='number'>(\d+)</td>.*?<time>([^<]+)</time>", page)
         self.assertEqual(rows, [("concept-1", "async/await", "Worth repeating", "2", "2026-12-03"),
                                 ("concept-2", "context managers", "Learning", "1", "2026-12-02"),
-                                ("concept-3", "CORS", "Known well", "2", "2026-12-05")])
+                                ("concept-3", "CORS", "Known well", "2", "2026-12-08")])
         self.assertIn("server.js", page)
         self.assertIn("class='node weak'", page)
 
