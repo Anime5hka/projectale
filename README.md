@@ -8,12 +8,14 @@ Projectale reads your Claude Code sessions, shows the moments where you could ha
 
 It is not a course. You need the basics: you have used an AI coding agent and know a little programming. Projectale picks up from there and trains you on the work you are already doing.
 
+**Quick start:** in Claude Code, `/plugin install projectale --marketplace Anime5hka/projectale`, restart it, then `/projectale on` in your project. Details under Install.
+
 ## What it does
 
 | | |
 |---|---|
 | **Reviews your sessions** | Finds the prompt where a clearer task, a smaller step or a check would have helped, quotes it, says what it cost in that session and gives a better prompt to use next time. Every finding comes with a practice from the documentation of Anthropic, OpenAI and Google. |
-| **Asks about what your code uses** | Short questions on the concepts behind your own code (async/await, SQL JOIN, CORS…), asked in general form so you learn the idea, not the project by heart. One in five is about how your project is built. Missed questions come back after 3, 10 and 20 days. |
+| **Asks about what your code uses** | Short questions on the concepts behind your own code (async/await, SQL JOIN, CORS…), asked in general form so you learn the idea, not the project by heart. About one in five is about how your project is built. Missed questions come back after 3, 10 and 20 days. |
 | **Shows what you know** | A knowledge graph of every concept you were asked about: known well, learning, or worth repeating. Known well needs right answers at least 3 days apart, so one lucky guess does not count. |
 | **Works inside Claude Code** | It is a Claude Code plugin: a question shows above the prompt while the AI works, and `/projectale` opens the dashboard. |
 
@@ -35,7 +37,9 @@ In Claude Code, type:
 /plugin install projectale --marketplace Anime5hka/projectale
 ```
 
-Then, in a project where you want questions, type `/projectale on`. To update later: `/plugin marketplace update projectale`.
+Then restart Claude Code (close it and open it again), or `/projectale` will not be there yet. `claude --version` shows your version.
+
+In a project where you want questions, type `/projectale on`. To update later: `/plugin marketplace update projectale`.
 
 <details>
 <summary>Without the plugin: install with pip, for the terminal</summary>
@@ -86,10 +90,11 @@ python -m projectale projects     # folders that have sessions
 
 - Nothing is sent until you type `/projectale on` in a project. `/projectale off` stops it.
 - Answer by pressing `1`, `2` or `3` in an **empty** prompt, without Enter (with Enter it goes to Claude as a message); `4` if you do not know, `5` first if you are guessing, `0` closes. A wrong answer shows how it works, with lines from your code.
-- At most one question in 20 minutes per project.
+- A question shows up when you send Claude a message and it has already edited code in this folder; a new empty folder has none yet. After that, at most one in 20 minutes.
+- In a project where you have not chosen yet, "ask questions…?" stays above the prompt. Answer `/projectale on` or `/projectale off` and it goes away.
 - The plugin speaks English or Russian, following the language you write to Claude in.
 - `/projectale` starts the dashboard for this project and shows its address. It stops when the Claude Code session ends.
-- `/projectale analyze` analyzes the latest session of this project (inside a session, that is the current one). It uses your limits.
+- `/projectale analyze` reviews the current session. It can take a few minutes and uses your limits. The report is in the dashboard too.
 - Where questions are on, a new session after one with work offers `/projectale analyze`. It never analyzes by itself.
 - Without Python 3.10+, the commands say where to get it.
 - Had the older `projectale-quiz` mod? Remove it with `/plugin uninstall projectale-quiz@projectale`, then install as above and type `/projectale on` again in your projects.
