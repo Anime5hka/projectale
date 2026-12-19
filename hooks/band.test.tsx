@@ -62,8 +62,12 @@ test('nothing runs before the person allows the project', async ($, on) => {
 
   await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  // no digit can allow: there is nothing to press
-  expect(await ui.find({ type: 'Button' })).toBeUndefined()
+  // no digit can allow: the only button puts the question off for this session
+  expect((await ui.find({ type: 'Button' }))?.key).toBe('close')
+  await ui.press({ key: 'close' })
+  await $.prompt.submit({ text: 'again', wait: false, origin: { kind: 'composer' } })
+  expect(await ui.find({ type: 'Text', text: /ask questions/ })).toBeUndefined()
+  expect(stored['allow:/p']).toBeUndefined()
   await $.command.run({ command: 'projectale', args: 'off' } as never)
   await $.prompt.submit({ text: 'more', wait: false, origin: { kind: 'composer' } })
 

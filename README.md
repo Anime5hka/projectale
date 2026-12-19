@@ -91,7 +91,7 @@ python -m projectale projects     # folders that have sessions
 - Nothing is sent until you type `/projectale on` in a project. `/projectale off` stops it.
 - Answer by pressing `1`, `2` or `3` in an **empty** prompt, without Enter (with Enter it goes to Claude as a message); `4` if you do not know, `5` first if you are guessing, `0` closes. A wrong answer shows how it works, with lines from your code.
 - A question shows up when you send Claude a message and it has already edited code in this folder; a new empty folder has none yet. After that, at most one in 20 minutes.
-- In a project where you have not chosen yet, "ask questions…?" stays above the prompt. Answer `/projectale on` or `/projectale off` and it goes away.
+- In a project where you have not chosen yet, "ask questions…?" stays above the prompt. Answer `/projectale on` or `/projectale off` and it goes away; `0` hides it for this session.
 - The plugin speaks English or Russian, following the language you write to Claude in.
 - `/projectale` starts the dashboard for this project and shows its address. It stops when the Claude Code session ends.
 - `/projectale analyze` reviews the current session. It can take a few minutes and uses your limits. The report is in the dashboard too.

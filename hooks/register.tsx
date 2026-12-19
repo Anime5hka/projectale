@@ -42,7 +42,7 @@ const TEXTS = {
     usage: 'Type /projectale to open the dashboard, or /projectale on, off or analyze.',
     running: 'The Projectale dashboard is running: ', stops: 'It stops when this Claude Code session ends.',
     stopped: 'the dashboard stopped.', noOutput: 'Projectale: no output.', loading: 'projectale is preparing a question…',
-    close: 'Close',
+    close: 'Close', later: 'Not now',
   },
   ru: {
     notInstalled: 'Projectale нужен Python 3.10 или новее: https://www.python.org/downloads/\n' +
@@ -57,7 +57,7 @@ const TEXTS = {
     usage: 'Напиши /projectale, чтобы открыть дашборд, или /projectale on, off или analyze.',
     running: 'Дашборд Projectale работает: ', stops: 'Он остановится, когда закончится эта сессия Claude Code.',
     stopped: 'дашборд остановился.', noOutput: 'Projectale: программа ничего не вывела.', loading: 'projectale готовит вопрос…',
-    close: 'Закрыть',
+    close: 'Закрыть', later: 'Не сейчас',
   },
 }
 
@@ -283,7 +283,10 @@ export const register: Register = on => {
       await $.store.set(`worked:${cwd}`, await $.session.id())
       await startQuestion($)
     }
-    else if (isAllowed === undefined) await update($, card, (): Card => ({ status: 'consent' }))
+    // Not chosen yet: ask, unless the person closed the question in this session.
+    else if (isAllowed === undefined && (await $.store.get(`later:${cwd}`)) !== (await $.session.id())) {
+      await update($, card, (): Card => ({ status: 'consent' }))
+    }
 
     return result
   })
@@ -302,6 +305,10 @@ export const register: Register = on => {
           <Text bold>{words.consent}</Text>
           <Text dimColor>{words.consentCost}</Text>
           <Text>{words.consentHow}</Text>
+          <Button key="close" plain hotkey="0" label={words.later} onPress={async () => {
+            await $.store.set(`later:${await $.session.cwd()}`, await $.session.id())
+            await close()
+          }} />
         </Box>
       )
     }
