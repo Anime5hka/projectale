@@ -16,7 +16,7 @@ Or paste this into Claude Code and let it install: *Install Projectale. Read htt
 python -m projectale analyze      # review the latest session (--last 3, --again, --project <folder>)
 python -m projectale quiz         # questions in the terminal
 python -m projectale rate         # mark findings right or wrong
-python -m projectale feedback     # send a comment to the authors (also a link at the bottom of the dashboard)
+python -m projectale feedback     # open a filled-in GitHub issue for the authors; you press Submit
 python -m projectale menu         # all of the above as a menu
 python -m projectale projects     # folders that have sessions
 ```

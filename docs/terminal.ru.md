@@ -16,7 +16,7 @@ python -m pip install --upgrade https://github.com/Anime5hka/projectale/archive/
 python -m projectale analyze      # разобрать последнюю сессию (--last 3, --again, --project <папка>)
 python -m projectale quiz         # вопросы в терминале
 python -m projectale rate         # отметить, верны ли замечания
-python -m projectale feedback     # отзыв авторам (ещё есть ссылка внизу дашборда)
+python -m projectale feedback     # открыть заполненный issue на GitHub для авторов; отправляешь ты сам
 python -m projectale menu         # всё это в виде меню
 python -m projectale projects     # папки, где есть сессии
 ```

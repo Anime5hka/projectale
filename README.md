@@ -24,7 +24,7 @@ It is not a course from zero. It is for people who already build with an AI agen
 
 ## How it works
 
-1. **Ask.** While Claude works, a short question appears above the prompt. It is about a concept from a file the AI just edited, asked in general form, so you learn the idea rather than your project. Press a number to answer.
+1. **Ask.** While Claude works, a short question appears above the prompt. It is about a concept from a file the AI just edited, asked in general form, so you learn the idea rather than your project. Press 1, 2 or 3 in an empty prompt to answer.
 2. **Review.** `/projectale analyze` finds the prompts where a clearer task, a smaller step or a check would have helped. It quotes them, says what it cost in that session and suggests a better prompt.
 3. **Plan.** With `/projectale plan on`, Claude starts each task by saying how it understood you: the goal, the steps, what it assumes and how it will check. On a large task it waits for your yes.
 4. **Repeat.** Missed questions come back after 3, 10 and 20 days. A right answer marked as a guess comes back too.
@@ -49,7 +49,7 @@ Every concept you were asked about goes into a knowledge graph: known well, lear
 
 - **Requirements:** Claude Code 2.1.335 or later and Python 3.10 or later.
 - **Start:** restart Claude Code, then type `/projectale on` in a project.
-- **Update:** `/plugin marketplace update projectale`.
+- **Update:** `claude plugin update projectale@projectale` in a terminal, then restart Claude Code.
 
 The first question comes after Claude has edited code in that folder. See [Inside Claude Code](docs/claude-code.md) for keys and commands, and [terminal commands](docs/terminal.md) to use Projectale without the plugin.
 
@@ -57,7 +57,7 @@ The first question comes after Claude has edited code in that folder. See [Insid
 
 - **Nothing is sent to us.** No servers, no accounts, no analytics.
 - **Local storage.** Reports, questions and answers live in `~/.projectale/`, readable only by you.
-- **Your Claude Code.** The AI work runs through your own Claude Code and uses your limits, only in projects where you typed `/projectale on`.
+- **Your Claude Code.** The AI work runs through your own Claude Code and uses your limits, only in projects you allowed.
 - **Open source.** Prompts and practices are plain files you can read. MIT license.
 
 ## Development and support

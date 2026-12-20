@@ -15,7 +15,9 @@ claude plugin test .
 projectale/
   adapters/        — превращают логи инструментов в сессии (Claude Code)
   models.py        — модель данных: Session, Message, Report, Finding
-  techniques.json  — лучшие практики с источниками (Anthropic, OpenAI, Google)
+  techniques.json  — лучшие практики с источниками (Anthropic, OpenAI, Google); русские тексты в techniques.ru.json
+  techniques.py    — загружает практики и фреймворки; MERGED — какие практики слиты с двойниками
+  config.py        — где лежат данные (~/.projectale или PROJECTALE_DATA_DIR)
   frameworks.json  — фреймворки мышления и постановки задач
   redact.py        — скрывает секреты перед отправкой
   analyzer.py      — собирает запрос, проверяет ответ модели
@@ -35,7 +37,7 @@ projectale/
   knowledge.py     — уровень знания по каждому понятию и раскладка графа знаний
   __main__.py      — команды
 .claude-plugin/    — манифест плагина и маркетплейс, где он опубликован
-hooks/             — хуки плагина: вопросы над строкой ввода, команды /projectale
+hooks/             — хуки плагина: вопросы над строкой ввода, команды /projectale, режим плана
 types/             — типы состояния плагина
 tests/             — юнит-тесты
 ```

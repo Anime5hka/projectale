@@ -9,7 +9,7 @@ Questions are about the concepts and technologies your code uses (async/await, S
 ## Repeats
 
 - A question you miss comes back after 3 days; answered right, again after 10 and then 20 days. A miss starts over from 3 days.
-- If that code has changed, it is not asked again.
+- A question about how your project is built is dropped once that code changes. A question about a general concept still comes back.
 
 ## Levels
 

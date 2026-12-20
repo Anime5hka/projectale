@@ -11,7 +11,7 @@
 
 ## What Claude reads
 
-The AI work is done by your Claude Code (`claude -p`), like any request you send it, and uses your limits. It happens only in projects you allowed: the first time, Projectale shows what Claude will read and asks.
+The AI work is done by your Claude Code (`claude -p`), like any request you send it, and uses your limits. It happens only in projects you allowed. In Claude Code, `/projectale on` is your yes; in the terminal and the dashboard, Projectale first shows what Claude will read and asks.
 
 - **Session review** (`/projectale analyze`): a shortened copy of the session.
 - **Questions**: part of one code file the AI edited, names of concepts asked about before, a few of your recent prompts (so the question is in your language), earlier questions and your answer. For one question in five also which of the AI-edited files use each other and function names from up to 3 connected files.
@@ -23,4 +23,4 @@ The AI work is done by your Claude Code (`claude -p`), like any request you send
 
 ## Uninstall
 
-`/plugin uninstall projectale@projectale` in Claude Code (with pip: `python -m pip uninstall projectale`). Then delete the folder `~/.projectale/`.
+`/plugin uninstall projectale@projectale` in Claude Code (pip: `python -m pip uninstall projectale`, pipx: `pipx uninstall projectale`). Then delete the folder `~/.projectale/`.

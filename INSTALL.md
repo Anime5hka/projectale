@@ -19,7 +19,7 @@ Only if the person wants the terminal commands, or cannot use the plugin, instal
        python -m pip install --upgrade https://github.com/Anime5hka/projectale/archive/main.zip
 
 If pip answers `externally-managed-environment`, use `pipx install --force` with the same link. Check it with
-`python -m projectale --help`; `python -m projectale` in the project folder opens the dashboard (Ctrl+C stops it).
+`python -m projectale --help` (with pipx: `projectale --help`); `python -m projectale` in the project folder opens the dashboard (Ctrl+C stops it).
 
 Do not do these without the person's clear yes:
 

@@ -15,7 +15,9 @@ claude plugin test .
 projectale/
   adapters/        — turn tool logs into sessions (Claude Code)
   models.py        — data model: Session, Message, Report, Finding
-  techniques.json  — best practices with sources (Anthropic, OpenAI, Google)
+  techniques.json  — best practices with sources (Anthropic, OpenAI, Google); techniques.ru.json has the Russian texts
+  techniques.py    — loads the practices and frameworks; MERGED maps folded practices to their twins
+  config.py        — where data lives (~/.projectale, or PROJECTALE_DATA_DIR)
   frameworks.json  — thinking and task-setting frameworks
   redact.py        — hides secrets before sending
   analyzer.py      — builds the prompt, checks the model's answer
@@ -35,7 +37,7 @@ projectale/
   knowledge.py     — mastery per concept and the layout of the knowledge graph
   __main__.py      — commands
 .claude-plugin/    — the plugin manifest and the marketplace that lists it
-hooks/             — the plugin's hooks: questions above the prompt, /projectale commands
+hooks/             — the plugin's hooks: questions above the prompt, /projectale commands, plan mode
 types/             — types of the plugin's state
 tests/             — unit tests
 ```

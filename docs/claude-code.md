@@ -4,7 +4,7 @@
 
 ![A Projectale question above the prompt in Claude Code](assets/claude-code.png)
 
-- Nothing is sent until you type `/projectale on` in a project. `/projectale off` stops it.
+- Nothing is sent until you type `/projectale on` in a project. `/projectale off` stops the questions there; `/plugin disable projectale@projectale` turns Projectale off everywhere.
 - Answer by pressing `1`, `2` or `3` in an **empty** prompt, without Enter (with Enter it goes to Claude as a message); `4` if you do not know, `5` first if you are guessing, `0` closes. A wrong answer shows how it works, with lines from your code.
 - A question shows up when you send Claude a message and it has already edited code in this folder; a new empty folder has none yet. After that, at most one in 20 minutes.
 - In a project where you have not chosen yet, "ask questions…?" stays above the prompt. Answer `/projectale on` or `/projectale off` and it goes away; `0` hides it for this session.
@@ -17,7 +17,7 @@
 | `/projectale` | Starts the dashboard for this project and shows its address. It stops when the Claude Code session ends. |
 | `/projectale on` / `off` | Turns questions on or off for this project. |
 | `/projectale plan on` / `off` | Claude starts its work with how it understood you: the goal, what it will do, what it assumes, how it will check. For a big task it waits for your yes. See below. |
-| `/projectale analyze` | Reviews the current session. It can take a few minutes and uses your limits. The report is in the dashboard too. |
+| `/projectale analyze` | Reviews the latest session here that has your own messages. It can take a few minutes and uses your limits. The report is in the dashboard too. |
 
 - Where questions are on, a new session after one with work offers `/projectale analyze`. It never analyzes by itself.
 - Without Python 3.10+, the commands say where to get it.
@@ -37,7 +37,7 @@ I'll check: run it with a path, without one, and with a missing folder
 - A large task (several files or steps), or one where an assumption could change the result: Claude stops after the block and asks. Answer yes or correct it, as with a plan.
 - A small, clear task: Claude goes on right after the block.
 - Short replies ("yes", "go on") and questions get no block.
-- "I'm assuming" shows what your message left out. That is what the session review points to later, so you see it while it is cheap to fix.
+- "I'm assuming" shows what your message left out. Usually that is what the session review points to later, so you see it while it is cheap to fix.
 - No extra model call is made: Claude writes the block in its own reply, from a short note Projectale adds to your message. It needs no `/projectale on`.
 
 ## The dashboard
