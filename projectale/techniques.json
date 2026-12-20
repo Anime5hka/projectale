@@ -231,6 +231,17 @@
     "not_a_problem_when": "A clear alternative is obvious from context."
   },
   {
+    "id": "no-magic-phrases",
+    "skill": "task_setting",
+    "name": "Give facts and checks, not magic phrases",
+    "summary": "Drop 'you are a senior developer', 'make no mistakes' and 'CRITICAL: you MUST'. Give the context the AI lacks and a way to check the result instead.",
+    "signs": "The prompt leans on a persona, pressure or capital letters ('act as a 10x engineer', 'make no mistakes', 'this is VERY IMPORTANT') while it does not say what done looks like or how to check it, and the result still needs corrections.",
+    "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#tool-usage",
+    "details": "Current models follow plain instructions closely, and pressure wording makes them overdo things: the docs advise turning 'CRITICAL: You MUST use this tool when...' into 'Use this tool when...'. The words that help are the ones a brilliant new colleague would need: what the task is for, what to leave alone and how to tell it works.",
+    "example": "Instead of 'You are a senior Python developer. Fix the export, make NO mistakes!!!': 'the CSV export drops habits with commas in the name. Fix it in export.py and add a test with such a name; done when pytest passes.'",
+    "not_a_problem_when": "A short role in a system prompt or in the definition of an agent or subagent, which sets its focus and tone: the docs recommend that. Calm emphasis on one real rule is fine too."
+  },
+  {
     "id": "limit-the-scope",
     "skill": "task_setting",
     "name": "Say what must not change",
