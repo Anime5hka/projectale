@@ -17,7 +17,7 @@ from pathlib import Path
 from projectale.i18n import writes_russian
 from projectale.llm import LLMError, ask_claude, json_object
 from projectale.models import Session
-from projectale.redact import has_private_key, redact, redact_start, redact_window
+from projectale.redact import MARGIN, has_private_key, redact, redact_start, redact_window
 
 MAX_CODE = 6000  # characters of one file sent to the model
 VERDICTS = ("good", "partial", "missed")
@@ -280,13 +280,16 @@ def project_context(path: Path, links: dict[Path, list[Path]], root: Path) -> st
 def read_code(path: Path) -> str:
     """The start of the file, or a random window of a long one, with secrets hidden."""
     code = path.read_text(encoding="utf-8", errors="replace")
-    if has_private_key(code):
-        code = redact(code)
+    if len(code) > MAX_CODE + 2 * MARGIN and not has_private_key(code):
+        # Only the window is redacted: redacting a file of megabytes takes seconds. Starting at least a
+        # margin before the end, it stays full length after secrets in it shrink.
+        start = code.rfind("\n", 0, random.randrange(len(code) - MAX_CODE - MARGIN)) + 1
+        return redact_window(code, start, MAX_CODE)[:MAX_CODE]
+    code = redact(code)
     if len(code) <= MAX_CODE:
-        return redact(code)
-    # Only the window is redacted: redacting a file of megabytes takes seconds.
+        return code
     start = code.rfind("\n", 0, random.randrange(len(code) - MAX_CODE)) + 1
-    return redact_window(code, start, MAX_CODE)[:MAX_CODE]
+    return code[start:start + MAX_CODE]
 
 
 def _json_fields(answer: str, *fields: str) -> list[str]:

@@ -145,9 +145,11 @@ class ExercisesTest(unittest.TestCase):
         self.assertEqual(len(read_code(path)), MAX_CODE)
 
     def test_a_big_file_shows_a_redacted_window(self):
+        import random
         from projectale.redact import MARGIN
         path = self.write(self.root / "big.py", "x = 1\npassword = 'hunter22222'\n" * (MAX_CODE + MARGIN))
-        for _ in range(20):
+        for seed in range(300):  # every start, the last ones too
+            random.seed(seed)
             window = read_code(path)
             self.assertEqual(len(window), MAX_CODE)
             self.assertNotIn("hunter2222", window)
