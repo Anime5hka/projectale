@@ -1,0 +1,45 @@
+# Разработка
+
+[English](development.md) · [Документация](README.ru.md)
+
+Запусти тесты:
+
+```
+python -m unittest discover -s tests -v
+claude plugin test .
+```
+
+## Карта кода
+
+```
+projectale/
+  adapters/        — превращают логи инструментов в сессии (Claude Code)
+  models.py        — модель данных: Session, Message, Report, Finding
+  techniques.json  — лучшие практики с источниками (Anthropic, OpenAI, Google)
+  frameworks.json  — фреймворки мышления и постановки задач
+  redact.py        — скрывает секреты перед отправкой
+  analyzer.py      — собирает запрос, проверяет ответ модели
+  sessions.py      — находит сессии и какие из них новые
+  exercises.py     — вопросы по твоему коду и разбор ответов
+  quiz.py          — выбирает файл для вопроса, заранее готовит следующий вопрос
+  review.py        — снова задаёт вопросы с ошибкой (3, 10, 20 дней)
+  consent.py       — один раз в каждом проекте спрашивает, прежде чем что-то отправить
+  hook.py          — удаляет хук версии 0.2
+  feedback.py      — собирает текст, который можно отправить авторам
+  ui.py            — оформление в терминале
+  llm.py           — вызывает `claude -p`
+  storage.py       — локальное хранилище SQLite
+  dashboard.py     — локальный сайт (dashboard.css, dashboard.js)
+  browser_analysis.py — разбирает сессии из дашборда в фоне
+  i18n.py          — тексты на английском и русском
+  knowledge.py     — уровень знания по каждому понятию и раскладка графа знаний
+  __main__.py      — команды
+.claude-plugin/    — манифест плагина и маркетплейс, где он опубликован
+hooks/             — хуки плагина: вопросы над строкой ввода, команды /projectale
+types/             — типы состояния плагина
+tests/             — юнит-тесты
+```
+
+Projectale — отдельная программа на Python (только стандартная библиотека). Плагин Claude Code — тонкий слой поверх неё: `hooks/register.tsx` запускает программу из папки плагина и показывает её вопросы над строкой ввода.
+
+Лицензия ([PolyForm Strict 1.0.0](../LICENSE)) не разрешает изменённые версии без разрешения автора, поэтому, пожалуйста, открой [issue](https://github.com/Anime5hka/projectale/issues), а не pull request.
