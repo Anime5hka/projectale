@@ -62,6 +62,23 @@ class ExercisesTest(unittest.TestCase):
         files = edited_files([self.session(good, *others, newer, good)], str(self.root))
         self.assertEqual(files, [good, newer])
 
+    def test_files_changed_during_the_session_count_too(self):
+        # The AI edited by a script in a shell command: no note in the log, only the file's time.
+        import os, time
+        noted, scripted = self.write(self.root / "app.py"), self.write(self.root / "streaks.py")
+        before = self.write(self.root / "old.py")
+        others = [self.write(self.root / "node_modules" / "lib.js"), self.write(self.root / ".venv" / "x.py"),
+                  self.write(self.root / "secrets" / "keys.py"), self.write(self.root / "notes.md")]
+        now = time.time()
+        for path in [scripted, *others]:
+            os.utime(path, (now - 300, now - 300))
+        os.utime(noted, (now - 600, now - 600))
+        os.utime(before, (now - 7200, now - 7200))
+        session = self.session(noted)
+        session.started_at = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(now - 900))
+        session.ended_at = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(now - 60))
+        self.assertEqual(edited_files([session], str(self.root)), [noted, scripted])
+
     def test_prefers_files_not_asked_yet(self):
         a, b = self.write(self.root / "a.py"), self.write(self.root / "b.py")
         self.assertEqual(pick_file([a, b], {"a.py"}, self.root), b)

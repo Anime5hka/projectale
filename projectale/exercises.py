@@ -4,10 +4,12 @@ or now and then on how the project is built.
 Meant to be answered in a second terminal while the AI is still generating.
 """
 import json
+import os
 import random
 import re
 import textwrap
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from projectale.llm import LLMError, ask_claude
@@ -20,6 +22,9 @@ EDIT_TOOLS = ("Edit", "Write", "NotebookEdit", "Bash edit")  # "Bash edit": see 
 CODE_SUFFIXES = {".py", ".js", ".jsx", ".ts", ".tsx", ".java", ".kt", ".go", ".rs", ".c", ".h", ".cpp",
                  ".cs", ".php", ".rb", ".swift", ".dart", ".html", ".css", ".sql", ".sh", ".vue", ".svelte"}
 SECRET_NAMES = ("secret", "credential", ".env", "id_rsa")
+# Folders that hold installed or built code, not the project's own. Folders starting with "." too.
+SKIP_DIRS = {"node_modules", "venv", "env", "__pycache__", "dist", "build", "target", "vendor", "site-packages"}
+MAX_SCAN = 5000  # files looked at when searching for ones changed during a session
 # Lines that can name another file of the project.
 LINK_LINE = re.compile(r"^\s*(from|import|#include|use )|require\(|import\(|src=|href=|with_name\(")
 # Lines that show what a file offers to others.
@@ -124,13 +129,51 @@ def edited_files(sessions: list[Session], project: str) -> list[Path]:
             if message.kind != "tool_use" or message.tool_name not in EDIT_TOOLS:
                 continue
             path = Path(message.text).resolve()
-            if (path not in found and path.is_relative_to(root) and path.is_file()
-                    and path.suffix.lower() in CODE_SUFFIXES
-                    # config/secrets/prod.js too: the folder can say it as well as the name
-                    and not any(word in part.lower() for part in path.relative_to(root).parts
-                                for word in SECRET_NAMES)):
+            if path not in found and is_safe_code(path, root):
                 found.append(path)
-    return found
+    return found + [path for path in changed_during(sessions, root) if path not in found]
+
+
+def is_safe_code(path: Path, root: Path) -> bool:
+    """A code file inside the project whose path does not say it holds secrets."""
+    return (path.is_relative_to(root) and path.is_file() and path.suffix.lower() in CODE_SUFFIXES
+            # config/secrets/prod.js too: the folder can say it as well as the name
+            and not any(word in part.lower() for part in path.relative_to(root).parts for word in SECRET_NAMES))
+
+
+def _moment(stamp: str) -> datetime | None:
+    try:  # Python 3.10 does not read a final "Z"
+        moment = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return moment if moment.tzinfo else moment.astimezone()
+
+
+def changed_during(sessions: list[Session], root: Path) -> list[Path]:
+    """Code files changed while these sessions ran, most recent first. The AI often edits with a
+    script in a shell command (python or node), and Claude Code leaves no note of such edits."""
+    windows = [(start - timedelta(minutes=1), end + timedelta(minutes=2))
+               for start, end in ((_moment(s.started_at), _moment(s.ended_at)) for s in sessions)
+               if start and end]
+    if not windows:
+        return []
+    found, seen = [], 0
+    for folder, dirs, names in os.walk(root):
+        dirs[:] = [d for d in dirs if not d.startswith(".") and d.lower() not in SKIP_DIRS]
+        for name in names:
+            seen += 1
+            if seen > MAX_SCAN:
+                break
+            path = Path(folder, name)
+            try:
+                changed = datetime.fromtimestamp(path.stat().st_mtime).astimezone()
+            except OSError:
+                continue
+            if any(start <= changed <= end for start, end in windows) and is_safe_code(path, root):
+                found.append((changed, path.resolve()))
+        if seen > MAX_SCAN:
+            break
+    return [path for _, path in sorted(found, reverse=True)]
 
 
 def find_links(files: list[Path]) -> dict[Path, list[Path]]:
