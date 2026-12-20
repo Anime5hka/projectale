@@ -14,7 +14,7 @@ body:
     attributes:
       label: Versions / Версии
       description: "`claude --version`, `python --version`, Projectale version"
-      placeholder: "2.1.352, Python 3.12, plugin 0.6.0"
+      placeholder: "2.1.352, Python 3.12, plugin 0.7.0"
   - type: dropdown
     id: os
     attributes:
