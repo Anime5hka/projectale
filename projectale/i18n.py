@@ -278,6 +278,13 @@ COUNTED = {
 }
 
 
+def writes_russian(samples: str) -> bool:
+    """More Cyrillic than Latin letters in text the person wrote; prompts to the model name
+    Russian only then, since naming it to everyone pulls English answers into Russian now and then."""
+    cyrillic = sum("а" <= c.lower() <= "я" or c in "ёЁ" for c in samples)
+    return cyrillic > sum("a" <= c.lower() <= "z" for c in samples)
+
+
 def t(key: str, **values) -> str:
     text = STRINGS[key][1 if LANG == "ru" else 0]
     return text.format(**values) if values else text

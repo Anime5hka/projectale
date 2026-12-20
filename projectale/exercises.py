@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from projectale.i18n import writes_russian
 from projectale.llm import LLMError, ask_claude, json_object
 from projectale.models import Session
 from projectale.redact import has_private_key, redact, redact_start, redact_window
@@ -72,12 +73,6 @@ Prefer, in this order:
 Never ask about symbols, colors, formatting, wording, names or constant values. Rely only on the code
 shown: if a connection is not visible, do not assume it. Do not repeat a question from <already_asked>.
 "concept" is always \"""" + ARCHITECTURE + """\" and "area" is always "Architecture"."""
-
-
-def writes_russian(samples: str) -> bool:
-    """More Cyrillic than Latin letters in the person's messages."""
-    cyrillic = sum("а" <= c.lower() <= "я" or c in "ёЁ" for c in samples)
-    return cyrillic > sum("a" <= c.lower() <= "z" for c in samples)
 
 
 def _language(russian: bool, texts: str) -> str:
