@@ -25,6 +25,7 @@ SECRET_NAMES = ("secret", "credential", ".env", "id_rsa")
 # Folders that hold installed or built code, not the project's own. Folders starting with "." too.
 SKIP_DIRS = {"node_modules", "venv", "env", "__pycache__", "dist", "build", "target", "vendor", "site-packages"}
 MAX_SCAN = 5000  # code files looked at when searching for ones changed by a shell command
+MAX_FILES = 100  # the newest edited files kept: a question picks from the 10 newest, and linking them is quadratic
 # Lines that can name another file of the project.
 LINK_LINE = re.compile(r"^\s*(from|import|#include|use )|require\(|import\(|src=|href=|with_name\(")
 # Lines that show what a file offers to others.
@@ -131,7 +132,7 @@ def edited_files(sessions: list[Session], project: str) -> list[Path]:
             path = Path(message.text).resolve()
             if path not in found and is_safe_code(path, root):
                 found.append(path)
-    return found + [path for path in changed_during(sessions, root) if path not in found]
+    return (found + [path for path in changed_during(sessions, root) if path not in found])[:MAX_FILES]
 
 
 def is_safe_code(path: Path, root: Path) -> bool:

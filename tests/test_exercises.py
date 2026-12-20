@@ -99,6 +99,13 @@ class ExercisesTest(unittest.TestCase):
                           messages=[Message("assistant", "tool_use", "sed -i x", stamp, "Bash")])
         self.assertEqual(edited_files([session], str(self.root)), [])
 
+    def test_a_flood_of_changed_files_is_cut_to_the_newest(self):
+        # The AI cloned a repo into the project: thousands of fresh files, and linking them is quadratic.
+        from projectale.exercises import MAX_FILES
+        paths = [self.write(self.root / "src" / f"m{i}.py") for i in range(MAX_FILES + 30)]
+        files = edited_files([self.session(*paths)], str(self.root))
+        self.assertEqual(files, list(reversed(paths))[:MAX_FILES])
+
     def test_prefers_files_not_asked_yet(self):
         a, b = self.write(self.root / "a.py"), self.write(self.root / "b.py")
         self.assertEqual(pick_file([a, b], {"a.py"}, self.root), b)
