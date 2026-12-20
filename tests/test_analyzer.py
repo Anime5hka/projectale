@@ -40,6 +40,11 @@ class AnalyzerTest(unittest.TestCase):
                finding(index="0"), "text"]
         self.assertEqual(self.run_with(json.dumps({"findings": bad})).findings, [])
 
+    def test_the_same_prompt_and_practice_twice_is_kept_once(self):
+        report = self.run_with(json.dumps({"findings": [finding(), {**finding(), "advice": "other"}]})
+                               + "\nHope this helps {smile}.")
+        self.assertEqual(len(report.findings), 1)
+
     def test_unreadable_answer_raises(self):
         for answer in ("sorry, I cannot", '{"other": 1}', '{"findings": 5}'):
             with self.assertRaises(LLMError):

@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from projectale.llm import LLMError, ask_claude
+from projectale.llm import LLMError, ask_claude, json_object
 from projectale.models import Session
 from projectale.redact import redact
 
@@ -273,11 +273,10 @@ def read_code(path: Path) -> str:
 
 
 def _json_fields(answer: str, *fields: str) -> list[str]:
-    start, end = answer.find("{"), answer.rfind("}")
+    data = json_object(answer)
     try:
-        data = json.loads(answer[start:end + 1])
         values = [data[field] for field in fields]
-    except (json.JSONDecodeError, KeyError, TypeError):
+    except KeyError:
         raise LLMError(f"The model did not return the expected JSON: {answer[:300]}")
     if not all(isinstance(v, str) and v.strip() for v in values):
         raise LLMError(f"The model returned an empty answer: {answer[:300]}")
@@ -330,7 +329,7 @@ def ask_question(name: str, code: str, samples: str, model: str = "sonnet", ask=
                               context if architecture else "", asked, known)
     answer = ask(prompt, model=model)
     question = _json_fields(answer, "question")[0]
-    return (question, *_concept(json.loads(answer[answer.find("{"):answer.rfind("}") + 1]), architecture, known))
+    return (question, *_concept(json_object(answer), architecture, known))
 
 
 @dataclass
@@ -367,7 +366,7 @@ def ask_choice(name: str, code: str, samples: str, model: str = "sonnet", ask=as
                               context if architecture else "", asked, known)
     answer = ask(prompt, model=model)
     question, explanation = _json_fields(answer, "question", "explanation")
-    data = json.loads(answer[answer.find("{"):answer.rfind("}") + 1])
+    data = json_object(answer)
     options = data.get("options")
     if not (isinstance(options, list) and len(options) == 3
             and all(isinstance(o, str) and o.strip() for o in options) and len(set(options)) == 3):

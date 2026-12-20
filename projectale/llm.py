@@ -31,6 +31,21 @@ CAUSES = [
 ]
 
 
+def json_object(answer: str) -> dict:
+    """The JSON object in a model's answer, also when words or a code fence come before or after it
+    (cutting from the first "{" to the last "}" failed on a "}" in a closing remark)."""
+    decoder, start = json.JSONDecoder(), answer.find("{")
+    while start != -1:
+        try:
+            data = decoder.raw_decode(answer, start)[0]
+        except json.JSONDecodeError:
+            data = None
+        if isinstance(data, dict):
+            return data
+        start = answer.find("{", start + 1)
+    raise LLMError(f"The model did not return the expected JSON: {answer[:300]}")
+
+
 def cause(error: Exception) -> str:
     """The kind of failure, as a key of CAUSES, or "err_other"."""
     return next((key for key, pattern in CAUSES if re.search(pattern, str(error), re.IGNORECASE)), "err_other")

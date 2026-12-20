@@ -2,7 +2,7 @@
 import json
 from datetime import datetime, timezone
 
-from projectale.llm import LLMError, ask_claude
+from projectale.llm import LLMError, ask_claude, json_object
 from projectale.models import Finding, Message, Report, Session, Tip
 from projectale.redact import redact
 from projectale.techniques import Framework, Technique, load_frameworks, load_techniques
@@ -137,11 +137,8 @@ def _valid(items, session: Session, id_key: str, known, text_keys: tuple) -> lis
 def parse_answer(answer: str, session: Session, techniques: list[Technique],
                  frameworks: list[Framework]) -> tuple[list[Finding], list[Tip]]:
     """Check the model's answer: drop anything that does not match the session or the bases."""
-    start, end = answer.find("{"), answer.rfind("}")
-    try:
-        data = json.loads(answer[start:end + 1])
-        assert isinstance(data["findings"], list)
-    except (json.JSONDecodeError, KeyError, TypeError, AssertionError):
+    data = json_object(answer)
+    if not isinstance(data.get("findings"), list):
         raise LLMError(f"The model did not return the expected JSON: {answer[:300]}")
 
     skills = {t.id: t.skill for t in techniques}
@@ -155,6 +152,10 @@ def parse_answer(answer: str, session: Session, techniques: list[Technique],
         for i in _valid(data.get("tips"), session, "framework_id",
                         {f.id for f in frameworks}, ("why", "example"))
     ]
+    # The same prompt and practice twice would share one rating: keep the first.
+    seen = set()
+    findings = [f for f in findings if (f.message_index, f.technique_id) not in seen
+                and not seen.add((f.message_index, f.technique_id))]
     return findings[:MAX_FINDINGS], tips[:MAX_TIPS]
 
 

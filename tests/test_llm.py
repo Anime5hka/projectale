@@ -113,3 +113,15 @@ class CallClaudeTest(unittest.TestCase):
         for reply, code in (('{"result": "You have hit your limit", "is_error": true}', 1), ("not json", 1)):
             with self.assertRaises(LLMError):
                 self.call(reply, code)
+
+
+class JsonObjectTest(unittest.TestCase):
+    def test_the_object_is_found_among_words(self):
+        from projectale.llm import LLMError, json_object
+        for answer in ('{"a": 1}', 'Here: ```json\n{"a": 1}\n``` Done {really}.', 'note {x} then {"a": 1}',
+                       '{"a": 1} and a closing remark with a } brace'):
+            self.assertEqual(json_object(answer), {"a": 1}, answer)
+        self.assertEqual(json_object('{"a": {"b": 2}}'), {"a": {"b": 2}})  # the outer object wins
+        for bad in ("", "no json", "[1, 2]", "{broken"):
+            with self.assertRaises(LLMError):
+                json_object(bad)
