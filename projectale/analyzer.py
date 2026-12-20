@@ -96,9 +96,9 @@ def build_transcript(session: Session) -> str:
         transcript = "\n".join(_lines_until(numbered, limits, MAX_TRANSCRIPT))
         if len(transcript) <= MAX_TRANSCRIPT:
             return transcript
-    # Still too long: keep the beginning and the end.
+    # Still too long: keep the beginning (the last pass already built it) and the end.
     half = MAX_TRANSCRIPT // 2
-    head = "\n".join(_lines_until(numbered, limits, half))
+    head = transcript
     tail = "\n".join(reversed(_lines_until(reversed(numbered), limits, half)))
     return head[:half] + "\n… (middle of the session omitted) …\n" + tail[-half:]
 
@@ -154,9 +154,10 @@ def parse_answer(answer: str, session: Session, techniques: list[Technique],
                         {f.id for f in frameworks}, ("why", "example"))
     ]
     # The same prompt and practice twice would share one rating: keep the first.
-    seen = set()
-    findings = [f for f in findings if (f.message_index, f.technique_id) not in seen
-                and not seen.add((f.message_index, f.technique_id))]
+    unique = {}
+    for finding in findings:
+        unique.setdefault((finding.message_index, finding.technique_id), finding)
+    findings = list(unique.values())
     return findings[:MAX_FINDINGS], tips[:MAX_TIPS]
 
 
