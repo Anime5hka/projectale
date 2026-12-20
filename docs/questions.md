@@ -22,4 +22,4 @@ Questions are about the concepts and technologies your code uses (async/await, S
 ## Session reviews
 
 - A session already reviewed is not sent again: its saved report is shown.
-- Every finding comes with a practice from the documentation of Anthropic, OpenAI and Google (`projectale/techniques.json`, 50 of them, each with its source).
+- Every finding comes with a practice from the documentation of Anthropic, OpenAI and Google (`projectale/techniques.json`, 49 of them, each with its source).

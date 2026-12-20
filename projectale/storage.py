@@ -6,6 +6,7 @@ from pathlib import Path
 from projectale.exercises import Exercise
 from projectale.models import folder_key, Finding, Message, Report, Session, Tip
 from projectale.redact import redact
+from projectale.techniques import MERGED
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS sessions (
@@ -133,6 +134,16 @@ class Storage:
         _private(db_path)
         self.conn = sqlite3.connect(db_path)
         self.conn.executescript(SCHEMA)
+        self._move_merged_techniques()
+
+    def _move_merged_techniques(self):
+        """Findings of a technique that was folded into another one now name that one."""
+        with self.conn:
+            for old, new in MERGED.items():
+                for table in ("findings", "alternatives", "ratings", "notes"):
+                    # a rating or note of the same prompt under the new id already wins
+                    self.conn.execute(f"UPDATE OR IGNORE {table} SET technique_id = ? WHERE technique_id = ?", (new, old))
+                    self.conn.execute(f"DELETE FROM {table} WHERE technique_id = ?", (old,))
 
     def close(self):
         self.conn.close()

@@ -245,12 +245,12 @@
     "id": "limit-the-scope",
     "skill": "task_setting",
     "name": "Say what must not change",
-    "summary": "Ask for only the requested change when extra files, abstractions or refactoring are unwanted.",
-    "signs": "The AI changes more than asked and the user complains or asks to revert.",
+    "summary": "Ask for only the requested change, and name what must not be touched: files, data formats, behaviour or interfaces others rely on.",
+    "signs": "The AI changed more than asked (extra files, refactoring, a different format or behaviour) and the person complained or asked to revert.",
     "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#overeagerness",
-    "details": "A bug fix does not need the surrounding code cleaned up; say so if it matters.",
-    "example": "'Fix only the date bug. Don't refactor or add features.'",
-    "not_a_problem_when": "The extra work was welcome."
+    "details": "A bug fix does not need the surrounding code cleaned up; say so if it matters. Boundaries are information only the person has: which file formats other scripts read, which behaviour users expect.",
+    "example": "'Fix only the date bug, no refactoring. Keep the habits.json format as it is: other scripts read it.'",
+    "not_a_problem_when": "The extra work was welcome, or it is a fresh prototype where nothing depends on the current code yet."
   },
   {
     "id": "match-effort",
@@ -495,17 +495,6 @@
     "not_a_problem_when": "The person deliberately dictates the steps, for example to learn them, or the order matters for safety (migrations, deployments)."
   },
   {
-    "id": "name-the-boundaries",
-    "skill": "task_setting",
-    "name": "Say what must stay unchanged",
-    "summary": "Name what the AI must not touch and what it should check with you before acting.",
-    "signs": "The AI changed files, formats, behaviour or public interfaces the person did not mean to change, and they had to ask for it back.",
-    "source": "https://learn.chatgpt.com/codex/prompting",
-    "details": "Boundaries are information only the person has: which file formats others rely on, which behaviour users expect, which actions are hard to undo.",
-    "example": "'Add renaming. Keep the habits.json format as it is, other scripts read it, and ask me before deleting any data.'",
-    "not_a_problem_when": "A fresh prototype where nothing depends on the current code yet."
-  },
-  {
     "id": "confirm-assumptions",
     "skill": "architecture",
     "name": "Have the AI confirm its design assumptions",
@@ -520,11 +509,11 @@
     "id": "say-when-to-ask",
     "skill": "verification",
     "name": "Say when the AI must stop and ask",
-    "summary": "Decide in advance what the AI may assume on its own and where it should pause for you, for example before deleting data or choosing between two behaviours.",
-    "signs": "The AI guessed a behaviour the person cared about, or did something hard to undo, and the person found out only afterwards.",
+    "summary": "Decide in advance what the AI may assume on its own and which choices it should bring to you, for example between two behaviours users would notice.",
+    "signs": "The AI guessed a behaviour or a design choice the person cared about, and the person found out only afterwards and had it redone.",
     "source": "https://aistudio.google.com/docs/prompting-strategies",
-    "details": "Reading code is safe to leave to the AI; changes that are hard to undo, or choices that are really the person's, are not. Saying which is which up front keeps you in charge without watching every step.",
-    "example": "'Choose the details yourself, but stop and ask me before changing the data format or deleting anything.'",
+    "details": "Details are safe to leave to the AI; choices that are really the person's are not. Saying which is which up front keeps you in charge without watching every step. Actions that are hard to undo are a separate practice.",
+    "example": "'Choose the details yourself, but ask me before deciding what happens to streaks when a day is skipped.'",
     "not_a_problem_when": "The person is watching the session closely and correcting it live."
   },
   {

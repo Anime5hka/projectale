@@ -36,6 +36,16 @@ class StorageTest(unittest.TestCase):
         self.assertEqual(len(self.db.get_session("s1").messages), 5)
         self.assertEqual(len(self.db.list_sessions()), 1)
 
+    def test_findings_of_a_merged_technique_move_to_the_one_that_took_its_place(self):
+        self.db.save_session(self.make_session())
+        old = Finding("task_setting", 0, "p", "name-the-boundaries", "a")
+        self.db.save_report(Report("s1", "now", "m", [old]))
+        self.db.save_rating("s1", old, True)
+        self.db.close()
+        self.db = Storage(Path(self.tmp.name) / "test.db")
+        self.assertEqual([f.technique_id for f in self.db.get_latest_report("s1").findings], ["limit-the-scope"])
+        self.assertEqual(self.db.conn.execute("SELECT technique_id FROM ratings").fetchall(), [("limit-the-scope",)])
+
     def test_missing_session(self):
         self.assertIsNone(self.db.get_session("nope"))
 

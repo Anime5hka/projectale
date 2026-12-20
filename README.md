@@ -87,7 +87,7 @@ Details: [Where your data goes](docs/privacy.md).
 
 Early version, tried on Windows and Linux. How accurate the analysis is has not been measured yet: the dashboard and [`rate`](docs/terminal.md) let you mark findings right or wrong.
 
-Works: Claude Code sessions, 50 practices with sources, AI session review, dashboard, questions on the concepts your code uses, knowledge graph, Claude Code plugin.
+Works: Claude Code sessions, 49 practices with sources, AI session review, dashboard, questions on the concepts your code uses, knowledge graph, Claude Code plugin.
 
 Planned: a new offline demo, an Antigravity adapter.
 
