@@ -445,6 +445,30 @@ class SessionCacheTest(unittest.TestCase):
             self.assertEqual(parse.call_count, 2)
 
 
+class EnoughSessionsTest(unittest.TestCase):
+    def test_only_the_newest_logs_are_read_until_enough_sessions_of_the_project(self):
+        import os, time
+        from projectale import config, sessions
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(config, "CLAUDE_LOGS_DIR", Path(tmp)), \
+                mock.patch.dict(sessions._parsed, clear=True), \
+                mock.patch("projectale.adapters.claude_code.parse_session",
+                           wraps=sessions.claude_code.parse_session) as parse:
+            folder = Path(tmp) / "elsewhere"  # a name that does not match the project: all logs are candidates
+            folder.mkdir()
+            now = time.time()
+            for i, (cwd, text) in enumerate([("/p", "old one"), ("/other", "not mine"), ("/p", "/clear"),
+                                             ("/p", "second"), ("/p", "newest")]):
+                log = folder / f"s{i}.jsonl"
+                log.write_text(json.dumps({"type": "user", "cwd": cwd, "timestamp": f"2026-12-0{i + 1}T10:00:00Z",
+                                           "message": {"content": text}}) + "\n")
+                os.utime(log, (now - 100 + i, now - 100 + i))
+            found = sessions.read_sessions("/p", enough=2)
+            self.assertEqual([s.messages[0].text for s in sessions.pick_sessions(found, "/p", 5)], ["newest", "second"])
+            self.assertEqual(parse.call_count, 2)
+            self.assertEqual(len(sessions.read_sessions("/p")), 5)  # without enough, every log
+
+
 class StaleFilesTest(unittest.TestCase):
     def test_questions_follow_files_deleted_and_written_while_the_dashboard_runs(self):
         from projectale.quiz import BrowserQuiz, NoMaterial

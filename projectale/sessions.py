@@ -29,15 +29,34 @@ def _parse(path) -> Session | None:
     return cached[1]
 
 
-def read_sessions(project: str | None = None) -> list[Session]:
+def read_sessions(project: str | None = None, enough: int | None = None) -> list[Session]:
     """All Claude Code sessions, newest first. With a project, only the logs Claude Code keeps for
-    that folder when it can tell which they are: the plugin runs this on every prompt."""
+    that folder when it can tell which they are: the plugin runs this on every prompt.
+    With enough, the newest logs are read only until that many sessions of the project are found:
+    a question needs the last few, and the plugin starts a new process, with an empty cache, each time."""
     logs = claude_code.find_logs(config.CLAUDE_LOGS_DIR)
     if project:
         own = claude_code.folder_logs(config.CLAUDE_LOGS_DIR, project)
         logs = own if own else logs
-    sessions = filter(None, (_parse(path) for path in logs))
+    if not (project and enough):
+        sessions = filter(None, (_parse(path) for path in logs))
+        return sorted(sessions, key=lambda s: s.ended_at, reverse=True)
+    sessions, found = [], 0
+    for path in sorted(logs, key=_modified, reverse=True):
+        session = _parse(path)
+        if session:
+            sessions.append(session)
+            found += bool(session.project and same_folder(session.project, project) and has_real_prompts(session))
+            if found >= enough:
+                break
     return sorted(sessions, key=lambda s: s.ended_at, reverse=True)
+
+
+def _modified(path) -> float:
+    try:
+        return path.stat().st_mtime
+    except OSError:
+        return 0
 
 
 def same_folder(a: str, b: str) -> bool:

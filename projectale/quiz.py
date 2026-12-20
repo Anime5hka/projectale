@@ -14,6 +14,9 @@ from projectale.sessions import pick_sessions
 from projectale.storage import Storage
 
 
+RECENT = 5  # sessions of the project whose edited files questions come from
+
+
 class NoMaterial(Exception):
     """The folder has no code written by the AI to ask about."""
 
@@ -29,7 +32,7 @@ class Material:
 
 
 def prepare(sessions: list[Session], project: str) -> Material:
-    recent = pick_sessions(sessions, project, 5)
+    recent = pick_sessions(sessions, project, RECENT)
     files = exercises.edited_files(recent, project)
     if not files:
         raise NoMaterial(t("no_ai_code"))
