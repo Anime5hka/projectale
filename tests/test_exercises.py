@@ -104,6 +104,11 @@ class ExercisesTest(unittest.TestCase):
                     Message("user", "tool_result", "ok", (t + timedelta(minutes=5)).isoformat(), tool_id="b1")]
         long_run = _shell_windows([Session("s", "claude_code", "/p", messages=parallel)])
         self.assertTrue(_inside(t + timedelta(minutes=4), long_run))
+        # On Windows the shell tool is PowerShell.
+        windows_run = [Message("assistant", "tool_use", "python edit.py", t.isoformat(), "PowerShell", "p1"),
+                       Message("user", "tool_result", "ok", (t + timedelta(seconds=20)).isoformat(), tool_id="p1")]
+        self.assertTrue(_inside(t + timedelta(seconds=10),
+                                _shell_windows([Session("s", "claude_code", "/p", messages=windows_run)])))
         elsewhere = timezone(timedelta(hours=-8))
         self.assertTrue(_inside((t + timedelta(minutes=100, seconds=5)).astimezone(elsewhere), windows))
 

@@ -25,6 +25,8 @@ CODE_SUFFIXES = {".py", ".js", ".jsx", ".ts", ".tsx", ".java", ".kt", ".go", ".r
 SECRET_NAMES = ("secret", "credential", ".env", "id_rsa")
 # Folders that hold installed or built code, not the project's own. Folders starting with "." too.
 SKIP_DIRS = {"node_modules", "venv", "env", "__pycache__", "dist", "build", "target", "vendor", "site-packages"}
+# Claude Code runs commands with Bash, and on Windows by default with PowerShell.
+SHELL_TOOLS = ("Bash", "PowerShell")
 MAX_SCAN = 5000  # code files looked at when searching for ones changed by a shell command
 MAX_LISTED = 200_000  # names of any kind walked past, code or not
 MAX_FILES = 100  # the newest edited files kept: a question picks from the 10 newest, and linking them is quadratic
@@ -159,7 +161,7 @@ def _shell_windows(sessions: list[Session]) -> list[tuple[datetime, datetime]]:
     for session in sessions:
         messages = session.messages
         for i, message in enumerate(messages):
-            if message.kind != "tool_use" or message.tool_name != "Bash":
+            if message.kind != "tool_use" or message.tool_name not in SHELL_TOOLS:
                 continue
             start = _moment(message.timestamp)
             if not start:
