@@ -33,6 +33,7 @@ LINK_LINE = re.compile(r"^\s*(from|import|#include|use )|require\(|import\(|src=
 # Lines that show what a file offers to others.
 OUTLINE_LINE = re.compile(r"^\s*(export |public |async )*(def|class|function|func|fn|interface|struct)\b")
 MAX_OUTLINE = 900   # characters per related file
+MAX_KNOWN = 600  # concept names offered for reuse; past the cut, late names in the alphabet would come back as new spellings
 MAX_RELATED = 3
 
 ARCHITECTURE_SHARE = 0.2  # part of the questions that are about how the project's files connect
@@ -295,7 +296,7 @@ def _question_prompt(rules: str, name: str, code: str, samples: str, context: st
         f"<person_writes>\n{redact(samples)[:600]}\n</person_writes>",
         "<already_asked>\n" + "\n".join(asked[:10]) + "\n</already_asked>",
         # Architecture is its own kind of question: a concept question must not borrow its name.
-        "<known_concepts>\n" + "\n".join([k for k in known if k != ARCHITECTURE][:200]) + "\n</known_concepts>",
+        "<known_concepts>\n" + "\n".join([k for k in known if k != ARCHITECTURE][:MAX_KNOWN]) + "\n</known_concepts>",
         context,
         f"<code file={json.dumps(name)}>\n{code}\n</code>",
     ])

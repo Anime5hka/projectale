@@ -11,7 +11,3 @@ def needed(db: Storage, project: str) -> bool:
 
 def title(project: str) -> str:
     return t("consent_title", name=Path(project).name or project)
-
-
-def notice(project: str) -> str:
-    return title(project) + "\n" + t("consent_text")

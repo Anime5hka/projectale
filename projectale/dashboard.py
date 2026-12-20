@@ -548,9 +548,10 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
     known = {"sessions": None}  # read on opening the questions page: reading every log takes seconds
 
     def current_sessions():
-        if known["sessions"] is None:
-            known["sessions"] = sessions()
-        return known["sessions"]
+        found = known["sessions"]
+        if found is None:  # a local copy: another request may reset the cache meanwhile
+            found = known["sessions"] = sessions()
+        return found
 
     def folders() -> list[str]:
         return [p for p in project_list(current_sessions()) if Path(p).is_dir()]

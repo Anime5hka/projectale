@@ -428,6 +428,29 @@ test('a question answered as a guess says so and is saved as not sure', async ($
   await ui.unmount()
 })
 
+test('an answer whose save fails still shows the explanation', async ($, on) => {
+  const clock = mock.clock(on)
+  on('session.cwd', () => ({ value: '/p' }))
+  on('session.id', () => ({ value: 'now' }))
+  on('env.get', () => ({ value: '/home/me' }))
+  on('store.get', (_, e) => ({ value: e.key.startsWith('allow:') ? true : -1e12 }))
+  on('store.set', () => ({ value: undefined }))
+  on('process.run', (_, e) => {
+    if (e.argv.includes('--save')) throw new Error('python went away')
+    return { value: { ...RAN, exitCode: 0, stdout: JSON.stringify(QUESTION) } }
+  })
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+
+  await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
+  await clock.advance(5)
+  await clock.advance(5)
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  await ui.press({ key: 'option1' })
+  expect(await ui.find({ type: 'Text', text: /Not quite/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /comes back/ })).toBeUndefined()
+  await ui.unmount()
+})
+
 test('a project with no code from the AI yet does not use up the pause', async ($, on) => {
   const deleted: string[] = []
   const clock = mock.clock(on)

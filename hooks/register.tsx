@@ -163,13 +163,15 @@ async function fetchQuestion($: EngineInterface) {
 async function answer($: EngineInterface, question: Question, picked: number | null, guessing = false) {
   await update($, card, (): Card => ({ status: 'answered', question, picked, guessing }))
   const sure = picked === null ? {} : { sure: !guessing }
-  const ran = await projectale($, ['ask', '--project', await $.session.cwd(), '--save'], JSON.stringify({ ...question, picked, ...sure }))
   // Whether it comes back: a question about a file that is gone does not.
   let back = false
   try {
+    const ran = await projectale($, ['ask', '--project', await $.session.cwd(), '--save'], JSON.stringify({ ...question, picked, ...sure }))
     back = JSON.parse(ran.stdout).back === true
-  } catch {
-    // an older program prints nothing
+  } catch (error) {
+    // Python gone or too slow: the answer still shows, only "comes back" is left out.
+    // An older program prints nothing, which lands here too.
+    if (!(error instanceof SyntaxError)) $.ui.log(`answer not saved (${error instanceof Error ? error.message : String(error)})`)
   }
   await update($, card, current => (current?.status === 'answered' && current.question.question === question.question ? { ...current, back } : current))
 }
