@@ -379,7 +379,7 @@
     "name": "Require a general solution",
     "summary": "Tests check the solution, they do not define it: ask to be told if a test is wrong.",
     "signs": "Values are hard-coded or a test is weakened so that it passes.",
-    "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#avoid-focusing-on-passing-tests-and-hardcoding",
+    "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#avoid-focusing-on-passing-tests-and-hard-coding",
     "details": "The logic should work for all valid inputs, not only the tested ones.",
     "example": "'Don't hard-code to the tests. If a test is wrong, tell me.'",
     "not_a_problem_when": "No sign of shortcuts."
