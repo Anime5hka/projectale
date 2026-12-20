@@ -85,6 +85,21 @@ class ExercisesTest(unittest.TestCase):
         session.started_at, session.ended_at = stamp(900), stamp(60)
         self.assertEqual(edited_files([session], str(self.root)), [noted, scripted])
 
+    def test_shell_windows_are_merged_and_looked_up(self):
+        from datetime import datetime, timedelta, timezone
+        from projectale.exercises import _inside, _shell_windows
+        t = datetime(2026, 12, 20, 10, tzinfo=timezone.utc)
+        messages = []
+        for minute in (0, 1, 100):
+            messages += [Message("assistant", "tool_use", "x", (t + timedelta(minutes=minute)).isoformat(), "Bash"),
+                         Message("user", "tool_result", "ok", (t + timedelta(minutes=minute, seconds=20)).isoformat())]
+        windows = _shell_windows([Session("s", "claude_code", "/p", messages=messages)])
+        self.assertEqual(len(windows), 2)  # the first two commands overlap
+        for minute, inside in ((0, True), (1.5, True), (50, False), (100.5, True), (102, False), (-1, False)):
+            self.assertEqual(_inside(t + timedelta(minutes=minute), windows), inside, minute)
+        elsewhere = timezone(timedelta(hours=-8))
+        self.assertTrue(_inside((t + timedelta(minutes=100, seconds=5)).astimezone(elsewhere), windows))
+
     def test_a_link_cannot_lead_to_secrets_or_out_of_the_project(self):
         import os, time
         outside = self.write(self.base / "elsewhere.py")

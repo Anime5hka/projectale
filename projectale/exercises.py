@@ -3,6 +3,7 @@ or now and then on how the project is built.
 
 Meant to be answered in a second terminal while the AI is still generating.
 """
+import bisect
 import json
 import os
 import random
@@ -162,12 +163,23 @@ def _shell_windows(sessions: list[Session]) -> list[tuple[datetime, datetime]]:
             start = _moment(message.timestamp)
             if not start:
                 continue
-            done = next((m for m in messages[i + 1:] if m.kind == "tool_result"), None)
+            done = next((messages[j] for j in range(i + 1, len(messages)) if messages[j].kind == "tool_result"), None)
             end = (done and _moment(done.timestamp)) or start
             if end - start > timedelta(hours=1):  # a result that never came, or a stamp gone wrong
                 end = start
             windows.append((start - timedelta(seconds=10), end + timedelta(seconds=30)))
-    return windows
+    merged = []  # sorted and joined, so each file is checked with one binary search
+    for start, end in sorted(windows):
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    return merged
+
+
+def _inside(moment: datetime, windows: list[tuple[datetime, datetime]]) -> bool:
+    i = bisect.bisect_right(windows, moment, key=lambda window: window[0]) - 1
+    return i >= 0 and windows[i][0] <= moment <= windows[i][1]
 
 
 def changed_during(sessions: list[Session], root: Path) -> list[Path]:
@@ -192,7 +204,7 @@ def changed_during(sessions: list[Session], root: Path) -> list[Path]:
             except OSError:
                 continue
             resolved = path.resolve()  # a link could lead out of the project or into a secrets folder
-            if any(start <= changed <= end for start, end in windows) and is_safe_code(resolved, root):
+            if _inside(changed, windows) and is_safe_code(resolved, root):
                 found.append((changed, resolved))
         if seen > MAX_SCAN:
             break
