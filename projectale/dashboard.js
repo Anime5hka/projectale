@@ -68,6 +68,15 @@ function element(tag, className, content) {
   return node;
 }
 
+// The model marks names from the code with `backticks`: show them as code, as text nodes, never as HTML.
+function withCode(tag, className, content) {
+  const node = element(tag, className, null);
+  String(content || "").split(/`([^`\n]+)`/).forEach((part, index) => {
+    if (part) node.append(index % 2 ? element("code", "", part) : document.createTextNode(part));
+  });
+  return node;
+}
+
 // A "Copy" button next to every suggested prompt.
 for (const quote of document.querySelectorAll(".quote.better")) {
   if (!navigator.clipboard) break;
@@ -366,7 +375,7 @@ if (area && token) {
 
     const verdict = element("p", result.right ? "verdict good" : "verdict", result.right
       ? (guessed && result.back ? text.luckyGuess : text.right) : text.notQuite(result.correct + 1));
-    const explanation = element("p", "", result.explanation);
+    const explanation = withCode("p", "", result.explanation);
     explanation.dir = "auto";
     panel.querySelector(".hint")?.remove();
     panel.querySelector(".guess")?.remove();
@@ -401,7 +410,7 @@ if (area && token) {
       question.dir = "auto";
       row.append(element("span", "mark", text.marks[item.mark]), question);
       if (item.mark !== "good") {
-        const why = element("p", "muted", item.explanation);
+        const why = withCode("p", "muted", item.explanation);
         why.dir = "auto";
         row.append(why);
       }
