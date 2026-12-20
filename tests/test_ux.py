@@ -636,3 +636,65 @@ class TerminalAnalyzeTest(unittest.TestCase):
             self.assertEqual(calls, 0)
             self.assertIn("Already reviewed", printed)
             self.assertIn("Say the steps first.", printed)
+
+
+class RateAndFeedbackTest(unittest.TestCase):
+    """The terminal commands that measure accuracy and send it, driven by typed keys."""
+
+    def setUp(self):
+        from projectale import __main__ as cli
+        self.cli = cli
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.db_path = self.root / "t.db"
+        with Storage(self.db_path) as db:
+            db.save_session(Session("s1", "claude_code", "/p", title="Demo",
+                                    messages=[Message("user", "text", "fix it"), Message("user", "text", "add CSV")]))
+            db.save_report(Report("s1", "now", "m", [
+                Finding("task_setting", 0, "No steps", "specific-prompt", "Give the steps"),
+                Finding("verification", 1, "No check", "give-a-check", "Run the tests", alternative="Ask for output")]))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_with(self, command, keys, data_dir=None):
+        from contextlib import ExitStack
+        out = io.StringIO()
+        with ExitStack() as stack:
+            stack.enter_context(mock.patch.object(self.cli.config, "DB_PATH", self.db_path))
+            stack.enter_context(mock.patch("builtins.input", side_effect=list(keys)))
+            if data_dir:
+                stack.enter_context(mock.patch.object(self.cli.config, "DATA_DIR", data_dir))
+            stack.enter_context(redirect_stdout(out))
+            command(mock.Mock())
+        return out.getvalue()
+
+    def test_rating_saves_right_wrong_and_the_chosen_version(self):
+        # "x" is not a key and is asked again; "n" asks what was wrong; "2" rates right and picks version 2
+        self.run_with(self.cli.cmd_rate, ["x", "n", "too picky", "2"])
+        with Storage(self.db_path) as db:
+            self.assertEqual(db.get_ratings(), {("s1", 0, "specific-prompt"): False, ("s1", 1, "give-a-check"): True})
+            notes = db.conn.execute("SELECT technique_id, comment, choice FROM notes ORDER BY technique_id").fetchall()
+        self.assertEqual(notes, [("give-a-check", "", 2), ("specific-prompt", "too picky", 0)])
+
+    def test_q_stops_and_skip_leaves_it_for_later(self):
+        out = self.run_with(self.cli.cmd_rate, ["s", "q"])
+        with Storage(self.db_path) as db:
+            self.assertEqual(db.get_ratings(), {})
+        self.assertIn(i18n.t("nothing_rated"), out)
+
+    def test_feedback_is_written_locally_and_not_sent_unless_asked(self):
+        with Storage(self.db_path) as db:
+            db.save_rating("s1", db.get_latest_report("s1").findings[0], True)
+        with mock.patch.object(self.cli.webbrowser, "open") as browser:
+            out = self.run_with(self.cli.cmd_feedback, ["works well", "n", "n"], data_dir=self.root)
+        browser.assert_not_called()
+        report = (self.root / "feedback.md").read_text(encoding="utf-8")
+        self.assertIn("works well", report)
+        self.assertNotIn("fix it", report)  # the person said no to including their texts
+        self.assertIn(i18n.t("fb_not_sent"), out)
+
+    def test_feedback_opens_the_prefilled_issue_only_on_yes(self):
+        with mock.patch.object(self.cli.webbrowser, "open") as browser:
+            self.run_with(self.cli.cmd_feedback, ["nice", "y"], data_dir=self.root)  # no ratings: no texts question
+        self.assertTrue(browser.call_args[0][0].startswith("https://github.com/"))
