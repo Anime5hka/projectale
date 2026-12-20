@@ -722,3 +722,60 @@ class RateAndFeedbackTest(unittest.TestCase):
         with mock.patch.object(self.cli.webbrowser, "open") as browser:
             self.run_with(self.cli.cmd_feedback, ["nice", "y"], data_dir=self.root)  # no ratings: no texts question
         self.assertTrue(browser.call_args[0][0].startswith("https://github.com/"))
+
+
+class PluginAskTest(unittest.TestCase):
+    """projectale ask: what the plugin runs for each question, and the exit codes it relies on."""
+
+    def ask(self, folder, **patches):
+        from contextlib import ExitStack
+        from projectale import __main__ as cli
+        out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")  # it reconfigures stdout
+        with ExitStack() as stack:
+            stack.enter_context(mock.patch.object(cli.config, "DB_PATH", Path(folder) / "db"))
+            stack.enter_context(mock.patch.object(cli.sys, "stderr", io.StringIO()))
+            for name, value in patches.items():
+                stack.enter_context(mock.patch.object(cli, name, value))
+            stack.enter_context(redirect_stdout(out))
+            cli.cmd_ask(mock.Mock(save=False, project=folder, model="m"))
+        out.flush()
+        return json.loads(out.buffer.getvalue())
+
+    def test_a_new_question_is_printed_as_json_and_the_project_is_allowed(self):
+        from projectale import __main__ as cli, quiz
+        from projectale.exercises import Choice
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            (root / "app.py").write_text("x = 1\n" * 50)
+            material = quiz.Material(root, [root / "app.py"], {}, "hi")
+            choice = Choice("Why?", ["a", "b", "c"], 1, "Because.", "", "CORS", "Web & HTTP")
+            with mock.patch.object(cli.quiz, "prepare", return_value=material), \
+                    mock.patch.object(cli.exercises, "ask_choice", return_value=choice):
+                card = self.ask(folder, read_sessions=mock.Mock(return_value=[]))
+            self.assertEqual((card["file"], card["question"], card["correct"], card["concept"]),
+                             ("app.py", "Why?", 1, "CORS"))
+            with Storage(Path(folder) / "db") as db:
+                self.assertTrue(db.is_allowed(folder))
+
+    def test_a_due_question_comes_back_without_calling_the_model(self):
+        from projectale import __main__ as cli
+        due = {"question": "Again?", "options": ["a", "b", "c"], "correct": 0}
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch.object(cli.review, "next_due", return_value=due), \
+                mock.patch.object(cli.exercises, "ask_choice") as model:
+            self.assertEqual(self.ask(folder), due)
+        model.assert_not_called()
+
+    def test_a_failure_the_person_must_fix_exits_3_others_1(self):
+        from projectale import __main__ as cli, quiz
+        from projectale.llm import LLMError
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            (root / "app.py").write_text("x = 1\n" * 50)
+            material = quiz.Material(root, [root / "app.py"], {}, "hi")
+            for message, code in (("Not logged in. Please run /login", 3), ("socket hang up", 1)):
+                with mock.patch.object(cli.quiz, "prepare", return_value=material), \
+                        mock.patch.object(cli.exercises, "ask_choice", side_effect=LLMError(message)), \
+                        self.assertRaises(SystemExit) as stop:
+                    self.ask(folder, read_sessions=mock.Mock(return_value=[]))
+                self.assertEqual(stop.exception.code, code, message)
