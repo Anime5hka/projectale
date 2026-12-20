@@ -60,6 +60,9 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
                        user([{"type": "tool_result", "content": "x"}], toolUseResult={"bashEditDiff": None}),
                        user([{"type": "tool_result", "content": "y"}], toolUseResult={"bashEditDiff": {"files": [{"filePath": "C:/demo/c.py"}]}}))
         edits = [(m.role, m.text, m.tool_name) for m in s.messages if m.tool_name == "Bash edit"]
+        linked = self.parse(user("go"), assistant({"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": "ls"}}),
+                            user([{"type": "tool_result", "tool_use_id": "t1", "content": "ok"}]))
+        self.assertEqual([m.tool_id for m in linked.messages[1:]], ["t1", "t1"])
         self.assertEqual(edits, [("assistant", f"C:/demo/{n}.py", "Bash edit") for n in "abc"])
 
     def test_without_a_title_the_first_request_names_the_session(self):

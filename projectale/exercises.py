@@ -164,7 +164,9 @@ def _shell_windows(sessions: list[Session]) -> list[tuple[datetime, datetime]]:
             start = _moment(message.timestamp)
             if not start:
                 continue
-            done = next((messages[j] for j in range(i + 1, len(messages)) if messages[j].kind == "tool_result"), None)
+            # Its own result: another tool may run alongside and finish first. Older records have no id.
+            done = next((messages[j] for j in range(i + 1, len(messages)) if messages[j].kind == "tool_result"
+                         and (messages[j].tool_id == message.tool_id or not message.tool_id)), None)
             end = (done and _moment(done.timestamp)) or start
             if end - start > timedelta(hours=1):  # a result that never came, or a stamp gone wrong
                 end = start

@@ -104,9 +104,10 @@ def _messages(record: dict, timestamp: str) -> list[Message]:
                 result.append(Message(role, "text", text.strip(), timestamp))
         elif kind == "tool_use":
             result.append(Message(role, "tool_use", _describe_tool(block.get("input", {})),
-                                  timestamp, block.get("name", "")))
+                                  timestamp, block.get("name", ""), _text(block.get("id"))))
         elif kind == "tool_result":
-            result.append(Message(role, "tool_result", _describe_result(block), timestamp))
+            result.append(Message(role, "tool_result", _describe_result(block), timestamp,
+                                  tool_id=_text(block.get("tool_use_id"))))
         # "thinking" and images are ignored.
     # A file the AI changed with a shell command (sed, a script) instead of the Edit tool:
     # Claude Code notes it under the command's result.

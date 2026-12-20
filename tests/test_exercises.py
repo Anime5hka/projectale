@@ -97,6 +97,13 @@ class ExercisesTest(unittest.TestCase):
         self.assertEqual(len(windows), 2)  # the first two commands overlap
         for minute, inside in ((0, True), (1.5, True), (50, False), (100.5, True), (102, False), (-1, False)):
             self.assertEqual(_inside(t + timedelta(minutes=minute), windows), inside, minute)
+        # A long script: another tool ran alongside and finished first; the window lasts to its own result.
+        parallel = [Message("assistant", "tool_use", "python3 long.py", t.isoformat(), "Bash", "b1"),
+                    Message("assistant", "tool_use", "a.py", (t + timedelta(seconds=1)).isoformat(), "Read", "r1"),
+                    Message("user", "tool_result", "x", (t + timedelta(seconds=2)).isoformat(), tool_id="r1"),
+                    Message("user", "tool_result", "ok", (t + timedelta(minutes=5)).isoformat(), tool_id="b1")]
+        long_run = _shell_windows([Session("s", "claude_code", "/p", messages=parallel)])
+        self.assertTrue(_inside(t + timedelta(minutes=4), long_run))
         elsewhere = timezone(timedelta(hours=-8))
         self.assertTrue(_inside((t + timedelta(minutes=100, seconds=5)).astimezone(elsewhere), windows))
 

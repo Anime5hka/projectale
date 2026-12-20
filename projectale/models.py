@@ -30,6 +30,7 @@ class Message:
     text: str          # prompt/answer text, or a short summary of the tool action
     timestamp: str = ""
     tool_name: str = ""  # only for tool_use, e.g. "Edit", "Bash"
+    tool_id: str = ""    # links a tool_use to its tool_result; read from the log, not stored
 
 
 @dataclass
