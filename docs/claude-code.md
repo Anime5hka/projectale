@@ -27,12 +27,7 @@
 
 With `/projectale plan on`, a message with a task gets a short block before the work:
 
-```
-How I understood it: habits can be exported to a file with a path you choose
-I will: add an export command to habits.py, reuse export_csv
-I'm assuming: the same CSV format; an existing file is overwritten
-I'll check: run it with a path, without one, and with a missing folder
-```
+![Claude says how it understood a task before starting it](assets/plan.png)
 
 - A large task (several files or steps), or one where an assumption could change the result: Claude stops after the block and asks. Answer yes or correct it, as with a plan.
 - A small, clear task: Claude goes on right after the block.
