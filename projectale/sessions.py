@@ -38,16 +38,13 @@ def read_sessions(project: str | None = None, enough: int | None = None) -> list
     if project:
         own = claude_code.folder_logs(config.CLAUDE_LOGS_DIR, project)
         logs = own if own else logs
-    if not (project and enough):
-        sessions = filter(None, (_parse(path) for path in logs))
-        return sorted(sessions, key=lambda s: s.ended_at, reverse=True)
     sessions, found = [], 0
-    for path in sorted(logs, key=_modified, reverse=True):
+    for path in sorted(logs, key=_modified, reverse=True) if enough and project else logs:
         session = _parse(path)
         if session:
             sessions.append(session)
-            found += bool(session.project and same_folder(session.project, project) and has_real_prompts(session))
-            if found >= enough:
+            found += bool(enough and project and of_project(session, project))
+            if enough and found >= enough:
                 break
     return sorted(sessions, key=lambda s: s.ended_at, reverse=True)
 
@@ -69,10 +66,13 @@ def has_real_prompts(session: Session) -> bool:
                for m in session.messages)
 
 
+def of_project(session: Session, project: str) -> bool:
+    """A session of this folder in which the person typed more than commands."""
+    return bool(session.project) and same_folder(session.project, project) and has_real_prompts(session)
+
+
 def pick_sessions(sessions: list[Session], project: str, last: int) -> list[Session]:
-    found = [s for s in sessions
-             if s.project and same_folder(s.project, project) and has_real_prompts(s)]
-    return found[:last]
+    return [s for s in sessions if of_project(s, project)][:last]
 
 
 def project_list(sessions: list[Session]) -> dict[str, int]:
