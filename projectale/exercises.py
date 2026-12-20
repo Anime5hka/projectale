@@ -15,10 +15,9 @@ from pathlib import Path
 
 from projectale.llm import LLMError, ask_claude, json_object
 from projectale.models import Session
-from projectale.redact import redact
+from projectale.redact import MARGIN, redact, redact_start
 
 MAX_CODE = 6000  # characters of one file sent to the model
-REDACT_MARGIN = 2000  # extra characters redacted past a cut, so a secret across it is still recognised
 VERDICTS = ("good", "partial", "missed")
 EDIT_TOOLS = ("Edit", "Write", "NotebookEdit", "Bash edit")  # "Bash edit": see adapters/claude_code.py
 CODE_SUFFIXES = {".py", ".js", ".jsx", ".ts", ".tsx", ".java", ".kt", ".go", ".rs", ".c", ".h", ".cpp",
@@ -27,6 +26,7 @@ SECRET_NAMES = ("secret", "credential", ".env", "id_rsa")
 # Folders that hold installed or built code, not the project's own. Folders starting with "." too.
 SKIP_DIRS = {"node_modules", "venv", "env", "__pycache__", "dist", "build", "target", "vendor", "site-packages"}
 MAX_SCAN = 5000  # code files looked at when searching for ones changed by a shell command
+MAX_LISTED = 200_000  # names of any kind walked past, code or not
 MAX_FILES = 100  # the newest edited files kept: a question picks from the 10 newest, and linking them is quadratic
 # Lines that can name another file of the project.
 LINK_LINE = re.compile(r"^\s*(from|import|#include|use )|require\(|import\(|src=|href=|with_name\(")
@@ -190,9 +190,12 @@ def changed_during(sessions: list[Session], root: Path) -> list[Path]:
     windows = _shell_windows(sessions)
     if not windows:
         return []
-    found, seen = [], 0
+    found, seen, listed = [], 0, 0
     for folder, dirs, names in os.walk(root):
         dirs[:] = [d for d in dirs if not d.startswith(".") and d.lower() not in SKIP_DIRS]
+        listed += len(names)
+        if listed > MAX_LISTED:  # e.g. a data folder of a million images
+            break
         for name in names:
             path = Path(folder, name)
             if path.suffix.lower() not in CODE_SUFFIXES or path.is_symlink():
@@ -252,8 +255,7 @@ def project_context(path: Path, links: dict[Path, list[Path]], root: Path) -> st
     for other in list(dict.fromkeys(neighbors))[:MAX_RELATED]:
         code = other.read_text(encoding="utf-8", errors="replace")
         outline = "\n".join(line.rstrip() for line in code.splitlines() if OUTLINE_LINE.search(line))
-        # Redact before cutting, with a margin, and only what is shown: redacting a whole big file is slow.
-        shown = redact((outline or code)[:MAX_OUTLINE + REDACT_MARGIN])[:MAX_OUTLINE]
+        shown = redact_start(outline or code, MAX_OUTLINE)[:MAX_OUTLINE]
         parts.append(f"<related file={json.dumps(name(other))}>\n{shown}\n</related>")
     return "\n\n".join(parts)
 
@@ -261,11 +263,14 @@ def project_context(path: Path, links: dict[Path, list[Path]], root: Path) -> st
 def read_code(path: Path) -> str:
     """The start of the file, or a random window of a long one, with secrets hidden."""
     code = path.read_text(encoding="utf-8", errors="replace")
-    # A big file gets only its window redacted: redacting megabytes takes seconds. A window could
-    # start inside a private key and miss its first line, so a file with one is redacted whole.
-    if len(code) > MAX_CODE + 2 * REDACT_MARGIN and "PRIVATE KEY-----" not in code:
-        start = code.rfind("\n", 0, random.randrange(len(code) - MAX_CODE - REDACT_MARGIN)) + 1
-        return redact(code[start:start + MAX_CODE + REDACT_MARGIN])[:MAX_CODE]
+    # A big file gets only its window redacted: redacting megabytes takes seconds. The lines just
+    # before the window are redacted too and then dropped, since a key name there can make the next
+    # line a secret. A window could start inside a private key, so a file with one is redacted whole.
+    if len(code) > MAX_CODE + 2 * MARGIN and "PRIVATE KEY-----" not in code:
+        start = code.rfind("\n", 0, random.randrange(len(code) - MAX_CODE - MARGIN)) + 1
+        before = code.rfind("\n", 0, max(0, start - MARGIN)) + 1
+        skip = code.count("\n", before, start)
+        return redact_start(code[before:], MAX_CODE, lambda part: part.split("\n", skip)[-1])[:MAX_CODE]
     code = redact(code)
     if len(code) <= MAX_CODE:
         return code

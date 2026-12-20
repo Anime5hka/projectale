@@ -428,28 +428,39 @@ test('a question answered as a guess says so and is saved as not sure', async ($
   await ui.unmount()
 })
 
-test('an answer whose save fails still shows the explanation', async ($, on) => {
-  const clock = mock.clock(on)
-  on('session.cwd', () => ({ value: '/p' }))
-  on('session.id', () => ({ value: 'now' }))
-  on('env.get', () => ({ value: '/home/me' }))
-  on('store.get', (_, e) => ({ value: e.key.startsWith('allow:') ? true : -1e12 }))
-  on('store.set', () => ({ value: undefined }))
-  on('process.run', (_, e) => {
-    if (e.argv.includes('--save')) throw new Error('python went away')
-    return { value: { ...RAN, exitCode: 0, stdout: JSON.stringify(QUESTION) } }
-  })
-  on('prompt.submit', (_, e) => ({ text: e.text }))
+// Python gone, or a save that fails (a locked database): the answer still shows, and the log says why.
+for (const fail of ['throw', 'exit'] as const) {
+  test(`an answer whose save fails (${fail}) still shows the explanation, and the failure is logged`, async ($, on) => {
+    const logs: string[] = []
+    const clock = mock.clock(on)
+    on('session.cwd', () => ({ value: '/p' }))
+    on('session.id', () => ({ value: 'now' }))
+    on('env.get', () => ({ value: '/home/me' }))
+    on('store.get', (_, e) => ({ value: e.key.startsWith('allow:') ? true : -1e12 }))
+    on('store.set', () => ({ value: undefined }))
+    on('ui.log', (_, e) => {
+      logs.push(e.text)
+      return { value: undefined }
+    })
+    on('process.run', (_, e) => {
+      if (!e.argv.includes('--save')) return { value: { ...RAN, exitCode: 0, stdout: JSON.stringify(QUESTION) } }
+      if (fail === 'throw') throw new Error('python went away')
+      return { value: { ...RAN, exitCode: 1, stdout: '', stderr: 'sqlite3.OperationalError: database is locked' } }
+    })
+    on('prompt.submit', (_, e) => ({ text: e.text }))
 
-  await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
-  await clock.advance(5)
-  await clock.advance(5)
-  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  await ui.press({ key: 'option1' })
-  expect(await ui.find({ type: 'Text', text: /Not quite/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /comes back/ })).toBeUndefined()
-  await ui.unmount()
-})
+    await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
+    await clock.advance(5)
+    await clock.advance(5)
+    const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+    await ui.press({ key: 'option1' })
+    expect(await ui.find({ type: 'Text', text: /Not quite/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /comes back/ })).toBeUndefined()
+    expect(logs.some(line => line.startsWith('answer not saved'))).toBe(true)
+    if (fail === 'exit') expect(logs.join('\n')).toContain('database is locked')
+    await ui.unmount()
+  })
+}
 
 test('a project with no code from the AI yet does not use up the pause', async ($, on) => {
   const deleted: string[] = []

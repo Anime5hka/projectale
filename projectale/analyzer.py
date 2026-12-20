@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 from projectale.llm import LLMError, ask_claude, json_object
 from projectale.models import Finding, Message, Report, Session, Tip
-from projectale.redact import redact
+from projectale.redact import redact_start
 from projectale.techniques import Framework, Technique, load_frameworks, load_techniques
 
 MAX_FINDINGS = 5
@@ -59,8 +59,7 @@ def _line(index: int, m: Message, limits: dict) -> str:
     if limit == 0:
         return ""
     # Redact before cutting, so a cut cannot leave half of a secret unrecognised.
-    # The margin keeps secrets that cross the limit whole; it also bounds the work.
-    text = " ".join(redact(text[:limit + 2000]).split())
+    text = redact_start(text, limit, lambda part: " ".join(part.split()))
     if len(text) > limit:
         text = text[:limit] + "…"
     return f"[{index}] {label}: {text}"

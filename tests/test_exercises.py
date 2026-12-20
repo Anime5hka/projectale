@@ -133,8 +133,8 @@ class ExercisesTest(unittest.TestCase):
         self.assertEqual(len(read_code(path)), MAX_CODE)
 
     def test_a_big_file_shows_a_redacted_window(self):
-        from projectale.exercises import REDACT_MARGIN
-        path = self.write(self.root / "big.py", "x = 1\npassword = 'hunter22222'\n" * (MAX_CODE + REDACT_MARGIN))
+        from projectale.redact import MARGIN
+        path = self.write(self.root / "big.py", "x = 1\npassword = 'hunter22222'\n" * (MAX_CODE + MARGIN))
         for _ in range(20):
             window = read_code(path)
             self.assertEqual(len(window), MAX_CODE)
@@ -143,6 +143,23 @@ class ExercisesTest(unittest.TestCase):
         self.write(path, "x = 1\n" * 2000 + key + "y = 2\n" * 2000)
         for _ in range(20):
             self.assertNotIn("QUJD", read_code(path))  # a window never starts inside the key unredacted
+
+    def test_a_window_never_ends_or_starts_on_half_a_secret(self):
+        import random
+        # Many long keys shrink a lot when hidden: the cut must still be past a redacted margin.
+        keys = "".join(f'K{i} = "sk-ant-' + "A" * 93 + f'{i:03d}"\n' for i in range(400))
+        path = self.write(self.root / "keys.py", keys)
+        for seed in range(200):
+            random.seed(seed)
+            self.assertNotIn("sk-ant-A", read_code(path), seed)
+        # A key name on one line makes the next line a secret: a window starting there still knows.
+        lines = []
+        for i in range(1500):
+            lines += [f"password{i}:", f'    "hunter2-very-secret-{i}"']
+        self.write(path, "\n".join(lines))
+        for seed in range(300):
+            random.seed(seed)
+            self.assertNotIn("hunter2-very", read_code(path), seed)
 
     def test_question_and_verdict_are_checked(self):
         def answers(reply):

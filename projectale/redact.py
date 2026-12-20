@@ -49,3 +49,19 @@ def redact(text: str) -> str:
     text = QUOTED_ASSIGNMENT.sub(rf"\1{HIDDEN}", text)
     text = ASSIGNMENT.sub(rf"\1{HIDDEN}", text)
     return SAID_PASSWORD.sub(rf"\1{HIDDEN}", text)
+
+
+MARGIN = 2000  # characters redacted past a cut, so a secret across the cut is still seen whole
+
+
+def redact_start(text: str, size: int, shape=lambda part: part) -> str:
+    """The redacted start of text, to be cut at size: redacting a whole big file or session is slow.
+    Hidden secrets shrink the text, so the window grows until a margin of redacted text is left past
+    the cut; a secret cut at the window's end then never reaches what is shown. shape (dropping
+    lines, joining whitespace) is applied before the margin is measured."""
+    window = size + MARGIN
+    while True:
+        part = shape(redact(text[:window]))
+        if window >= len(text) or len(part) >= size + MARGIN:
+            return part
+        window *= 2

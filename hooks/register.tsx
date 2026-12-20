@@ -167,6 +167,7 @@ async function answer($: EngineInterface, question: Question, picked: number | n
   let back = false
   try {
     const ran = await projectale($, ['ask', '--project', await $.session.cwd(), '--save'], JSON.stringify({ ...question, picked, ...sure }))
+    if (ran.exitCode !== 0) throw new Error(ran.stderr.trim().split(/\r?\n/).pop() || `exit code ${ran.exitCode}`)
     back = JSON.parse(ran.stdout).back === true
   } catch (error) {
     // Python gone or too slow: the answer still shows, only "comes back" is left out.
