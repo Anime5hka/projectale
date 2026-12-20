@@ -129,7 +129,7 @@ async function fetchQuestion($: EngineInterface) {
     await update($, card, (current): Card | null => (current?.status === 'loading' ? { status: 'asked', question } : current))
   } catch (error) {
     // No question is not worth interrupting the person; a missing program or a step for them is.
-    $.ui.log(`projectale: no question (${error instanceof Error ? error.message : error})`)
+    $.ui.log(`no question (${error instanceof Error ? error.message : error})`)
     if (error instanceof NoMaterial) await $.store.delete(`asked:${await $.session.cwd()}`)
     await update($, card, (current): Card | null => {
       if (current?.status !== 'loading') return current
