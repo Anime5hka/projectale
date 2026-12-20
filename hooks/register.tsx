@@ -39,7 +39,9 @@ const TEXTS = {
     hint: 'Projectale: your last session here can be analyzed. Type /projectale analyze (it uses your limits).',
     on: 'Questions are on for this project. Parts of its code are sent to Anthropic.',
     off: 'Questions are off for this project.',
-    usage: 'Type /projectale to open the dashboard, or /projectale on, off or analyze.',
+    usage: 'Type /projectale to open the dashboard, or /projectale on, off, plan on, plan off or analyze.',
+    planOn: 'Claude will now start its work in this project with how it understood you. For a big task it waits for your yes.',
+    planOff: 'Claude no longer writes how it understood you in this project.',
     running: 'The Projectale dashboard is running: ', stops: 'It stops when this Claude Code session ends.',
     stopped: 'the dashboard stopped.', noOutput: 'Projectale: no output.', loading: 'projectale is preparing a question…',
     close: 'Close', later: 'Not now',
@@ -54,7 +56,9 @@ const TEXTS = {
     hint: 'Projectale: прошлую сессию здесь можно разобрать. Напиши /projectale analyze (тратит лимиты).',
     on: 'Вопросы для этого проекта включены. Части его кода уходят в Anthropic.',
     off: 'Вопросы для этого проекта выключены.',
-    usage: 'Напиши /projectale, чтобы открыть дашборд, или /projectale on, off или analyze.',
+    usage: 'Напиши /projectale, чтобы открыть дашборд, или /projectale on, off, plan on, plan off или analyze.',
+    planOn: 'Теперь в этом проекте Claude начинает работу с того, как тебя понял. Большую задачу он делает только после твоего «да».',
+    planOff: 'Claude больше не пишет в этом проекте, как тебя понял.',
     running: 'Дашборд Projectale работает: ', stops: 'Он остановится, когда закончится эта сессия Claude Code.',
     stopped: 'дашборд остановился.', noOutput: 'Projectale: программа ничего не вывела.', loading: 'projectale готовит вопрос…',
     close: 'Закрыть', later: 'Не сейчас',
@@ -77,6 +81,21 @@ const NEEDS_ACTION = 3
 // prompt may try again without waiting out the pause.
 const NO_MATERIAL = 4
 class NoMaterial extends Error {}
+
+// "How I understood you": seen before the work starts, so a gap in the prompt shows while it is
+// cheap to fix. Claude writes it in its own reply, so it is that Claude's understanding, not another
+// model's guess, and costs no extra call. Only the person's own messages with a task in them.
+const PLAN_FROM: readonly string[] = ['composer', 'bridge']
+const PLAN_NOTE = `Projectale "how I understood you" is on: the person wants to see how you understood their message before you work on it.
+If this message asks you to do or change something, start your reply with this block, in the language of the message, without emoji:
+**How I understood it:** the goal in one sentence, in your own words.
+**I will:** the steps and the files, one to three short lines.
+**I'm assuming:** what the message does not say and you would decide yourself (scope, formats, behaviour, what stays untouched), or "nothing, it is all said".
+**I'll check:** how you will know it works: a test, a command, running the app.
+In Russian the labels are: **Понял так:**, **Сделаю:**, **Предполагаю:**, **Проверю:**.
+If the work is large (several files or steps) or an assumption could change the result, stop after the block, ask whether that is right, and change nothing until the person answers. Otherwise go on with the work right after the block.
+Leave the block out when the message only answers you, confirms or says to continue, or is a question that needs no work.`
+const isTask = (text: string) => !text.trim().startsWith('/') && text.trim().split(/\s+/).length >= 3
 
 // The question comes in the person's language; the words around it follow it.
 const LABELS = {
@@ -237,8 +256,8 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'projectale',
-      description: 'Projectale: open the dashboard; on or off for questions; analyze the latest session',
-      argumentHint: '[on | off | analyze]',
+      description: 'Projectale: open the dashboard; on or off for questions; plan on or off; analyze the latest session',
+      argumentHint: '[on | off | plan on | plan off | analyze]',
     })
     // Since the last session here there was work to look at: say so once, never analyze by itself.
     const cwd = await $.session.cwd()
@@ -257,13 +276,19 @@ export const register: Register = on => {
     // Alone, the command opens the one place to look at everything.
     if (word === '' || word === 'dashboard') return { text: await openDashboard($) }
     const words = TEXTS[await langOf($)]
+    if (word === 'plan on' || word === 'plan off') {
+      await $.store.set(`plan:${await $.session.cwd()}`, word === 'plan on')
+      return { text: word === 'plan on' ? words.planOn : words.planOff }
+    }
     if (word !== 'on' && word !== 'off') return { text: words.usage }
     await setAllowed($, word === 'on')
     return { text: word === 'on' ? words.on : words.off }
   })
 
   on('prompt.submit', async ($, e, next) => {
-    const result = await next(e)
+    const plan = !e.command && PLAN_FROM.includes(e.origin.kind) && isTask(e.text)
+      && (await $.store.get(`plan:${await $.session.cwd()}`)) === true
+    const result = await next(plan ? { ...e, context: [...(e.context ?? []), PLAN_NOTE] } : e)
     if (e.command) return result
     // The plugin speaks the language the person writes in. Any Russian is enough; English needs a
     // sentence of the person's own, not "ok" or a pasted error, which a Russian speaker sends too.

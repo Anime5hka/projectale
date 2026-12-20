@@ -16,11 +16,29 @@
 |---|---|
 | `/projectale` | Starts the dashboard for this project and shows its address. It stops when the Claude Code session ends. |
 | `/projectale on` / `off` | Turns questions on or off for this project. |
+| `/projectale plan on` / `off` | Claude starts its work with how it understood you: the goal, what it will do, what it assumes, how it will check. For a big task it waits for your yes. See below. |
 | `/projectale analyze` | Reviews the current session. It can take a few minutes and uses your limits. The report is in the dashboard too. |
 
 - Where questions are on, a new session after one with work offers `/projectale analyze`. It never analyzes by itself.
 - Without Python 3.10+, the commands say where to get it.
 - Had the older `projectale-quiz` mod? Remove it with `/plugin uninstall projectale-quiz@projectale`, then install Projectale and type `/projectale on` again in your projects.
+
+## How Claude understood you
+
+With `/projectale plan on`, a message with a task gets a short block before the work:
+
+```
+How I understood it: habits can be exported to a file with a path you choose
+I will: add an export command to habits.py, reuse export_csv
+I'm assuming: the same CSV format; an existing file is overwritten
+I'll check: run it with a path, without one, and with a missing folder
+```
+
+- A large task (several files or steps), or one where an assumption could change the result: Claude stops after the block and asks. Answer yes or correct it, as with a plan.
+- A small, clear task: Claude goes on right after the block.
+- Short replies ("yes", "go on") and questions get no block.
+- "I'm assuming" shows what your message left out. That is what the session review points to later, so you see it while it is cheap to fix.
+- Nothing extra is sent and no extra model call is made: Claude writes the block in its own reply. It needs no `/projectale on`.
 
 ## The dashboard
 

@@ -36,7 +36,8 @@ It is not a course. You need the basics: you have used an AI coding agent and kn
 1. **Watch.** You work in Claude Code as usual. Projectale reads only the sessions of projects where you typed `/projectale on`.
 2. **Ask.** While Claude works, a short question shows above the prompt: about a concept from a file the AI just edited, asked in general form so you learn the idea, not your project by heart. Press `1`–`3` in the empty prompt (no Enter), `4` if you do not know, `5` first if you are guessing.
 3. **Review.** `/projectale analyze` finds the prompt where a clearer task, a smaller step or a check would have helped, quotes it, says what it cost in that session and gives a better prompt to use next time. Every finding is backed by a practice from the documentation of Anthropic, OpenAI and Google.
-4. **Remember.** Missed questions come back after 3, 10 and 20 days. A knowledge graph shows what you know well, what you are learning, and the answers you were sure of but got wrong.
+4. **Show how it understood you.** With `/projectale plan on`, Claude starts each task with what it understood, what it will do, what it assumes and how it will check, and waits for your yes on a big one. [More](docs/claude-code.md#how-claude-understood-you).
+5. **Remember.** Missed questions come back after 3, 10 and 20 days. A knowledge graph shows what you know well, what you are learning, and the answers you were sure of but got wrong.
 
 <table>
   <tr>

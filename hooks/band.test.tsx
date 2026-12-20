@@ -297,7 +297,7 @@ test('no hint where questions are off', async ($, on) => {
 test('an unknown word lists the commands', async ($, on) => {
   engine(on, {})
   const done = await $.command.run({ command: 'projectale', args: 'quiz' } as never)
-  expect(done.text).toBe('Type /projectale to open the dashboard, or /projectale on, off or analyze.')
+  expect(done.text).toBe('Type /projectale to open the dashboard, or /projectale on, off, plan on, plan off or analyze.')
 })
 
 test('a program that runs out of time is not taken for a missing one, and is not started again', async ($, on) => {
@@ -477,4 +477,48 @@ test('the plugin speaks the language the person writes in', async ($, on) => {
   expect(stored.lang).toBe('ru')
   await $.prompt.submit({ text: 'please add a button that saves the list', wait: false, origin: { kind: 'composer' } })
   expect(stored.lang).toBe('en')
+})
+
+test('with plan on, a task gets the "how I understood you" note; short replies and other projects do not', async ($, on) => {
+  const stored: Record<string, unknown> = { 'plan:/p': true }
+  const seen: (readonly string[] | undefined)[] = []
+  mock.clock(on)
+  let cwd = '/p'
+  on('session.cwd', () => ({ value: cwd }))
+  on('session.id', () => ({ value: 'now' }))
+  on('env.get', () => ({ value: '/home/me' }))
+  on('store.get', (_, e) => ({ value: stored[e.key] as never }))
+  on('store.set', (_, e) => {
+    stored[e.key] = e.value
+    return { value: undefined }
+  })
+  on('process.run', () => ({ value: { exitCode: 1, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }))
+  on('prompt.submit', (_, e) => {
+    seen.push(e.context)
+    return { text: e.text }
+  })
+
+  await $.prompt.submit({ text: 'add CSV export to the stats screen', wait: false, origin: { kind: 'composer' } })
+  expect(seen[0]?.some(block => block.includes('How I understood it'))).toBe(true)
+  await $.prompt.submit({ text: 'да, давай', wait: false, origin: { kind: 'composer' } })
+  expect(seen[1]).toBeUndefined()
+  cwd = '/other'
+  await $.prompt.submit({ text: 'add CSV export to the stats screen', wait: false, origin: { kind: 'composer' } })
+  expect(seen[2]).toBeUndefined()
+})
+
+test('/projectale plan on and off are kept per project', async ($, on) => {
+  const stored: Record<string, unknown> = {}
+  on('session.cwd', () => ({ value: '/p' }))
+  on('env.get', () => ({ value: '/home/me' }))
+  on('store.get', (_, e) => ({ value: stored[e.key] as never }))
+  on('store.set', (_, e) => {
+    stored[e.key] = e.value
+    return { value: undefined }
+  })
+  const reply = await $.command.run({ command: 'projectale', args: 'plan on' } as never)
+  expect(stored['plan:/p']).toBe(true)
+  expect(reply.text).toContain('understood you')
+  await $.command.run({ command: 'projectale', args: 'plan off' } as never)
+  expect(stored['plan:/p']).toBe(false)
 })
