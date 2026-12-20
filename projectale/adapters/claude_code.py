@@ -49,8 +49,8 @@ def parse_session(path: Path) -> Session | None:
             if not isinstance(record, dict):
                 continue
             if record.get("type") == "ai-title":
-                title = record.get("aiTitle")
-                session.title = title if isinstance(title, str) else session.title
+                if isinstance(record.get("aiTitle"), str):
+                    session.title = record["aiTitle"]
                 continue
             if record.get("type") not in ("user", "assistant"):
                 continue

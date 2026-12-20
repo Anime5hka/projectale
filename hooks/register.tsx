@@ -137,12 +137,16 @@ async function projectale($: EngineInterface, args: string[], stdin?: string, ti
   throw new NotInstalled('no Python 3.10 or newer was found')
 }
 
+// The last line the program printed about a failure: Python ends a traceback with the error itself.
+const failure = (ran: { exitCode: number; stderr: string }) =>
+  ran.stderr.trim().split(/\r?\n/).pop() || `exit code ${ran.exitCode}`
+
 async function fetchQuestion($: EngineInterface) {
   try {
     const ran = await projectale($, ['ask', '--project', await $.session.cwd()])
     if (ran.exitCode === NEEDS_ACTION) throw new NeedsAction(ran.stderr.trim().split(/\r?\n/)[0])
     if (ran.exitCode === NO_MATERIAL) throw new NoMaterial(ran.stderr.trim().split(/\r?\n/)[0])
-    if (ran.exitCode !== 0) throw new Error(ran.stderr.trim().split(/\r?\n/).pop())
+    if (ran.exitCode !== 0) throw new Error(failure(ran))
     const question: Question = JSON.parse(ran.stdout)
     // Only in place of its own "loading": /projectale off meanwhile cleared it.
     await update($, card, (current): Card | null => (current?.status === 'loading' ? { status: 'asked', question } : current))
@@ -167,7 +171,7 @@ async function answer($: EngineInterface, question: Question, picked: number | n
   let back = false
   try {
     const ran = await projectale($, ['ask', '--project', await $.session.cwd(), '--save'], JSON.stringify({ ...question, picked, ...sure }))
-    if (ran.exitCode !== 0) throw new Error(ran.stderr.trim().split(/\r?\n/).pop() || `exit code ${ran.exitCode}`)
+    if (ran.exitCode !== 0) throw new Error(failure(ran))
     back = JSON.parse(ran.stdout).back === true
   } catch (error) {
     // Python gone or too slow: the answer still shows, only "comes back" is left out.
