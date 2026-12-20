@@ -38,13 +38,14 @@ def read_sessions(project: str | None = None, enough: int | None = None) -> list
     if project:
         own = claude_code.folder_logs(config.CLAUDE_LOGS_DIR, project)
         logs = own if own else logs
+    early = bool(project and enough)
     sessions, found = [], 0
-    for path in sorted(logs, key=_modified, reverse=True) if enough and project else logs:
+    for path in sorted(logs, key=_modified, reverse=True) if early else logs:
         session = _parse(path)
         if session:
             sessions.append(session)
-            found += bool(enough and project and of_project(session, project))
-            if enough and found >= enough:
+            found += early and of_project(session, project)
+            if early and found >= enough:
                 break
     return sorted(sessions, key=lambda s: s.ended_at, reverse=True)
 
