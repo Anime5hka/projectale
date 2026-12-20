@@ -102,6 +102,16 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
         s = self.parse(user("hi"), tail='{"type": "us')
         self.assertEqual(len(s.messages), 1)
 
+    def test_records_of_another_shape_are_skipped(self):
+        # One odd record must not break every question and page: a newer Claude Code or a damaged file.
+        odd = [5, "text", None, [1], {"type": "user", "message": None}, {"type": "user", "message": {"content": [7]}},
+               {"type": "assistant", "message": {"content": [{"type": "text", "text": 5}]}},
+               {"type": "user", "timestamp": 12, "cwd": ["x"], "message": {"content": "typed"}},
+               {"type": "ai-title", "aiTitle": {"x": 1}}]
+        s = self.parse(user("hi"), *odd, assistant({"type": "text", "text": "ok"}))
+        self.assertEqual([m.text for m in s.messages], ["hi", "typed", "ok"])
+        self.assertEqual((s.project, s.ended_at), ("C:/demo", "2026-12-02T10:01:00Z"))
+
     def test_session_without_prompts_is_none(self):
         self.assertIsNone(self.parse(assistant({"type": "text", "text": "hello"})))
 

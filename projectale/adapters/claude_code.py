@@ -46,8 +46,11 @@ def parse_session(path: Path) -> Session | None:
                 record = json.loads(line)
             except json.JSONDecodeError:
                 continue  # e.g. a half-written last line of a running session
+            if not isinstance(record, dict):
+                continue
             if record.get("type") == "ai-title":
-                session.title = record.get("aiTitle", "")
+                title = record.get("aiTitle")
+                session.title = title if isinstance(title, str) else session.title
                 continue
             if record.get("type") not in ("user", "assistant"):
                 continue
@@ -55,11 +58,15 @@ def parse_session(path: Path) -> Session | None:
             if record.get("isSidechain") or record.get("isMeta") or record.get("isCompactSummary"):
                 continue
 
-            timestamp = record.get("timestamp", "")
-            session.project = session.project or record.get("cwd", "")
+            timestamp = _text(record.get("timestamp"))
+            try:  # a record of another shape, from a newer Claude Code or a damaged file, is skipped
+                messages = _messages(record, timestamp)
+            except (AttributeError, TypeError, KeyError):
+                continue
+            session.project = session.project or _text(record.get("cwd"))
             session.started_at = session.started_at or timestamp
             session.ended_at = timestamp or session.ended_at
-            session.messages.extend(_messages(record, timestamp))
+            session.messages.extend(messages)
 
     prompts = [m.text for m in session.messages if m.role == "user" and m.kind == "text"]
     if not prompts:
@@ -70,6 +77,10 @@ def parse_session(path: Path) -> Session | None:
         first = redact(requests[0].splitlines()[0].strip())
         session.title = first if len(first) <= TITLE_LIMIT else first[:TITLE_LIMIT - 1].rstrip() + "…"
     return session
+
+
+def _text(value) -> str:
+    return value if isinstance(value, str) else ""
 
 
 def _messages(record: dict, timestamp: str) -> list[Message]:

@@ -21,7 +21,11 @@ def _parse(path) -> Session | None:
     mark = (stat.st_mtime_ns, stat.st_size)
     cached = _parsed.get(path)
     if cached is None or cached[0] != mark:
-        cached = _parsed[path] = (mark, claude_code.parse_session(path))
+        try:
+            session = claude_code.parse_session(path)
+        except OSError:  # removed or unreadable since it was listed
+            return None
+        cached = _parsed[path] = (mark, session)
     return cached[1]
 
 
