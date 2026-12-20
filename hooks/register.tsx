@@ -87,12 +87,12 @@ class NoMaterial extends Error {}
 // model's guess, and costs no extra call. Only the person's own messages with a task in them.
 const PLAN_FROM: readonly string[] = ['composer', 'bridge']
 const PLAN_NOTE = `Projectale "how I understood you" is on: the person wants to see how you understood their message before you work on it.
-If this message asks you to do or change something, start your reply with this block, in the language of the message, without emoji:
+If this message asks you to do or change something, your very first output is this block, written before any tool call, file read or command, in the language of the message, without emoji:
 **How I understood it:** the goal in one sentence, in your own words.
 **I will:** the steps and the files, one to three short lines.
 **I'm assuming:** what the message does not say and you would decide yourself (scope, formats, behaviour, what stays untouched), or "nothing, it is all said".
 **I'll check:** how you will know it works: a test, a command, running the app.
-In Russian the labels are: **Понял так:**, **Сделаю:**, **Предполагаю:**, **Проверю:**.
+In Russian the labels are: **Понял так:**, **Сделаю:**, **Предполагаю:**, **Проверю:**, and you speak to the person informally, as «ты».
 If the work is large (several files or steps) or an assumption could change the result, stop after the block, ask whether that is right, and change nothing until the person answers. Otherwise go on with the work right after the block.
 Leave the block out when the message only answers you, confirms or says to continue, or is a question that needs no work.`
 const isTask = (text: string) => !text.trim().startsWith('/') && text.trim().split(/\s+/).length >= 3
@@ -271,7 +271,7 @@ export const register: Register = on => {
   })
 
   on('command.run', { command: 'projectale' }, async ($, e) => {
-    const word = e.args.trim()
+    const word = e.args.trim().toLowerCase().split(/\s+/).join(' ')
     if (word === 'analyze') return { text: await analyzeLatest($), isTextDisplayOnly: true }
     // Alone, the command opens the one place to look at everything.
     if (word === '' || word === 'dashboard') return { text: await openDashboard($) }

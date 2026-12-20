@@ -41,6 +41,7 @@ class StorageTest(unittest.TestCase):
         old = Finding("task_setting", 0, "p", "name-the-boundaries", "a")
         self.db.save_report(Report("s1", "now", "m", [old]))
         self.db.save_rating("s1", old, True)
+        self.db.conn.execute("PRAGMA user_version = 0")  # as a database from before the merge
         self.db.close()
         self.db = Storage(Path(self.tmp.name) / "test.db")
         self.assertEqual([f.technique_id for f in self.db.get_latest_report("s1").findings], ["limit-the-scope"])

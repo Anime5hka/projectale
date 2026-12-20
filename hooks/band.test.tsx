@@ -521,4 +521,6 @@ test('/projectale plan on and off are kept per project', async ($, on) => {
   expect(reply.text).toContain('understood you')
   await $.command.run({ command: 'projectale', args: 'plan off' } as never)
   expect(stored['plan:/p']).toBe(false)
+  await $.command.run({ command: 'projectale', args: ' Plan  ON ' } as never)  // typed by hand on a phone
+  expect(stored['plan:/p']).toBe(true)
 })

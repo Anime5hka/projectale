@@ -24,7 +24,7 @@ CODE_SUFFIXES = {".py", ".js", ".jsx", ".ts", ".tsx", ".java", ".kt", ".go", ".r
 SECRET_NAMES = ("secret", "credential", ".env", "id_rsa")
 # Folders that hold installed or built code, not the project's own. Folders starting with "." too.
 SKIP_DIRS = {"node_modules", "venv", "env", "__pycache__", "dist", "build", "target", "vendor", "site-packages"}
-MAX_SCAN = 5000  # files looked at when searching for ones changed during a session
+MAX_SCAN = 5000  # code files looked at when searching for ones changed by a shell command
 # Lines that can name another file of the project.
 LINK_LINE = re.compile(r"^\s*(from|import|#include|use )|require\(|import\(|src=|href=|with_name\(")
 # Lines that show what a file offers to others.
@@ -149,28 +149,49 @@ def _moment(stamp: str) -> datetime | None:
     return moment if moment.tzinfo else moment.astimezone()
 
 
+def _shell_windows(sessions: list[Session]) -> list[tuple[datetime, datetime]]:
+    """When each shell command of the AI ran: from the call to its result, with a little slack."""
+    windows = []
+    for session in sessions:
+        messages = session.messages
+        for i, message in enumerate(messages):
+            if message.kind != "tool_use" or message.tool_name != "Bash":
+                continue
+            start = _moment(message.timestamp)
+            if not start:
+                continue
+            done = next((m for m in messages[i + 1:] if m.kind == "tool_result"), None)
+            end = (done and _moment(done.timestamp)) or start
+            if end - start > timedelta(hours=1):  # a result that never came, or a stamp gone wrong
+                end = start
+            windows.append((start - timedelta(seconds=10), end + timedelta(seconds=30)))
+    return windows
+
+
 def changed_during(sessions: list[Session], root: Path) -> list[Path]:
-    """Code files changed while these sessions ran, most recent first. The AI often edits with a
-    script in a shell command (python or node), and Claude Code leaves no note of such edits."""
-    windows = [(start - timedelta(minutes=1), end + timedelta(minutes=2))
-               for start, end in ((_moment(s.started_at), _moment(s.ended_at)) for s in sessions)
-               if start and end]
+    """Code files changed while the AI's shell commands ran, most recent first. The AI often edits
+    with a script in a shell command (python or node), and Claude Code leaves no note of such edits.
+    Only the moments of those commands count, so the person's own edits and a git pull in between do not."""
+    windows = _shell_windows(sessions)
     if not windows:
         return []
     found, seen = [], 0
     for folder, dirs, names in os.walk(root):
         dirs[:] = [d for d in dirs if not d.startswith(".") and d.lower() not in SKIP_DIRS]
         for name in names:
+            path = Path(folder, name)
+            if path.suffix.lower() not in CODE_SUFFIXES or path.is_symlink():
+                continue
             seen += 1
             if seen > MAX_SCAN:
                 break
-            path = Path(folder, name)
             try:
                 changed = datetime.fromtimestamp(path.stat().st_mtime).astimezone()
             except OSError:
                 continue
-            if any(start <= changed <= end for start, end in windows) and is_safe_code(path, root):
-                found.append((changed, path.resolve()))
+            resolved = path.resolve()  # a link could lead out of the project or into a secrets folder
+            if any(start <= changed <= end for start, end in windows) and is_safe_code(resolved, root):
+                found.append((changed, resolved))
         if seen > MAX_SCAN:
             break
     return [path for _, path in sorted(found, reverse=True)]

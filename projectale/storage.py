@@ -137,13 +137,17 @@ class Storage:
         self._move_merged_techniques()
 
     def _move_merged_techniques(self):
-        """Findings of a technique that was folded into another one now name that one."""
+        """Findings of a technique that was folded into another one now name that one.
+        Done once per merge: the database remembers how many merges it has seen."""
+        if self.conn.execute("PRAGMA user_version").fetchone()[0] >= len(MERGED):
+            return
         with self.conn:
             for old, new in MERGED.items():
                 for table in ("findings", "alternatives", "ratings", "notes"):
                     # a rating or note of the same prompt under the new id already wins
                     self.conn.execute(f"UPDATE OR IGNORE {table} SET technique_id = ? WHERE technique_id = ?", (new, old))
                     self.conn.execute(f"DELETE FROM {table} WHERE technique_id = ?", (old,))
+            self.conn.execute(f"PRAGMA user_version = {len(MERGED)}")
 
     def close(self):
         self.conn.close()

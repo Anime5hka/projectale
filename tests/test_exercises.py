@@ -62,10 +62,11 @@ class ExercisesTest(unittest.TestCase):
         files = edited_files([self.session(good, *others, newer, good)], str(self.root))
         self.assertEqual(files, [good, newer])
 
-    def test_files_changed_during_the_session_count_too(self):
+    def test_files_changed_by_a_shell_command_count_too(self):
         # The AI edited by a script in a shell command: no note in the log, only the file's time.
         import os, time
         noted, scripted = self.write(self.root / "app.py"), self.write(self.root / "streaks.py")
+        mine = self.write(self.root / "mine.py")  # the person's own edit, between the AI's commands
         before = self.write(self.root / "old.py")
         others = [self.write(self.root / "node_modules" / "lib.js"), self.write(self.root / ".venv" / "x.py"),
                   self.write(self.root / "secrets" / "keys.py"), self.write(self.root / "notes.md")]
@@ -73,11 +74,30 @@ class ExercisesTest(unittest.TestCase):
         for path in [scripted, *others]:
             os.utime(path, (now - 300, now - 300))
         os.utime(noted, (now - 600, now - 600))
+        os.utime(mine, (now - 450, now - 450))
         os.utime(before, (now - 7200, now - 7200))
+
+        def stamp(ago):
+            return time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(now - ago))
         session = self.session(noted)
-        session.started_at = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(now - 900))
-        session.ended_at = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(now - 60))
+        session.messages += [Message("assistant", "tool_use", "python3 - <<EOF", stamp(305), "Bash"),
+                             Message("user", "tool_result", "ok", stamp(298))]
+        session.started_at, session.ended_at = stamp(900), stamp(60)
         self.assertEqual(edited_files([session], str(self.root)), [noted, scripted])
+
+    def test_a_link_cannot_lead_to_secrets_or_out_of_the_project(self):
+        import os, time
+        outside = self.write(self.base / "elsewhere.py")
+        secret = self.write(self.root / "secrets" / "prod.py")
+        for target, name in ((outside, "link.py"), (secret, "settings.py")):
+            (self.root / name).symlink_to(target)
+        now = time.time()
+        for path in (outside, secret):
+            os.utime(path, (now - 300, now - 300))
+        stamp = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(now - 300))
+        session = Session("s", "claude_code", str(self.root),
+                          messages=[Message("assistant", "tool_use", "sed -i x", stamp, "Bash")])
+        self.assertEqual(edited_files([session], str(self.root)), [])
 
     def test_prefers_files_not_asked_yet(self):
         a, b = self.write(self.root / "a.py"), self.write(self.root / "b.py")

@@ -38,7 +38,7 @@ I'll check: run it with a path, without one, and with a missing folder
 - A small, clear task: Claude goes on right after the block.
 - Short replies ("yes", "go on") and questions get no block.
 - "I'm assuming" shows what your message left out. That is what the session review points to later, so you see it while it is cheap to fix.
-- Nothing extra is sent and no extra model call is made: Claude writes the block in its own reply. It needs no `/projectale on`.
+- No extra model call is made: Claude writes the block in its own reply, from a short note Projectale adds to your message. It needs no `/projectale on`.
 
 ## The dashboard
 
