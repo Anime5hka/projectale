@@ -17,6 +17,7 @@ from projectale.models import Session
 from projectale.redact import redact
 
 MAX_CODE = 6000  # characters of one file sent to the model
+REDACT_MARGIN = 2000  # extra characters redacted past a cut, so a secret across it is still recognised
 VERDICTS = ("good", "partial", "missed")
 EDIT_TOOLS = ("Edit", "Write", "NotebookEdit", "Bash edit")  # "Bash edit": see adapters/claude_code.py
 CODE_SUFFIXES = {".py", ".js", ".jsx", ".ts", ".tsx", ".java", ".kt", ".go", ".rs", ".c", ".h", ".cpp",
@@ -236,15 +237,23 @@ def project_context(path: Path, links: dict[Path, list[Path]], root: Path) -> st
     neighbors = links.get(path, []) + [f for f, used in links.items() if path in used]
     parts = [f"<project_map>\n{chr(10).join(rows)[:3000]}\n</project_map>"]
     for other in list(dict.fromkeys(neighbors))[:MAX_RELATED]:
-        code = redact(other.read_text(encoding="utf-8", errors="replace"))
+        code = other.read_text(encoding="utf-8", errors="replace")
         outline = "\n".join(line.rstrip() for line in code.splitlines() if OUTLINE_LINE.search(line))
-        parts.append(f"<related file={json.dumps(name(other))}>\n{(outline or code)[:MAX_OUTLINE]}\n</related>")
+        # Redact before cutting, with a margin, and only what is shown: redacting a whole big file is slow.
+        shown = redact((outline or code)[:MAX_OUTLINE + REDACT_MARGIN])[:MAX_OUTLINE]
+        parts.append(f"<related file={json.dumps(name(other))}>\n{shown}\n</related>")
     return "\n\n".join(parts)
 
 
 def read_code(path: Path) -> str:
     """The start of the file, or a random window of a long one, with secrets hidden."""
-    code = redact(path.read_text(encoding="utf-8", errors="replace"))
+    code = path.read_text(encoding="utf-8", errors="replace")
+    # A big file gets only its window redacted: redacting megabytes takes seconds. A window could
+    # start inside a private key and miss its first line, so a file with one is redacted whole.
+    if len(code) > MAX_CODE + 2 * REDACT_MARGIN and "PRIVATE KEY-----" not in code:
+        start = code.rfind("\n", 0, random.randrange(len(code) - MAX_CODE - REDACT_MARGIN)) + 1
+        return redact(code[start:start + MAX_CODE + REDACT_MARGIN])[:MAX_CODE]
+    code = redact(code)
     if len(code) <= MAX_CODE:
         return code
     start = code.rfind("\n", 0, random.randrange(len(code) - MAX_CODE)) + 1

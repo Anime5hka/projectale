@@ -117,6 +117,18 @@ class ExercisesTest(unittest.TestCase):
         self.write(path, "line\n" * 5000)
         self.assertEqual(len(read_code(path)), MAX_CODE)
 
+    def test_a_big_file_shows_a_redacted_window(self):
+        from projectale.exercises import REDACT_MARGIN
+        path = self.write(self.root / "big.py", "x = 1\npassword = 'hunter22222'\n" * (MAX_CODE + REDACT_MARGIN))
+        for _ in range(20):
+            window = read_code(path)
+            self.assertEqual(len(window), MAX_CODE)
+            self.assertNotIn("hunter2222", window)
+        key = "-----BEGIN RSA PRIVATE KEY-----\n" + "QUJD\n" * 4000 + "-----END RSA PRIVATE KEY-----\n"
+        self.write(path, "x = 1\n" * 2000 + key + "y = 2\n" * 2000)
+        for _ in range(20):
+            self.assertNotIn("QUJD", read_code(path))  # a window never starts inside the key unredacted
+
     def test_question_and_verdict_are_checked(self):
         def answers(reply):
             return lambda prompt, model: reply
