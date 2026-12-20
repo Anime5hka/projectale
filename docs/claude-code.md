@@ -16,7 +16,7 @@
 |---|---|
 | `/projectale` | Starts the dashboard for this project and shows its address. It stops when the Claude Code session ends. |
 | `/projectale on` / `off` | Turns questions on or off for this project. |
-| `/projectale plan on` / `off` | Claude starts its work with how it understood you: the goal, what it will do, what it assumes, how it will check. For a big task it waits for your yes. See below. |
+| `/projectale plan on` / `off` | Claude first writes how it understood you: the goal, what it will do, what it assumes, how it will check. For a big task it waits for your yes. See below. |
 | `/projectale analyze` | Reviews the latest session here that has your own messages. It can take a few minutes and uses your limits. The report is in the dashboard too. |
 
 - Where questions are on, a new session after one with work offers `/projectale analyze`. It never analyzes by itself.

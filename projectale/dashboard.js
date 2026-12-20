@@ -14,12 +14,12 @@ const TEXT = {
     seeAgain: "This one comes back in 3 days.", next: "Next question",
     score: (r, total) => `Right: ${r} of ${total}`, more: "3 more questions", retry: "Try again",
     lost: "No answer from the dashboard. Is it still running in the terminal?",
-    keys: "Keys: 1, 2, 3, 4 to answer, G to mark a guess.",
+    keys: "Keys: 1, 2, 3 to answer, 4 for Don't know, G to mark a guess.",
     guessing: "Not sure, guessing", luckyGuess: "Right, though a guess. It comes back in 3 days to make it stick.",
     finish: "See how it went", summaryTitle: "This round",
     marks: { good: "Right", guessed: "Right, a guess", missed: "Missed", unknown: "Didn't know" },
     comeBack: (n) => (n === 1 ? "1 question comes back in 3 days." : `${n} questions come back in 3 days.`),
-    allKnown: "Nothing to repeat: all right and sure.",
+    allKnown: "Nothing to repeat: every answer was right and sure.",
     newTitle: "Not reviewed yet", review: "Review",
     newCount: (n) => (n === 1 ? "1 new session" : `${n} new sessions`),
     allow: "Allow and continue", cancel: "Not now",
@@ -40,18 +40,14 @@ const TEXT = {
     seeAgain: "Этот вопрос вернётся через 3 дня.", next: "Следующий вопрос",
     score: (r, total) => `Верно: ${r} из ${total}`, more: "Ещё 3 вопроса", retry: "Попробовать снова",
     lost: "Дашборд не отвечает. Он ещё запущен в терминале?",
-    keys: "Клавиши: 1, 2, 3, 4 — ответ, G — «угадываю».",
+    keys: "Клавиши: 1, 2, 3 — ответ, 4 — «не знаю», G или П — «угадываю».",
     guessing: "Не уверен, угадываю", luckyGuess: "Верно, хоть и наугад. Вопрос вернётся через 3 дня, чтобы закрепить.",
     finish: "Посмотреть итог", summaryTitle: "Итог занятия",
-    marks: { good: "Верно", guessed: "Верно, наугад", missed: "Ошибка", unknown: "Не знал" },
-    comeBack: (n) => (n === 1 ? "1 вопрос вернётся через 3 дня." : `${n} вопроса вернутся через 3 дня.`),
-    allKnown: "Повторять нечего: всё верно и уверенно.",
+    marks: { good: "Верно", guessed: "Верно, наугад", missed: "Ошибка", unknown: "Не знаю" },
+    comeBack: (n) => `${n} ${["вопрос вернётся", "вопроса вернутся", "вопросов вернутся"][ruForm(n)]} через 3 дня.`,
+    allKnown: "Повторять нечего: все ответы верные и уверенные.",
     newTitle: "Ещё не разобраны", review: "Разобрать",
-    newCount: (n) => {
-      const ones = n % 10, tens = n % 100;
-      const form = tens >= 11 && tens <= 14 ? 2 : ones === 1 ? 0 : ones >= 2 && ones <= 4 ? 1 : 2;
-      return `${n} ${["новая сессия", "новые сессии", "новых сессий"][form]}`;
-    },
+    newCount: (n) => `${n} ${["новая сессия", "новые сессии", "новых сессий"][ruForm(n)]}`,
     allow: "Разрешить и продолжить", cancel: "Не сейчас",
     reviewNote: "Твой Claude Code читает сокращённую копию каждой сессии, это тратит лимиты. "
       + "Обычно 1–2 минуты на сессию.",
@@ -59,6 +55,12 @@ const TEXT = {
     busy: "Уже идёт другой разбор. Дождись, пока он закончится.",
   },
 };
+// Russian plural form of n: 1 сессия, 2 сессии, 5 сессий.
+function ruForm(n) {
+  const ones = n % 10, tens = n % 100;
+  return tens >= 11 && tens <= 14 ? 2 : ones === 1 ? 0 : ones >= 2 && ones <= 4 ? 1 : 2;
+}
+
 const text = TEXT[document.documentElement.lang] || TEXT.en;
 
 function element(tag, className, content) {

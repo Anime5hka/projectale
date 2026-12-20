@@ -46,8 +46,8 @@ STRINGS = {
     "reading_session": ("Reading the session, usually 1-2 minutes", "Читаю сессию, обычно 1–2 минуты"),
     "already_analyzed": ("Already reviewed, nothing new in it. The saved report (to redo it: analyze --again):",
                          "Уже разобрана, нового в ней нет. Сохранённый отчёт (заново: analyze --again):"),
-    "nothing_to_improve": ("Nothing to improve found in this session.", "В этой сессии нечего улучшать."),
-    "no_mistakes": ("No mistakes found in this session. Something to try:", "Ошибок в этой сессии нет. Что можно попробовать:"),
+    "nothing_to_improve": ("No problems found in this session.", "В этой сессии проблем не найдено."),
+    "no_mistakes": ("No problems found in this session. Something to try:", "В этой сессии проблем не найдено. Что можно попробовать:"),
     "you_wrote": ("You wrote: ", "Твой запрос: "),
     "next_time": ("Next time", "В следующий раз"),
     "next_time_v1": ("Next time, version 1", "В следующий раз, вариант 1"),
@@ -85,10 +85,10 @@ STRINGS = {
     "version": ("Version {number}", "Вариант {number}"),
     "rate_hint": ("Is it right?   y = yes, n = no, s = skip, q = quit",
                   "Замечание верное?   y — да, n — нет, s — пропустить, q — выход"),
-    "rate_hint_two": ("Is it right?   1 or 2 = yes, and that version is better, y = yes, both alike,\n"
-                      "  n = no, s = skip, q = quit",
-                      "Замечание верное?   1 или 2 — да, и этот вариант лучше, y — да, оба одинаковы,\n"
-                      "  n — нет, s — пропустить, q — выход"),
+    "rate_hint_two": ("Is it right?   1 or 2 = yes, and that version is better; y = yes, both alike;\n"
+                      "  n = no; s = skip; q = quit",
+                      "Замечание верное?   1 или 2 — да, и этот вариант лучше; y — да, оба одинаковы;\n"
+                      "  n — нет; s — пропустить; q — выход"),
     "rate_retry": ("Type one of: {keys}", "Введи одно из: {keys}"),
     "what_wrong": ("What is wrong with it? (Enter to skip)", "Что в нём не так? (Enter — пропустить)"),
     "rated_score": ("Right: {right} of {count} rated findings.", "Верных: {right} из {count} оценённых замечаний."),
@@ -125,18 +125,18 @@ STRINGS = {
     "consent_title": ("Before Claude reads {name}", "Прежде чем Claude прочитает {name}"),
     "consent_text": (
         "- Nothing is sent to us: Projectale has no servers and no accounts.\n"
-        "- Your own Claude Code reads a shortened copy of this project's sessions for reviews, and for questions "
-        "part of one code file, how the files are connected and a few of your recent prompts. It uses your limits.\n"
+        "- Your own Claude Code reads a shortened copy of this project's sessions to review them. For questions it "
+        "reads part of one code file, how the files are connected and a few of your recent prompts. This uses your limits.\n"
         "- Keys, passwords and emails are hidden by patterns first. This can miss things.\n"
         "- Reports stay on your computer in ~/.projectale/. Delete that folder to remove them.\n"
         "Other projects are asked about separately.",
         "- Нам ничего не отправляется: у Projectale нет своих серверов и аккаунтов.\n"
-        "- Твой Claude Code читает сокращённую копию сессий этого проекта для разбора, а для вопросов — часть "
-        "одного файла, связи между файлами и несколько твоих последних запросов. Это тратит твои лимиты.\n"
-        "- Ключи, пароли и почта сначала скрываются по шаблонам. Шаблоны могут что-то пропустить.\n"
+        "- Твой Claude Code читает сокращённую копию сессий этого проекта, чтобы их разобрать. Для вопросов он читает "
+        "часть одного файла, связи между файлами и несколько твоих последних запросов. Это тратит твои лимиты.\n"
+        "- Ключи, пароли и адреса почты сначала скрываются по шаблонам. Шаблоны могут что-то пропустить.\n"
         "- Отчёты остаются у тебя в ~/.projectale/. Чтобы их удалить, удали эту папку.\n"
         "Про другие проекты спросим отдельно."),
-    "consent_ask": ("Allow for this project? y = yes, Enter = no", "Разрешить для этого проекта? y = да, Enter = нет"),
+    "consent_ask": ("Allow for this project? y = yes, Enter = no", "Разрешить для этого проекта? y — да, Enter — нет"),
     "consent_declined": ("Nothing was read.", "Ничего не прочитано."),
     "consent_flag": ("To allow it: type /projectale on in Claude Code, or run this in a terminal to answer "
                      "(an agent adds --allow once the person has agreed).",
@@ -149,7 +149,7 @@ STRINGS = {
                     "Модель отвечала слишком долго. Проверь интернет (без него Claude Code молча повторяет "
                     "попытки) и попробуй ещё раз; короткая сессия разбирается быстрее."),
     "err_login": ("Claude Code is not logged in. Run claude in a terminal and type /login.",
-                  "Claude Code не вошёл в аккаунт. Запусти claude в терминале и набери /login."),
+                  "В Claude Code не выполнен вход. Запусти claude в терминале и набери /login."),
     "err_limit": ("Your Claude limits are used up for now. Try again when they reset.",
                   "Лимиты Claude пока закончились. Попробуй снова, когда они обновятся."),
     "err_busy": ("Anthropic's servers are busy. Try again in a few minutes.",
@@ -164,26 +164,26 @@ STRINGS = {
                   "внизу дашборда."),
     # dashboard (server side)
     "dash_running": ("Dashboard is running", "Дашборд запущен"),
-    "dash_no_port": ("Ports {port}-{port}+9 are busy. Close the other dashboard or add --port.",
-                     "Порты {port}–{port}+9 заняты. Закрой другой дашборд или укажи --port."),
+    "dash_no_port": ("Port {port} and the next 9 are busy. Close the other dashboard or add --port.",
+                     "Порт {port} и ещё 9 следующих заняты. Закрой другой дашборд или укажи --port."),
     "dash_stop": ("Ctrl+C to stop", "Ctrl+C — остановить"),
     "dash_more": ("Other commands: projectale --help", "Другие команды: projectale --help"),
     "nav_progress": ("Progress", "Прогресс"),
     "nav_techniques": ("Techniques", "Техники"),
     "nav_quiz": ("Questions", "Вопросы"),
     "nav_knowledge": ("Knowledge", "Знания"),
-    "knowledge_subtitle": ("What the questions about your code show you know, in every project.",
-                           "Что ты знаешь, по ответам на вопросы о твоём коде, во всех проектах."),
+    "knowledge_subtitle": ("What you know, judged by your answers to questions about your code, in every project.",
+                           "Что ты знаешь, судя по ответам на вопросы о твоём коде, во всех проектах."),
     "knowledge_empty": ("No answers yet. Answer a few on {link}, and the concepts they test show up here.",
                         "Ответов пока нет. Ответь на несколько в разделе {link}, и темы этих вопросов появятся здесь."),
     "knowledge_how": ("Recent is the share of right answers among the latest five. "
                       "Known well needs right answers at least 3 days apart: one right answer can be luck.",
                       "Недавно — доля верных ответов среди последних пяти. "
                       "«Знаю хорошо» — верные ответы с разницей хотя бы в 3 дня: один верный ответ мог быть случайным."),
-    "sure_wrong_title": ("Sure, but wrong", "Был уверен, но ошибся"),
+    "sure_wrong_title": ("Sure, but wrong", "Уверенно, но неверно"),
     "sure_wrong_how": ("You were sure of these answers, and they were wrong. Such gaps are the easiest to miss. "
                        "They come back for a repeat.",
-                       "В этих ответах ты был уверен, но ошибся. Такие пробелы заметить труднее всего. "
+                       "Эти ответы ты дал уверенно, но они неверны. Такие пробелы заметить труднее всего. "
                        "Они вернутся на повтор."),
     "level_weak": ("Worth repeating", "Стоит повторить"),
     "level_learning": ("Learning", "Учу"),
@@ -204,8 +204,8 @@ STRINGS = {
     "worth_repeating": ("Worth repeating", "Стоит повторить"),
     "see_knowledge": ("Everything you know", "Все твои знания"),
     "quiz_title": ("Questions about your code", "Вопросы по твоему коду"),
-    "quiz_subtitle": ("Three short questions on what the code the AI wrote uses and how it fits together.",
-                      "Три коротких вопроса о том, на чём держится код, который написал ИИ, и как он связан."),
+    "quiz_subtitle": ("Three short questions about the code the AI wrote: what it relies on and how its parts fit together.",
+                      "Три коротких вопроса о коде, который написал ИИ: на чём он держится и как связаны его части."),
     "quiz_project": ("Project", "Проект"),
     "quiz_privacy": ("Your Claude Code reads part of one file of this project and how its files are connected. "
                      "It uses your limits.",
@@ -227,7 +227,7 @@ STRINGS = {
                         "Если их нет, сначала поработай над проектом с Claude Code."),
     "confirmed": ("findings you confirmed", "замечаний подтверждено"),
     "try_next": ("Try this next", "Попробуй в следующий раз"),
-    "from": ("From", "Из сессии"),
+    "from": ("From session", "Из сессии"),
     "sessions": ("Sessions", "Сессии"),
     "techniques": ("Techniques", "Техники"),
     "latest_session": ("Latest session", "В последней сессии"),
@@ -250,7 +250,7 @@ STRINGS = {
     "practices_count": ("{count} from the documentation of Anthropic, OpenAI and Google.",
                         "{count} из документации Anthropic, OpenAI и Google."),
     "example": ("Example", "Пример"),
-    "read_source": ("Read the source", "Источник"),
+    "read_source": ("Read the source", "Открыть источник"),
     "source": ("source", "источник"),
     "flagged_times": ("flagged {count}×", "отмечена {count}×"),
     "what_better": ("What could have gone better", "Что можно было сделать лучше"),
