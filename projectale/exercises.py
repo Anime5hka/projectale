@@ -7,6 +7,7 @@ import bisect
 import json
 import os
 import random
+import stat
 import re
 import textwrap
 from dataclasses import dataclass
@@ -15,7 +16,7 @@ from pathlib import Path
 
 from projectale.llm import LLMError, ask_claude, json_object
 from projectale.models import Session
-from projectale.redact import MARGIN, redact, redact_start
+from projectale.redact import has_private_key, redact, redact_start, redact_window
 
 MAX_CODE = 6000  # characters of one file sent to the model
 VERDICTS = ("good", "partial", "missed")
@@ -137,7 +138,9 @@ def edited_files(sessions: list[Session], project: str) -> list[Path]:
             path = Path(message.text).resolve()
             if path not in found and is_safe_code(path, root):
                 found.append(path)
-    return (found + [path for path in changed_during(sessions, root) if path not in found])[:MAX_FILES]
+    if len(found) < MAX_FILES:
+        found += [path for path in changed_during(sessions, root) if path not in found]
+    return found[:MAX_FILES]
 
 
 def is_safe_code(path: Path, root: Path) -> bool:
@@ -160,15 +163,16 @@ def _shell_windows(sessions: list[Session]) -> list[tuple[datetime, datetime]]:
     windows = []
     for session in sessions:
         messages = session.messages
+        # Its own result: another tool may run alongside and finish first.
+        results = {m.tool_id: m for m in messages if m.kind == "tool_result" and m.tool_id}
         for i, message in enumerate(messages):
             if message.kind != "tool_use" or message.tool_name not in SHELL_TOOLS:
                 continue
             start = _moment(message.timestamp)
             if not start:
                 continue
-            # Its own result: another tool may run alongside and finish first. Older records have no id.
-            done = next((messages[j] for j in range(i + 1, len(messages)) if messages[j].kind == "tool_result"
-                         and (messages[j].tool_id == message.tool_id or not message.tool_id)), None)
+            done = (results.get(message.tool_id) if message.tool_id  # older records have no id
+                    else next((m for m in messages[i + 1:] if m.kind == "tool_result"), None))
             end = (done and _moment(done.timestamp)) or start
             if end - start > timedelta(hours=1):  # a result that never came, or a stamp gone wrong
                 end = start
@@ -202,18 +206,22 @@ def changed_during(sessions: list[Session], root: Path) -> list[Path]:
             break
         for name in names:
             path = Path(folder, name)
-            if path.suffix.lower() not in CODE_SUFFIXES or path.is_symlink():
+            if path.suffix.lower() not in CODE_SUFFIXES:
                 continue
             seen += 1
             if seen > MAX_SCAN:
                 break
             try:
-                changed = datetime.fromtimestamp(path.stat().st_mtime).astimezone()
+                status = path.lstat()
             except OSError:
                 continue
-            resolved = path.resolve()  # a link could lead out of the project or into a secrets folder
-            if _inside(changed, windows) and is_safe_code(resolved, root):
-                found.append((changed, resolved))
+            # A link could lead out of the project or into a secrets folder: links are skipped, and the
+            # resolved path of a file in a linked folder is checked.
+            changed = datetime.fromtimestamp(status.st_mtime).astimezone()
+            if not stat.S_ISLNK(status.st_mode) and _inside(changed, windows):
+                resolved = path.resolve()
+                if is_safe_code(resolved, root):
+                    found.append((changed, resolved))
         if seen > MAX_SCAN:
             break
     return [path for _, path in sorted(found, reverse=True)]
@@ -267,19 +275,13 @@ def project_context(path: Path, links: dict[Path, list[Path]], root: Path) -> st
 def read_code(path: Path) -> str:
     """The start of the file, or a random window of a long one, with secrets hidden."""
     code = path.read_text(encoding="utf-8", errors="replace")
-    # A big file gets only its window redacted: redacting megabytes takes seconds. The lines just
-    # before the window are redacted too and then dropped, since a key name there can make the next
-    # line a secret. A window could start inside a private key, so a file with one is redacted whole.
-    if len(code) > MAX_CODE + 2 * MARGIN and "PRIVATE KEY-----" not in code:
-        start = code.rfind("\n", 0, random.randrange(len(code) - MAX_CODE - MARGIN)) + 1
-        before = code.rfind("\n", 0, max(0, start - MARGIN)) + 1
-        skip = code.count("\n", before, start)
-        return redact_start(code[before:], MAX_CODE, lambda part: part.split("\n", skip)[-1])[:MAX_CODE]
-    code = redact(code)
+    if has_private_key(code):
+        code = redact(code)
     if len(code) <= MAX_CODE:
-        return code
+        return redact(code)
+    # Only the window is redacted: redacting a file of megabytes takes seconds.
     start = code.rfind("\n", 0, random.randrange(len(code) - MAX_CODE)) + 1
-    return code[start:start + MAX_CODE]
+    return redact_window(code, start, MAX_CODE)[:MAX_CODE]
 
 
 def _json_fields(answer: str, *fields: str) -> list[str]:

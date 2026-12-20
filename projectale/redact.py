@@ -65,3 +65,16 @@ def redact_start(text: str, size: int, shape=lambda part: part) -> str:
         if window >= len(text) or len(part) >= size + MARGIN:
             return part
         window *= 2
+
+
+def has_private_key(text: str) -> bool:
+    """A window inside a key block misses its first line, so such text is redacted whole."""
+    return "PRIVATE KEY-----" in text
+
+
+def redact_window(text: str, start: int, size: int) -> str:
+    """The redacted text from start, to be cut at size. The lines just before the window are redacted
+    with it and then dropped, since a key name there can make the next line a secret."""
+    before = text.rfind("\n", 0, max(0, start - MARGIN)) + 1
+    skip = text.count("\n", before, start)
+    return redact_start(text[before:], size, lambda part: part.split("\n", skip)[-1])
