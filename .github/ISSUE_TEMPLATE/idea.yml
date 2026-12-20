@@ -1,0 +1,11 @@
+name: Idea / Идея
+description: Something Projectale could do better / Что Projectale мог бы делать лучше
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Idea / Идея
+      description: What would help you, and in which situation. / Что тебе помогло бы и в какой ситуации.
+    validations:
+      required: true
