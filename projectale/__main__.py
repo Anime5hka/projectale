@@ -487,7 +487,7 @@ def cmd_menu(parser: argparse.ArgumentParser):
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="projectale", description="AI coach for vibe coding.")
+    parser = argparse.ArgumentParser(prog="projectale", description="A coach for building software with AI.")
     commands = parser.add_subparsers(metavar="command")
 
     p = commands.add_parser("projects", help="list folders that have Claude Code sessions")
