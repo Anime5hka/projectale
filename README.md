@@ -22,6 +22,7 @@
   <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-0b6e6a">
   <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-0b6e6a">
   <img alt="English and Russian" src="https://img.shields.io/badge/lang-EN%20%7C%20RU-0b6e6a">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-0b6e6a">
   <img alt="Status: early version" src="https://img.shields.io/badge/status-early_version-e0a100">
 </p>
 
@@ -68,11 +69,11 @@ To update later: `/plugin marketplace update projectale`. Prefer the terminal? S
 
 ## Your data
 
-- Nothing is sent until you type `/projectale on` in a project, and the first time Projectale shows what will be sent.
-- It runs through your own Claude Code (`claude -p`): parts of your sessions and code are **sent to Anthropic** and use your limits. No other servers, no accounts.
-- Common kinds of keys and passwords are hidden before sending. Everything is stored on your computer in `~/.projectale/`, readable only by you.
+- **Nothing is sent to us.** Projectale has no servers, no accounts and no analytics.
+- Everything stays on your computer in `~/.projectale/`, readable only by you.
+- The AI work is done by your own Claude Code and uses your limits, only in projects where you typed `/projectale on`.
 
-Details: [Where your data goes](docs/privacy.md).
+Details: [Your data](docs/privacy.md).
 
 ## Documentation
 
@@ -80,7 +81,7 @@ Details: [Where your data goes](docs/privacy.md).
 |---|---|
 | [Inside Claude Code](docs/claude-code.md) | Keys, `/projectale` commands, the dashboard |
 | [Questions and levels](docs/questions.md) | What is asked, repeats, what "known well" means |
-| [Where your data goes](docs/privacy.md) | What is sent and stored; uninstall |
+| [Your data](docs/privacy.md) | What stays where; uninstall |
 | [Terminal commands](docs/terminal.md) | Install with pip, use without the plugin |
 | [Development](docs/development.md) | Tests and a map of the code |
 
@@ -96,4 +97,4 @@ Found a bug or have an idea? [Open an issue](https://github.com/Anime5hka/projec
 
 ## License
 
-[PolyForm Strict 1.0.0](LICENSE). You may use Projectale for noncommercial purposes. You may not distribute it, change it or build new works on it without the author's permission. Versions published earlier under MIT stay under MIT.
+[MIT](LICENSE). Use it, change it and share it freely.

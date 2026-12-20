@@ -42,4 +42,4 @@ tests/             — unit tests
 
 Projectale is a standalone Python program (standard library only). The Claude Code plugin is a thin layer over it: `hooks/register.tsx` runs the program from the plugin folder and shows its questions above the prompt.
 
-The license ([PolyForm Strict 1.0.0](../LICENSE)) does not allow changed versions without the author's permission, so please open an [issue](https://github.com/Anime5hka/projectale/issues) instead of a pull request.
+Projectale is under the [MIT license](../LICENSE). Pull requests are welcome; for a larger change, open an [issue](https://github.com/Anime5hka/projectale/issues) first.

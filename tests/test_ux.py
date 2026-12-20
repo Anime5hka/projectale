@@ -256,7 +256,7 @@ class BrowserQuizTest(unittest.TestCase):
     def test_asks_once_before_sending_anything(self):
         reply = self.post("/quiz/next", {"project": str(self.root), "left": 0})
         self.assertEqual(reply["status"], "consent")
-        self.assertIn("Anthropic", reply["text"])
+        self.assertIn("Nothing is sent to us", reply["text"])
         self.assertEqual(self.asked, [])
         self.assertEqual(self.post("/consent", {"project": str(self.root.parent)}), 400)  # only known folders
         self.assertEqual(self.post("/consent", {"project": str(self.root)}, token="x"), 403)

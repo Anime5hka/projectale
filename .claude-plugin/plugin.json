@@ -6,6 +6,6 @@
     "name": "Anime5hka",
     "url": "https://github.com/Anime5hka"
   },
-  "license": "LicenseRef-PolyForm-Strict-1.0.0",
+  "license": "MIT",
   "types": "./types/index.d.ts"
 }

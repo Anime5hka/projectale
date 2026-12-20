@@ -122,22 +122,22 @@ STRINGS = {
     "fb_too_long": ("The text is too long to fill in. Paste it from {path}",
                     "Текст слишком длинный, чтобы подставить. Вставь его из {path}"),
     # errors from the model
-    "consent_title": ("Before anything is sent from {name}", "Прежде чем что-то отправить из {name}"),
+    "consent_title": ("Before Claude reads {name}", "Прежде чем Claude прочитает {name}"),
     "consent_text": (
-        "- Reviews send a shortened copy of this project's Claude Code sessions. Questions send part of one "
-        "code file, how the files are connected and a few of your recent prompts.\n"
-        "- It goes to Anthropic through your own Claude Code and uses your limits.\n"
+        "- Nothing is sent to us: Projectale has no servers and no accounts.\n"
+        "- Your own Claude Code reads a shortened copy of this project's sessions for reviews, and for questions "
+        "part of one code file, how the files are connected and a few of your recent prompts. It uses your limits.\n"
         "- Keys, passwords and emails are hidden by patterns first. This can miss things.\n"
         "- Reports stay on your computer in ~/.projectale/. Delete that folder to remove them.\n"
         "Other projects are asked about separately.",
-        "- Для разбора отправляется сокращённая копия сессий Claude Code этого проекта. Для вопросов "
-        "отправляется часть одного файла, связи между файлами и несколько твоих последних запросов.\n"
-        "- Всё идёт в Anthropic через твой Claude Code и тратит твои лимиты.\n"
+        "- Нам ничего не отправляется: у Projectale нет своих серверов и аккаунтов.\n"
+        "- Твой Claude Code читает сокращённую копию сессий этого проекта для разбора, а для вопросов — часть "
+        "одного файла, связи между файлами и несколько твоих последних запросов. Это тратит твои лимиты.\n"
         "- Ключи, пароли и почта сначала скрываются по шаблонам. Шаблоны могут что-то пропустить.\n"
         "- Отчёты остаются у тебя в ~/.projectale/. Чтобы их удалить, удали эту папку.\n"
         "Про другие проекты спросим отдельно."),
     "consent_ask": ("Allow for this project? y = yes, Enter = no", "Разрешить для этого проекта? y = да, Enter = нет"),
-    "consent_declined": ("Nothing was sent.", "Ничего не отправлено."),
+    "consent_declined": ("Nothing was read.", "Ничего не прочитано."),
     "consent_flag": ("To allow it: type /projectale on in Claude Code, or run this in a terminal to answer "
                      "(an agent adds --allow once the person has agreed).",
                      "Чтобы разрешить: напиши /projectale on в Claude Code или запусти это в терминале и ответь "
@@ -207,10 +207,10 @@ STRINGS = {
     "quiz_subtitle": ("Three short questions on what the code the AI wrote uses and how it fits together.",
                       "Три коротких вопроса о том, на чём держится код, который написал ИИ, и как он связан."),
     "quiz_project": ("Project", "Проект"),
-    "quiz_privacy": ("Part of one file of this project, and how its files are connected, is sent to Anthropic "
-                     "through your Claude Code. It uses your limits.",
-                     "Часть одного файла этого проекта и связи между его файлами отправляются в Anthropic "
-                     "через твой Claude Code. Это тратит твои лимиты."),
+    "quiz_privacy": ("Your Claude Code reads part of one file of this project and how its files are connected. "
+                     "It uses your limits.",
+                     "Твой Claude Code читает часть одного файла этого проекта и связи между его файлами. "
+                     "Это тратит твои лимиты."),
     "quiz_start": ("Start: 3 questions", "Начать: 3 вопроса"),
     "quiz_no_projects": ("No Claude Code sessions were found on this computer.",
                          "На этом компьютере нет сессий Claude Code."),

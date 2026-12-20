@@ -23,7 +23,7 @@ If pip answers `externally-managed-environment`, use `pipx install --force` with
 
 Do not do these without the person's clear yes:
 
-- `analyze` or `quiz`: they send parts of the person's sessions or code to Anthropic and use their limits.
+- `analyze` or `quiz`: Claude reads parts of the person's sessions or code, which uses their limits.
   The first time in a project they show what is sent and ask; run without a terminal they stop there.
   Add `--allow` only after you have shown the person that text and they said yes.
 - `feedback`: it can lead to a public GitHub issue.
