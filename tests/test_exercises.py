@@ -220,6 +220,22 @@ class ExercisesTest(unittest.TestCase):
             self.assertFalse(pick_architecture())
         self.assertNotIn('"options"', question_prompt(False) + question_prompt(True))
 
+    def test_russian_is_named_only_to_those_who_write_it(self):
+        # Naming Russian to everyone made a question come in Russian now and then in an English project.
+        prompts = []
+
+        def ask(prompt, model):
+            prompts.append(prompt)
+            return json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.",
+                               "verdict": "good", "feedback": "f"})
+        for samples, russian in (("add an export command", False), ("добавь экспорт в habits.py", True)):
+            ask_choice("a.py", "x", samples, ask=ask, architecture=False)
+            ask_question("a.py", "x", samples, ask=ask, architecture=True)
+            check_answer("Почему?" if russian else "Why?", "x", "answer", ask=ask)
+            for prompt in prompts[-3:]:
+                self.assertEqual("«ты»" in prompt, russian, prompt[-300:])
+                self.assertEqual("Russian" in prompt, russian)
+
     def test_a_missing_concept_is_left_empty(self):
         for extra in ({}, {"concept": 5, "area": "Python"}, {"concept": " ", "area": "Python"}):
             reply = json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.", **extra})
