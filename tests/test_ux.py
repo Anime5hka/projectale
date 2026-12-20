@@ -779,3 +779,26 @@ class PluginAskTest(unittest.TestCase):
                         self.assertRaises(SystemExit) as stop:
                     self.ask(folder, read_sessions=mock.Mock(return_value=[]))
                 self.assertEqual(stop.exception.code, code, message)
+
+
+class TerminalMenuTest(unittest.TestCase):
+    def test_pick_a_folder_run_a_command_and_quit(self):
+        from projectale import __main__ as cli
+        with tempfile.TemporaryDirectory() as tmp:
+            a, b = Path(tmp, "alpha"), Path(tmp, "beta")
+            a.mkdir(), b.mkdir()
+            found = [Session(n, "claude_code", str(p), "2026-12-01", f"2026-12-0{i}", messages=[Message("user", "text", "build")])
+                     for i, (n, p) in enumerate((("s1", a), ("s2", b)), 1)]
+            ran = []
+            with mock.patch.object(cli.config, "DB_PATH", Path(tmp) / "db"), \
+                    mock.patch.object(cli, "read_sessions", return_value=found), \
+                    mock.patch.object(cli.os, "getcwd", return_value=tmp), \
+                    mock.patch.object(cli, "cmd_analyze", side_effect=lambda args: ran.append(("analyze", args.project))), \
+                    mock.patch.object(cli, "cmd_rate", side_effect=lambda args: ran.append(("rate",))), \
+                    mock.patch.object(cli.ui, "ask", side_effect=["9", "2", "1", "x", "3", "q"]), \
+                    redirect_stdout(io.StringIO()) as out:
+                parser = cli.build_parser()  # built after the patches, so it runs the mocks
+                cli.cmd_menu(parser)
+            # "9" is not a folder and asks again; "2" picks the second folder listed
+            self.assertEqual(ran, [("analyze", str(b)), ("rate",)])
+            self.assertIn(i18n.t("menu_wrong", count=len(cli.MENU)), out.getvalue())
