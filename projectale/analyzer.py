@@ -66,21 +66,40 @@ def _line(index: int, m: Message, limits: dict) -> str:
     return f"[{index}] {label}: {text}"
 
 
+# Generous limits first, then less detail until the session fits.
+LIMITS = (
+    {"prompt": 2000, "text": 600, "tool_use": 150, "tool_result": 200},
+    {"prompt": 1000, "text": 250, "tool_use": 80, "tool_result": 120},
+    {"prompt": 500, "text": 100, "tool_use": 0, "tool_result": 80},
+)
+
+
+def _lines_until(numbered, limits: dict, size: int) -> list[str]:
+    """Lines in the given order until they are longer than size: redacting is the slow part,
+    so a session of 100 000 messages is not redacted whole three times over."""
+    lines, total = [], -1
+    for i, m in numbered:
+        line = _line(i, m, limits)
+        if line:
+            lines.append(line)
+            total += len(line) + 1
+            if total > size:
+                break
+    return lines
+
+
 def build_transcript(session: Session) -> str:
     """A compact, redacted view of the session. Indexes match session.messages."""
-    # Try generous limits first, then drop more detail until it fits.
-    for limits in (
-        {"prompt": 2000, "text": 600, "tool_use": 150, "tool_result": 200},
-        {"prompt": 1000, "text": 250, "tool_use": 80, "tool_result": 120},
-        {"prompt": 500, "text": 100, "tool_use": 0, "tool_result": 80},
-    ):
-        lines = filter(None, (_line(i, m, limits) for i, m in enumerate(session.messages)))
-        transcript = "\n".join(lines)
+    numbered = list(enumerate(session.messages))
+    for limits in LIMITS:
+        transcript = "\n".join(_lines_until(numbered, limits, MAX_TRANSCRIPT))
         if len(transcript) <= MAX_TRANSCRIPT:
             return transcript
     # Still too long: keep the beginning and the end.
     half = MAX_TRANSCRIPT // 2
-    return transcript[:half] + "\n… (middle of the session omitted) …\n" + transcript[-half:]
+    head = "\n".join(_lines_until(numbered, limits, half))
+    tail = "\n".join(reversed(_lines_until(reversed(numbered), limits, half)))
+    return head[:half] + "\n… (middle of the session omitted) …\n" + tail[-half:]
 
 
 def build_prompt(session: Session, techniques: list[Technique],
