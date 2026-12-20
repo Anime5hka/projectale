@@ -23,7 +23,7 @@ const TEXT = {
     newTitle: "Not reviewed yet", review: "Review",
     newCount: (n) => (n === 1 ? "1 new session" : `${n} new sessions`),
     allow: "Allow and continue", cancel: "Not now",
-    reviewNote: "Each session is shortened and sent to Anthropic through your Claude Code, which uses your limits. "
+    reviewNote: "Your Claude Code reads a shortened copy of each session, which uses your limits. "
       + "Usually 1-2 minutes per session.",
     reviewing: (k, n, title) => `Session ${k} of ${n}: ${title}`, reviewed: "Done. Opening the reports…",
     busy: "Another review is running. Wait for it to finish.",
@@ -53,7 +53,7 @@ const TEXT = {
       return `${n} ${["новая сессия", "новые сессии", "новых сессий"][form]}`;
     },
     allow: "Разрешить и продолжить", cancel: "Не сейчас",
-    reviewNote: "Каждая сессия в сокращённом виде отправляется в Anthropic через твой Claude Code и тратит лимиты. "
+    reviewNote: "Твой Claude Code читает сокращённую копию каждой сессии, это тратит лимиты. "
       + "Обычно 1–2 минуты на сессию.",
     reviewing: (k, n, title) => `Сессия ${k} из ${n}: ${title}`, reviewed: "Готово. Открываю отчёты…",
     busy: "Уже идёт другой разбор. Дождись, пока он закончится.",
