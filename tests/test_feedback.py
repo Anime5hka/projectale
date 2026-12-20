@@ -64,3 +64,12 @@ class FeedbackTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReleaseVersionTest(unittest.TestCase):
+    def test_the_plugin_version_is_reported(self):
+        import json
+        from pathlib import Path
+        from projectale.feedback import release_version
+        manifest = Path(__file__).resolve().parent.parent / ".claude-plugin" / "plugin.json"
+        self.assertEqual(release_version(), json.loads(manifest.read_text())["version"])

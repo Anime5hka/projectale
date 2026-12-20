@@ -2,8 +2,10 @@
 
 There is no server: the text goes into a GitHub issue that the person submits.
 """
+import json
 import platform
 from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
 from urllib.parse import urlencode
 
 from projectale.redact import redact
@@ -13,12 +15,22 @@ ISSUES_URL = "https://github.com/Anime5hka/projectale/issues/new"
 MAX_URL = 7000  # longer links are refused by GitHub
 
 
+def release_version() -> str:
+    """The plugin's version when run from the plugin, as most people do; else the installed package's."""
+    manifest = Path(__file__).resolve().parent.parent / ".claude-plugin" / "plugin.json"
+    try:
+        return json.loads(manifest.read_text(encoding="utf-8"))["version"]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    try:
+        return version("projectale")
+    except PackageNotFoundError:
+        return "from source"
+
+
 def build(db: Storage, comment: str, with_texts: bool) -> str:
     """Never contains session text, project names or paths, unless the person asks for finding texts."""
-    try:
-        release = version("projectale")
-    except PackageNotFoundError:
-        release = "from source"
+    release = release_version()
     ratings, notes = db.get_ratings(), db.get_notes()
     exercises = db.list_exercises()
     lines = ["## Projectale feedback",
