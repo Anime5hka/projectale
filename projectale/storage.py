@@ -111,6 +111,11 @@ CREATE TABLE IF NOT EXISTS exercises (
     verdict TEXT NOT NULL,
     feedback TEXT NOT NULL
 );
+-- Pages look up every session's latest report and its rows: without these each is a full scan.
+CREATE INDEX IF NOT EXISTS reports_by_session ON reports(session_id);
+CREATE INDEX IF NOT EXISTS findings_by_report ON findings(report_id);
+CREATE INDEX IF NOT EXISTS tips_by_report ON tips(report_id);
+CREATE INDEX IF NOT EXISTS alternatives_by_report ON alternatives(report_id);
 """
 
 
