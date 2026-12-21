@@ -112,6 +112,27 @@ class ExercisesTest(unittest.TestCase):
         elsewhere = timezone(timedelta(hours=-8))
         self.assertTrue(_inside((t + timedelta(minutes=100, seconds=5)).astimezone(elsewhere), windows))
 
+    def test_odd_stamps_and_caps_on_the_walk(self):
+        import os, time
+        from datetime import datetime, timedelta, timezone
+        from projectale import exercises
+        from projectale.exercises import _inside, _shell_windows
+        t = datetime(2026, 12, 20, 10, tzinfo=timezone.utc)
+        messages = [Message("assistant", "tool_use", "x", "not a time", "Bash", "a"),  # skipped
+                    Message("assistant", "tool_use", "x", t.isoformat(), "Bash", "b"),
+                    Message("user", "tool_result", "ok", (t + timedelta(hours=5)).isoformat(), tool_id="b")]
+        windows = _shell_windows([Session("s", "claude_code", "/p", messages=messages)])
+        self.assertEqual(len(windows), 1)  # a result hours later is a stamp gone wrong: only the call's moment
+        self.assertFalse(_inside(t + timedelta(hours=2), windows))
+        now = time.time()
+        for i in range(5):
+            os.utime(self.write(self.root / f"m{i}.py"), (now, now))
+        stamp = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(now))
+        session = Session("s", "claude_code", str(self.root), messages=[Message("assistant", "tool_use", "x", stamp, "Bash")])
+        for cap in ("MAX_SCAN", "MAX_LISTED"):
+            with mock.patch.object(exercises, cap, 2):
+                self.assertLessEqual(len(edited_files([session], str(self.root))), 2, cap)
+
     def test_a_link_cannot_lead_to_secrets_or_out_of_the_project(self):
         import os, time
         outside = self.write(self.base / "elsewhere.py")
