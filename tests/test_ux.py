@@ -236,6 +236,15 @@ class BrowserQuizTest(unittest.TestCase):
         self.assertEqual(len(self.asked), 3)  # the second was made while the first was answered
         self.assertIn("<known_concepts>\nfile I/O\n</known_concepts>", self.asked[-1])
 
+    def test_a_failed_question_says_why_and_the_next_try_works(self):
+        card = self.CARD
+        self.CARD = "not json at all"
+        reply = self.card(left=1)
+        self.assertEqual(reply["status"], "error")
+        self.assertTrue(reply["message"])
+        self.CARD = card
+        self.assertEqual(self.card(left=1)["card"]["question"], "Where is data saved?")
+
     def test_a_sure_wrong_answer_is_listed_and_a_right_guess_comes_back(self):
         reply = self.card(left=1)
         wrong = next(i for i, o in enumerate(reply["card"]["options"]) if o != "In a file")
