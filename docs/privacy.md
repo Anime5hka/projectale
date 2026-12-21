@@ -15,7 +15,7 @@ The AI work is done by your Claude Code (`claude -p`), like any request you send
 
 - **Session review** (`/projectale analyze`): a shortened copy of the session.
 - **Questions**: part of one code file the AI edited, names of concepts asked about before, a few of your recent prompts (so the question is in your language), earlier questions and your answer. For one question in five also which of the AI-edited files use each other and function names from up to 3 connected files.
-- Before that, common kinds of keys, passwords and email addresses are masked, and files with `secret`, `credential`, `.env` or `id_rsa` in their path are never asked about. This is pattern matching and can miss things.
+- Before that, common kinds of keys, passwords and email addresses are masked, and files with `secret`, `credential`, `.env` or `id_rsa` in their path are never asked about, nor files over 2 MB. This is pattern matching and can miss things.
 
 ## Feedback
 
