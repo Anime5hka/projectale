@@ -506,7 +506,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--count", type=int, default=3, help="how many questions (default: 3)")
     p.add_argument("--model", default="sonnet", help="Claude model (default: sonnet)")
     p.add_argument("--open", action="store_true", help="answer in your own words instead of 1/2/3")
-    p.add_argument("--allow", action="store_true", help="the person agreed to send parts of this project's code")
+    p.add_argument("--allow", action="store_true", help="you agreed that Claude reads parts of this project's code")
     p.set_defaults(run=cmd_quiz)
 
     p = commands.add_parser("ask")  # used by the Claude Code mod, not listed in the help
