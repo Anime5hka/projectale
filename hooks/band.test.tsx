@@ -110,11 +110,12 @@ test('a failure the person must fix is shown; other failures stay quiet', async 
 
 const RAN = { stderr: '', isStdoutTruncated: false, isStderrTruncated: false }
 
-function engine(on: Parameters<TestBody>[1], stored: Record<string, unknown>, now = () => 0, id = () => 'now') {
+function engine(on: Parameters<TestBody>[1], stored: Record<string, unknown>, now = () => 0, id = () => 'now',
+  env: Record<string, string> = {}) {
   on('clock.now', () => ({ value: now() }))
   on('session.cwd', () => ({ value: '/p' }))
   on('session.id', () => ({ value: id() }))
-  on('env.get', () => ({ value: '/home/me' }))
+  on('env.get', (_, e) => ({ value: env[e.name] ?? '/home/me' }))
   on('store.get', (_, e) => ({ value: stored[e.key] as never }))
   on('store.set', (_, e) => {
     stored[e.key] = e.value
@@ -192,6 +193,19 @@ test('the program speaks the language the plugin speaks', async ($, on) => {
   })
   await $.command.run({ command: 'projectale', args: 'analyze' } as never)
   expect(runs[0]?.PROJECTALE_LANG).toBe('ru')
+})
+
+test('a language the person set wins over the one they write in', async ($, on) => {
+  const runs: (Record<string, string> | undefined)[] = []
+  engine(on, { lang: 'ru' }, undefined, undefined, { PROJECTALE_LANG: 'en' })
+  on('process.run', (_, e) => {
+    runs.push(e.init?.env)
+    return { value: { ...RAN, exitCode: 0, stdout: 'done' } }
+  })
+  const reply = await $.command.run({ command: 'projectale', args: 'xyz' } as never)
+  expect(reply.text).toContain('Type /projectale')
+  await $.command.run({ command: 'projectale', args: 'analyze' } as never)
+  expect(runs[0]?.PROJECTALE_LANG).toBe('en')
 })
 
 test('the Windows "python" that only opens the Store counts as no program', async ($, on) => {

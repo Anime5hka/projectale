@@ -68,10 +68,12 @@ const TEXTS = {
 
 // The language of the person's latest prompt with letters; before any, the one Projectale is set to.
 async function langOf($: EngineInterface): Promise<Lang> {
+  // A language the person set wins; then the one they write in; then the system's.
+  const chosen = await $.env.get('PROJECTALE_LANG')
+  if (chosen === 'en' || chosen === 'ru') return chosen
   const saved = await $.store.get('lang')
   if (saved === 'en' || saved === 'ru') return saved
-  const set = (await $.env.get('PROJECTALE_LANG')) ?? (await $.env.get('LANG')) ?? ''
-  return /^ru/i.test(set) ? 'ru' : 'en'
+  return /^ru/i.test((await $.env.get('LANG')) ?? '') ? 'ru' : 'en'
 }
 
 class NotInstalled extends Error {}
