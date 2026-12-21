@@ -6,4 +6,4 @@ What Projectale reads and stores is described in [Your data](docs/privacy.md).
 
 ---
 
-Projectale читает твои сессии Claude Code и код, поэтому проблемы безопасности важны. Если нашёл такую (например, сайт может добраться до дашборда или какой-то вид секретов уходит без маскировки), сообщи закрыто: [Report a vulnerability](https://github.com/Anime5hka/projectale/security/advisories/new). Не открывай об этом публичное обсуждение.
+Projectale читает твои сессии Claude Code и код, поэтому проблемы безопасности важны. Если найдёшь такую (например, сайт может добраться до дашборда или какой-то вид секретов уходит без маскировки), сообщи закрыто: [Report a vulnerability](https://github.com/Anime5hka/projectale/security/advisories/new). Не открывай об этом публичное обсуждение.
