@@ -1,7 +1,6 @@
 import json
 import tempfile
 import unittest
-from pathlib import Path
 
 from projectale import hook
 from projectale.__main__ import build_parser
