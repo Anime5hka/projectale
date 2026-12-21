@@ -497,7 +497,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--project", default=os.getcwd(), help="project folder (default: current)")
     p.add_argument("--last", type=int, default=1, help="how many sessions (default: 1)")
     p.add_argument("--again", action="store_true", help="analyze again sessions that were already analyzed")
-    p.add_argument("--allow", action="store_true", help="the person agreed to send this project's sessions")
+    p.add_argument("--allow", action="store_true", help="you agreed that Claude reads this project's sessions")
     p.add_argument("--model", default="sonnet", help="Claude model (default: sonnet)")
     p.set_defaults(run=cmd_analyze)
 
@@ -523,7 +523,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = commands.add_parser("rate", help="mark findings as right or wrong (measures accuracy)")
     p.set_defaults(run=cmd_rate)
 
-    p = commands.add_parser("feedback", help="send your comment and ratings to the authors, if you want")
+    p = commands.add_parser("feedback", help="open a filled-in GitHub issue with your comment and ratings; you press Submit")
     p.set_defaults(run=cmd_feedback)
 
     p = commands.add_parser("dashboard", help="open the local website with reports (the default)")
