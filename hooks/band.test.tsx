@@ -180,6 +180,18 @@ test('the plugin runs its own copy of the program first, from its folder', async
   expect(runs[0]?.argv.slice(0, 2)).toEqual(['python', '-c'])
   expect(runs[0]?.argv[2]).toContain('os.environ["PROJECTALE_CODE"]')
   expect(runs[0]?.env?.PROJECTALE_CODE).toMatch(/./) // the plugin's own folder
+  expect(runs[0]?.env?.PROJECTALE_LANG).toBe('en')
+})
+
+test('the program speaks the language the plugin speaks', async ($, on) => {
+  const runs: (Record<string, string> | undefined)[] = []
+  engine(on, { lang: 'ru' }) // the person writes Russian; the system says nothing of it
+  on('process.run', (_, e) => {
+    runs.push(e.init?.env)
+    return { value: { ...RAN, exitCode: 0, stdout: 'готово' } }
+  })
+  await $.command.run({ command: 'projectale', args: 'analyze' } as never)
+  expect(runs[0]?.PROJECTALE_LANG).toBe('ru')
 })
 
 test('the Windows "python" that only opens the Store counts as no program', async ($, on) => {

@@ -17,9 +17,10 @@ const OWN = 'import os, sys; sys.version_info < (3, 10) and sys.exit("Python was
 const PYTHONS = [['python'], ['python3'], ['py', '-3']]
 
 type Launch = { argv: string[]; env?: Record<string, string> }
-const launches = ($: EngineInterface): Launch[] => [
-  ...PYTHONS.map(python => ({ argv: [...python, '-c', OWN], env: { PROJECTALE_CODE: $.plugin.root } })),
-  { argv: ['projectale'] },
+// The program speaks the plugin's language, so one screen is never half English, half Russian.
+const launches = ($: EngineInterface, lang: Lang): Launch[] => [
+  ...PYTHONS.map(python => ({ argv: [...python, '-c', OWN], env: { PROJECTALE_CODE: $.plugin.root, PROJECTALE_LANG: lang } })),
+  { argv: ['projectale'], env: { PROJECTALE_LANG: lang } },
 ]
 
 // No Python, or one too old. On Windows "python" may be only the alias that offers the Microsoft
@@ -120,7 +121,7 @@ async function homeFolder($: EngineInterface) {
 // Longer than the program waits for the model (300 s in projectale/llm.py), so its own message comes back.
 async function projectale($: EngineInterface, args: string[], stdin?: string, timeoutMs = 6 * 60 * 1000) {
   const home = await homeFolder($)
-  for (const launch of launches($)) {
+  for (const launch of launches($, await langOf($))) {
     const started = await $.clock.now()
     try {
       const ran = await $.process.run([...launch.argv, ...args], { cwd: home, stdin, timeoutMs, env: launch.env })
@@ -229,7 +230,7 @@ async function openDashboard($: EngineInterface) {
   } catch {
     return words.notInstalled
   }
-  for (const launch of launches($)) {
+  for (const launch of launches($, await langOf($))) {
     let output = ''
     try {
       const pieces = $.process.spawn({ argv: [...launch.argv, ...argv], cwd: home, env: launch.env })[Symbol.asyncIterator]()
