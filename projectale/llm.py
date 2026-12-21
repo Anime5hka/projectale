@@ -13,6 +13,7 @@ import urllib.request
 from pathlib import Path
 
 from projectale.i18n import t
+from projectale.models import printable
 
 
 class LLMError(Exception):
@@ -31,14 +32,10 @@ CAUSES = [
 ]
 
 
-# Control characters the model has no reason to write: printed in a terminal, ESC and the like could
-# change its title or clipboard. Line breaks and tabs stay.
-CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
-
-
 def _printable(value):
+    """The model has no reason to write control characters (see models.printable)."""
     if isinstance(value, str):
-        return CONTROL.sub("", value)
+        return printable(value)
     if isinstance(value, list):
         return [_printable(item) for item in value]
     if isinstance(value, dict):

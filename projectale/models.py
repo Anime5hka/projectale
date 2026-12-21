@@ -22,6 +22,15 @@ def folder_key(path: str) -> str:
     return os.path.normcase(os.path.normpath(path))
 
 
+# Control characters nobody types or needs to read: printed in a terminal, ESC and the like could change
+# its title or clipboard. Line breaks and tabs stay.
+CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+
+
+def printable(text: str) -> str:
+    return CONTROL.sub("", text)
+
+
 @dataclass
 class Message:
     """One step of a session: a prompt, an answer, or a tool action."""

@@ -8,7 +8,7 @@ import json
 import re
 from pathlib import Path
 
-from projectale.models import Message, Session
+from projectale.models import Message, Session, printable
 from projectale.redact import redact
 
 SOURCE = "claude_code"
@@ -50,7 +50,7 @@ def parse_session(path: Path) -> Session | None:
                 continue
             if record.get("type") == "ai-title":
                 if isinstance(record.get("aiTitle"), str):
-                    session.title = record["aiTitle"]
+                    session.title = printable(record["aiTitle"])
                 continue
             if record.get("type") not in ("user", "assistant"):
                 continue
@@ -119,6 +119,8 @@ def _messages(record: dict, timestamp: str) -> list[Message]:
     for path in paths if isinstance(paths, list) else []:
         if isinstance(path, str) and path:
             result.append(Message("assistant", "tool_use", path[:TOOL_LIMIT], timestamp, BASH_EDIT))
+    for message in result:  # pasted terminal output can carry escape codes; they are printed later
+        message.text = printable(message.text)
     return result
 
 

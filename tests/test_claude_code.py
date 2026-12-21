@@ -119,6 +119,10 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
         s = self.parse(user("go"), assistant({"type": "tool_use", "name": {"a": 1}, "input": {"command": "ls"}}))
         self.assertEqual(s.messages[1].tool_name, "")
 
+    def test_terminal_codes_in_texts_are_dropped(self):
+        s = self.parse(user("fix this \x1b]52;c;aGk=\x07error\n\tdetails"), {"type": "ai-title", "aiTitle": "T\x1b[2Jitle"})
+        self.assertEqual((s.messages[0].text, s.title), ("fix this ]52;c;aGk=error\n\tdetails", "T[2Jitle"))
+
     def test_session_without_prompts_is_none(self):
         self.assertIsNone(self.parse(assistant({"type": "text", "text": "hello"})))
 
