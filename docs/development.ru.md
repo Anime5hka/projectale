@@ -44,4 +44,4 @@ tests/             — юнит-тесты
 
 Projectale — отдельная программа на Python (только стандартная библиотека). Плагин Claude Code — тонкий слой поверх неё: `hooks/register.tsx` запускает программу из папки плагина и показывает её вопросы над строкой ввода.
 
-Projectale под [лицензией MIT](../LICENSE). Pull request'ы приветствуются; для большого изменения сначала открой [issue](https://github.com/Anime5hka/projectale/issues).
+Projectale под [лицензией MIT](../LICENSE). Pull request'ы приветствуются: правила в [CONTRIBUTING.md](../CONTRIBUTING.md) (на английском).
