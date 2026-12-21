@@ -84,7 +84,8 @@ class AnalyzerTest(unittest.TestCase):
                   "Authorization: Basic YWRtaW46cGFzc3dvcmQ=": "YWRt", "curl -u admin:S3cr3tPassw0rd x": "S3cr3t",
                   "mysql -u root -pS3cr3tPw db": "S3cr3t", "define('DB_PASSWORD', 'S3cr3tPw')": "S3cr3t",
                   "'password' => 'S3cr3tPw',": "S3cr3t", "my password is S3cr3tPw": "S3cr3t",
-                  'password: "correct horse battery staple"': "battery", "пароль: S3cr3tPw": "S3cr3t"}
+                  'password: "correct horse battery staple"': "battery", "пароль: S3cr3tPw": "S3cr3t",
+                  "-----BEGIN PGP PRIVATE KEY BLOCK-----\nlQOYBGZ\n-----END PGP PRIVATE KEY BLOCK-----": "lQOYBGZ"}
         for text, secret in hidden.items():
             self.assertNotIn(secret, redact(text), text)
         for text in ("add password validation to the form", "passed = run_tests()", "bypass = enabled_flag",

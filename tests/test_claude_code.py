@@ -115,6 +115,10 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
         self.assertEqual([m.text for m in s.messages], ["hi", "typed", "ok"])
         self.assertEqual((s.project, s.ended_at), ("C:/demo", "2026-12-02T10:01:00Z"))
 
+    def test_a_tool_name_of_another_type_is_left_empty(self):
+        s = self.parse(user("go"), assistant({"type": "tool_use", "name": {"a": 1}, "input": {"command": "ls"}}))
+        self.assertEqual(s.messages[1].tool_name, "")
+
     def test_session_without_prompts_is_none(self):
         self.assertIsNone(self.parse(assistant({"type": "text", "text": "hello"})))
 

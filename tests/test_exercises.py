@@ -154,6 +154,12 @@ class ExercisesTest(unittest.TestCase):
         files = edited_files([self.session(*paths)], str(self.root))
         self.assertEqual(files, list(reversed(paths))[:MAX_FILES])
 
+    def test_a_huge_file_is_not_asked_about(self):
+        from projectale.exercises import MAX_FILE_BYTES
+        big = self.write(self.root / "bundle.js", "x" * (MAX_FILE_BYTES + 1))
+        small = self.write(self.root / "app.js")
+        self.assertEqual(edited_files([self.session(big, small)], str(self.root)), [small])
+
     def test_prefers_files_not_asked_yet(self):
         a, b = self.write(self.root / "a.py"), self.write(self.root / "b.py")
         self.assertEqual(pick_file([a, b], {"a.py"}, self.root), b)

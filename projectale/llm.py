@@ -31,6 +31,21 @@ CAUSES = [
 ]
 
 
+# Control characters the model has no reason to write: printed in a terminal, ESC and the like could
+# change its title or clipboard. Line breaks and tabs stay.
+CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+
+
+def _printable(value):
+    if isinstance(value, str):
+        return CONTROL.sub("", value)
+    if isinstance(value, list):
+        return [_printable(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _printable(item) for key, item in value.items()}
+    return value
+
+
 def json_object(answer: str) -> dict:
     """The JSON object in a model's answer, also when words or a code fence come before or after it
     (cutting from the first "{" to the last "}" failed on a "}" in a closing remark)."""
@@ -41,7 +56,7 @@ def json_object(answer: str) -> dict:
         except json.JSONDecodeError:
             data = None
         if isinstance(data, dict):
-            return data
+            return _printable(data)
         start = answer.find("{", start + 1)
     raise LLMError(f"The model did not return the expected JSON: {answer[:300]}")
 

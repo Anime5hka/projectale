@@ -20,6 +20,7 @@ from projectale.models import Session
 from projectale.redact import MARGIN, has_private_key, redact, redact_start, redact_window
 
 MAX_CODE = 6000  # characters of one file sent to the model
+MAX_FILE_BYTES = 2_000_000
 VERDICTS = ("good", "partial", "missed")
 EDIT_TOOLS = ("Edit", "Write", "NotebookEdit", "Bash edit")  # "Bash edit": see adapters/claude_code.py
 CODE_SUFFIXES = {".py", ".js", ".jsx", ".ts", ".tsx", ".java", ".kt", ".go", ".rs", ".c", ".h", ".cpp",
@@ -151,6 +152,7 @@ def edited_files(sessions: list[Session], project: str) -> list[Path]:
 def is_safe_code(path: Path, root: Path) -> bool:
     """A code file inside the project whose path does not say it holds secrets."""
     return (path.is_relative_to(root) and path.is_file() and path.suffix.lower() in CODE_SUFFIXES
+            and path.stat().st_size <= MAX_FILE_BYTES  # a bundle or generated file, too big to read for one question
             # config/secrets/prod.js too: the folder can say it as well as the name
             and not any(word in part.lower() for part in path.relative_to(root).parts for word in SECRET_NAMES))
 

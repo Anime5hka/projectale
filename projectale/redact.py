@@ -7,7 +7,8 @@ import re
 HIDDEN = "[HIDDEN]"
 
 PATTERNS = [
-    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.DOTALL),
+    # PEM keys, and PGP ones ("PRIVATE KEY BLOCK")
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----.*?(-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|\Z)", re.DOTALL),
     re.compile(r"\bsk-[A-Za-z0-9_\-]{16,}"),                  # OpenAI, Anthropic
     re.compile(r"\b[sr]k_(?:live|test)_[A-Za-z0-9]{16,}"),     # Stripe
     re.compile(r"\bhf_[A-Za-z0-9]{30,}"),                      # Hugging Face
@@ -69,7 +70,7 @@ def redact_start(text: str, size: int, shape=lambda part: part) -> str:
 
 def has_private_key(text: str) -> bool:
     """A window inside a key block misses its first line, so such text is redacted whole."""
-    return "PRIVATE KEY-----" in text
+    return "PRIVATE KEY-----" in text or "PRIVATE KEY BLOCK-----" in text
 
 
 def redact_window(text: str, start: int, size: int) -> str:

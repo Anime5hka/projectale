@@ -122,6 +122,9 @@ class JsonObjectTest(unittest.TestCase):
                        '{"a": 1} and a closing remark with a } brace'):
             self.assertEqual(json_object(answer), {"a": 1}, answer)
         self.assertEqual(json_object('{"a": {"b": 2}}'), {"a": {"b": 2}})  # the outer object wins
+        # Terminal control sequences in a model's answer (a clipboard write) are dropped; line breaks stay.
+        self.assertEqual(json_object('{"a": "x\\u001b]52;c;aGk=\\u0007y\\nz", "b": ["\\u009bq"]}'),
+                         {"a": "x]52;c;aGk=y\nz", "b": ["q"]})
         for bad in ("", "no json", "[1, 2]", "{broken"):
             with self.assertRaises(LLMError):
                 json_object(bad)
