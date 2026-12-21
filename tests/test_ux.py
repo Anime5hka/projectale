@@ -344,6 +344,35 @@ class BrowserAnalysisTest(unittest.TestCase):
         self.assertEqual(self.post("/analyze/poll", {"job": "made-up"}), 400)
 
 
+class OneReviewAtATimeTest(unittest.TestCase):
+    def test_the_same_project_gets_its_running_job_another_waits(self):
+        from projectale.browser_analysis import BrowserAnalysis
+        release = threading.Event()
+
+        def ask(prompt, model="sonnet"):
+            release.wait(5)
+            return '{"findings": []}'
+        with tempfile.TemporaryDirectory() as tmp:
+            reviews = BrowserAnalysis(Path(tmp) / "t.db", ask=ask)
+            todo = [Session("s1", "claude_code", "/a", "2026-12-01", "2026-12-01", "A", [Message("user", "text", "go")])]
+            with Storage(Path(tmp) / "t.db") as db:
+                db.save_session(todo[0])
+            first = reviews.start("/a", todo)
+            self.assertEqual(reviews.start("/a", todo), first)  # a second click on the same project
+            self.assertEqual(reviews.start("/b", todo), {"status": "busy"})
+            release.set()
+            for _ in range(100):
+                if reviews.state["finished"]:
+                    break
+                threading.Event().wait(0.05)
+            self.assertTrue(reviews.state["finished"])
+            self.assertNotEqual(reviews.start("/b", todo), {"status": "busy"})
+            for _ in range(100):  # let it finish before the folder goes
+                if reviews.state["finished"]:
+                    break
+                threading.Event().wait(0.05)
+
+
 class FriendlyErrorTest(unittest.TestCase):
     def test_common_failures_say_what_to_do(self):
         from projectale.llm import LLMError, friendly
