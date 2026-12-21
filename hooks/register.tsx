@@ -45,7 +45,7 @@ const TEXTS = {
     planOff: 'Claude no longer writes how it understood you in this project.',
     running: 'The Projectale dashboard is running: ', stops: 'It stops when this Claude Code session ends.',
     stopped: 'the dashboard stopped.', noOutput: 'Projectale: no output.', loading: 'Projectale is preparing a question…',
-    close: 'Close', later: 'Not now',
+    close: 'Close', later: 'Not now', noQuestion: 'no question', notSaved: 'answer not saved',
   },
   ru: {
     notInstalled: 'Projectale нужен Python 3.10 или новее: https://www.python.org/downloads/\n' +
@@ -62,7 +62,7 @@ const TEXTS = {
     planOff: 'Claude больше не пишет в этом проекте, как он тебя понял.',
     running: 'Дашборд Projectale работает: ', stops: 'Он остановится, когда закончится эта сессия Claude Code.',
     stopped: 'дашборд остановился.', noOutput: 'Projectale: программа ничего не вывела.', loading: 'Projectale готовит вопрос…',
-    close: 'Закрыть', later: 'Не сейчас',
+    close: 'Закрыть', later: 'Не сейчас', noQuestion: 'вопроса нет', notSaved: 'ответ не сохранён',
   },
 }
 
@@ -155,7 +155,7 @@ async function fetchQuestion($: EngineInterface) {
     await update($, card, (current): Card | null => (current?.status === 'loading' ? { status: 'asked', question } : current))
   } catch (error) {
     // No question is not worth interrupting the person; a missing program or a step for them is.
-    $.ui.log(`no question (${error instanceof Error ? error.message : error})`)
+    $.ui.log(`${TEXTS[await langOf($)].noQuestion} (${error instanceof Error ? error.message : error})`)
     if (error instanceof NoMaterial) await $.store.delete(`asked:${await $.session.cwd()}`)
     await update($, card, (current): Card | null => {
       if (current?.status !== 'loading') return current
@@ -179,7 +179,7 @@ async function answer($: EngineInterface, question: Question, picked: number | n
   } catch (error) {
     // Python gone or too slow: the answer still shows, only "comes back" is left out.
     // An older program prints nothing, which lands here too.
-    if (!(error instanceof SyntaxError)) $.ui.log(`answer not saved (${error instanceof Error ? error.message : String(error)})`)
+    if (!(error instanceof SyntaxError)) $.ui.log(`${TEXTS[await langOf($)].notSaved} (${error instanceof Error ? error.message : String(error)})`)
   }
   await update($, card, current => (current?.status === 'answered' && current.question.question === question.question ? { ...current, back } : current))
 }
