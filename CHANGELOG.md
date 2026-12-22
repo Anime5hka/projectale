@@ -1,70 +1,71 @@
 # Changelog
 
-What changed in each version of Projectale, newest first, in the shape of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Projectale is an early version.
+Notable changes to Projectale, newest first. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Projectale is still an early version.
 
-Only v0.4.0 was published as a GitHub release. The other versions are dated by their commits.
+Only v0.4.0 went out as a GitHub release. The other versions are dated by their commits.
 
 ## [0.7.0] - 2026-12-22
 
 ### Added
 
-- `/projectale plan on`: Claude starts each task with how it understood you: the goal, the steps, what it assumes and how it will check. On a large task it waits for your yes.
-- The Progress page shows what you usually leave unsaid, counted from the "I'm assuming" lines of plan blocks, with a link to the practice that covers each kind. No model call.
-- 123 practices in the technique base: 74 new ones from the OpenAI and Google documentation, and one on facts and a check instead of magic phrases. A duplicate was merged.
-- The plugin, the dashboard and `/projectale analyze` speak the language you write in (English or Russian). `PROJECTALE_LANG` chooses.
-- For contributors: CONTRIBUTING.md, AGENTS.md, a code of conduct, issue and pull request forms, CITATION.cff, this changelog, and SKILL.md for coding agents.
+- `/projectale plan on`. Before starting a task, Claude writes down how it understood you, what it's going to do, what it assumes and how it'll check the result. On bigger tasks it stops and waits for your yes.
+- The Progress page now shows what you usually leave unsaid. It counts the "I'm assuming" lines from those plan blocks and links each kind to the practice that covers it. There's no model call behind it, just word matching on your machine.
+- The technique base grew from 49 to 123 practices. Most of the new ones come from the OpenAI and Google docs, plus one about giving facts and a way to check instead of magic phrases. Two practices that said the same thing were merged.
+- The plugin, the dashboard and `/projectale analyze` answer in the language you write in, English or Russian. Set `PROJECTALE_LANG` if you'd rather pick it yourself.
+- Files for people who want to help out. There's a CONTRIBUTING.md, an AGENTS.md for coding agents, a code of conduct, issue and pull request templates, CITATION.cff, this changelog, and a SKILL.md that tells an AI agent how to install and use Projectale.
 
 ### Changed
 
-- A question closed with 0 before you answer comes back once, in place of the next one. A right answer marked as a guess (key 5 in Claude Code) comes back too.
-- Files the AI changed with a script in a shell command count as edited, so questions come in auto mode too.
-- Faster on big projects: a 55 MB session is prepared in under a second, and dashboard pages stay fast with hundreds of sessions.
+- If you close a question with 0 before answering, it comes back once instead of a new one. That way it doesn't cost you another request.
+- You can mark an answer as a guess with key 5 in Claude Code. A right guess comes back later, like a miss.
+- Questions now show up in auto mode too. Files the AI changed by running a script in the shell used to be invisible to Projectale.
+- Big projects are a lot faster. A 55 MB session used to take minutes to prepare and now takes under a second, and the dashboard stays quick with hundreds of sessions.
 - The license is MIT again.
 
 ### Fixed
 
-- The terminal quiz crashed on a plain answer and saved a guess as a sure answer.
-- The "ask questions?" line came back after every message with no way to close it. 0 now hides it for the session.
-- A message that could be read two ways was guessed at. Now the review calls it unclear.
+- The terminal quiz crashed when you typed a plain answer, and it saved guesses as if you were sure.
+- The "ask questions in this project?" line came back after every message and you couldn't get rid of it. Pressing 0 now hides it until the next session.
+- When a message could be read two ways, the review quietly picked one. It now says the message was unclear.
 
 ### Security
 
-- More kinds of secrets are hidden, PGP keys too, and terminal control codes are dropped from model answers and logs. Files in folders named like secrets are never asked about, the dashboard cannot be shown in another site's frame, and stored data is readable only by you.
+- Projectale hides more kinds of secrets, PGP keys included, and strips terminal control codes from model answers and logs. It never asks about files inside folders named like secrets. The dashboard can't be embedded in another site, and stored data is readable only by your user.
 
 ## [0.6.0] - 2026-12-18
 
 ### Changed
 
-- Projectale is one Claude Code plugin with its program inside. It needs only Python 3.10 or later; pip stays for the terminal commands.
-- The old `projectale-quiz` mod is replaced. Remove it and type `/projectale on` again in your projects.
+- Projectale is now a single Claude Code plugin with the Python program bundled inside. You only need Python 3.10 or later; pip is still there if you want the terminal commands.
+- It replaces the old `projectale-quiz` mod. If you had it, uninstall it and type `/projectale on` again in your projects.
 
 ## [0.5.0] - 2026-12-18
 
 ### Added
 
 - Missed questions come back after 3, 10 and 20 days.
-- Each answer asks whether it was a guess. A round shows one question per card and ends with a summary of what comes back.
-- `/projectale` alone opens the dashboard. Feedback lives there too, and the terminal menu moved to `projectale menu`.
+- Each answer can be marked as a guess. The dashboard shows one question per card and ends a round with a short summary of what's coming back.
+- Typing `/projectale` on its own opens the dashboard. Feedback moved there too, and the old terminal menu is now `projectale menu`.
 
 ### Changed
 
-- A concept counts as known well only after right answers 3 days apart.
+- A concept only counts as known well after right answers at least 3 days apart, so one lucky day isn't enough.
 
 ### Fixed
 
-- In the mod, the Microsoft Store alias for `python` on Windows was taken for a working Python, and a program that ran out of time was reported as not installed.
-- A missed concept question was dropped once the AI changed its file, so most were never asked again.
-- A review could come back in a third language: an English session got its review in Spanish.
+- On Windows, the mod mistook the Microsoft Store `python` alias for a real Python. It also reported Projectale as missing when the program was just slow to answer.
+- Missed questions about general concepts were dropped as soon as the AI touched the file again, so most of them never came back.
+- A review could arrive in a language nobody asked for. One English session got its review in Spanish.
 
 ## [0.4.0] - 2026-12-06
 
-Pre-release on GitHub: questions on concepts, knowledge graph.
+Released on GitHub as a pre-release.
 
 ### Added
 
-- Questions ask about the concepts and technologies your code uses, in general form, so you learn the idea and not the project by heart. One in five is still about how your project is built.
-- A Knowledge page in the dashboard: a graph of every concept you were asked about, marked known well, learning or worth repeating.
-- The Claude Code mod adds `/projectale analyze` and `/projectale dashboard`, and offers to analyze the last session. It never runs by itself.
+- Questions are about the concepts your code uses, like async/await, SQL joins or CORS, and they're asked in general form. You learn the idea instead of memorising your own project. About one in five still asks how your project fits together.
+- A new Knowledge page in the dashboard with a graph of every concept you've been asked about, split into known well, learning and worth repeating.
+- The Claude Code mod got `/projectale analyze` and `/projectale dashboard`. It offers to review your last session but never starts a review on its own.
 - `dashboard --project <folder>`.
 
 ### Removed
@@ -75,41 +76,40 @@ Pre-release on GitHub: questions on concepts, knowledge graph.
 
 ### Added
 
-- Questions move into Claude Code as a mod, off until `/projectale on`. Missed questions are asked again.
-- An interface in English and Russian, with Russian details for every technique.
-- The first review or question in a project shows what is sent and asks once before anything leaves your computer.
-- The dashboard reviews new sessions, answers questions about your code and shows a project's progress.
-- Six practices from the OpenAI and Google documentation.
+- Questions moved into Claude Code as a mod. It stays off until you type `/projectale on`, and missed questions get asked again.
+- A Russian interface, with Russian descriptions for every technique.
+- The first review or question in a project now shows exactly what will be sent and asks before anything leaves your computer.
+- From the dashboard you can review new sessions, ask about your code and see how a project is going.
+- Six practices from the OpenAI and Google docs.
 
 ### Fixed
 
-- Project folders from Windows were not matched on other systems, and Claude Code's real limit message was not recognised.
+- Projects created on Windows weren't recognised on other systems, and Claude Code's real usage-limit message wasn't caught.
 
 ### Security
 
-- A program from the current folder is never run: a planted `claude.cmd` was executed on Windows. Secrets are masked in the stored copy of sessions too.
+- Projectale never runs a program from the current folder anymore. On Windows, a `claude.cmd` planted in the project could be executed. Secrets are also masked in the stored copy of your sessions now.
 
 ## [0.2.0] - 2026-12-03
 
 ### Added
 
-- A question while the AI works, based on how the project's files use each other.
-- Comments on findings, a choice between two advice versions, and optional feedback as a GitHub issue.
-- Install instructions for AI agents and a Russian README.
+- A question pops up while the AI works, based on how your project's files use each other.
+- You can comment on findings, choose between two versions of advice and send feedback as a GitHub issue if you want to.
+- Install instructions for AI agents, and a Russian README.
 
 ### Changed
 
-- The dashboard is redesigned.
+- A redesigned dashboard.
 - The license changed from MIT to PolyForm Strict 1.0.0.
 
 ## [0.1.0] - 2026-12-02
 
 ### Added
 
-- Import of Claude Code sessions into local SQLite storage.
-- An AI review of sessions through Claude Code, tied to 43 practices from the Anthropic documentation.
-- A local dashboard, a terminal menu, short exercises and ratings for findings.
-- Secrets are masked before anything is sent.
+- First version. Projectale imports your Claude Code sessions into a local database and has Claude review them against 43 practices from the Anthropic docs.
+- A local dashboard, a terminal menu, short exercises and a way to rate each finding.
+- Secrets are masked before anything goes to the model.
 
 [0.7.0]: https://github.com/Anime5hka/projectale/compare/v0.4.0...v0.7.0
 [0.4.0]: https://github.com/Anime5hka/projectale/releases/tag/v0.4.0

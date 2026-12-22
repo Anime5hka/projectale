@@ -7,9 +7,9 @@ authors:
 repository-code: "https://github.com/Anime5hka/projectale"
 url: "https://github.com/Anime5hka/projectale"
 abstract: >-
-  An early version of a Claude Code plugin that teaches you from your own work:
-  it reviews your sessions, shows where a prompt could have been better, and
-  asks short questions about the code the AI just wrote for you.
+  Projectale is an early version of a Claude Code plugin that teaches you from
+  your own work. It reviews your sessions, shows where a prompt could have been
+  better and asks you short questions about the code the AI just wrote.
 keywords:
   - claude-code
   - claude-code-plugin
