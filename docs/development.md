@@ -22,6 +22,7 @@ projectale/
   redact.py        — hides secrets before sending
   analyzer.py      — builds the prompt, checks the model's answer
   sessions.py      — finds sessions and which ones are new
+  assumptions.py   — sorts what plan blocks assume ("I'm assuming:") into kinds, for the progress page
   exercises.py     — questions about your code and feedback on answers
   quiz.py          — picks the file to ask about, makes the next question ahead
   review.py        — asks missed questions again (3, 10, 20 days)
