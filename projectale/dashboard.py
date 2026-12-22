@@ -315,11 +315,12 @@ def unsaid_section(sessions: list[Session]) -> str:
             f"<p class='muted'>{t('unsaid_how', count=blocks)}</p><ul>{''.join(rows)}</ul></section>")
 
 
-def index_page(db: Storage, project: str | None = None, start: str | None = None, read=folder_sessions) -> str:
-    """start: the folder the dashboard was started in; read: the sessions of one folder (tests pass their own)."""
+def index_page(db: Storage, project: str | None = None, start: str | None = None, read=None) -> str:
+    """start: the folder the dashboard was started in; read: the sessions of one folder. The server passes
+    folder_sessions; without it no logs are read, so the page stays a function of the database."""
     every = analyzed_sessions(db)
     pairs = [(s, r) for s, r in every if not project or same_folder(s.project, project)]
-    unsaid = unsaid_section(plan_sessions(db, every, project, start, read))
+    unsaid = unsaid_section(plan_sessions(db, every, project, start, read or (lambda folder: [])))
     if not every:
         return page(t("no_reports"), NEW_SESSIONS + f"<p>{t('no_reports_text')}</p>"
                                      + unsaid + weak_concepts(db) + exercise_section(db), "/")
@@ -671,7 +672,7 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
             db = Storage(db_path)
             try:
                 if url.path == "/":
-                    html = index_page(db, parse_qs(url.query).get("project", [""])[0] or None, project)
+                    html = index_page(db, parse_qs(url.query).get("project", [""])[0] or None, project, folder_sessions)
                 elif url.path == "/techniques":
                     html = techniques_page(db)
                 elif url.path == "/knowledge":

@@ -16,3 +16,6 @@ image.png
 .claude-plugin/types/
 tsconfig.json
 .coverage
+
+# Subagent worktrees
+.claude/worktrees/

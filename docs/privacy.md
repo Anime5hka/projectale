@@ -9,6 +9,7 @@
 - Reports, questions, answers and a copy of the analyzed sessions are stored in `~/.projectale/`, readable only by your user account.
 - The dashboard is reachable only from your computer, and other sites cannot embed it.
 - For "What you usually leave unsaid", the Progress page reads Claude's plan blocks in the Claude Code logs of the projects it shows and counts them here. Nothing of it is sent.
+- A question you closed with 0 before answering is kept in Claude Code's plugin storage until it comes back. To tell whether its code has changed, the plugin reads that file on your computer.
 
 ## What Claude reads
 
