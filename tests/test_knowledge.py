@@ -16,7 +16,8 @@ from projectale.storage import Storage
 def answer(db, project, file, concept, area, verdict, day, question=None):
     question = question or f"{concept}?"
     db.save_concept(project, question, file, concept, area)
-    db.save_exercise(Exercise(f"2026-12-{day:02d}T10:00:00", project, file, question, "a", verdict, "f"))
+    db.save_exercise(Exercise(f"2026-12-{day:02d}T10:00:00", project, file, question, "a", verdict,
+                              "f"))
 
 
 class MasteryTest(unittest.TestCase):
@@ -28,10 +29,12 @@ class MasteryTest(unittest.TestCase):
         self.assertEqual(level([0.0]), (0.0, "weak"))
         self.assertEqual(level([1.0])[1], "learning")  # one answer can be luck
         self.assertEqual(level([1.0, 1.0], [1, 4])[1], "strong")
-        self.assertEqual(level([1.0, 1.0], [1, 3])[1], "learning")  # two days apart: not yet remembered
+        # Two days apart: not yet remembered
+        self.assertEqual(level([1.0, 1.0], [1, 3])[1], "learning")
         self.assertEqual(level([1.0, 1.0], [1, 1])[1], "learning")
         # three days of time, not three dates: late on the 1st to just after midnight on the 4th
-        late = knowledge.mastery([1.0, 1.0], ["2026-12-01T23:30:00+00:00", "2026-12-04T00:10:00+00:00"])
+        late = knowledge.mastery([1.0, 1.0],
+                                 ["2026-12-01T23:30:00+00:00", "2026-12-04T00:10:00+00:00"])
         self.assertEqual(late[1], "learning")
         self.assertEqual(level([1.0, 0.5], [1, 9])[1], "learning")
         self.assertEqual(level([0.5, 0.0])[1], "weak")
@@ -39,8 +42,10 @@ class MasteryTest(unittest.TestCase):
         self.assertEqual(level([0.0, 0.0, 1, 1, 1, 1, 1]), (1.0, "strong"))
 
     def test_concepts_weakest_first_and_case_merged(self):
-        rows = [("CORS", "Web", "/a", "s.js", "2026-12-01", 1.0), ("cors", "Web", "/b", "t.js", "2026-12-05", 1.0),
-                ("SQL", "DB", "/a", "db.py", "2026-12-03", 0.0), ("Hooks", "React", "/a", "x.js", "2026-12-04", 0.5)]
+        rows = [("CORS", "Web", "/a", "s.js", "2026-12-01", 1.0),
+                ("cors", "Web", "/b", "t.js", "2026-12-05", 1.0),
+                ("SQL", "DB", "/a", "db.py", "2026-12-03", 0.0),
+                ("Hooks", "React", "/a", "x.js", "2026-12-04", 0.5)]
         items = knowledge.concepts(rows)
         self.assertEqual([(c.name, c.level) for c in items],
                          [("SQL", "weak"), ("Hooks", "learning"), ("cors", "strong")])
@@ -54,13 +59,15 @@ class MasteryTest(unittest.TestCase):
         hubs = knowledge.layout(knowledge.areas(second))
         self.assertEqual([(c.x, c.y) for c in first], [(c.x, c.y) for c in second])
         self.assertEqual(len(hubs), 3)
-        spots = {(round(c.x), round(c.y)) for c in first} | {(round(x), round(y)) for x, y in hubs.values()}
+        spots = ({(round(c.x), round(c.y)) for c in first}
+                 | {(round(x), round(y)) for x, y in hubs.values()})
         self.assertEqual(len(spots), 12)
 
     def test_a_big_area_leaves_room_for_its_names(self):
         # neighbours were placed by the circles only, so their names ran into the big area's names
         rows = [(f"concept {n}", "Python", "/p", "f.py", "2026-12-01", 1.0) for n in range(20)]
-        rows += [(f"thing {n}", f"area {n:02d}", "/p", "f.py", "2026-12-01", 1.0) for n in range(14)]
+        rows += [(f"thing {n}", f"area {n:02d}", "/p", "f.py", "2026-12-01", 1.0)
+                 for n in range(14)]
         hubs = knowledge.layout(knowledge.areas(knowledge.concepts(rows)))
         names = list(hubs)
         big = names.index("Python")
@@ -99,7 +106,8 @@ class KnowledgePageTest(unittest.TestCase):
         self.assertEqual(page.count("class='to-area'"), 3)
         self.assertEqual(page.count("class='same-file'"), 1)     # both from app.py
         self.assertEqual(page.count("<a class='concept' href='#concept-"), 3)
-        rows = re.findall(r"<tr id='(concept-\d)'><td dir='auto'>([^<]+)</td><td class='level'>.*?</svg>([^<]+)</td>"
+        rows = re.findall(r"<tr id='(concept-\d)'><td dir='auto'>([^<]+)</td>"
+                          r"<td class='level'>.*?</svg>([^<]+)</td>"
                           r"<td class='number'>(\d+)</td>.*?<time>([^<]+)</time>", page)
         self.assertEqual(rows, [("concept-1", "async/await", "Worth repeating", "2", "2026-12-03"),
                                 ("concept-2", "context managers", "Learning", "1", "2026-12-02"),
@@ -134,7 +142,8 @@ class KnowledgePageTest(unittest.TestCase):
         for n in range(15):
             answer(self.db, "/p", "a.py", f"concept {n}", f"area {n}", "good", 1 + n)
         page = knowledge_page(self.db)
-        width = float(re.search(r"<svg viewBox='\S+ \S+ (\S+) \S+'", page[page.index("chart graph"):])[1])
+        width = float(re.search(r"<svg viewBox='\S+ \S+ (\S+) \S+'",
+                                page[page.index("chart graph"):])[1])
         self.assertIn(f"--min-width:{width * 0.65:.0f}px", page)
         css = Path(__file__).parent.parent.joinpath("projectale", "dashboard.css").read_text()
         self.assertIn(".graph { overflow-x: auto; }", css.rsplit("@media (max-width: 36rem)", 1)[0])
@@ -151,12 +160,14 @@ class KnowledgePageTest(unittest.TestCase):
         page = knowledge_page(self.db)
         hubs = [float(y) for y in re.findall(r"class='hub' cx='[^']+' cy='([^']+)'", page)]
         labels = [float(y) for y in re.findall(r"class='hub-label' x='[^']+' y='([^']+)'", page)]
-        concepts = [float(y) for y in re.findall(r"class='node weak' cx='[^']+' cy='([^']+)' r='1", page)]
+        concepts = [float(y)
+                    for y in re.findall(r"class='node weak' cx='[^']+' cy='([^']+)' r='1", page)]
         for hub, label, concept in zip(hubs, labels, concepts):
             self.assertEqual(label < hub, concept > hub)
 
     def test_names_from_the_model_are_escaped(self):
-        answer(self.db, "/p", "<b>.py", "<script>alert(1)</script>", "<i>x</i>' onmouseover='y", "missed", 1)
+        answer(self.db, "/p", "<b>.py", "<script>alert(1)</script>", "<i>x</i>' onmouseover='y",
+               "missed", 1)
         page, progress = knowledge_page(self.db), index_page(self.db)
         for html in (page, progress):
             self.assertNotIn("<script>alert", html)
@@ -194,8 +205,10 @@ if __name__ == "__main__":
 
 class ScriptTest(unittest.TestCase):
     def test_chart_tooltips_skip_the_knowledge_graph(self):
-        # The graph is a .chart too, without the findings chart's data: a bare ".chart" broke the page's script.
-        script = (Path(__file__).parent.parent / "projectale" / "dashboard.js").read_text(encoding="utf-8")
+        # The graph is a .chart too, without the findings
+        # chart's data: a bare ".chart" broke the page's script.
+        script = (Path(__file__).parent.parent / "projectale" / "dashboard.js").read_text(
+            encoding="utf-8")
         self.assertNotIn('querySelectorAll(".chart")', script)
 
 
@@ -206,7 +219,8 @@ class SameNameTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, Storage(Path(tmp) / "k.db") as db:
             for project in ("/p/habits", "/p/habits-en"):
                 db.save_concept(project, "q", "habits.py", "sets", "Python")
-                db.save_exercise(Exercise("2026-12-06T10:00:00", project, "habits.py", "q", "a", "good", "f"))
+                db.save_exercise(Exercise("2026-12-06T10:00:00", project, "habits.py", "q", "a",
+                                          "good", "f"))
             page = knowledge_page(db)
         self.assertIn("habits/habits.py", page)
         self.assertIn("habits-en/habits.py", page)

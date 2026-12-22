@@ -18,7 +18,8 @@ class OldHookTest(unittest.TestCase):
     def test_removes_only_our_hook(self):
         other = {"hooks": [{"type": "command", "command": "a"}]}
         ours = {"hooks": [{"type": "command", "command": "python", "args": ["-P", *hook.RUN_ARGS]}]}
-        self.path.write_text(json.dumps({"model": "x", "hooks": {"UserPromptSubmit": [other, ours]}}),
+        self.path.write_text(json.dumps({"model": "x",
+                                         "hooks": {"UserPromptSubmit": [other, ours]}}),
                              encoding="utf-8")
         hook.remove(self.tmp.name)
         self.assertEqual(json.loads(self.path.read_text(encoding="utf-8")),

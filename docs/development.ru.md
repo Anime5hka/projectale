@@ -9,6 +9,16 @@ python -m unittest discover -s tests -v
 claude plugin test .
 ```
 
+Ruff и pre-commit нужны только для разработки, сама программа их не импортирует. Так ты их поставишь и включишь проверку перед каждым коммитом:
+
+```
+pip install -e ".[dev]"
+pre-commit install
+pre-commit run --all-files   # или просто: ruff check .
+```
+
+Хуки запускают `ruff check --fix`, обычные проверки файлов (пробелы в конце строк, JSON/YAML/TOML, большие файлы) и detect-secrets, который ищет ключи и пароли. А вот `ruff format` не запускай, он перепишет стиль всего проекта.
+
 ## Карта кода
 
 ```

@@ -13,7 +13,8 @@ class FeedbackTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.path = Path(self.tmp.name) / "test.db"
         self.db = Storage(self.path)
-        self.finding = Finding("verification", 0, "no check in SecretProject", "give-a-check", "one", "two")
+        self.finding = Finding("verification", 0, "no check in SecretProject", "give-a-check",
+                               "one", "two")
         self.db.save_session(Session("s1", "claude_code", "C:/SecretProject", title="SecretProject",
                                      messages=[Message("user", "text", "fix SecretProject")]))
         self.db.save_report(Report("s1", "now", "m", [self.finding]))
@@ -70,6 +71,7 @@ class ReleaseVersionTest(unittest.TestCase):
     def test_the_plugin_version_is_reported(self):
         import json
         from pathlib import Path
+
         from projectale.feedback import release_version
         manifest = Path(__file__).resolve().parent.parent / ".claude-plugin" / "plugin.json"
         self.assertEqual(release_version(), json.loads(manifest.read_text())["version"])

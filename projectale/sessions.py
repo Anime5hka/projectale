@@ -5,7 +5,8 @@ from projectale.adapters import claude_code
 from projectale.models import Session, folder_key
 from projectale.storage import Storage
 
-MAX_NEW = 5  # sessions reviewed in one go from the menu or the dashboard: each one uses the person's limits
+# Sessions reviewed in one go from the menu or the dashboard: each one uses the person's limits
+MAX_NEW = 5
 
 
 # path -> (modification time, size, parsed session): logs can be gigabytes, and the dashboard
@@ -33,7 +34,8 @@ def read_sessions(project: str | None = None, enough: int | None = None) -> list
     """All Claude Code sessions, newest first. With a project, only the logs Claude Code keeps for
     that folder when it can tell which they are: the plugin runs this on every prompt.
     With enough, the newest logs are read only until that many sessions of the project are found:
-    a question needs the last few, and the plugin starts a new process, with an empty cache, each time."""
+    a question needs the last few, and the plugin starts a new process, with an empty cache, each
+    time."""
     logs = claude_code.find_logs(config.CLAUDE_LOGS_DIR)
     if project:
         own = claude_code.folder_logs(config.CLAUDE_LOGS_DIR, project)
@@ -51,8 +53,8 @@ def read_sessions(project: str | None = None, enough: int | None = None) -> list
 
 
 def folder_sessions(project: str) -> list[Session]:
-    """The sessions of one folder from the logs Claude Code keeps for it, and none when it cannot tell
-    which those are: a page that shows this must not read every log on each visit."""
+    """The sessions of one folder from the logs Claude Code keeps for it, and none when it cannot
+    tell which those are: a page that shows this must not read every log on each visit."""
     found = (_parse(path) for path in claude_code.folder_logs(config.CLAUDE_LOGS_DIR, project))
     return [s for s in found if s and of_project(s, project)]
 
@@ -76,7 +78,8 @@ def has_real_prompts(session: Session) -> bool:
 
 def of_project(session: Session, project: str) -> bool:
     """A session of this folder in which the person typed more than commands."""
-    return bool(session.project) and same_folder(session.project, project) and has_real_prompts(session)
+    return (bool(session.project) and same_folder(session.project, project)
+            and has_real_prompts(session))
 
 
 def pick_sessions(sessions: list[Session], project: str, last: int) -> list[Session]:

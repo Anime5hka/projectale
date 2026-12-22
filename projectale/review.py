@@ -35,8 +35,8 @@ def _digest(code: str) -> str:
 
 
 def _general(card: dict) -> bool:
-    """A question on general knowledge stays true when the code changes; one on the project does not.
-    Cards saved before concepts were kept have none: they were about the project."""
+    """A question on general knowledge stays true when the code changes; one on the project does
+    not. Cards saved before concepts were kept have none: they were about the project."""
     return bool(card.get("concept")) and card["concept"] != ARCHITECTURE
 
 
@@ -47,7 +47,8 @@ def verdict(right: bool, sure: bool | None) -> str:
 
 def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetime | None = None,
            sure: bool | None = None):
-    """Save an answer. card: file, question, options, correct, explanation, quote, concept, area, review.
+    """Save an answer.
+    card: file, question, options, correct, explanation, quote, concept, area, review.
     sure: True if the person was sure, False if guessing, None if not asked. A right guess still
     comes back later, like a miss: it was not known. Returns whether the question comes back."""
     now = now or datetime.now(timezone.utc)
@@ -61,7 +62,8 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
         db.save_exercise(Exercise(_stamp(now), str(root), card["file"], card["question"], answer,
                                   verdict(right, sure), card["explanation"]))
     if card.get("concept"):
-        db.save_concept(str(root), card["question"], card["file"], card["concept"], card.get("area") or "")
+        db.save_concept(str(root), card["question"], card["file"], card["concept"],
+                        card.get("area") or "")
     known = right and sure is not False
     # The next step of the ladder after a right repeat, the first one after any miss or guess.
     step = card.get("step", 0) + 1 if known else 0
@@ -70,7 +72,8 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
         return False
     code = _read(root, card["file"])
     if code is not None or _general(card):
-        stored = {k: card[k] for k in ("file", "question", "options", "correct", "explanation", "quote")}
+        stored = {k: card[k]
+                  for k in ("file", "question", "options", "correct", "explanation", "quote")}
         stored.update(concept=card.get("concept") or "", area=card.get("area") or "")
         stored.update(digest="" if code is None else _digest(code), step=step)
         db.save_review(str(root), card["question"], json.dumps(stored, ensure_ascii=False),

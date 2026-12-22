@@ -8,7 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 TECHNIQUES_PATH = Path(__file__).with_name("techniques.json")
-# Techniques folded into another one: old id -> the id that took its place. Saved findings move along.
+# Techniques folded into another one: old id -> the
+# id that took its place. Saved findings move along.
 MERGED = {"name-the-boundaries": "limit-the-scope"}
 
 
@@ -42,9 +43,12 @@ def _translated(items: list[dict], lang: str) -> list[dict]:
     return [{**item, **names.get(item["id"], {})} for item in items]
 
 
-def load_frameworks(path: Path = TECHNIQUES_PATH.with_name("frameworks.json"), lang: str = "en") -> list[Framework]:
-    return [Framework(**item) for item in _translated(json.loads(path.read_text(encoding="utf-8")), lang)]
+def load_frameworks(path: Path = TECHNIQUES_PATH.with_name("frameworks.json"),
+                    lang: str = "en") -> list[Framework]:
+    return [Framework(**item)
+            for item in _translated(json.loads(path.read_text(encoding="utf-8")), lang)]
 
 
 def load_techniques(path: Path = TECHNIQUES_PATH, lang: str = "en") -> list[Technique]:
-    return [Technique(**item) for item in _translated(json.loads(path.read_text(encoding="utf-8")), lang)]
+    return [Technique(**item)
+            for item in _translated(json.loads(path.read_text(encoding="utf-8")), lang)]

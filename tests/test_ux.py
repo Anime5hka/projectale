@@ -1,6 +1,6 @@
 import io
-import os
 import json
+import os
 import re
 import tempfile
 import threading
@@ -13,7 +13,13 @@ from urllib.request import Request, urlopen
 
 from projectale import i18n
 from projectale.__main__ import is_new, suggestion
-from projectale.dashboard import index_page, knowledge_page, make_server, session_page, techniques_page
+from projectale.dashboard import (
+    index_page,
+    knowledge_page,
+    make_server,
+    session_page,
+    techniques_page,
+)
 from projectale.models import Finding, Message, Report, Session, Tip
 from projectale.storage import Storage
 from projectale.techniques import load_frameworks, load_techniques
@@ -37,11 +43,13 @@ class LanguageTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(i18n, "LANG", "ru"):
             db = Storage(Path(tmp) / "test.db")
             db.save_session(Session("a", "claude_code", "/p", "2026-12-01", "2026-12-01", "App"))
-            db.save_report(Report("a", "now", "m", [Finding("verification", 0, "p", "give-a-check", "a")],
+            db.save_report(Report("a", "now", "m",
+                                  [Finding("verification", 0, "p", "give-a-check", "a")],
                                   [Tip(0, "x", "why", "example")]))
             html = index_page(db)
             db.close()
-        for pair in ("<dt>сессия разобрана</dt><dd>1</dd>", "<dt>замечание</dt><dd>1</dd>", "<dt>идея</dt><dd>1</dd>"):
+        for pair in ("<dt>сессия разобрана</dt><dd>1</dd>", "<dt>замечание</dt><dd>1</dd>",
+                     "<dt>идея</dt><dd>1</dd>"):
             self.assertIn(pair, html)
 
     def test_every_string_has_both_languages(self):
@@ -50,17 +58,20 @@ class LanguageTest(unittest.TestCase):
             self.assertEqual(re.findall(r"{\w+}", pair[0]), re.findall(r"{\w+}", pair[1]), key)
 
     def test_every_technique_is_translated(self):
-        names = json.loads(Path(i18n.__file__).with_name("techniques.ru.json").read_text(encoding="utf-8"))
+        names = json.loads(Path(i18n.__file__).with_name("techniques.ru.json")
+                           .read_text(encoding="utf-8"))
         ids = {x.id for x in load_techniques()} | {x.id for x in load_frameworks()}
         self.assertEqual(set(names), ids)
         self.assertEqual(load_techniques(lang="ru")[0].name, names[load_techniques()[0].id]["name"])
-        self.assertNotIn("Пре-мортем", [x.name for x in load_frameworks()])  # the analyzer reads English
+        # The analyzer reads English
+        self.assertNotIn("Пре-мортем", [x.name for x in load_frameworks()])
 
     def test_russian_dashboard(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(i18n, "LANG", "ru"):
             db = Storage(Path(tmp) / "test.db")
             db.save_session(make_session())
-            db.save_report(Report("s1", "now", "m", [Finding("verification", 0, "p", "give-a-check", "a")]))
+            db.save_report(Report("s1", "now", "m",
+                                  [Finding("verification", 0, "p", "give-a-check", "a")]))
             index, library = index_page(db), techniques_page(db)
             db.close()
         self.assertIn("<html lang='ru'>", index)
@@ -91,7 +102,8 @@ class NewSessionTest(unittest.TestCase):
             self.assertTrue(is_new(db, session))  # stored, but never analyzed
             db.save_report(Report("s1", "now", "m"))
             self.assertFalse(is_new(db, session))
-            self.assertEqual(suggestion(db, [session], "C:/demo"), "Answer 3 questions about your code")
+            self.assertEqual(suggestion(db, [session], "C:/demo"),
+                             "Answer 3 questions about your code")
             self.assertTrue(is_new(db, make_session(ended="2026-12-01T11:00:00")))
             db.close()
 
@@ -102,7 +114,8 @@ class RatingTest(unittest.TestCase):
         self.path = Path(self.tmp.name) / "test.db"
         db = Storage(self.path)
         db.save_session(make_session())
-        db.save_report(Report("s1", "now", "m", [Finding("verification", 0, "p", "give-a-check", "a", "b")]))
+        db.save_report(Report("s1", "now", "m",
+                              [Finding("verification", 0, "p", "give-a-check", "a", "b")]))
         db.close()
         self.server = make_server(self.path, 0)
         self.thread = threading.Thread(target=self.server.serve_forever)
@@ -132,7 +145,8 @@ class RatingTest(unittest.TestCase):
 
         self.assertEqual(self.post({**finding, "correct": False}, "wrong"), 403)
         self.assertEqual(self.post({**finding, "correct": False}, ""), 403)
-        self.assertEqual(self.post({**finding, "technique": "made-up", "correct": True}, token), 400)
+        self.assertEqual(self.post({**finding, "technique": "made-up", "correct": True}, token),
+                         400)
         self.assertEqual(self.post({**finding, "index": True, "correct": True}, token), 400)
         self.assertEqual(self.post({**finding, "choice": 7}, token), 400)
 
@@ -145,7 +159,8 @@ class RatingTest(unittest.TestCase):
         db.close()
 
     def test_other_host_names_are_refused(self):
-        request = Request(self.base + "/rate", b"{}", method="POST", headers={"Host": "evil.example"})
+        request = Request(self.base + "/rate", b"{}", method="POST",
+                          headers={"Host": "evil.example"})
         with self.assertRaises(HTTPError) as error:
             urlopen(request)
         error.exception.close()
@@ -171,7 +186,8 @@ class BrowserQuizTest(unittest.TestCase):
         self.root = base / "project"
         self.root.mkdir()
         code = self.root / "app.py"
-        code.write_text("def save(path, data):\n    path.write_text(data)\n" + "# filler\n" * 30, encoding="utf-8")
+        code.write_text("def save(path, data):\n    path.write_text(data)\n" + "# filler\n" * 30,
+                        encoding="utf-8")
         session = Session("s1", "claude_code", str(self.root), "2026-12-01", "2026-12-01", "Demo",
                           [Message("user", "text", "save the data"),
                            Message("assistant", "tool_use", str(code), tool_name="Write")])
@@ -182,7 +198,8 @@ class BrowserQuizTest(unittest.TestCase):
             return json.dumps(self.CARD)
 
         self.db_path = base / "test.db"
-        self.server = make_server(self.db_path, 0, project=str(self.root), sessions=lambda: [session], ask=ask)
+        self.server = make_server(self.db_path, 0, project=str(self.root),
+                                  sessions=lambda: [session], ask=ask)
         self.thread = threading.Thread(target=self.server.serve_forever)
         self.thread.start()
         self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
@@ -198,7 +215,8 @@ class BrowserQuizTest(unittest.TestCase):
 
     def post(self, path, data, token=None):
         request = Request(self.base + path, json.dumps(data).encode(), method="POST",
-                          headers={"Content-Type": "application/json", "X-Projectale-Token": token or self.token})
+                          headers={"Content-Type": "application/json",
+                                   "X-Projectale-Token": token or self.token})
         try:
             return json.loads(urlopen(request).read() or b"null")
         except HTTPError as error:
@@ -225,7 +243,8 @@ class BrowserQuizTest(unittest.TestCase):
         self.assertFalse(result["right"])
         self.assertEqual(reply["card"]["options"][result["correct"]], "In a file")
         self.assertIn("write_text", result["quote"])
-        self.assertEqual(self.post("/quiz/answer", {"id": reply["id"], "picked": 0}), 400)  # only once
+        # Only once
+        self.assertEqual(self.post("/quiz/answer", {"id": reply["id"], "picked": 0}), 400)
 
         with Storage(self.db_path) as db:
             self.assertEqual(db.list_exercises()[0].verdict, "missed")
@@ -248,7 +267,8 @@ class BrowserQuizTest(unittest.TestCase):
     def test_a_sure_wrong_answer_is_listed_and_a_right_guess_comes_back(self):
         reply = self.card(left=1)
         wrong = next(i for i, o in enumerate(reply["card"]["options"]) if o != "In a file")
-        self.assertEqual(self.post("/quiz/answer", {"id": reply["id"], "picked": wrong, "sure": "yes"}), 400)
+        self.assertEqual(self.post("/quiz/answer",
+                                   {"id": reply["id"], "picked": wrong, "sure": "yes"}), 400)
         answered = self.post("/quiz/answer", {"id": reply["id"], "picked": wrong, "sure": True})
         self.assertEqual((answered["right"], answered["back"]), (False, True))
         with Storage(self.db_path) as db:
@@ -257,17 +277,20 @@ class BrowserQuizTest(unittest.TestCase):
             db.drop_review(str(self.root), "Where is data saved?")
         again = self.card(left=0)
         right = again["card"]["options"].index("In a file")
-        self.assertTrue(self.post("/quiz/answer", {"id": again["id"], "picked": right, "sure": False})["right"])
+        self.assertTrue(self.post("/quiz/answer",
+                                  {"id": again["id"], "picked": right, "sure": False})["right"])
         with Storage(self.db_path) as db:
             self.assertEqual(db.sure_but_wrong(), [])  # the latest answer was right
-            self.assertEqual(len(db.due_reviews(str(self.root), "2100-01-01")), 1)  # a guess is not known yet
+            # A guess is not known yet
+            self.assertEqual(len(db.due_reviews(str(self.root), "2100-01-01")), 1)
 
     def test_asks_once_before_sending_anything(self):
         reply = self.post("/quiz/next", {"project": str(self.root), "left": 0})
         self.assertEqual(reply["status"], "consent")
         self.assertIn("Nothing is sent to us", reply["text"])
         self.assertEqual(self.asked, [])
-        self.assertEqual(self.post("/consent", {"project": str(self.root.parent)}), 400)  # only known folders
+        # Only known folders
+        self.assertEqual(self.post("/consent", {"project": str(self.root.parent)}), 400)
         self.assertEqual(self.post("/consent", {"project": str(self.root)}, token="x"), 403)
         self.assertEqual(self.card(left=0)["status"], "done")
         with Storage(self.db_path) as db:
@@ -279,9 +302,11 @@ class BrowserQuizTest(unittest.TestCase):
         self.assertEqual(len(self.asked), 1)
 
     def test_refuses_other_folders_bad_values_and_missing_token(self):
-        self.assertEqual(self.post("/quiz/next", {"project": str(self.root.parent), "left": 0}), 400)
+        self.assertEqual(self.post("/quiz/next", {"project": str(self.root.parent), "left": 0}),
+                         400)
         self.assertEqual(self.post("/quiz/next", {"project": str(self.root), "left": 99}), 400)
-        self.assertEqual(self.post("/quiz/next", {"project": str(self.root), "left": 0}, token="x"), 403)
+        self.assertEqual(self.post("/quiz/next", {"project": str(self.root), "left": 0}, token="x"),
+                         403)
         self.assertEqual(self.post("/quiz/answer", {"id": "made-up", "picked": True}), 400)
         self.assertEqual(self.post("/quiz/poll", {"job": "made-up", "left": 0}), 400)
         self.assertEqual(self.asked, [])
@@ -293,8 +318,8 @@ class BrowserAnalysisTest(unittest.TestCase):
         base = Path(self.tmp.name).resolve()
         self.root = base / "project"
         self.root.mkdir()
-        self.session = Session("s1", "claude_code", str(self.root), "2026-12-01", "2026-12-01", "Demo",
-                               [Message("user", "text", "build it")])
+        self.session = Session("s1", "claude_code", str(self.root), "2026-12-01", "2026-12-01",
+                               "Demo", [Message("user", "text", "build it")])
         self.answer = '{"findings": []}'
 
         def ask(prompt, model="sonnet"):
@@ -320,7 +345,8 @@ class BrowserAnalysisTest(unittest.TestCase):
     post = BrowserQuizTest.post
 
     def run_review(self):
-        self.assertEqual(self.post("/analyze/start", {"project": str(self.root)})["status"], "consent")
+        self.assertEqual(self.post("/analyze/start", {"project": str(self.root)})["status"],
+                         "consent")
         self.post("/consent", {"project": str(self.root)})
         reply = self.post("/analyze/start", {"project": str(self.root)})
         for _ in range(100):
@@ -332,13 +358,15 @@ class BrowserAnalysisTest(unittest.TestCase):
 
     def test_review_new_sessions_from_the_page(self):
         found = self.post("/analyze/new", {})["projects"]
-        self.assertEqual([(p["project"], p["count"], p["titles"]) for p in found], [(str(self.root), 1, ["Demo"])])
+        self.assertEqual([(p["project"], p["count"], p["titles"]) for p in found],
+                         [(str(self.root), 1, ["Demo"])])
         state = self.run_review()
         self.assertEqual((state["status"], state["done"], state["total"]), ("done", 1, 1))
         with Storage(self.db_path) as db:
             self.assertIsNotNone(db.get_latest_report("s1"))
         self.assertEqual(self.post("/analyze/new", {})["projects"], [])
-        self.assertEqual(self.post("/analyze/start", {"project": str(self.root)}), {"status": "nothing"})
+        self.assertEqual(self.post("/analyze/start", {"project": str(self.root)}),
+                         {"status": "nothing"})
 
     def test_a_failed_review_says_why(self):
         from projectale.llm import LLMError
@@ -363,7 +391,8 @@ class OneReviewAtATimeTest(unittest.TestCase):
             return '{"findings": []}'
         with tempfile.TemporaryDirectory() as tmp:
             reviews = BrowserAnalysis(Path(tmp) / "t.db", ask=ask)
-            todo = [Session("s1", "claude_code", "/a", "2026-12-01", "2026-12-01", "A", [Message("user", "text", "go")])]
+            todo = [Session("s1", "claude_code", "/a", "2026-12-01", "2026-12-01", "A",
+                            [Message("user", "text", "go")])]
             with Storage(Path(tmp) / "t.db") as db:
                 db.save_session(todo[0])
             first = reviews.start("/a", todo)
@@ -400,7 +429,8 @@ class FriendlyErrorTest(unittest.TestCase):
         """Copied from Claude Code 2.1.335 output, so a change in wording shows up here."""
         from projectale.llm import LLMError, cause
         cases = {"claude failed: You've hit your 5-hour limit · resets 1:20am (UTC)": "err_limit",
-                 "claude failed: You've hit your weekly limit · resets Dec 6, 9am (UTC)": "err_limit",
+                 "claude failed: You've hit your weekly limit · resets Dec 6, 9am (UTC)":
+                     "err_limit",
                  "claude failed: Not logged in · Please run /login": "err_login"}
         for message, key in cases.items():
             self.assertEqual(cause(LLMError(message)), key, message)
@@ -410,9 +440,12 @@ class ProjectFilterTest(unittest.TestCase):
     def test_progress_of_one_project(self):
         with tempfile.TemporaryDirectory() as tmp:
             db = Storage(Path(tmp) / "test.db")
-            for sid, project, title in (("a", "C:/one", "First app"), ("b", "C:/two", "Second app")):
-                db.save_session(Session(sid, "claude_code", project, "2026-12-01", "2026-12-01", title))
-                db.save_report(Report(sid, "now", "m", [Finding("verification", 0, "p", "give-a-check", "a")]))
+            for sid, project, title in (("a", "C:/one", "First app"),
+                                        ("b", "C:/two", "Second app")):
+                db.save_session(Session(sid, "claude_code", project, "2026-12-01", "2026-12-01",
+                                        title))
+                db.save_report(Report(sid, "now", "m",
+                                      [Finding("verification", 0, "p", "give-a-check", "a")]))
             db.save_repeat("now", "C:/one", "q", True)
             db.save_repeat("now", "C:/two", "q", False)
             every, one = index_page(db), index_page(db, "C:\\one")
@@ -430,8 +463,10 @@ class ChartTest(unittest.TestCase):
     def test_findings_per_session_from_three_sessions(self):
         from projectale.dashboard import findings_chart
         def pair(number, *skills):
-            session = Session(f"s{number}", "claude_code", "C:/p", f"2026-12-0{number}", "", f"<b>{number}</b>")
-            return session, Report(session.id, "now", "m", [Finding(s, 0, "p", "give-a-check", "a") for s in skills])
+            session = Session(f"s{number}", "claude_code", "C:/p", f"2026-12-0{number}", "",
+                              f"<b>{number}</b>")
+            return session, Report(session.id, "now", "m",
+                                   [Finding(s, 0, "p", "give-a-check", "a") for s in skills])
         two = [pair(1, "verification"), pair(2)]
         self.assertEqual(findings_chart(two), "")
         chart = findings_chart(two + [pair(3, "task_setting", "task_setting", "architecture")])
@@ -447,17 +482,17 @@ class ConsentTest(unittest.TestCase):
         from projectale.__main__ import allowed
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {}, clear=False):
             db = Storage(Path(tmp) / "test.db")
-            with mock.patch("sys.stdin.isatty", return_value=False), redirect_stdout(io.StringIO()), \
-                    self.assertRaises(SystemExit) as stop:
+            with mock.patch("sys.stdin.isatty", return_value=False), \
+                    redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as stop:
                 allowed(db, "/one")  # nobody to ask: nothing is sent, and the exit code says so
             self.assertIn("--allow", str(stop.exception.code))
             self.assertFalse(db.is_allowed("/one"))
-            with mock.patch("sys.stdin.isatty", return_value=True), mock.patch("builtins.input", return_value="lf"), \
-                    redirect_stdout(io.StringIO()):
+            with mock.patch("sys.stdin.isatty", return_value=True), \
+                    mock.patch("builtins.input", return_value="lf"), redirect_stdout(io.StringIO()):
                 self.assertTrue(allowed(db, "/one"))  # "да" typed with the English layout
             self.assertTrue(allowed(db, "/one"))  # asked once
-            with mock.patch("sys.stdin.isatty", return_value=True), mock.patch("builtins.input", return_value=""), \
-                    redirect_stdout(io.StringIO()):
+            with mock.patch("sys.stdin.isatty", return_value=True), \
+                    mock.patch("builtins.input", return_value=""), redirect_stdout(io.StringIO()):
                 self.assertFalse(allowed(db, "/two"))  # Enter means no
             self.assertTrue(allowed(db, "/two", allow=True))
             db.close()
@@ -485,24 +520,29 @@ class SessionCacheTest(unittest.TestCase):
 
 class EnoughSessionsTest(unittest.TestCase):
     def test_only_the_newest_logs_are_read_until_enough_sessions_of_the_project(self):
-        import os, time
+        import os
+        import time
+
         from projectale import config, sessions
         with tempfile.TemporaryDirectory() as tmp, \
                 mock.patch.object(config, "CLAUDE_LOGS_DIR", Path(tmp)), \
                 mock.patch.dict(sessions._parsed, clear=True), \
                 mock.patch("projectale.adapters.claude_code.parse_session",
                            wraps=sessions.claude_code.parse_session) as parse:
-            folder = Path(tmp) / "elsewhere"  # a name that does not match the project: all logs are candidates
+            # A name that does not match the project: all logs are candidates
+            folder = Path(tmp) / "elsewhere"
             folder.mkdir()
             now = time.time()
-            for i, (cwd, text) in enumerate([("/p", "old one"), ("/other", "not mine"), ("/p", "/clear"),
-                                             ("/p", "second"), ("/p", "newest")]):
+            for i, (cwd, text) in enumerate([("/p", "old one"), ("/other", "not mine"),
+                                             ("/p", "/clear"), ("/p", "second"), ("/p", "newest")]):
                 log = folder / f"s{i}.jsonl"
-                log.write_text(json.dumps({"type": "user", "cwd": cwd, "timestamp": f"2026-12-0{i + 1}T10:00:00Z",
+                log.write_text(json.dumps({"type": "user", "cwd": cwd,
+                                           "timestamp": f"2026-12-0{i + 1}T10:00:00Z",
                                            "message": {"content": text}}) + "\n")
                 os.utime(log, (now - 100 + i, now - 100 + i))
             found = sessions.read_sessions("/p", enough=2)
-            self.assertEqual([s.messages[0].text for s in sessions.pick_sessions(found, "/p", 5)], ["newest", "second"])
+            self.assertEqual([s.messages[0].text for s in sessions.pick_sessions(found, "/p", 5)],
+                             ["newest", "second"])
             self.assertEqual(parse.call_count, 2)
             self.assertEqual(len(sessions.read_sessions("/p")), 5)  # without enough, every log
 
@@ -519,7 +559,8 @@ class StaleFilesTest(unittest.TestCase):
             def session(*files):
                 return Session("s", "claude_code", str(root), "2026", "2026", "t",
                                [Message("user", "text", "make it")]
-                               + [Message("assistant", "tool_use", str(f), "", "Write") for f in files])
+                               + [Message("assistant", "tool_use", str(f), "", "Write")
+                                  for f in files])
 
             known = [[session(old)]]
             asked = []
@@ -553,7 +594,8 @@ class RatingAfterNewReviewTest(unittest.TestCase):
             db.save_rating("s1", same, True)
             db.save_rating("s1", other, False)
             db.save_note("s1", other, "not true", 0)
-            changed = Finding("task_setting", 0, "something else now", "specific-prompt", "another advice")
+            changed = Finding("task_setting", 0, "something else now", "specific-prompt",
+                              "another advice")
             db.save_report(Report("s1", "2", "m", [same, changed]))  # reviewed again
             self.assertEqual(db.get_ratings(), {("s1", 0, "give-a-check"): True})
             self.assertEqual(db.get_notes(), {})
@@ -563,7 +605,9 @@ class RatingAfterNewReviewTest(unittest.TestCase):
 class OpenQuizTest(unittest.TestCase):
     def test_an_open_answer_saves_its_concept(self):
         from argparse import Namespace
-        from projectale import __main__ as cli, config, quiz
+
+        from projectale import __main__ as cli
+        from projectale import config, quiz
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
             (root / "app.py").write_text("x = 1\n" * 50, encoding="utf-8")
@@ -572,8 +616,10 @@ class OpenQuizTest(unittest.TestCase):
             with mock.patch.object(config, "DB_PATH", root / "t.db"), \
                     mock.patch.object(cli, "prepare_quiz", return_value=material), \
                     mock.patch.object(cli, "allowed", return_value=True), \
-                    mock.patch.object(cli.exercises, "ask_question", return_value=("Q?", "CORS", "Web & HTTP")), \
-                    mock.patch.object(cli, "run_open", return_value=("Q?", "my answer", "good", "Yes.")), \
+                    mock.patch.object(cli.exercises, "ask_question",
+                                      return_value=("Q?", "CORS", "Web & HTTP")), \
+                    mock.patch.object(cli, "run_open",
+                                      return_value=("Q?", "my answer", "good", "Yes.")), \
                     redirect_stdout(io.StringIO()):
                 cli.cmd_quiz(args)
             with Storage(root / "t.db") as db:
@@ -582,11 +628,14 @@ class OpenQuizTest(unittest.TestCase):
 
     def test_files_deleted_during_a_quiz_end_it_with_a_message(self):
         from argparse import Namespace
-        from projectale import __main__ as cli, config, quiz
+
+        from projectale import __main__ as cli
+        from projectale import config, quiz
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
             for is_open in (False, True):
-                material = quiz.Material(root, [root / "gone.py"], {}, "hi")  # the AI deleted it meanwhile
+                # The AI deleted it meanwhile
+                material = quiz.Material(root, [root / "gone.py"], {}, "hi")
                 args = Namespace(project=str(root), count=1, model="m", open=is_open, allow=True)
                 with mock.patch.object(config, "DB_PATH", root / "t.db"), \
                         mock.patch.object(cli, "prepare_quiz", return_value=material), \
@@ -604,8 +653,13 @@ class TerminalGuessTest(unittest.TestCase):
         """(picked, sure) as saved, or None if nothing was; and what was printed."""
         from projectale import __main__ as cli
         saved = []
-        save = lambda picked, sure: saved.append((picked, sure)) or back
-        with mock.patch.object(cli.ui, "ask", side_effect=replies), redirect_stdout(io.StringIO()) as out:
+
+        def save(picked, sure):
+            saved.append((picked, sure))
+            return back
+
+        with mock.patch.object(cli.ui, "ask", side_effect=replies), \
+                redirect_stdout(io.StringIO()) as out:
             cli.show_choice("app.py", self.CARD, save)
         return (saved or [None])[0], out.getvalue()
 
@@ -622,7 +676,8 @@ class TerminalGuessTest(unittest.TestCase):
 
     def test_the_terminal_quiz_saves_answers(self):
         from projectale import __main__ as cli
-        with tempfile.TemporaryDirectory() as folder, mock.patch.object(cli.config, "DB_PATH", Path(folder) / "db"):
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch.object(cli.config, "DB_PATH", Path(folder) / "db"):
             root = Path(folder).resolve()
             (root / "app.py").write_text("path.write_text(data)\n")
             card = {**self.CARD, "file": "app.py"}
@@ -634,15 +689,19 @@ class TerminalGuessTest(unittest.TestCase):
                         mock.patch.object(cli, "allowed", return_value=True), \
                         mock.patch.object(cli.quiz, "start_choice", return_value=job), \
                         mock.patch.object(cli, "wait", return_value=card), \
-                        mock.patch.object(cli.ui, "ask", side_effect=[reply]), redirect_stdout(io.StringIO()):
-                    cli.cmd_quiz(mock.Mock(project=folder, count=1, open=False, model="sonnet", allow=True))
+                        mock.patch.object(cli.ui, "ask", side_effect=[reply]), \
+                        redirect_stdout(io.StringIO()):
+                    cli.cmd_quiz(mock.Mock(project=folder, count=1, open=False, model="sonnet",
+                                           allow=True))
                 with Storage(Path(folder) / "db") as db:
-                    rows = db.conn.execute("SELECT sure, correct FROM confidence ORDER BY rowid").fetchall()
+                    rows = db.conn.execute(
+                        "SELECT sure, correct FROM confidence ORDER BY rowid").fetchall()
                 self.assertEqual(rows[-1], (sure, 1))
 
     def test_the_plugin_answer_keeps_its_guess(self):
         from projectale import __main__ as cli
-        with tempfile.TemporaryDirectory() as folder, mock.patch.object(cli.config, "DB_PATH", Path(folder) / "db"):
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch.object(cli.config, "DB_PATH", Path(folder) / "db"):
             (Path(folder) / "app.py").write_text("path.write_text(data)\n")
             card = {**self.CARD, "file": "app.py", "picked": 0, "sure": False}
             stdin = mock.Mock(buffer=io.BytesIO(json.dumps(card).encode()))
@@ -656,7 +715,8 @@ class TerminalGuessTest(unittest.TestCase):
 
     def test_a_project_without_ai_code_exits_with_4_for_the_plugin(self):
         from projectale import __main__ as cli
-        with tempfile.TemporaryDirectory() as folder, mock.patch.object(cli.config, "DB_PATH", Path(folder) / "db"), \
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch.object(cli.config, "DB_PATH", Path(folder) / "db"), \
                 mock.patch.object(cli, "read_sessions", return_value=[]), \
                 mock.patch.object(cli.sys, "stderr", io.StringIO()):
             with self.assertRaises(SystemExit) as stop:
@@ -670,13 +730,16 @@ class TerminalAnalyzeTest(unittest.TestCase):
     def run_analyze(self, folder, **flags):
         from projectale import __main__ as cli
         from projectale.models import Finding, Report, Tip
-        session = Session("abc12345", "claude_code", folder, "2026-12-01T09:00:00", "2026-12-01T10:00:00",
-                          "Fix the streak", [Message("user", "text", "fix it")])
+        session = Session("abc12345", "claude_code", folder, "2026-12-01T09:00:00",
+                          "2026-12-01T10:00:00", "Fix the streak",
+                          [Message("user", "text", "fix it")])
         report = Report("abc12345", "2026-12-01T11:00:00", "sonnet",
-                        [Finding("task_setting", 0, "It did not say how to reproduce.", "specific-prompt",
-                                 "Say the steps first.")],
-                        [Tip(0, "definition-of-done", "Say when it is done.", "Done when the test passes.")])
-        args = mock.Mock(**{"project": folder, "last": 1, "again": False, "allow": False, "model": "sonnet", **flags})
+                        [Finding("task_setting", 0, "It did not say how to reproduce.",
+                                 "specific-prompt", "Say the steps first.")],
+                        [Tip(0, "definition-of-done", "Say when it is done.",
+                             "Done when the test passes.")])
+        args = mock.Mock(**{"project": folder, "last": 1, "again": False, "allow": False,
+                            "model": "sonnet", **flags})
         out = io.StringIO()
         with mock.patch.object(cli.config, "DB_PATH", Path(folder) / "db"), \
                 mock.patch.object(cli, "read_sessions", return_value=[session]), \
@@ -692,7 +755,8 @@ class TerminalAnalyzeTest(unittest.TestCase):
                     self.run_analyze(folder)
             printed, calls = self.run_analyze(folder, allow=True)
             self.assertEqual(calls, 1)
-            for part in ("Fix the streak", "fix it", "Say the steps first.", "Done when the test passes."):
+            for part in ("Fix the streak", "fix it", "Say the steps first.",
+                         "Done when the test passes."):
                 self.assertIn(part, printed)
             printed, calls = self.run_analyze(folder)  # allowed now, and nothing new
             self.assertEqual(calls, 0)
@@ -711,10 +775,12 @@ class RateAndFeedbackTest(unittest.TestCase):
         self.db_path = self.root / "t.db"
         with Storage(self.db_path) as db:
             db.save_session(Session("s1", "claude_code", "/p", title="Demo",
-                                    messages=[Message("user", "text", "fix it"), Message("user", "text", "add CSV")]))
+                                    messages=[Message("user", "text", "fix it"),
+                                              Message("user", "text", "add CSV")]))
             db.save_report(Report("s1", "now", "m", [
                 Finding("task_setting", 0, "No steps", "specific-prompt", "Give the steps"),
-                Finding("verification", 1, "No check", "give-a-check", "Run the tests", alternative="Ask for output")]))
+                Finding("verification", 1, "No check", "give-a-check", "Run the tests",
+                        alternative="Ask for output")]))
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -732,11 +798,14 @@ class RateAndFeedbackTest(unittest.TestCase):
         return out.getvalue()
 
     def test_rating_saves_right_wrong_and_the_chosen_version(self):
-        # "x" is not a key and is asked again; "n" asks what was wrong; "2" rates right and picks version 2
+        # "x" is not a key and is asked again; "n" asks what
+        # was wrong; "2" rates right and picks version 2
         self.run_with(self.cli.cmd_rate, ["x", "n", "too picky", "2"])
         with Storage(self.db_path) as db:
-            self.assertEqual(db.get_ratings(), {("s1", 0, "specific-prompt"): False, ("s1", 1, "give-a-check"): True})
-            notes = db.conn.execute("SELECT technique_id, comment, choice FROM notes ORDER BY technique_id").fetchall()
+            self.assertEqual(db.get_ratings(), {("s1", 0, "specific-prompt"): False,
+                                                ("s1", 1, "give-a-check"): True})
+            notes = db.conn.execute("SELECT technique_id, comment, choice FROM notes "
+                                    "ORDER BY technique_id").fetchall()
         self.assertEqual(notes, [("give-a-check", "", 2), ("specific-prompt", "too picky", 0)])
 
     def test_q_stops_and_skip_leaves_it_for_later(self):
@@ -758,7 +827,8 @@ class RateAndFeedbackTest(unittest.TestCase):
 
     def test_feedback_opens_the_prefilled_issue_only_on_yes(self):
         with mock.patch.object(self.cli.webbrowser, "open") as browser:
-            self.run_with(self.cli.cmd_feedback, ["nice", "y"], data_dir=self.root)  # no ratings: no texts question
+            # No ratings: no texts question
+            self.run_with(self.cli.cmd_feedback, ["nice", "y"], data_dir=self.root)
         self.assertTrue(browser.call_args[0][0].startswith("https://github.com/"))
 
 
@@ -767,6 +837,7 @@ class PluginAskTest(unittest.TestCase):
 
     def ask(self, folder, **patches):
         from contextlib import ExitStack
+
         from projectale import __main__ as cli
         out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")  # it reconfigures stdout
         with ExitStack() as stack:
@@ -780,7 +851,8 @@ class PluginAskTest(unittest.TestCase):
         return json.loads(out.buffer.getvalue())
 
     def test_a_new_question_is_printed_as_json_and_the_project_is_allowed(self):
-        from projectale import __main__ as cli, quiz
+        from projectale import __main__ as cli
+        from projectale import quiz
         from projectale.exercises import Choice
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()
@@ -805,7 +877,8 @@ class PluginAskTest(unittest.TestCase):
         model.assert_not_called()
 
     def test_a_failure_the_person_must_fix_exits_3_others_1(self):
-        from projectale import __main__ as cli, quiz
+        from projectale import __main__ as cli
+        from projectale import quiz
         from projectale.llm import LLMError
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()
@@ -813,7 +886,8 @@ class PluginAskTest(unittest.TestCase):
             material = quiz.Material(root, [root / "app.py"], {}, "hi")
             for message, code in (("Not logged in. Please run /login", 3), ("socket hang up", 1)):
                 with mock.patch.object(cli.quiz, "prepare", return_value=material), \
-                        mock.patch.object(cli.exercises, "ask_choice", side_effect=LLMError(message)), \
+                        mock.patch.object(cli.exercises, "ask_choice",
+                                          side_effect=LLMError(message)), \
                         self.assertRaises(SystemExit) as stop:
                     self.ask(folder, read_sessions=mock.Mock(return_value=[]))
                 self.assertEqual(stop.exception.code, code, message)
@@ -825,14 +899,17 @@ class TerminalMenuTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             a, b = Path(tmp, "alpha"), Path(tmp, "beta")
             a.mkdir(), b.mkdir()
-            found = [Session(n, "claude_code", str(p), "2026-12-01", f"2026-12-0{i}", messages=[Message("user", "text", "build")])
+            found = [Session(n, "claude_code", str(p), "2026-12-01", f"2026-12-0{i}",
+                             messages=[Message("user", "text", "build")])
                      for i, (n, p) in enumerate((("s1", a), ("s2", b)), 1)]
             ran = []
             with mock.patch.object(cli.config, "DB_PATH", Path(tmp) / "db"), \
                     mock.patch.object(cli, "read_sessions", return_value=found), \
                     mock.patch.object(cli.os, "getcwd", return_value=tmp), \
-                    mock.patch.object(cli, "cmd_analyze", side_effect=lambda args: ran.append(("analyze", args.project))), \
-                    mock.patch.object(cli, "cmd_rate", side_effect=lambda args: ran.append(("rate",))), \
+                    mock.patch.object(cli, "cmd_analyze", side_effect=lambda args: ran.append(
+                        ("analyze", args.project))), \
+                    mock.patch.object(cli, "cmd_rate",
+                                      side_effect=lambda args: ran.append(("rate",))), \
                     mock.patch.object(cli.ui, "ask", side_effect=["9", "2", "1", "x", "3", "q"]), \
                     redirect_stdout(io.StringIO()) as out:
                 parser = cli.build_parser()  # built after the patches, so it runs the mocks

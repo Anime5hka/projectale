@@ -27,6 +27,16 @@ python -m unittest discover -s tests
 claude plugin test .
 ```
 
+Lint and the other checks run through pre-commit. Set it up once:
+
+```
+pip install -e ".[dev]"
+pre-commit install
+pre-commit run --all-files
+```
+
+After that every commit runs `ruff check`, and also looks for trailing whitespace, broken JSON, YAML or TOML, files over 500 KB and anything that looks like a key or password. Ruff and pre-commit are only for working on Projectale; the program itself still needs nothing but Python. Please don't run `ruff format`, since it'd rewrite the style of the whole codebase.
+
 If a change touches what Claude reads, say whether you tried it with the real model or with mocked answers. See the [development guide](docs/development.md) for a map of the code.
 
 ## Bug reports

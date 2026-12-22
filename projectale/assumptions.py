@@ -13,9 +13,12 @@ from projectale.models import Session
 UNDERSTOOD = ("how i understood it", "понял так")
 ASSUMING = ("i'm assuming", "предполагаю")
 OTHER_LABELS = ("i will", "i'll check", "сделаю", "проверю")
-_NAMES = "|".join(re.escape(name).replace("'", "['’]") for name in UNDERSTOOD + ASSUMING + OTHER_LABELS)
-# "**I'm assuming:**", "**I'm assuming**:", and "**Сделаю** (всё в `habits.py`):" with a note before the colon.
-LABEL = re.compile(rf"^[ \t]*\*\*({_NAMES})(?::\*\*|\*\*[^\n:]{{0,60}}:)", re.IGNORECASE | re.MULTILINE)
+_NAMES = "|".join(re.escape(name).replace("'", "['’]")
+                  for name in UNDERSTOOD + ASSUMING + OTHER_LABELS)
+# "**I'm assuming:**", "**I'm assuming**:", and "**Сделаю** (всё в `habits.py`):"
+# with a note before the colon.
+LABEL = re.compile(rf"^[ \t]*\*\*({_NAMES})(?::\*\*|\*\*[^\n:]{{0,60}}:)",
+                   re.IGNORECASE | re.MULTILINE)
 
 # "nothing, it is all said" and «ничего, всё сказано», with or without the rest.
 NOTHING = re.compile(r"^(nothing|none|ничего|нет)\b[\s,.:;!—–-]*"
@@ -27,33 +30,37 @@ BULLET = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+")
 # Each points to the practice that would have said it in the task.
 BUCKETS = {
     "edge": ("test-edge-cases", (
-        r"\bempty\b", r"\bmissing\b", r"\bno (recorded )?(entries|data|check-ins|records|items)\b", r"\berror",
-        r"\binvalid\b", r"\bfail", r"\bcrash", r"\braise", r"\bduplicat", r"\b(does|do)(n't| not) exist",
-        r"\bnon-?existent", r"\bgaps?\b", r"\boverwrit", r"\bexit code", r"\bzero\b", r"\b(show|shows|of) 0\b",
-        r"\bwarn", r"\bbroken\b",
+        r"\bempty\b", r"\bmissing\b", r"\bno (recorded )?(entries|data|check-ins|records|items)\b",
+        r"\berror", r"\binvalid\b", r"\bfail", r"\bcrash", r"\braise", r"\bduplicat",
+        r"\b(does|do)(n't| not) exist", r"\bnon-?existent", r"\bgaps?\b", r"\boverwrit",
+        r"\bexit code", r"\bzero\b", r"\b(show|shows|of) 0\b", r"\bwarn", r"\bbroken\b",
         r"\bпуст", r"\bошибк", r"\bне существ", r"\bнесуществ", r"\bповтор", r"\bнул", r"\bпропуск",
         r"\bнекоррект", r"\bотсутств", r"\bперезапис", r"\bкодом \d", r"\bбез отмет", r"\bсбо[йя]",
         r"\bупад", r"\bпадае", r"\bпредупрежд")),
     "scope": ("limit-the-scope", (
-        r"\buntouched\b", r"\bstays?\b", r"\bunchanged\b", r"\b(do|does|will)(n't| not) (change|touch)",
-        r"\bwon['’]t (change|touch)", r"\bnothing else\b", r"\bkeeps?\b", r"\bdependenc", r"\brest of\b",
-        r"\bexisting\b", r"\bfor now\b", r"\brewrite", r"\bas it is\b", r"\bsame (style|way)\b",
-        r"\bне трога", r"\bне меня", r"\bне изменя", r"\bостальн", r"\bсуществующ", r"\bоста[её]тся\b",
-        r"\bостаются\b", r"\bзависимост", r"\bпока\b", r"\bв том же стиле", r"\bкак есть\b")),
+        r"\buntouched\b", r"\bstays?\b", r"\bunchanged\b",
+        r"\b(do|does|will)(n't| not) (change|touch)", r"\bwon['’]t (change|touch)",
+        r"\bnothing else\b", r"\bkeeps?\b", r"\bdependenc", r"\brest of\b", r"\bexisting\b",
+        r"\bfor now\b", r"\brewrite", r"\bas it is\b", r"\bsame (style|way)\b",
+        r"\bне трога", r"\bне меня", r"\bне изменя", r"\bостальн", r"\bсуществующ",
+        r"\bоста[её]тся\b", r"\bостаются\b", r"\bзависимост", r"\bпока\b", r"\bв том же стиле",
+        r"\bкак есть\b")),
     "check": ("give-a-check", (
-        r"\btest", r"\bverif", r"\bтест", r"\bпровер")),
+        r"\btest", r"\bverif",
+        r"\bтест", r"\bпровер")),
     "format": ("describe-the-result", (
-        r"\bformat", r"\bjson\b", r"\bcsv\b", r"\bxml\b", r"\bya?ml\b", r"\bmarkdown\b", r"\boutput",
-        r"\bnamed\b", r"\bfile ?name", r"\bprints?\b", r"\bshows?\b", r"\bdisplay", r"\bcolumns?\b",
-        r"\bencoding", r"\bmessage", r"\bcalled\b", r"\bpath\b",
+        r"\bformat", r"\bjson\b", r"\bcsv\b", r"\bxml\b", r"\bya?ml\b", r"\bmarkdown\b",
+        r"\boutput", r"\bnamed\b", r"\bfile ?name", r"\bprints?\b", r"\bshows?\b", r"\bdisplay",
+        r"\bcolumns?\b", r"\bencoding", r"\bmessage", r"\bcalled\b", r"\bpath\b",
         r"\bформат", r"\bвывод", r"\bпоказ", r"\bназв", r"\bимя\b", r"\bимени\b", r"\bкодировк",
         r"\bстолб", r"\bсообщени", r"\bпуть\b", r"\bпути\b")),
     "size": ("say-the-scope", (
         r"\ball\b", r"\bevery", r"\bonly\b", r"\bfull\b", r"\bwhole\b", r"\blimit", r"\bhow many\b",
-        r"\bnumber of\b", r"\bhistory\b", r"\bjust the\b", r"\bat most\b", r"\bup to \d", r"\bminimal",
-        r"\bsmallest\b", r"\bas few\b",
-        r"\bвсе\b", r"\bвсю\b", r"\bвсех\b", r"\bвесь\b", r"\bкажд", r"\bтолько\b", r"\bполн", r"\bистори",
-        r"\bсколько\b", r"\bлимит", r"\bограничен", r"\bцеликом\b", r"\bне больше\b", r"\bминимальн")),
+        r"\bnumber of\b", r"\bhistory\b", r"\bjust the\b", r"\bat most\b", r"\bup to \d",
+        r"\bminimal", r"\bsmallest\b", r"\bas few\b",
+        r"\bвсе\b", r"\bвсю\b", r"\bвсех\b", r"\bвесь\b", r"\bкажд", r"\bтолько\b", r"\bполн",
+        r"\bистори", r"\bсколько\b", r"\bлимит", r"\bограничен", r"\bцеликом\b", r"\bне больше\b",
+        r"\bминимальн")),
     "other": ("specific-prompt", ()),
 }
 _RULES = {kind: re.compile("|".join(words)) for kind, (_, words) in BUCKETS.items() if words}
@@ -98,7 +105,8 @@ def bucket(item: str) -> str:
 
 
 def kinds(text: str) -> set[str] | None:
-    """The kinds of assumption in one assistant message: None without a plan block, empty for "nothing"."""
+    """The kinds of assumption in one assistant message.
+    None without a plan block, empty for "nothing"."""
     part = assumed(text)
     if part is None:
         return None

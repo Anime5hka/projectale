@@ -1,4 +1,5 @@
-"""Reviewing new sessions from the dashboard. One review at a time: each session uses the person's limits."""
+"""Reviewing new sessions from the dashboard. One review at a time: each session uses the person's
+limits."""
 import secrets
 import threading
 from pathlib import Path

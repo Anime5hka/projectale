@@ -22,7 +22,7 @@ EN_INLINE = """**How I understood it:** you want a new command in your habit tra
 
 **I'm assuming:** the streak is the all-time best run, not the current one. It counts consecutive days unless the code already defines streaks differently. Habits with no check-ins show 0, and existing commands and the data format stay untouched.
 
-**I'll check:** by running the existing tests and trying the command on sample data with gaps, duplicates and an empty habit, without touching your real data."""
+**I'll check:** by running the existing tests and trying the command on sample data with gaps, duplicates and an empty habit, without touching your real data."""  # noqa: E501
 
 EN_BULLETS = """**How I understood it:** you want a new command in your habits app that saves all your habits to a file you can keep or open elsewhere.
 
@@ -36,12 +36,12 @@ EN_BULLETS = """**How I understood it:** you want a new command in your habits a
 
 I haven't opened the code yet, so names may change to match what's there.
 
-**I'll check:** by running the command on test data."""
+**I'll check:** by running the command on test data."""  # noqa: E501
 
 RU_INLINE = """**Понял так:** при удалении привычки должны удаляться и все её отметки.
 **Сделаю:** найду код удаления; поправлю удаление; добавлю тест, если в проекте они есть.
 **Предполагаю:** формат файла не меняю; отметки других привычек не трогаю; привычка без отметок показывается с нулём.
-**Проверю:** на временном файле данных создам две привычки с отметками и удалю одну."""
+**Проверю:** на временном файле данных создам две привычки с отметками и удалю одну."""  # noqa: E501
 
 RU_BULLETS = """**Понял так:** нужна команда `python3 habits.py export <путь>`.
 
@@ -58,8 +58,10 @@ RU_BULLETS = """**Понял так:** нужна команда `python3 habits
 
 def plan(assuming: str, lang: str = "en") -> str:
     if lang == "ru":
-        return f"**Понял так:** цель.\n**Сделаю:** шаги.\n**Предполагаю:** {assuming}\n**Проверю:** тесты."
-    return f"**How I understood it:** the goal.\n**I will:** steps.\n**I'm assuming:** {assuming}\n**I'll check:** tests."
+        return (f"**Понял так:** цель.\n**Сделаю:** шаги.\n**Предполагаю:** {assuming}\n"
+                "**Проверю:** тесты.")
+    return (f"**How I understood it:** the goal.\n**I will:** steps.\n"
+            f"**I'm assuming:** {assuming}\n**I'll check:** tests.")
 
 
 def session(sid: str, project: str, *answers: str) -> Session:
@@ -70,8 +72,9 @@ def session(sid: str, project: str, *answers: str) -> Session:
 
 class ParseTest(unittest.TestCase):
     def test_inline_line_ends_at_the_next_label(self):
-        self.assertEqual(assumed(RU_INLINE), "формат файла не меняю; отметки других привычек не трогаю; "
-                                             "привычка без отметок показывается с нулём.")
+        self.assertEqual(assumed(RU_INLINE),
+                         "формат файла не меняю; отметки других привычек не трогаю; "
+                         "привычка без отметок показывается с нулём.")
         self.assertTrue(assumed(EN_INLINE).startswith("the streak is the all-time best run"))
         self.assertNotIn("I'll check", assumed(EN_INLINE))
 
@@ -83,24 +86,27 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(len(items(assumed(RU_BULLETS))), 3)
 
     def test_sentences_and_semicolons_are_separate_assumptions(self):
-        self.assertEqual(items(assumed(RU_INLINE)), ["формат файла не меняю", "отметки других привычек не трогаю",
-                                                     "привычка без отметок показывается с нулём"])
+        self.assertEqual(items(assumed(RU_INLINE)), [
+            "формат файла не меняю", "отметки других привычек не трогаю",
+            "привычка без отметок показывается с нулём"])
         self.assertEqual(len(items(assumed(EN_INLINE))), 3)
 
     def test_no_block_no_answer(self):
         self.assertIsNone(assumed("Done. I'm assuming: you will run the tests yourself."))
         self.assertIsNone(assumed("**I'm assuming:** a label without the rest of the block"))
-        self.assertIsNone(kinds("**How I understood it:** a block without the line.\n**I will:** this."))
+        self.assertIsNone(
+            kinds("**How I understood it:** a block without the line.\n**I will:** this."))
 
     def test_label_variants(self):
         self.assertEqual(assumed(plan("x").replace("I'm", "I’m")), "x")  # a typographic apostrophe
         self.assertEqual(assumed(plan("x").replace("assuming:**", "assuming**:")), "x")
-        self.assertEqual(assumed("**Понял так:** цель.\n**Предполагаю:**\n\n- формат CSV\n\n**Проверю:** тест"),
-                         "- формат CSV")
+        text = "**Понял так:** цель.\n**Предполагаю:**\n\n- формат CSV\n\n**Проверю:** тест"
+        self.assertEqual(assumed(text), "- формат CSV")
 
     def test_nothing_assumed(self):
-        for text in ("nothing, it is all said", "Nothing, it's all said.", "nothing", "**Nothing.**",
-                     "ничего, всё сказано", "«ничего, всё сказано»", "Ничего — всё сказано."):
+        for text in ("nothing, it is all said", "Nothing, it's all said.", "nothing",
+                     "**Nothing.**", "ничего, всё сказано", "«ничего, всё сказано»",
+                     "Ничего — всё сказано."):
             self.assertTrue(is_nothing(text), text)
             self.assertEqual(kinds(plan(text)), set(), text)
         for text in ("nothing else changes", "ничего не удаляю без подтверждения"):
@@ -118,12 +124,14 @@ class BucketTest(unittest.TestCase):
         cases = {
             "scope": ("the rest of the file stays as it is", "остальные команды не меняются",
                       "no new dependencies", "меню не трогаю"),
-            "format": ("the file will be JSON by default", "вывод в виде таблицы", "named `export.csv`"),
+            "format": ("the file will be JSON by default", "вывод в виде таблицы",
+                       "named `export.csv`"),
             "size": ("it exports every habit", "only the last 30 days", "выгружаются все привычки",
                      "только за последний месяц"),
             "check": ("a unit test covers it", "проверка вручную"),
-            "edge": ("an empty habit shows 0", "a missing file raises an error", "при ошибке записи код 1",
-                     "существующий файл не перезаписывается", "пустая привычка"),
+            "edge": ("an empty habit shows 0", "a missing file raises an error",
+                     "при ошибке записи код 1", "существующий файл не перезаписывается",
+                     "пустая привычка"),
             "other": ("a streak counts consecutive days", "синхронизация двусторонняя"),
         }
         for kind, texts in cases.items():
@@ -148,7 +156,8 @@ class BucketTest(unittest.TestCase):
         self.assertEqual(blocks, 4)
         self.assertEqual(counts["scope"], 2)  # RU_INLINE and the second block, once each
         self.assertEqual(counts["edge"], 2)
-        user_only = [Session("c", "claude_code", "/p", messages=[Message("user", "text", EN_INLINE)])]
+        user_only = [Session("c", "claude_code", "/p",
+                             messages=[Message("user", "text", EN_INLINE)])]
         self.assertEqual(unsaid(user_only), (0, {}))
 
 
@@ -173,7 +182,8 @@ class ProgressBlockTest(unittest.TestCase):
         self.assertIn("Plans read: 4.", html)
         first = f"<li><b class='number'>3</b> {i18n.t('unsaid_edge')}"
         self.assertEqual(html.find(first), html.index("<li>"))  # the most frequent first
-        self.assertLess(html.index(i18n.t("unsaid_format")), html.index(i18n.t("unsaid_other")))  # other last
+        # "other" comes last
+        self.assertLess(html.index(i18n.t("unsaid_format")), html.index(i18n.t("unsaid_other")))
         self.assertIn("href='/techniques#technique-limit-the-scope'", html)
         self.assertEqual(html.count("<li>"), 5)
         self.assertIn("id='technique-limit-the-scope'", techniques_page(self.db))
@@ -191,14 +201,17 @@ class ProgressBlockTest(unittest.TestCase):
 
     def test_russian_block(self):
         with mock.patch.object(i18n, "LANG", "ru"):
-            html = block(index_page(self.db, start="/app", read=lambda p: [session("a", p, RU_BULLETS)]))
+            html = block(index_page(self.db, start="/app",
+                                    read=lambda p: [session("a", p, RU_BULLETS)]))
         self.assertIn("Что ты обычно не проговариваешь", html)
         self.assertIn("Формат результата", html)
         self.assertIn("Планов прочитано: 1.", html)
 
     def test_projects_read_follow_the_page(self):
-        self.db.save_session(Session("r", "claude_code", "/reviewed", "2026-12-01", "2026-12-01", "Old"))
-        self.db.save_report(Report("r", "now", "m", [Finding("verification", 0, "p", "give-a-check", "a")]))
+        self.db.save_session(
+            Session("r", "claude_code", "/reviewed", "2026-12-01", "2026-12-01", "Old"))
+        self.db.save_report(
+            Report("r", "now", "m", [Finding("verification", 0, "p", "give-a-check", "a")]))
         self.db.allow("/allowed", "now")
         read = []
         every = [(s, self.db.get_latest_report(s.id)) for s in self.db.list_sessions()]
@@ -212,9 +225,12 @@ class ProgressBlockTest(unittest.TestCase):
         logs = Path(self.tmp.name) / "logs"
         for folder, cwd in (("-app", "/app"), ("-other", "/other")):
             (logs / folder).mkdir(parents=True)
-            records = [{"type": "user", "cwd": cwd, "timestamp": "t", "message": {"content": "add a command"}},
-                       {"type": "assistant", "timestamp": "t", "message": {"content": [{"type": "text", "text": RU_INLINE}]}}]
-            (logs / folder / "s.jsonl").write_text("\n".join(map(json.dumps, records)), encoding="utf-8")
+            reply = {"content": [{"type": "text", "text": RU_INLINE}]}
+            records = [{"type": "user", "cwd": cwd, "timestamp": "t",
+                        "message": {"content": "add a command"}},
+                       {"type": "assistant", "timestamp": "t", "message": reply}]
+            (logs / folder / "s.jsonl").write_text("\n".join(map(json.dumps, records)),
+                                                   encoding="utf-8")
         with mock.patch.object(config, "CLAUDE_LOGS_DIR", logs):
             found = folder_sessions("/app")
             self.assertEqual(folder_sessions("/missing"), [])  # never every log instead

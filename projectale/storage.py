@@ -4,7 +4,7 @@ import sqlite3
 from pathlib import Path
 
 from projectale.exercises import Exercise
-from projectale.models import folder_key, Finding, Message, Report, Session, Tip
+from projectale.models import Finding, Message, Report, Session, Tip, folder_key
 from projectale.redact import redact
 from projectale.techniques import MERGED
 
@@ -120,8 +120,8 @@ CREATE INDEX IF NOT EXISTS alternatives_by_report ON alternatives(report_id);
 
 
 def _private(db_path: Path):
-    """Only the person may read what is stored: it holds their sessions, as Claude Code's own logs do.
-    Projectale's own folder is closed too, also when an older version made it open."""
+    """Only the person may read what is stored: it holds their sessions, as Claude Code's own logs
+    do. Projectale's own folder is closed too, also when an older version made it open."""
     folder = db_path.parent
     new = not folder.exists()
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -150,7 +150,8 @@ class Storage:
             for old, new in MERGED.items():
                 for table in ("findings", "alternatives", "ratings", "notes"):
                     # a rating or note of the same prompt under the new id already wins
-                    self.conn.execute(f"UPDATE OR IGNORE {table} SET technique_id = ? WHERE technique_id = ?", (new, old))
+                    self.conn.execute(f"UPDATE OR IGNORE {table} SET technique_id = ? "
+                                      "WHERE technique_id = ?", (new, old))
                     self.conn.execute(f"DELETE FROM {table} WHERE technique_id = ?", (old,))
             self.conn.execute(f"PRAGMA user_version = {len(MERGED)}")
 
@@ -207,16 +208,18 @@ class Storage:
     # --- reports ---
 
     def save_report(self, r: Report) -> int:
-        # A rating belongs to the finding that was rated. When a new review puts a different finding
-        # at the same prompt and technique, the old rating must not pass for a rating of the new one.
+        # A rating belongs to the finding that was rated. When a new review puts a different
+        # finding at the same prompt and technique, the old rating must not pass for a rating of
+        # the new one.
         before = self.get_latest_report(r.session_id)
-        unchanged = {(f.message_index, f.technique_id, f.problem, f.advice) for f in before.findings} if before else set()
+        unchanged = ({(f.message_index, f.technique_id, f.problem, f.advice)
+                      for f in before.findings} if before else set())
         stale = [(r.session_id, f.message_index, f.technique_id) for f in r.findings
                  if (f.message_index, f.technique_id, f.problem, f.advice) not in unchanged]
         with self.conn:
             for table in ("ratings", "notes"):
-                self.conn.executemany(f"DELETE FROM {table} WHERE session_id = ? AND message_index = ? "
-                                      "AND technique_id = ?", stale)
+                self.conn.executemany(f"DELETE FROM {table} WHERE session_id = ? "
+                                      "AND message_index = ? AND technique_id = ?", stale)
             cur = self.conn.execute(
                 "INSERT INTO reports (session_id, created_at, model) VALUES (?, ?, ?)",
                 (r.session_id, r.created_at, r.model),
@@ -242,7 +245,8 @@ class Storage:
         """When the session ended at its last analysis, or None if it was never analyzed."""
         row = self.conn.execute(
             "SELECT ended_at FROM sessions WHERE id = ? "
-            "AND EXISTS (SELECT 1 FROM reports WHERE session_id = sessions.id)", (session_id,)).fetchone()
+            "AND EXISTS (SELECT 1 FROM reports WHERE session_id = sessions.id)",
+            (session_id,)).fetchone()
         return None if row is None else row[0] or ""
 
     def get_latest_report(self, session_id: str) -> Report | None:
@@ -258,13 +262,17 @@ class Storage:
             "WHERE report_id = ?",
             (row[0],),
         ).fetchall()
-        alternatives = {(index, technique): advice for index, technique, advice in self.conn.execute(
-            "SELECT message_index, technique_id, advice FROM alternatives WHERE report_id = ?", (row[0],))}
+        alternatives = {(index, technique): advice
+                        for index, technique, advice in self.conn.execute(
+                            "SELECT message_index, technique_id, advice FROM alternatives "
+                            "WHERE report_id = ?", (row[0],))}
         tips = self.conn.execute(
             "SELECT message_index, framework_id, why, example FROM tips WHERE report_id = ?",
             (row[0],),
         ).fetchall()
-        return Report(*row[1:], findings=[Finding(*f, alternative=alternatives.get((f[1], f[3]), "")) for f in findings],
+        return Report(*row[1:],
+                      findings=[Finding(*f, alternative=alternatives.get((f[1], f[3]), ""))
+                                for f in findings],
                       tips=[Tip(*t) for t in tips])
 
     # --- exercises ---
@@ -293,12 +301,13 @@ class Storage:
 
     def drop_review(self, project: str, question: str):
         with self.conn:
-            self.conn.execute("DELETE FROM reviews WHERE project = ? AND question = ?", (project, question))
+            self.conn.execute("DELETE FROM reviews WHERE project = ? AND question = ?",
+                              (project, question))
 
     def due_reviews(self, project: str, now: str) -> list[str]:
         """Oldest first."""
-        rows = self.conn.execute("SELECT card FROM reviews WHERE project = ? AND due_at <= ? ORDER BY due_at",
-                                 (project, now)).fetchall()
+        rows = self.conn.execute("SELECT card FROM reviews WHERE project = ? AND due_at <= ? "
+                                 "ORDER BY due_at", (project, now)).fetchall()
         return [r[0] for r in rows]
 
     def save_repeat(self, created_at: str, project: str, question: str, correct: bool):
@@ -316,7 +325,8 @@ class Storage:
 
     # --- confidence: was the person sure of an answer, or guessing? ---
 
-    def save_confidence(self, created_at: str, project: str, file: str, question: str, sure: bool, correct: bool):
+    def save_confidence(self, created_at: str, project: str, file: str, question: str, sure: bool,
+                        correct: bool):
         with self.conn:
             self.conn.execute("INSERT INTO confidence VALUES (?, ?, ?, ?, ?, ?)",
                               (created_at, project, file, question, int(sure), int(correct)))
@@ -327,8 +337,10 @@ class Storage:
         latest = {}
         for created_at, project, file, question, sure, correct in self.conn.execute(
                 "SELECT * FROM confidence ORDER BY created_at"):
-            latest[(folder_key(project), question)] = (question, file, created_at, sure and not correct)
-        found = sorted((row for row in latest.values() if row[3]), key=lambda row: row[2], reverse=True)
+            latest[(folder_key(project), question)] = (question, file, created_at,
+                                                       sure and not correct)
+        found = sorted((row for row in latest.values() if row[3]), key=lambda row: row[2],
+                       reverse=True)
         return [row[:3] for row in found[:limit]]
 
     # --- concepts: what general knowledge a question tests, for the knowledge graph ---
@@ -339,7 +351,8 @@ class Storage:
                               (project, question, file, concept.strip(), area.strip()))
 
     def concept_names(self) -> list[str]:
-        """Every concept asked about so far, so the model reuses a name instead of inventing a new one."""
+        """Every concept asked about so far, so the model reuses a name instead of inventing a new
+        one."""
         names = {}  # one per spelling that differs only in case: the latest saved
         for (name,) in self.conn.execute("SELECT concept FROM concepts ORDER BY rowid"):
             names[name.casefold()] = name
@@ -351,7 +364,8 @@ class Storage:
         guessed 0.5, missed 0; a question asked again scores 1, or 0.5 if right by a guess, or 0."""
         return self.conn.execute(
             "SELECT c.concept, c.area, c.project, c.file, e.created_at,"
-            " CASE e.verdict WHEN 'good' THEN 1.0 WHEN 'partial' THEN 0.5 WHEN 'guessed' THEN 0.5 ELSE 0.0 END"
+            " CASE e.verdict WHEN 'good' THEN 1.0 WHEN 'partial' THEN 0.5 WHEN 'guessed' THEN 0.5"
+            " ELSE 0.0 END"
             " FROM concepts c JOIN exercises e ON e.project = c.project AND e.question = c.question"
             " UNION ALL"
             " SELECT c.concept, c.area, c.project, c.file, r.created_at,"
@@ -366,14 +380,16 @@ class Storage:
 
     def allow(self, project: str, at: str):
         with self.conn:
-            self.conn.execute("INSERT OR REPLACE INTO allowed VALUES (?, ?)", (folder_key(project), at))
+            self.conn.execute("INSERT OR REPLACE INTO allowed VALUES (?, ?)",
+                              (folder_key(project), at))
 
     def is_allowed(self, project: str) -> bool:
         return self.conn.execute("SELECT 1 FROM allowed WHERE project = ?",
                                  (folder_key(project),)).fetchone() is not None
 
     def allowed_projects(self) -> list[str]:
-        return [row[0] for row in self.conn.execute("SELECT project FROM allowed ORDER BY allowed_at DESC")]
+        rows = self.conn.execute("SELECT project FROM allowed ORDER BY allowed_at DESC")
+        return [row[0] for row in rows]
 
     # --- ratings: does the person agree with a finding? ---
 
@@ -401,7 +417,8 @@ class Storage:
 
     def save_choice(self, session_id: str, finding: Finding, choice: int):
         """Which version is better, keeping a comment written earlier."""
-        comment = self.get_notes().get((session_id, finding.message_index, finding.technique_id), ("", 0))[0]
+        comment = self.get_notes().get((session_id, finding.message_index, finding.technique_id),
+                                       ("", 0))[0]
         self.save_note(session_id, finding, comment, choice)
 
     def get_notes(self) -> dict[tuple[str, int, str], tuple[str, int]]:

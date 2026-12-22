@@ -8,7 +8,13 @@ from urllib.request import urlopen
 
 from projectale.__main__ import pick_sessions
 from projectale.analyzer import MAX_TRANSCRIPT, analyze, build_transcript
-from projectale.dashboard import index_page, make_server, session_page, technique_status, techniques_page
+from projectale.dashboard import (
+    index_page,
+    make_server,
+    session_page,
+    technique_status,
+    techniques_page,
+)
 from projectale.llm import LLMError
 from projectale.models import Finding, Message, Report, Session
 from projectale.redact import redact
@@ -33,7 +39,8 @@ class AnalyzerTest(unittest.TestCase):
 
     def test_valid_finding_gets_skill_from_base(self):
         report = self.run_with("```json\n" + json.dumps({"findings": [finding()]}) + "\n```")
-        self.assertEqual([(f.skill, f.message_index) for f in report.findings], [("verification", 0)])
+        self.assertEqual([(f.skill, f.message_index) for f in report.findings],
+                         [("verification", 0)])
 
     def test_invented_findings_are_dropped(self):
         bad = [finding(index=99), finding(index=1), finding(technique="made-up"),
@@ -41,7 +48,8 @@ class AnalyzerTest(unittest.TestCase):
         self.assertEqual(self.run_with(json.dumps({"findings": bad})).findings, [])
 
     def test_the_same_prompt_and_practice_twice_is_kept_once(self):
-        report = self.run_with(json.dumps({"findings": [finding(), {**finding(), "advice": "other"}]})
+        report = self.run_with(json.dumps({"findings": [finding(),
+                                                        {**finding(), "advice": "other"}]})
                                + "\nHope this helps {smile}.")
         self.assertEqual(len(report.findings), 1)
 
@@ -79,17 +87,23 @@ class AnalyzerTest(unittest.TestCase):
         self.assertEqual(redact("fix the login bug in app.py"), "fix the login bug in app.py")
 
     def test_more_secret_forms_are_hidden_and_ordinary_text_is_not(self):
-        hidden = {"export DB_PASS=Hunter2Secret99": "Hunter2", 'Stripe("sk_live_51Hc8abcdefghijklmnop")': "51Hc8",
+        hidden = {"export DB_PASS=Hunter2Secret99": "Hunter2",
+                  'Stripe("sk_live_51Hc8abcdefghijklmnop")': "51Hc8",
                   "hf_" + "a" * 34: "aaaa", "npm_" + "b" * 36: "bbbb", "glpat-" + "c" * 20: "cccc",
-                  "Authorization: Basic YWRtaW46cGFzc3dvcmQ=": "YWRt", "curl -u admin:S3cr3tPassw0rd x": "S3cr3t",
-                  "mysql -u root -pS3cr3tPw db": "S3cr3t", "define('DB_PASSWORD', 'S3cr3tPw')": "S3cr3t",
+                  "Authorization: Basic YWRtaW46cGFzc3dvcmQ=": "YWRt",
+                  "curl -u admin:S3cr3tPassw0rd x": "S3cr3t",
+                  "mysql -u root -pS3cr3tPw db": "S3cr3t",
+                  "define('DB_PASSWORD', 'S3cr3tPw')": "S3cr3t",
                   "'password' => 'S3cr3tPw',": "S3cr3t", "my password is S3cr3tPw": "S3cr3t",
-                  'password: "correct horse battery staple"': "battery", "пароль: S3cr3tPw": "S3cr3t",
-                  "-----BEGIN PGP PRIVATE KEY BLOCK-----\nlQOYBGZ\n-----END PGP PRIVATE KEY BLOCK-----": "lQOYBGZ"}
+                  'password: "correct horse battery staple"': "battery",
+                  "пароль: S3cr3tPw": "S3cr3t",
+                  "-----BEGIN PGP PRIVATE KEY BLOCK-----\nlQOYBGZ\n"
+                  "-----END PGP PRIVATE KEY BLOCK-----": "lQOYBGZ"}
         for text, secret in hidden.items():
             self.assertNotIn(secret, redact(text), text)
-        for text in ("add password validation to the form", "passed = run_tests()", "bypass = enabled_flag",
-                     "ls -p /tmp", "mysql -u root -p db", 'git commit -m "pass tests"', "the token, which expires"):
+        for text in ("add password validation to the form", "passed = run_tests()",
+                     "bypass = enabled_flag", "ls -p /tmp", "mysql -u root -p db",
+                     'git commit -m "pass tests"', "the token, which expires"):
             self.assertEqual(redact(text), text)
 
     def test_transcript_is_redacted(self):
@@ -112,7 +126,8 @@ class DashboardTest(unittest.TestCase):
     def test_technique_status(self):
         def report(*ids):
             return Report("s", "", "m", [Finding("verification", 0, "p", i, "a") for i in ids])
-        pairs = [(None, report("old", "new")), (None, report()), (None, report()), (None, report("new"))]
+        pairs = [(None, report("old", "new")), (None, report()), (None, report()),
+                 (None, report("new"))]
         self.assertEqual(technique_status(pairs), {"old": (1, 3), "new": (2, 0)})
 
     def test_ratings_replace_and_show(self):
@@ -141,7 +156,8 @@ class DashboardTest(unittest.TestCase):
             db = Storage(path)
             db.save_session(make_session())
             db.save_report(Report("s1", "now", "m",
-                                  [Finding("verification", 0, "<script>x</script>", "give-a-check", "a")]))
+                                  [Finding("verification", 0, "<script>x</script>", "give-a-check",
+                                           "a")]))
             db.close()
             server = make_server(path, 0)
             thread = threading.Thread(target=server.serve_forever)

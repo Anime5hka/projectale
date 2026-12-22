@@ -22,8 +22,8 @@ def folder_key(path: str) -> str:
     return os.path.normcase(os.path.normpath(path))
 
 
-# Control characters nobody types or needs to read: printed in a terminal, ESC and the like could change
-# its title or clipboard. Line breaks and tabs stay.
+# Control characters nobody types or needs to read: printed in a terminal, ESC and the like could
+# change its title or clipboard. Line breaks and tabs stay.
 CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 
 

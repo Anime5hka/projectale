@@ -55,24 +55,30 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
         diff = {"bashEditDiff": {"changedFiles": ["C:/demo/a.py", "C:/demo/b.py"],
                                  "files": [{"filePath": "C:/demo/a.py", "hunks": []}]}}
         s = self.parse(user("add a function"),
-                       assistant({"type": "tool_use", "name": "Bash", "input": {"command": "python3 edit.py"}}),
+                       assistant({"type": "tool_use", "name": "Bash",
+                                  "input": {"command": "python3 edit.py"}}),
                        user([{"type": "tool_result", "content": "done"}], toolUseResult=diff),
-                       user([{"type": "tool_result", "content": "x"}], toolUseResult={"bashEditDiff": None}),
-                       user([{"type": "tool_result", "content": "y"}], toolUseResult={"bashEditDiff": {"files": [{"filePath": "C:/demo/c.py"}]}}))
+                       user([{"type": "tool_result", "content": "x"}],
+                            toolUseResult={"bashEditDiff": None}),
+                       user([{"type": "tool_result", "content": "y"}], toolUseResult={
+                           "bashEditDiff": {"files": [{"filePath": "C:/demo/c.py"}]}}))
         edits = [(m.role, m.text, m.tool_name) for m in s.messages if m.tool_name == "Bash edit"]
-        linked = self.parse(user("go"), assistant({"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": "ls"}}),
+        linked = self.parse(user("go"), assistant({"type": "tool_use", "id": "t1", "name": "Bash",
+                                                   "input": {"command": "ls"}}),
                             user([{"type": "tool_result", "tool_use_id": "t1", "content": "ok"}]))
         self.assertEqual([m.tool_id for m in linked.messages[1:]], ["t1", "t1"])
         self.assertEqual(edits, [("assistant", f"C:/demo/{n}.py", "Bash edit") for n in "abc"])
 
     def test_without_a_title_the_first_request_names_the_session(self):
         self.assertEqual(self.parse(user("fix the streak\nit resets")).title, "fix the streak")
-        self.assertEqual(self.parse(user("<command-name>/model</command-name><command-args>opus</command-args>"),
+        self.assertEqual(self.parse(user("<command-name>/model</command-name>"
+                                         "<command-args>opus</command-args>"),
                                     user("use key sk-ant-api03-" + "a" * 40)).title[:8], "use key ")
         self.assertNotIn("aaaa", self.parse(user("use key sk-ant-api03-" + "a" * 40)).title)
         long = self.parse(user("x" * 100)).title
         self.assertEqual((len(long), long[-1]), (60, "…"))
-        self.assertEqual(self.parse({"type": "ai-title", "aiTitle": "Demo"}, user("hi")).title, "Demo")
+        self.assertEqual(self.parse({"type": "ai-title", "aiTitle": "Demo"}, user("hi")).title,
+                         "Demo")
 
     def test_the_logs_of_one_folder_are_found_by_its_name(self):
         project = self.root / "my app.v2"
@@ -98,7 +104,8 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
         self.assertEqual([m.text for m in s.messages], ["real prompt"])
 
     def test_slash_command_becomes_typed_text(self):
-        s = self.parse(user("<command-name>/review</command-name>\n<command-args>app.py</command-args>"))
+        s = self.parse(user("<command-name>/review</command-name>\n"
+                            "<command-args>app.py</command-args>"))
         self.assertEqual(s.messages[0].text, "/review app.py")
 
     def test_broken_line_is_ignored(self):
@@ -106,8 +113,10 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
         self.assertEqual(len(s.messages), 1)
 
     def test_records_of_another_shape_are_skipped(self):
-        # One odd record must not break every question and page: a newer Claude Code or a damaged file.
-        odd = [5, "text", None, [1], {"type": "user", "message": None}, {"type": "user", "message": {"content": [7]}},
+        # One odd record must not break every question and
+        # page: a newer Claude Code or a damaged file.
+        odd = [5, "text", None, [1], {"type": "user", "message": None},
+               {"type": "user", "message": {"content": [7]}},
                {"type": "assistant", "message": {"content": [{"type": "text", "text": 5}]}},
                {"type": "user", "timestamp": 12, "cwd": ["x"], "message": {"content": "typed"}},
                {"type": "ai-title", "aiTitle": {"x": 1}}]
@@ -116,12 +125,15 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
         self.assertEqual((s.project, s.ended_at), ("C:/demo", "2026-12-02T10:01:00Z"))
 
     def test_a_tool_name_of_another_type_is_left_empty(self):
-        s = self.parse(user("go"), assistant({"type": "tool_use", "name": {"a": 1}, "input": {"command": "ls"}}))
+        s = self.parse(user("go"), assistant({"type": "tool_use", "name": {"a": 1},
+                                              "input": {"command": "ls"}}))
         self.assertEqual(s.messages[1].tool_name, "")
 
     def test_terminal_codes_in_texts_are_dropped(self):
-        s = self.parse(user("fix this \x1b]52;c;aGk=\x07error\n\tdetails"), {"type": "ai-title", "aiTitle": "T\x1b[2Jitle"})
-        self.assertEqual((s.messages[0].text, s.title), ("fix this ]52;c;aGk=error\n\tdetails", "T[2Jitle"))
+        s = self.parse(user("fix this \x1b]52;c;aGk=\x07error\n\tdetails"),
+                       {"type": "ai-title", "aiTitle": "T\x1b[2Jitle"})
+        self.assertEqual((s.messages[0].text, s.title),
+                         ("fix this ]52;c;aGk=error\n\tdetails", "T[2Jitle"))
 
     def test_session_without_prompts_is_none(self):
         self.assertIsNone(self.parse(assistant({"type": "text", "text": "hello"})))

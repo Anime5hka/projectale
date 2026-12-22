@@ -44,8 +44,10 @@ class StorageTest(unittest.TestCase):
         self.db.conn.execute("PRAGMA user_version = 0")  # as a database from before the merge
         self.db.close()
         self.db = Storage(Path(self.tmp.name) / "test.db")
-        self.assertEqual([f.technique_id for f in self.db.get_latest_report("s1").findings], ["limit-the-scope"])
-        self.assertEqual(self.db.conn.execute("SELECT technique_id FROM ratings").fetchall(), [("limit-the-scope",)])
+        self.assertEqual([f.technique_id for f in self.db.get_latest_report("s1").findings],
+                         ["limit-the-scope"])
+        self.assertEqual(self.db.conn.execute("SELECT technique_id FROM ratings").fetchall(),
+                         [("limit-the-scope",)])
 
     def test_missing_session(self):
         self.assertIsNone(self.db.get_session("nope"))
@@ -68,7 +70,7 @@ class StoredSecretsTest(unittest.TestCase):
             saved = db.get_session("a")
             db.close()
         self.assertNotIn("hunter2222", saved.messages[0].text)
-        self.assertNotIn("abcdef123456", saved.title)
+        self.assertNotIn("abcdef123456", saved.title)  # pragma: allowlist secret
 
 
 if __name__ == "__main__":
@@ -79,10 +81,13 @@ class KnowledgeTest(unittest.TestCase):
     def test_answers_are_joined_to_their_concept(self):
         with tempfile.TemporaryDirectory() as tmp, Storage(Path(tmp) / "k.db") as db:
             db.save_concept("/p", "Why await?", "app.py", "async/await", "Python")
-            db.save_exercise(Exercise("2026-12-01T00:00:00+00:00", "/p", "app.py", "Why await?", "x", "missed", "f"))
+            db.save_exercise(Exercise("2026-12-01T00:00:00+00:00", "/p", "app.py", "Why await?",
+                                      "x", "missed", "f"))
             db.save_repeat("2026-12-03T00:00:00+00:00", "/p", "Why await?", True)
-            db.save_exercise(Exercise("2026-12-02T00:00:00+00:00", "/p", "app.py", "No concept", "x", "good", "f"))
-            self.assertEqual([(r[0], r[5]) for r in db.knowledge()], [("async/await", 0.0), ("async/await", 1.0)])
+            db.save_exercise(Exercise("2026-12-02T00:00:00+00:00", "/p", "app.py", "No concept",
+                                      "x", "good", "f"))
+            self.assertEqual([(r[0], r[5]) for r in db.knowledge()],
+                             [("async/await", 0.0), ("async/await", 1.0)])
             self.assertEqual(db.concept_names(), ["async/await"])
 
     def test_concept_names_differing_in_case_are_listed_once(self):
@@ -90,7 +95,8 @@ class KnowledgeTest(unittest.TestCase):
             db.save_concept("/p", "Q1", "a.py", "CORS", "Web & HTTP")
             db.save_concept("/p", "Q2", "a.py", "cors ", "Web & HTTP")
             db.save_concept("/p", "Q3", "a.py", "SQL JOIN", "Databases")
-            self.assertEqual(db.concept_names(), ["cors", "SQL JOIN"])  # the latest spelling, as in the graph
+            # The latest spelling, as in the graph
+            self.assertEqual(db.concept_names(), ["cors", "SQL JOIN"])
 
 
 @unittest.skipIf(os.name == "nt", "Windows has no such file modes")

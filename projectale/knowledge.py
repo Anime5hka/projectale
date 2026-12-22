@@ -1,11 +1,13 @@
-"""What the person knows: mastery per concept from their answers, and a fixed layout for the graph."""
+"""What the person knows: mastery per concept from their answers, and a fixed layout for the
+graph."""
 import math
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
 LEVELS = ("weak", "learning", "strong")
 RECENT = 5  # mastery is the mean of the latest answers: what you knew a month ago matters less
-RECALL = timedelta(days=3)  # known well needs right answers this far apart: remembered, not just seen
+# Known well needs right answers this far apart: remembered, not just seen
+RECALL = timedelta(days=3)
 
 
 @dataclass

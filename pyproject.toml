@@ -5,12 +5,41 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "projectale"
 version = "0.7.0"
-description = "A coach for building software with AI"
+description = "A coach for building software with AI: reviews your Claude Code sessions and asks about the code the AI wrote"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
+authors = [{ name = "Anime5hka" }]
 requires-python = ">=3.10"
+# The program uses only the standard library: keep this list empty.
 dependencies = []
+keywords = ["claude-code", "claude-code-plugin", "ai-coding", "prompting", "learning", "quiz"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Natural Language :: English",
+    "Natural Language :: Russian",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Education",
+    "Topic :: Software Development",
+]
+
+[project.optional-dependencies]
+# Tools for working on Projectale. The program never imports them.
+dev = ["ruff", "pre-commit"]
+
+[project.urls]
+Homepage = "https://github.com/Anime5hka/projectale"
+Documentation = "https://github.com/Anime5hka/projectale/blob/main/docs/README.md"
+Issues = "https://github.com/Anime5hka/projectale/issues"
+Changelog = "https://github.com/Anime5hka/projectale/blob/main/CHANGELOG.md"
 
 [project.scripts]
 projectale = "projectale.__main__:main"
@@ -23,3 +52,21 @@ projectale = ["techniques.json", "techniques.ru.json", "frameworks.json", "dashb
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+# Worktrees of coding agents hold copies of the repository.
+extend-exclude = [".claude"]
+
+[tool.ruff.lint]
+select = [
+    "E",     # pycodestyle errors
+    "F",     # pyflakes: unused imports and names, undefined names
+    "I",     # import order
+    "UP",    # syntax of Python 3.10 and newer
+    "B006",  # a mutable default is shared between calls
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["projectale"]

@@ -9,6 +9,16 @@ python -m unittest discover -s tests -v
 claude plugin test .
 ```
 
+Ruff and pre-commit are dev-only tools, the program never imports them. This installs them and turns on the checks for every commit:
+
+```
+pip install -e ".[dev]"
+pre-commit install
+pre-commit run --all-files   # or just: ruff check .
+```
+
+The hooks run `ruff check --fix`, the usual file checks (whitespace, JSON/YAML/TOML, large files) and detect-secrets. Please skip `ruff format`, since the code keeps its own style.
+
 ## Map of the code
 
 ```
