@@ -123,6 +123,7 @@ class BucketTest(unittest.TestCase):
     def test_rules_in_both_languages(self):
         cases = {
             "scope": ("the rest of the file stays as it is", "остальные команды не меняются",
+                      "other habits are not touched", "the data format will not be changed",
                       "no new dependencies", "меню не трогаю"),
             "format": ("the file will be JSON by default", "вывод в виде таблицы",
                        "named `export.csv`"),

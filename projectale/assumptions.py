@@ -40,6 +40,7 @@ BUCKETS = {
     "scope": ("limit-the-scope", (
         r"\buntouched\b", r"\bstays?\b", r"\bunchanged\b",
         r"\b(do|does|will)(n't| not) (change|touch)", r"\bwon['’]t (change|touch)",
+        r"\bnot (be )?(touched|changed)\b",
         r"\bnothing else\b", r"\bkeeps?\b", r"\bdependenc", r"\brest of\b", r"\bexisting\b",
         r"\bfor now\b", r"\brewrite", r"\bas it is\b", r"\bsame (style|way)\b",
         r"\bне трога", r"\bне меня", r"\bне изменя", r"\bостальн", r"\bсуществующ",
