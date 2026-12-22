@@ -124,6 +124,7 @@ class BucketTest(unittest.TestCase):
         cases = {
             "scope": ("the rest of the file stays as it is", "остальные команды не меняются",
                       "other habits are not touched", "the data format will not be changed",
+                      "старые отметки сам не чищу, только скажу",
                       "no new dependencies", "меню не трогаю"),
             "format": ("the file will be JSON by default", "вывод в виде таблицы",
                        "named `export.csv`"),

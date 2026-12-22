@@ -43,9 +43,9 @@ BUCKETS = {
         r"\bnot (be )?(touched|changed)\b",
         r"\bnothing else\b", r"\bkeeps?\b", r"\bdependenc", r"\brest of\b", r"\bexisting\b",
         r"\bfor now\b", r"\brewrite", r"\bas it is\b", r"\bsame (style|way)\b",
-        r"\bне трога", r"\bне меня", r"\bне изменя", r"\bостальн", r"\bсуществующ",
-        r"\bоста[её]тся\b", r"\bостаются\b", r"\bзависимост", r"\bпока\b", r"\bв том же стиле",
-        r"\bкак есть\b")),
+        r"\bне трога", r"\bне меня", r"\bне изменя", r"\bне чищ", r"\bне удаля", r"\bостальн",
+        r"\bсуществующ", r"\bоста[её]тся\b", r"\bостаются\b", r"\bзависимост", r"\bпока\b",
+        r"\bв том же стиле", r"\bкак есть\b")),
     "check": ("give-a-check", (
         r"\btest", r"\bverif",
         r"\bтест", r"\bпровер")),
