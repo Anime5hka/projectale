@@ -71,7 +71,8 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
 
     def test_without_a_title_the_first_request_names_the_session(self):
         self.assertEqual(self.parse(user("fix the streak\nit resets")).title, "fix the streak")
-        self.assertEqual(self.parse(user("<command-name>/model</command-name><command-args>opus</command-args>"),
+        self.assertEqual(self.parse(user("<command-name>/model</command-name>"
+                                         "<command-args>opus</command-args>"),
                                     user("use key sk-ant-api03-" + "a" * 40)).title[:8], "use key ")
         self.assertNotIn("aaaa", self.parse(user("use key sk-ant-api03-" + "a" * 40)).title)
         long = self.parse(user("x" * 100)).title

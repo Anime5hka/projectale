@@ -65,7 +65,8 @@ class OfflineTest(unittest.TestCase):
                 look_up.assert_not_called()
             with tempfile.TemporaryDirectory() as home:
                 (Path(home) / ".claude").mkdir()
-                (Path(home) / ".claude" / "settings.json").write_text('{"env": {"HTTPS_PROXY": "http://corp:8080"}}')
+                (Path(home) / ".claude" / "settings.json").write_text(
+                    '{"env": {"HTTPS_PROXY": "http://corp:8080"}}')
                 clean = {k: v for k, v in os.environ.items() if not self.llm.OTHER_ROUTE.search(k)}
                 with patch.dict(os.environ, clean, clear=True), \
                         patch("pathlib.Path.home", return_value=Path(home)), \
