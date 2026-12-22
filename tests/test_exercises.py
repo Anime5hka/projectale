@@ -43,7 +43,8 @@ class ExercisesTest(unittest.TestCase):
 
     def session(self, *paths):
         return Session("s", "claude_code", str(self.root),
-                       messages=[Message("assistant", "tool_use", str(p), tool_name="Write") for p in paths])
+                       messages=[Message("assistant", "tool_use", str(p), tool_name="Write")
+                                 for p in paths])
 
     def test_only_real_quotes_are_shown(self):
         code = "def f():\n    if x:\n        return 1\n"
@@ -82,7 +83,8 @@ class ExercisesTest(unittest.TestCase):
         noted, scripted = self.write(self.root / "app.py"), self.write(self.root / "streaks.py")
         mine = self.write(self.root / "mine.py")  # the person's own edit, between the AI's commands
         before = self.write(self.root / "old.py")
-        others = [self.write(self.root / "node_modules" / "lib.js"), self.write(self.root / ".venv" / "x.py"),
+        others = [self.write(self.root / "node_modules" / "lib.js"),
+                  self.write(self.root / ".venv" / "x.py"),
                   self.write(self.root / "secrets" / "keys.py"), self.write(self.root / "notes.md")]
         now = time.time()
         for path in [scripted, *others]:
@@ -94,7 +96,8 @@ class ExercisesTest(unittest.TestCase):
         def stamp(ago):
             return time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(now - ago))
         session = self.session(noted)
-        session.messages += [Message("assistant", "tool_use", "python3 - <<EOF", stamp(305), "Bash"),
+        session.messages += [Message("assistant", "tool_use", "python3 - <<EOF", stamp(305),
+                                     "Bash"),
                              Message("user", "tool_result", "ok", stamp(298))]
         session.started_at, session.ended_at = stamp(900), stamp(60)
         self.assertEqual(edited_files([session], str(self.root)), [noted, scripted])
@@ -106,27 +109,37 @@ class ExercisesTest(unittest.TestCase):
         t = datetime(2026, 12, 20, 10, tzinfo=timezone.utc)
         messages = []
         for minute in (0, 1, 100):
-            messages += [Message("assistant", "tool_use", "x", (t + timedelta(minutes=minute)).isoformat(), "Bash"),
-                         Message("user", "tool_result", "ok", (t + timedelta(minutes=minute, seconds=20)).isoformat())]
+            messages += [Message("assistant", "tool_use", "x",
+                                 (t + timedelta(minutes=minute)).isoformat(), "Bash"),
+                         Message("user", "tool_result", "ok",
+                                 (t + timedelta(minutes=minute, seconds=20)).isoformat())]
         windows = _shell_windows([Session("s", "claude_code", "/p", messages=messages)])
         self.assertEqual(len(windows), 2)  # the first two commands overlap
-        for minute, inside in ((0, True), (1.5, True), (50, False), (100.5, True), (102, False), (-1, False)):
+        for minute, inside in ((0, True), (1.5, True), (50, False), (100.5, True), (102, False),
+                               (-1, False)):
             self.assertEqual(_inside(t + timedelta(minutes=minute), windows), inside, minute)
         # A long script: another tool ran alongside and
         # finished first; the window lasts to its own result.
-        parallel = [Message("assistant", "tool_use", "python3 long.py", t.isoformat(), "Bash", "b1"),
-                    Message("assistant", "tool_use", "a.py", (t + timedelta(seconds=1)).isoformat(), "Read", "r1"),
-                    Message("user", "tool_result", "x", (t + timedelta(seconds=2)).isoformat(), tool_id="r1"),
-                    Message("user", "tool_result", "ok", (t + timedelta(minutes=5)).isoformat(), tool_id="b1")]
+        parallel = [Message("assistant", "tool_use", "python3 long.py", t.isoformat(), "Bash",
+                            "b1"),
+                    Message("assistant", "tool_use", "a.py", (t + timedelta(seconds=1)).isoformat(),
+                            "Read", "r1"),
+                    Message("user", "tool_result", "x", (t + timedelta(seconds=2)).isoformat(),
+                            tool_id="r1"),
+                    Message("user", "tool_result", "ok", (t + timedelta(minutes=5)).isoformat(),
+                            tool_id="b1")]
         long_run = _shell_windows([Session("s", "claude_code", "/p", messages=parallel)])
         self.assertTrue(_inside(t + timedelta(minutes=4), long_run))
         # On Windows the shell tool is PowerShell.
-        windows_run = [Message("assistant", "tool_use", "python edit.py", t.isoformat(), "PowerShell", "p1"),
-                       Message("user", "tool_result", "ok", (t + timedelta(seconds=20)).isoformat(), tool_id="p1")]
-        self.assertTrue(_inside(t + timedelta(seconds=10),
-                                _shell_windows([Session("s", "claude_code", "/p", messages=windows_run)])))
+        windows_run = [Message("assistant", "tool_use", "python edit.py", t.isoformat(),
+                               "PowerShell", "p1"),
+                       Message("user", "tool_result", "ok", (t + timedelta(seconds=20)).isoformat(),
+                               tool_id="p1")]
+        self.assertTrue(_inside(t + timedelta(seconds=10), _shell_windows(
+            [Session("s", "claude_code", "/p", messages=windows_run)])))
         elsewhere = timezone(timedelta(hours=-8))
-        self.assertTrue(_inside((t + timedelta(minutes=100, seconds=5)).astimezone(elsewhere), windows))
+        self.assertTrue(_inside((t + timedelta(minutes=100, seconds=5)).astimezone(elsewhere),
+                                windows))
 
     def test_odd_stamps_and_caps_on_the_walk(self):
         import os
@@ -138,7 +151,8 @@ class ExercisesTest(unittest.TestCase):
         t = datetime(2026, 12, 20, 10, tzinfo=timezone.utc)
         messages = [Message("assistant", "tool_use", "x", "not a time", "Bash", "a"),  # skipped
                     Message("assistant", "tool_use", "x", t.isoformat(), "Bash", "b"),
-                    Message("user", "tool_result", "ok", (t + timedelta(hours=5)).isoformat(), tool_id="b")]
+                    Message("user", "tool_result", "ok", (t + timedelta(hours=5)).isoformat(),
+                            tool_id="b")]
         windows = _shell_windows([Session("s", "claude_code", "/p", messages=messages)])
         # A result hours later is a stamp gone wrong: only the call's moment
         self.assertEqual(len(windows), 1)
@@ -147,7 +161,8 @@ class ExercisesTest(unittest.TestCase):
         for i in range(5):
             os.utime(self.write(self.root / f"m{i}.py"), (now, now))
         stamp = time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(now))
-        session = Session("s", "claude_code", str(self.root), messages=[Message("assistant", "tool_use", "x", stamp, "Bash")])
+        session = Session("s", "claude_code", str(self.root),
+                          messages=[Message("assistant", "tool_use", "x", stamp, "Bash")])
         for cap in ("MAX_SCAN", "MAX_LISTED"):
             with mock.patch.object(exercises, cap, 2):
                 self.assertLessEqual(len(edited_files([session], str(self.root))), 2, cap)
@@ -196,13 +211,15 @@ class ExercisesTest(unittest.TestCase):
         import random
 
         from projectale.redact import MARGIN
-        path = self.write(self.root / "big.py", "x = 1\npassword = 'hunter22222'\n" * (MAX_CODE + MARGIN))
+        path = self.write(self.root / "big.py",
+                          "x = 1\npassword = 'hunter22222'\n" * (MAX_CODE + MARGIN))
         for seed in range(300):  # every start, the last ones too
             random.seed(seed)
             window = read_code(path)
             self.assertEqual(len(window), MAX_CODE)
             self.assertNotIn("hunter2222", window)
-        key = "-----BEGIN RSA PRIVATE KEY-----\n" + "QUJD\n" * 4000 + "-----END RSA PRIVATE KEY-----\n"
+        key = ("-----BEGIN RSA PRIVATE KEY-----\n" + "QUJD\n" * 4000
+               + "-----END RSA PRIVATE KEY-----\n")
         self.write(path, "x = 1\n" * 2000 + key + "y = 2\n" * 2000)
         for _ in range(20):
             # A window never starts inside the key unredacted
@@ -228,13 +245,16 @@ class ExercisesTest(unittest.TestCase):
     def test_question_and_verdict_are_checked(self):
         def answers(reply):
             return lambda prompt, model: reply
-        self.assertEqual(ask_question("a.py", "x", "hi", ask=answers('{"question": "Why?"}'), architecture=False),
+        self.assertEqual(ask_question("a.py", "x", "hi", ask=answers('{"question": "Why?"}'),
+                                      architecture=False),
                          ("Why?", "", ""))
         reply = json.dumps({"question": "Why?", "concept": " async/await ", "area": "Python"})
-        self.assertEqual(ask_question("a.py", "x", "hi", ask=answers(reply), architecture=False), ("Why?", "async/await", "Python"))
+        self.assertEqual(ask_question("a.py", "x", "hi", ask=answers(reply), architecture=False),
+                         ("Why?", "async/await", "Python"))
         reply = json.dumps({"verdict": "partial", "feedback": "Almost."})
         self.assertEqual(check_answer("q", "x", "a", ask=answers(reply)), ("partial", "Almost."))
-        for bad in ("nope", '{"verdict": "great", "feedback": "f"}', '{"verdict": "good", "feedback": ""}'):
+        for bad in ("nope", '{"verdict": "great", "feedback": "f"}',
+                    '{"verdict": "good", "feedback": ""}'):
             with self.assertRaises(LLMError):
                 check_answer("q", "x", "a", ask=answers(bad))
 
@@ -256,14 +276,16 @@ class ExercisesTest(unittest.TestCase):
             prompts.append(prompt)
             return json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.",
                                "concept": "SQL JOIN", "area": "Databases"})
-        choice = ask_choice("a.py", "x", "hi", ask=ask, context="<project_map>\nmap\n</project_map>",
+        choice = ask_choice("a.py", "x", "hi", ask=ask,
+                            context="<project_map>\nmap\n</project_map>",
                             known=["CORS", "SQL JOIN"], architecture=False)
         self.assertEqual((choice.concept, choice.area), ("SQL JOIN", "Databases"))
         self.assertIn("general knowledge", prompts[-1])
         self.assertIn("<known_concepts>\nCORS\nSQL JOIN\n</known_concepts>", prompts[-1])
         self.assertNotIn("<project_map>", prompts[-1])  # a concept needs only the code
         self.assertIn('"options"', prompts[-1])
-        ask_choice("a.py", "x", "hi", ask=ask, context="<project_map>\nmap\n</project_map>", architecture=True)
+        ask_choice("a.py", "x", "hi", ask=ask, context="<project_map>\nmap\n</project_map>",
+                   architecture=True)
         self.assertIn("<project_map>", prompts[-1])
         self.assertIn(ARCHITECTURE, prompts[-1])
         with mock.patch("projectale.exercises.random.random", return_value=0.1):
@@ -281,7 +303,8 @@ class ExercisesTest(unittest.TestCase):
             prompts.append(prompt)
             return json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.",
                                "verdict": "good", "feedback": "f"})
-        for samples, russian in (("add an export command", False), ("добавь экспорт в habits.py", True)):
+        for samples, russian in (("add an export command", False),
+                                 ("добавь экспорт в habits.py", True)):
             ask_choice("a.py", "x", samples, ask=ask, architecture=False)
             ask_question("a.py", "x", samples, ask=ask, architecture=True)
             check_answer("Почему?" if russian else "Why?", "x", "answer", ask=ask)
@@ -291,8 +314,10 @@ class ExercisesTest(unittest.TestCase):
 
     def test_a_missing_concept_is_left_empty(self):
         for extra in ({}, {"concept": 5, "area": "Python"}, {"concept": " ", "area": "Python"}):
-            reply = json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.", **extra})
-            choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply, architecture=False)
+            reply = json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.",
+                                **extra})
+            choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply,
+                                architecture=False)
             self.assertEqual((choice.concept, choice.area), ("", ""))
         choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply, architecture=True)
         self.assertEqual((choice.concept, choice.area), (ARCHITECTURE, "Architecture"))
@@ -300,9 +325,12 @@ class ExercisesTest(unittest.TestCase):
     def test_an_architecture_question_always_has_the_architecture_concept(self):
         # The prompt says "always"; a model that names
         # something else must not scatter them in the graph.
-        for extra in ({"concept": "Data flow", "area": "Python"}, {"concept": "project architecture", "area": ""}):
-            reply = json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.", **extra})
-            choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply, architecture=True)
+        for extra in ({"concept": "Data flow", "area": "Python"},
+                      {"concept": "project architecture", "area": ""}):
+            reply = json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.",
+                                **extra})
+            choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply,
+                                architecture=True)
             self.assertEqual((choice.concept, choice.area), (ARCHITECTURE, "Architecture"))
             self.assertEqual(ask_question("a.py", "x", "hi", ask=lambda prompt, model: reply,
                                           architecture=True)[1:], (ARCHITECTURE, "Architecture"))
@@ -313,18 +341,21 @@ class ExercisesTest(unittest.TestCase):
                                ("Базы данных", ""), ("DevOps", "")):
             reply = json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.",
                                 "concept": "SQL JOIN", "area": area})
-            choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply, architecture=False)
+            choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply,
+                                architecture=False)
             self.assertEqual((choice.concept, choice.area), ("SQL JOIN", expected))
 
     def test_a_known_concept_keeps_its_spelling(self):
-        for name, expected in (("sql  join ", "SQL JOIN"), ("CORS", "CORS"), ("async /\tawait", "async / await")):
+        for name, expected in (("sql  join ", "SQL JOIN"), ("CORS", "CORS"),
+                               ("async /\tawait", "async / await")):
             reply = json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.",
                                 "concept": name, "area": "Databases"})
-            choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply, known=["SQL JOIN", "CORS"],
-                                architecture=False)
+            choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply,
+                                known=["SQL JOIN", "CORS"], architecture=False)
             self.assertEqual(choice.concept, expected)
             self.assertEqual(ask_question("a.py", "x", "hi", ask=lambda prompt, model: reply,
-                                          known=["SQL JOIN", "CORS"], architecture=False)[1], expected)
+                                          known=["SQL JOIN", "CORS"], architecture=False)[1],
+                             expected)
 
     def test_saved_and_shown_escaped(self):
         db = Storage(self.base / "test.db")
@@ -345,7 +376,8 @@ class SmallFixesTest(unittest.TestCase):
     def test_verdict_in_another_case_is_accepted(self):
         from projectale.exercises import check_answer
         answer = '{"verdict": "Good", "feedback": "ok"}'
-        self.assertEqual(check_answer("q", "code", "reply", ask=lambda p, model: answer), ("good", "ok"))
+        self.assertEqual(check_answer("q", "code", "reply", ask=lambda p, model: answer),
+                         ("good", "ok"))
 
     def test_concept_prompt_does_not_offer_the_architecture_name(self):
         from projectale.exercises import ARCHITECTURE, ask_choice
@@ -353,8 +385,10 @@ class SmallFixesTest(unittest.TestCase):
 
         def fake(prompt, model):
             prompts.append(prompt)
-            return '{"question": "q?", "options": ["a", "b", "c"], "explanation": "e", "quote": "", "concept": "CORS", "area": "Web & HTTP"}'
-        ask_choice("a.py", "x = 1", "hi", ask=fake, known=[ARCHITECTURE, "CORS"], architecture=False)
+            return ('{"question": "q?", "options": ["a", "b", "c"], "explanation": "e", '
+                    '"quote": "", "concept": "CORS", "area": "Web & HTTP"}')
+        ask_choice("a.py", "x = 1", "hi", ask=fake, known=[ARCHITECTURE, "CORS"],
+                   architecture=False)
         block = prompts[0].rsplit("<known_concepts>", 1)[1].split("</known_concepts>")[0]
         self.assertNotIn(ARCHITECTURE, block)
         self.assertIn("CORS", block)
@@ -365,4 +399,5 @@ class AreaTest(unittest.TestCase):
         from projectale.exercises import _concept
         self.assertEqual(_concept({"concept": "atomic writes", "area": "Architecture"}, False),
                          ("atomic writes", "Software design"))
-        self.assertEqual(_concept({"concept": "x", "area": "Python"}, True), ("Project architecture", "Architecture"))
+        self.assertEqual(_concept({"concept": "x", "area": "Python"}, True),
+                         ("Project architecture", "Architecture"))

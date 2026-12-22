@@ -6,7 +6,8 @@ from pathlib import Path
 from projectale import knowledge, review
 from projectale.storage import Storage
 
-CARD = {"file": "app.py", "question": "Where is data saved?", "options": ["file", "memory", "nowhere"],
+CARD = {"file": "app.py", "question": "Where is data saved?",
+        "options": ["file", "memory", "nowhere"],
         "correct": 0, "explanation": "It writes a file.", "quote": "save(data)"}
 START = datetime(2026, 1, 1, tzinfo=timezone.utc)
 LATER = START + review.DELAY + timedelta(seconds=1)
@@ -31,7 +32,8 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual(again["options"][again["correct"]], "file")
         review.record(self.db, self.root, again, again["correct"], LATER)
         # Right once: it comes back on the next step of the ladder, not sooner.
-        self.assertIsNone(review.next_due(self.db, self.root, LATER + review.STEPS[1] - timedelta(seconds=1)))
+        self.assertIsNone(review.next_due(self.db, self.root,
+                                          LATER + review.STEPS[1] - timedelta(seconds=1)))
         self.assertIsNotNone(review.next_due(self.db, self.root, LATER + review.STEPS[1]))
         # The first try and the repeat are counted apart.
         self.assertEqual([e.verdict for e in self.db.list_exercises()], ["missed"])
@@ -63,10 +65,12 @@ class ReviewTest(unittest.TestCase):
         review.record(self.db, self.root, CARD, 1, START)
         day = START
         day = answer(day + review.STEPS[0], right=True)          # 3 days: right
-        self.assertIsNone(review.next_due(self.db, self.root, day + review.STEPS[1] - timedelta(seconds=1)))
+        self.assertIsNone(review.next_due(self.db, self.root,
+                                          day + review.STEPS[1] - timedelta(seconds=1)))
         # 10 days later: missed, back to 3 days
         day = answer(day + review.STEPS[1], right=False)
-        self.assertIsNone(review.next_due(self.db, self.root, day + review.STEPS[0] - timedelta(seconds=1)))
+        self.assertIsNone(review.next_due(self.db, self.root,
+                                          day + review.STEPS[0] - timedelta(seconds=1)))
         for step in review.STEPS:                                # 3, 10, 20: right every time
             day = answer(day + step, right=True)
         self.assertIsNone(review.next_due(self.db, self.root, day + timedelta(days=365)))

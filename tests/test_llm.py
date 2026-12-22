@@ -67,7 +67,8 @@ class OfflineTest(unittest.TestCase):
                 (Path(home) / ".claude").mkdir()
                 (Path(home) / ".claude" / "settings.json").write_text('{"env": {"HTTPS_PROXY": "http://corp:8080"}}')
                 clean = {k: v for k, v in os.environ.items() if not self.llm.OTHER_ROUTE.search(k)}
-                with patch.dict(os.environ, clean, clear=True), patch("pathlib.Path.home", return_value=Path(home)), \
+                with patch.dict(os.environ, clean, clear=True), \
+                        patch("pathlib.Path.home", return_value=Path(home)), \
                         patch("urllib.request.getproxies", return_value={}):
                     # A proxy only in Claude Code's settings
                     self.assertTrue(self.llm.other_route())
@@ -76,7 +77,8 @@ class OfflineTest(unittest.TestCase):
 
     def test_the_error_reads_as_a_network_problem(self):
         from projectale.llm import LLMError, cause
-        self.assertEqual(cause(LLMError("No network connection: api.anthropic.com cannot be reached.")),
+        self.assertEqual(cause(LLMError("No network connection: "
+                                        "api.anthropic.com cannot be reached.")),
                          "err_network")
 
 
@@ -92,26 +94,30 @@ class CallClaudeTest(unittest.TestCase):
         from projectale import llm
         with tempfile.TemporaryDirectory() as tmp:
             fake = Path(tmp) / "claude"
-            fake.write_text(f"#!/bin/sh\necho \"$@\" > {tmp}/args\npwd > {tmp}/cwd\ncat > {tmp}/stdin\n"
-                            f"cat <<'EOF'\n{reply}\nEOF\nexit {code}\n")
+            fake.write_text(f"#!/bin/sh\necho \"$@\" > {tmp}/args\npwd > {tmp}/cwd\n"
+                            f"cat > {tmp}/stdin\ncat <<'EOF'\n{reply}\nEOF\nexit {code}\n")
             fake.chmod(0o755)
-            with patch.object(llm.os, "get_exec_path", return_value=[tmp]), patch.object(llm, "offline", return_value=False):
+            with patch.object(llm.os, "get_exec_path", return_value=[tmp]), \
+                    patch.object(llm, "offline", return_value=False):
                 try:
-                    return llm.ask_claude("the prompt", model="sonnet"), (Path(tmp) / "args").read_text(), \
-                        (Path(tmp) / "stdin").read_text(), (Path(tmp) / "cwd").read_text().strip()
+                    return (llm.ask_claude("the prompt", model="sonnet"),
+                            (Path(tmp) / "args").read_text(), (Path(tmp) / "stdin").read_text(),
+                            (Path(tmp) / "cwd").read_text().strip())
                 finally:
                     self.ran_in = tmp
 
     def test_runs_without_tools_or_plugins_in_an_empty_folder_and_returns_the_result(self):
         result, args, stdin, cwd = self.call('{"result": "hello", "is_error": false}')
         self.assertEqual((result, stdin), ("hello", "the prompt"))
-        for flag in ("-p", "--model sonnet", "--tools", "--safe-mode", "--strict-mcp-config", "--no-session-persistence"):
+        for flag in ("-p", "--model sonnet", "--tools", "--safe-mode", "--strict-mcp-config",
+                     "--no-session-persistence"):
             self.assertIn(flag, args)
         self.assertNotEqual(cwd, self.ran_in)  # a fresh empty folder, not where claude lives
 
     def test_failures_become_llm_errors(self):
         from projectale.llm import LLMError
-        for reply, code in (('{"result": "You have hit your limit", "is_error": true}', 1), ("not json", 1)):
+        for reply, code in (('{"result": "You have hit your limit", "is_error": true}', 1),
+                            ("not json", 1)):
             with self.assertRaises(LLMError):
                 self.call(reply, code)
 
@@ -119,7 +125,8 @@ class CallClaudeTest(unittest.TestCase):
 class JsonObjectTest(unittest.TestCase):
     def test_the_object_is_found_among_words(self):
         from projectale.llm import LLMError, json_object
-        for answer in ('{"a": 1}', 'Here: ```json\n{"a": 1}\n``` Done {really}.', 'note {x} then {"a": 1}',
+        for answer in ('{"a": 1}', 'Here: ```json\n{"a": 1}\n``` Done {really}.',
+                       'note {x} then {"a": 1}',
                        '{"a": 1} and a closing remark with a } brace'):
             self.assertEqual(json_object(answer), {"a": 1}, answer)
         self.assertEqual(json_object('{"a": {"b": 2}}'), {"a": {"b": 2}})  # the outer object wins
