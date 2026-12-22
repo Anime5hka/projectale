@@ -63,10 +63,10 @@ def feedback_page(db: Storage, query: dict) -> str:
     comment = query.get("comment", [""])[0][:4000]
     texts = query.get("texts", [""])[0] == "1" and bool(db.get_ratings())
     box = (f"<label class='label' for='comment'>{t('fb_comment_label')}</label>"
-           f"<textarea id='comment' name='comment' rows='5' dir='auto' maxlength='4000'>"
+           "<textarea id='comment' name='comment' rows='5' dir='auto' maxlength='4000'>"
            f"{escape(comment)}</textarea>")
     if db.get_ratings():
-        box += (f"<label class='check'>"
+        box += ("<label class='check'>"
                 f"<input type='checkbox' name='texts' value='1'{' checked' if texts else ''}>"
                 f" {t('fb_texts_label')}</label>")
     form = (f"<form class='panel feedback' method='get' action='/feedback'>{box}"
@@ -81,7 +81,7 @@ def feedback_page(db: Storage, query: dict) -> str:
              f"<p class='warning'>{t('fb_public')}</p>"
              + ("" if filled else f"<p>{t('fb_too_long_page')}</p>")
              + f"<a class='primary button' href='{escape(url)}' target='_blank'"
-             f" rel='noopener noreferrer'>"
+             " rel='noopener noreferrer'>"
              f"{t('fb_open_page')}</a><p class='muted'>{t('fb_check')}</p></section>")
     return page(t("nav_feedback"), shown + form, "/feedback", t("fb_subtitle"))
 
@@ -234,7 +234,7 @@ def technique_table(pairs: list[tuple[Session, Report]]) -> str:
         f"<td class='number'>{times}</td><td class='number'>{since_text(since)}</td></tr>"
         # Most recent first, then most frequent.
         for i, (times, since) in sorted(status.items(), key=lambda item: (item[1][1], -item[1][0])))
-    return (f"<section class='panel'><div class='scroll'><table>"
+    return ("<section class='panel'><div class='scroll'><table>"
             f"<tr><th scope='col'>{t('col_technique')}</th>"
             f"<th class='number' scope='col'>{t('col_times')}</th>"
             f"<th class='number' scope='col'>{t('col_last')}</th></tr>"
@@ -412,7 +412,7 @@ def knowledge_graph(items: list) -> str:
                      for level in knowledge.LEVELS)
     return (f"<ul class='legend'>{legend}<li>{t('graph_size')}</li>"
             f"<li><i class='dash' aria-hidden='true'></i>{t('graph_same_file')}</li></ul>"
-            f"<figure class='chart graph'>"
+            "<figure class='chart graph'>"
             f"<svg viewBox='{left:.0f} {top:.0f} {width:.0f} {height:.0f}'"
             f" style='max-width:{width:.0f}px;--min-width:{width * 0.65:.0f}px' role='group'"
             f" aria-label='{t('graph_label')}'>"
@@ -558,7 +558,7 @@ def quiz_page(projects: list[str], chosen: str | None) -> str:
         return page(t("quiz_title"), f"<p class='muted'>{t('quiz_no_projects')}</p>", "/quiz")
     options = "".join(f"<option value='{escape(p)}'{' selected' if p == chosen else ''}>"
                       f"{escape(Path(p).name or p)} · {escape(p)}</option>" for p in projects)
-    body = (f"<section class='panel quiz-start'>"
+    body = ("<section class='panel quiz-start'>"
             f"<label class='label' for='project'>{t('quiz_project')}</label>"
             f"<select id='project'>{options}</select>"
             f"<p class='muted'>{t('quiz_privacy')}</p>"

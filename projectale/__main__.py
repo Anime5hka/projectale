@@ -350,7 +350,7 @@ def cmd_hook(args):
         hook.remove(args.project)
     except ValueError:
         sys.exit(f"{hook.settings_path(args.project)} is not "
-                 f"valid JSON. Fix it first; nothing was changed.")
+                 "valid JSON. Fix it first; nothing was changed.")
     print(ui.success("The old hook is removed from this project."))
 
 
