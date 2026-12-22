@@ -57,10 +57,12 @@ Projectale — плагин для Claude Code, который учит тебя
 Или пусть агент поставит всё сам. Вставь это в Claude Code или другого агента, у которого есть терминал, и он пройдёт все шаги и расскажет, что сделал.
 
 ```text
-Установи Projectale, плагин для Claude Code, и включи его в этом проекте.
-Следуй SKILL.md и docs/claude-code.ru.md из https://github.com/Anime5hka/projectale
+Установи Projectale (плагин для Claude Code) и включи его здесь.
+Следуй SKILL.md и docs/claude-code.ru.md из
+https://github.com/Anime5hka/projectale
 Спроси меня, прежде чем разрешать Projectale этот проект.
-Никогда не вставляй ключи, токены и пароли в команды, issues и этот чат.
+Никогда не вставляй ключи, токены и пароли в команды,
+issues и этот чат.
 Потом проверь, что всё работает, и перечисли, что сделано.
 ```
 

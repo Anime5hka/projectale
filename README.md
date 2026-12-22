@@ -57,10 +57,12 @@ Type `/projectale` and the dashboard opens with the graph, your progress and eve
 Or let your agent install it. Paste this into Claude Code, or any other agent that can use a terminal, and it'll go through the steps and tell you what it did.
 
 ```text
-Install Projectale, the Claude Code plugin, and turn it on in this project.
-Follow SKILL.md and docs/claude-code.md from https://github.com/Anime5hka/projectale
+Install Projectale (a Claude Code plugin) and turn it on here.
+Follow SKILL.md and docs/claude-code.md from
+https://github.com/Anime5hka/projectale
 Ask me before you allow this project for Projectale.
-Never paste keys, tokens or passwords into commands, issues or this chat.
+Never paste keys, tokens or passwords into commands,
+issues or this chat.
 Then check that it works and tell me what you did.
 ```
 
