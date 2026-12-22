@@ -6,7 +6,7 @@ body:
     id: what
     attributes:
       label: What happened / Что случилось
-      description: What you did, what you expected and what you saw instead. / Что ты сделал, что ждал и что увидел.
+      description: What you did, what you expected and what you saw instead. / Твои шаги, что должно было случиться и что случилось вместо этого.
     validations:
       required: true
   - type: input
