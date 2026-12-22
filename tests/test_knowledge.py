@@ -93,6 +93,19 @@ class KnowledgePageTest(unittest.TestCase):
         self.assertNotIn("<svg", page)
         self.assertNotIn(i18n.t("worth_repeating"), index_page(self.db))
 
+    def test_russian_page_names_the_areas_in_russian(self):
+        # the model names areas in English; a Russian page showed "Databases" and "Testing"
+        answer(self.db, "/one", "db.py", "SQL JOIN", "Databases", "good", 1)
+        answer(self.db, "/one", "t.py", "mocks", "Testing", "missed", 2)
+        answer(self.db, "/one", "x.py", "regex", "Something new", "good", 3)
+        with mock.patch.object(i18n, "LANG", "ru"):
+            page = knowledge_page(self.db)
+        self.assertIn("Базы данных", page)
+        self.assertIn("Тестирование", page)
+        self.assertNotIn(">Databases<", page)
+        self.assertIn("Something new", page)  # an area the interface doesn't know stays as is
+        self.assertNotIn("ты дал", page)
+
     def test_graph_and_table_from_two_projects(self):
         answer(self.db, "/one", "app.py", "async/await", "Python", "missed", 1)
         self.db.save_repeat("2026-12-03T10:00:00", "/one", "async/await?", False)

@@ -399,7 +399,7 @@ def short(text: str, size: int = 22) -> str:
 
 
 def area_name(area: str) -> str:
-    return escape(area) if area else t("area_other")
+    return escape(i18n.area(area)) if area else t("area_other")
 
 
 def knowledge_graph(items: list) -> str:
@@ -435,7 +435,7 @@ def knowledge_graph(items: list) -> str:
                          f"<text class='hub-label' x='{hx + ux * 22:.1f}'"
                          f" y='{hy + uy * 26 + 5:.1f}'"
                          f" text-anchor='{anchor}'>"
-                         f"{area_name(short(area))}</text>")
+                         f"{escape(short(i18n.area(area))) if area else t('area_other')}</text>")
     nodes = []
     xs = [c.x for c in items] + [x for x, _ in hubs.values()]
     ys = [c.y for c in items] + [y for _, y in hubs.values()]

@@ -221,7 +221,7 @@ STRINGS = {
     "sure_wrong_title": ("Sure, but wrong", "Уверенно, но неверно"),
     "sure_wrong_how": ("You were sure of these answers, and they were wrong. Such "
                        "gaps are the easiest to miss. They come back for a repeat.",
-                       "Эти ответы ты дал уверенно, но они неверны. Такие "
+                       "В этих ответах была уверенность, но они неверны. Такие "
                        "пробелы заметить труднее всего. Они вернутся на повтор."),
     "level_weak": ("Worth repeating", "Стоит повторить"),
     "level_learning": ("Learning", "Учу"),
@@ -352,6 +352,18 @@ def writes_russian(samples: str) -> bool:
     then."""
     cyrillic = sum("а" <= c.lower() <= "я" or c in "ёЁ" for c in samples)
     return cyrillic > sum("a" <= c.lower() <= "z" for c in samples)
+
+
+# The areas questions are sorted into (exercises.AREAS, plus "Architecture" for questions on the
+# project itself). The model names them in English; the Russian interface shows them in Russian.
+AREAS_RU = {"Databases": "Базы данных", "Web & HTTP": "Веб и HTTP", "Security": "Безопасность",
+            "Testing": "Тестирование", "Frontend": "Фронтенд", "Software design": "Проектирование",
+            "Tools": "Инструменты", "Architecture": "Архитектура"}
+
+
+def area(name: str) -> str:
+    """An area's name in the interface language; unknown areas stay as the model wrote them."""
+    return AREAS_RU.get(name, name) if LANG == "ru" else name
 
 
 def t(key: str, **values) -> str:
