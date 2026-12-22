@@ -1,4 +1,5 @@
-"""Command line entry point. `python -m projectale` opens the dashboard; `menu` is the terminal menu."""
+"""Command line entry point. `python -m projectale` opens the dashboard; `menu` is the terminal
+menu."""
 import argparse
 import json
 import os
@@ -34,9 +35,11 @@ def print_report(session: Session, report: Report):
         print(ui.bullet(technique.name if technique else finding.technique_id,
                         t("skill_" + finding.skill) if finding.skill in SKILLS else finding.skill,
                         ui.YELLOW))
-        print(ui.under(t("you_wrote") + ui.short(session.messages[finding.message_index].text, 160), ui.DIM))
+        print(ui.under(t("you_wrote") + ui.short(session.messages[finding.message_index].text, 160),
+                       ui.DIM))
         print("\n" + ui.wrap(finding.problem, "    "))
-        print("\n" + ui.color("    " + t("next_time_v1" if finding.alternative else "next_time"), ui.ACCENT))
+        print("\n" + ui.color("    " + t("next_time_v1" if finding.alternative else "next_time"),
+                              ui.ACCENT))
         print(ui.quote(finding.advice))
         if finding.alternative:
             print("\n" + ui.color("    " + t("or_v2"), ui.ACCENT))
@@ -93,7 +96,8 @@ def cmd_analyze(args):
             print(ui.under(t("already_analyzed"), ui.DIM))
             print_report(session, db.get_latest_report(session.id))
         for number, session in enumerate(todo, 1):
-            lines = [(ui.short(session.title or session.id[:8], 70), ui.BOLD), (session.started_at[:10], ui.DIM)]
+            lines = [(ui.short(session.title or session.id[:8], 70), ui.BOLD),
+                     (session.started_at[:10], ui.DIM)]
             if len(todo) > 1:
                 lines.insert(0, (t("session_of", number=number, count=len(todo)), ui.ACCENT))
             print("\n" + ui.box(lines))
@@ -130,8 +134,8 @@ def show_choice(name: str, card: dict, save) -> tuple | None:
     picked = None if reply == "?" else int(reply[0]) - 1
     right = picked == card["correct"]
     back = save(picked, None if picked is None else not guess)
-    print("\n" + (ui.success(t("right_guess" if guess and back else "right")) if right else ui.color(
-        "  " + t("not_quite", number=card["correct"] + 1), ui.YELLOW)))
+    print("\n" + (ui.success(t("right_guess" if guess and back else "right")) if right
+                  else ui.color("  " + t("not_quite", number=card["correct"] + 1), ui.YELLOW)))
     print(ui.under(card["explanation"]))
     if not right:
         if card["quote"]:
@@ -151,7 +155,8 @@ def run_open(question: str, code: str, model: str) -> tuple | None:
     with ui.spinner(t("checking")):
         verdict, feedback = exercises.check_answer(question, code, reply, model=model)
     print("\n" + (ui.success(t("understood")) if verdict == "good"
-                  else ui.color("  " + t("almost" if verdict == "partial" else "not_yet"), ui.YELLOW)))
+                  else ui.color("  " + t("almost" if verdict == "partial" else "not_yet"),
+                                ui.YELLOW)))
     print(ui.under(feedback))
     return question, reply, verdict, feedback
 
@@ -177,7 +182,8 @@ NO_MATERIAL = 4
 
 
 def cmd_ask(args):
-    """For the Claude Code mod: print one question as JSON, or with --save store the answer from stdin."""
+    """For the Claude Code mod: print one question as JSON, or with --save store the answer from
+    stdin."""
     sys.stdout.reconfigure(encoding="utf-8")
     db = Storage(config.DB_PATH)
     try:
@@ -198,8 +204,8 @@ def cmd_ask(args):
         # NoMaterial is answered below
         material = quiz.prepare(read_sessions(args.project, enough=quiz.RECENT), args.project)
         name, code, context, asked, known = quiz.next_material(db, material)
-        choice = exercises.ask_choice(name, code, material.samples, model=args.model, context=context,
-                                      asked=asked, known=known)
+        choice = exercises.ask_choice(name, code, material.samples, model=args.model,
+                                      context=context, asked=asked, known=known)
         print(json.dumps({"file": name, **vars(choice)}, ensure_ascii=False))
     except quiz.NoMaterial as error:
         # Exit code 4: nothing to ask about yet, and no
@@ -228,7 +234,8 @@ def cmd_quiz(args):
             return quiz.start_choice(db, material, args.model)
         name, code, context, earlier, known = quiz.next_material(db, material)
         return quiz.Background(name, lambda: (code + "\n\n" + context, *exercises.ask_question(
-            name, code, material.samples, model=args.model, context=context, asked=earlier, known=known)))
+            name, code, material.samples, model=args.model, context=context, asked=earlier,
+            known=known)))
 
     try:
         for number in range(1, args.count + 1):
@@ -249,7 +256,8 @@ def cmd_quiz(args):
             # Make the next one now, unless it will be a
             # missed question asked again (no model needed).
             due = 0 if args.open else quiz.due_count(db, root)
-            if number < args.count and ahead is None and due <= (1 if card and card.get("review") else 0):
+            if (number < args.count and ahead is None
+                    and due <= (1 if card and card.get("review") else 0)):
                 ahead = start()
             if args.open:
                 result = run_open(question, code, args.model)
@@ -261,7 +269,8 @@ def cmd_quiz(args):
                     db.save_concept(str(root), question, job.name, concept, area)
             else:
                 result = show_choice(card["file"], card,
-                                     lambda picked, sure: review.record(db, root, card, picked, sure=sure))
+                                     lambda picked, sure: review.record(db, root, card, picked,
+                                                                        sure=sure))
                 if result is None:
                     break
                 good = result[0] == card["correct"]
@@ -288,7 +297,8 @@ def cmd_rate(args):
         for summary in db.list_sessions():
             report = db.get_latest_report(summary.id)
             todo += [(summary.id, f) for f in report.findings
-                     if (summary.id, f.message_index, f.technique_id) not in rated] if report else []
+                     if (summary.id, f.message_index, f.technique_id) not in rated
+                     ] if report else []
         if rated and not todo:
             print(ui.success(t("nothing_to_rate")))
         names = {x.id: x.name for x in load_techniques(lang=LANG)}
@@ -296,10 +306,12 @@ def cmd_rate(args):
             session = db.get_session(session_id)
             print(ui.bullet(t("finding_of", number=number, count=len(todo)),
                             ui.short(session.title or session.id[:8], 45)))
-            print(ui.under(t("you_wrote") + ui.short(session.messages[finding.message_index].text, 200), ui.DIM))
+            print(ui.under(t("you_wrote")
+                           + ui.short(session.messages[finding.message_index].text, 200), ui.DIM))
             print("\n" + ui.box([(names.get(finding.technique_id, finding.technique_id), ui.BOLD),
                                  (finding.problem, "")], ui.YELLOW))
-            versions = [finding.advice, finding.alternative] if finding.alternative else [finding.advice]
+            versions = ([finding.advice, finding.alternative] if finding.alternative
+                        else [finding.advice])
             for version, advice in enumerate(versions, 1):
                 print("\n" + ui.color("    " + (t("version", number=version) if finding.alternative
                                                 else t("next_time")), ui.ACCENT))
@@ -337,7 +349,8 @@ def cmd_hook(args):
     try:
         hook.remove(args.project)
     except ValueError:
-        sys.exit(f"{hook.settings_path(args.project)} is not valid JSON. Fix it first; nothing was changed.")
+        sys.exit(f"{hook.settings_path(args.project)} is not "
+                 f"valid JSON. Fix it first; nothing was changed.")
     print(ui.success("The old hook is removed from this project."))
 
 
@@ -406,7 +419,8 @@ def choose_project(sessions: list[Session]) -> str | None:
         return None
     print(ui.bullet(t("pick_folder")))
     for number, (project, sessions_count) in enumerate(projects, 1):
-        print("  " + ui.color(str(number), ui.ACCENT) + f"  {ui.short(Path(project).name or project, 30):32}"
+        print("  " + ui.color(str(number), ui.ACCENT)
+              + f"  {ui.short(Path(project).name or project, 30):32}"
               + ui.color(f"{count(sessions_count, 'session'):11} {ui.short(project, 40)}", ui.DIM))
     while True:
         try:
@@ -425,7 +439,8 @@ def suggestion(db: Storage, sessions: list[Session], project: str) -> str | None
     new = sum(is_new(db, s) for s in mine)
     if new:
         return t("todo_new", count=count(new, "new_session"))
-    due = len(db.due_reviews(str(Path(project).resolve()), datetime.now(timezone.utc).isoformat(timespec="seconds")))
+    due = len(db.due_reviews(str(Path(project).resolve()),
+                             datetime.now(timezone.utc).isoformat(timespec="seconds")))
     if due:
         return t("todo_due", count=due)
     if mine:
@@ -456,10 +471,13 @@ def cmd_menu(parser: argparse.ArgumentParser):
             shown = project
         print()
         # The dashboard is the main place: it reviews sessions and asks questions too.
-        there = ui.color(" · " + t("menu_there", todo=todo[:1].lower() + todo[1:]), ui.DIM) if todo else ""
-        print("  " + ui.color(ui.sym("enter"), ui.ACCENT) + "  " + ui.color(t("menu_open"), ui.BOLD) + there)
+        there = (ui.color(" · " + t("menu_there", todo=todo[:1].lower() + todo[1:]), ui.DIM)
+                 if todo else "")
+        print("  " + ui.color(ui.sym("enter"), ui.ACCENT) + "  " + ui.color(t("menu_open"), ui.BOLD)
+              + there)
         for number, (name, label, _) in enumerate(MENU, 1):
-            print("  " + ui.color(f"{number}", ui.ACCENT) + f"  {name:11}" + ui.color(t(label), ui.DIM))
+            print("  " + ui.color(f"{number}", ui.ACCENT) + f"  {name:11}"
+                  + ui.color(t(label), ui.DIM))
         try:
             reply = ui.ask(t("menu_hint_enter")).lower()
         except (KeyboardInterrupt, EOFError):
@@ -490,7 +508,8 @@ def cmd_menu(parser: argparse.ArgumentParser):
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="projectale", description="A coach for building software with AI.")
+    parser = argparse.ArgumentParser(prog="projectale",
+                                     description="A coach for building software with AI.")
     commands = parser.add_subparsers(metavar="command")
 
     p = commands.add_parser("projects", help="list folders that have Claude Code sessions")
@@ -499,8 +518,10 @@ def build_parser() -> argparse.ArgumentParser:
     p = commands.add_parser("analyze", help="analyze recent sessions of one project")
     p.add_argument("--project", default=os.getcwd(), help="project folder (default: current)")
     p.add_argument("--last", type=int, default=1, help="how many sessions (default: 1)")
-    p.add_argument("--again", action="store_true", help="analyze again sessions that were already analyzed")
-    p.add_argument("--allow", action="store_true", help="you agreed that Claude reads this project's sessions")
+    p.add_argument("--again", action="store_true",
+                   help="analyze again sessions that were already analyzed")
+    p.add_argument("--allow", action="store_true",
+                   help="you agreed that Claude reads this project's sessions")
     p.add_argument("--model", default="sonnet", help="Claude model (default: sonnet)")
     p.set_defaults(run=cmd_analyze)
 
@@ -509,7 +530,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--count", type=int, default=3, help="how many questions (default: 3)")
     p.add_argument("--model", default="sonnet", help="Claude model (default: sonnet)")
     p.add_argument("--open", action="store_true", help="answer in your own words instead of 1/2/3")
-    p.add_argument("--allow", action="store_true", help="you agreed that Claude reads parts of this project's code")
+    p.add_argument("--allow", action="store_true",
+                   help="you agreed that Claude reads parts of this project's code")
     p.set_defaults(run=cmd_quiz)
 
     p = commands.add_parser("ask")  # used by the Claude Code mod, not listed in the help
@@ -526,12 +548,14 @@ def build_parser() -> argparse.ArgumentParser:
     p = commands.add_parser("rate", help="mark findings as right or wrong (measures accuracy)")
     p.set_defaults(run=cmd_rate)
 
-    p = commands.add_parser("feedback", help="open a filled-in GitHub issue with your comment and ratings; you press Submit")
+    p = commands.add_parser("feedback", help="open a filled-in GitHub issue with your comment and "
+                                             "ratings; you press Submit")
     p.set_defaults(run=cmd_feedback)
 
     p = commands.add_parser("dashboard", help="open the local website with reports (the default)")
     p.add_argument("--port", type=int, default=8765)
-    p.add_argument("--project", default=os.getcwd(), help="project folder shown first (default: current)")
+    p.add_argument("--project", default=os.getcwd(),
+                   help="project folder shown first (default: current)")
     p.set_defaults(run=cmd_dashboard)
 
     p = commands.add_parser("menu", help="the menu in the terminal, for those who prefer it")
