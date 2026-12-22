@@ -29,7 +29,7 @@ It is not a course from zero. It is for people who already build with an AI agen
 3. **Plan.** With `/projectale plan on`, Claude starts each task by saying how it understood you: the goal, the steps, what it assumes and how it will check. On a large task it waits for your yes.
 4. **Repeat.** Missed questions come back after 3, 10 and 20 days. A right answer marked as a guess comes back too.
 
-**Grounded in practice.** Every finding is tied to one of 49 practices from the Claude Code, OpenAI and Google documentation, with a link to its source. The review only names what it can point to in the session.
+**Grounded in practice.** Every finding is tied to one of 123 practices from the Claude Code, OpenAI and Google documentation, with a link to its source. The review only names what it can point to in the session.
 
 **See what you left out.** The plan's "I'm assuming" line shows what your message did not say. That is usually the gap a review would point to later, and you see it while it is still cheap to fix.
 
