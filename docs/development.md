@@ -2,6 +2,8 @@
 
 [Русский](development.ru.md) · [Documentation](README.md)
 
+If you want the big picture first, there's a diagram of [how the parts fit together](README.md#how-it-fits-together), and [AGENTS.md](../AGENTS.md) has the data flow and a table of the key files.
+
 Run the tests:
 
 ```
