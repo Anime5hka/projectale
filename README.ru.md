@@ -9,6 +9,13 @@
 <p align="center"><strong>Тренер для тех, кто делает программы с ИИ.</strong></p>
 
 <p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0b6e6a?style=flat-square" alt="Лицензия MIT"></a>
+  <a href="https://github.com/Anime5hka/projectale/releases"><img src="https://img.shields.io/github/v/release/Anime5hka/projectale?include_prereleases&amp;style=flat-square&amp;color=0b6e6a" alt="Версия на GitHub"></a>
+  <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.10%2B-0b6e6a?style=flat-square" alt="Python 3.10+"></a>
+  <a href="docs/claude-code.ru.md"><img src="https://img.shields.io/badge/Claude%20Code-plugin-0b6e6a?style=flat-square" alt="Плагин для Claude Code"></a>
+</p>
+
+<p align="center">
   <a href="#установка">Установка</a> ·
   <a href="#как-это-работает">Как это работает</a> ·
   <a href="docs/README.ru.md">Документация</a> ·
