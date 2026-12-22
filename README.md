@@ -58,6 +58,16 @@ Every concept you were asked about goes into a knowledge graph: known well, lear
 - **Start:** restart Claude Code, then type `/projectale on` in a project.
 - **Update:** `claude plugin update projectale@projectale` in a terminal, then restart Claude Code.
 
+**Let your agent install it.** Paste this into Claude Code, or any other agent that can use a terminal. It'll go through the steps and tell you what it did.
+
+```text
+Install Projectale, the Claude Code plugin, and turn it on in this project.
+Follow SKILL.md and docs/claude-code.md from https://github.com/Anime5hka/projectale
+Ask me before you allow this project for Projectale.
+Never paste keys, tokens or passwords into commands, issues or this chat.
+Then check that it works and tell me what you did.
+```
+
 The first question comes after Claude has edited code in that folder. See [Inside Claude Code](docs/claude-code.md) for keys and commands, and [terminal commands](docs/terminal.md) to use Projectale without the plugin.
 
 ## Your data
