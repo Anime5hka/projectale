@@ -16,7 +16,7 @@ export type Card =
   | { status: 'hint' } // the last session here can be analyzed
   | { status: 'failed'; message: string } // the person has to act: log in, wait for limits
   | { status: 'loading' }
-  | { status: 'asked'; question: Question; guessing?: boolean } // guessing: the person marked a guess
+  | { status: 'asked'; question: Question; guessing?: boolean; returned?: boolean } // guessing: the person marked a guess; returned: closed unanswered once and asked again
   | { status: 'answered'; question: Question; picked: number | null; guessing?: boolean; back?: boolean } // back: it comes back later
 
 declare module 'claude-code' {

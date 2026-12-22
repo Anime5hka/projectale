@@ -144,8 +144,71 @@ async function projectale($: EngineInterface, args: string[], stdin?: string, ti
 const failure = (ran: { exitCode: number; stderr: string }) =>
   ran.stderr.trim().split(/\r?\n/).pop() || `exit code ${ran.exitCode}`
 
+// A question closed with 0 before it was answered comes back once, in place of a new one, so no
+// limits are spent on another. It is kept per project with a digest of its file, and dropped when its
+// code has changed, by the rules of projectale/review.py for questions asked again.
+type Closed = { question: Question; digest: string }
+const ARCHITECTURE = 'Project architecture' // projectale/exercises.py: the concept of questions on the project itself
+
+// FNV-1a: only tells whether the file changed since the question was closed.
+function digest(code: string) {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < code.length; i++) hash = Math.imul(hash ^ code.charCodeAt(i), 0x01000193)
+  return (hash >>> 0).toString(16)
+}
+
+// As find_quote in projectale/exercises.py: the quoted lines as they stand in the code, or "".
+function findQuote(quote: string, code: string) {
+  const wanted = quote.trim().split(/\r?\n/).map(line => line.trim()).slice(0, 4)
+  if (!wanted.some(Boolean)) return ''
+  const lines = code.split(/\r?\n/)
+  for (let start = 0; start + wanted.length <= lines.length; start++) {
+    const found = lines.slice(start, start + wanted.length)
+    if (!found.every((line, i) => line.trim() === wanted[i])) continue
+    const indent = Math.min(...found.filter(line => line.trim()).map(line => line.length - line.trimStart().length))
+    return found.map(line => line.slice(indent)).join('\n')
+  }
+  return ''
+}
+
+async function readCode($: EngineInterface, file: string): Promise<string | null> {
+  try {
+    return String(await $.fs.read(`${await $.session.cwd()}/${file}`))
+  } catch {
+    return null // the file is gone
+  }
+}
+
+async function keepClosed($: EngineInterface, question: Question) {
+  const code = await readCode($, question.file)
+  const closed: Closed = { question, digest: code === null ? '' : digest(code) }
+  await $.store.set(`closed:${await $.session.cwd()}`, closed)
+}
+
+// The question closed unanswered here, taken once, if its answer still holds (next_due in review.py).
+async function takeClosed($: EngineInterface): Promise<Question | null> {
+  const key = `closed:${await $.session.cwd()}`
+  const closed = (await $.store.get(key)) as Closed | undefined
+  if (!closed?.question) return null
+  await $.store.delete(key)
+  const { question } = closed
+  const code = await readCode($, question.file)
+  // General knowledge stays true when the code changes; only the quote must still be there to be shown.
+  if (question.concept && question.concept !== ARCHITECTURE) {
+    return { ...question, quote: code === null ? '' : findQuote(question.quote, code) }
+  }
+  const holds = code !== null && (question.quote ? findQuote(question.quote, code) !== '' : digest(code) === closed.digest)
+  return holds ? question : null
+}
+
 async function fetchQuestion($: EngineInterface) {
   try {
+    const back = await takeClosed($)
+    if (back) {
+      await update($, card, (current): Card | null =>
+        (current?.status === 'loading' ? { status: 'asked', question: back, returned: true } : current))
+      return
+    }
     const ran = await projectale($, ['ask', '--project', await $.session.cwd()])
     if (ran.exitCode === NEEDS_ACTION) throw new NeedsAction(ran.stderr.trim().split(/\r?\n/)[0])
     if (ran.exitCode === NO_MATERIAL) throw new NoMaterial(ran.stderr.trim().split(/\r?\n/)[0])
@@ -399,7 +462,11 @@ export const register: Register = on => {
             <Text>   </Text>
             <Button key="guess" plain hotkey="5" label={guessing ? label.guessing : label.guess} onPress={toggle} />
             <Text>   </Text>
-            <Button key="close" plain hotkey="0" label={label.close} onPress={close} />
+            <Button key="close" plain hotkey="0" label={label.close} onPress={async () => {
+              await close()
+              // Unanswered: it comes back once, at the next question. Closed again, it is dropped.
+              if (!current.returned) await keepClosed($, question)
+            }} />
           </Box>
         </Box>
       )
