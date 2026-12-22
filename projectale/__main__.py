@@ -195,13 +195,15 @@ def cmd_ask(args):
         # The mod runs this only in projects where the person typed /projectale on: that is consent.
         if consent.needed(db, args.project):
             db.allow(args.project, quiz.now_stamp())
-        material = quiz.prepare(read_sessions(args.project, enough=quiz.RECENT), args.project)  # NoMaterial is answered below
+        # NoMaterial is answered below
+        material = quiz.prepare(read_sessions(args.project, enough=quiz.RECENT), args.project)
         name, code, context, asked, known = quiz.next_material(db, material)
         choice = exercises.ask_choice(name, code, material.samples, model=args.model, context=context,
                                       asked=asked, known=known)
         print(json.dumps({"file": name, **vars(choice)}, ensure_ascii=False))
     except quiz.NoMaterial as error:
-        # Exit code 4: nothing to ask about yet, and no model was called; the plugin may try again soon.
+        # Exit code 4: nothing to ask about yet, and no
+        # model was called; the plugin may try again soon.
         print(error, file=sys.stderr)
         sys.exit(NO_MATERIAL)
     except LLMError as error:
@@ -244,7 +246,8 @@ def cmd_quiz(args):
                 else:
                     card, question = result, result["question"]
                 material.asked.append(question)
-            # Make the next one now, unless it will be a missed question asked again (no model needed).
+            # Make the next one now, unless it will be a
+            # missed question asked again (no model needed).
             due = 0 if args.open else quiz.due_count(db, root)
             if number < args.count and ahead is None and due <= (1 if card and card.get("review") else 0):
                 ahead = start()

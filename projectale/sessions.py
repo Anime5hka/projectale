@@ -5,7 +5,8 @@ from projectale.adapters import claude_code
 from projectale.models import Session, folder_key
 from projectale.storage import Storage
 
-MAX_NEW = 5  # sessions reviewed in one go from the menu or the dashboard: each one uses the person's limits
+# Sessions reviewed in one go from the menu or the dashboard: each one uses the person's limits
+MAX_NEW = 5
 
 
 # path -> (modification time, size, parsed session): logs can be gigabytes, and the dashboard

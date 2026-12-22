@@ -28,7 +28,8 @@ class MasteryTest(unittest.TestCase):
         self.assertEqual(level([0.0]), (0.0, "weak"))
         self.assertEqual(level([1.0])[1], "learning")  # one answer can be luck
         self.assertEqual(level([1.0, 1.0], [1, 4])[1], "strong")
-        self.assertEqual(level([1.0, 1.0], [1, 3])[1], "learning")  # two days apart: not yet remembered
+        # Two days apart: not yet remembered
+        self.assertEqual(level([1.0, 1.0], [1, 3])[1], "learning")
         self.assertEqual(level([1.0, 1.0], [1, 1])[1], "learning")
         # three days of time, not three dates: late on the 1st to just after midnight on the 4th
         late = knowledge.mastery([1.0, 1.0], ["2026-12-01T23:30:00+00:00", "2026-12-04T00:10:00+00:00"])
@@ -194,7 +195,8 @@ if __name__ == "__main__":
 
 class ScriptTest(unittest.TestCase):
     def test_chart_tooltips_skip_the_knowledge_graph(self):
-        # The graph is a .chart too, without the findings chart's data: a bare ".chart" broke the page's script.
+        # The graph is a .chart too, without the findings
+        # chart's data: a bare ".chart" broke the page's script.
         script = (Path(__file__).parent.parent / "projectale" / "dashboard.js").read_text(encoding="utf-8")
         self.assertNotIn('querySelectorAll(".chart")', script)
 

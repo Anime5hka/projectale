@@ -23,7 +23,8 @@ from projectale.redact import MARGIN, has_private_key, redact, redact_start, red
 MAX_CODE = 6000  # characters of one file sent to the model
 MAX_FILE_BYTES = 2_000_000
 VERDICTS = ("good", "partial", "missed")
-EDIT_TOOLS = ("Edit", "Write", "NotebookEdit", "Bash edit")  # "Bash edit": see adapters/claude_code.py
+# "Bash edit": see adapters/claude_code.py
+EDIT_TOOLS = ("Edit", "Write", "NotebookEdit", "Bash edit")
 CODE_SUFFIXES = {".py", ".js", ".jsx", ".ts", ".tsx", ".java", ".kt", ".go", ".rs", ".c", ".h", ".cpp",
                  ".cs", ".php", ".rb", ".swift", ".dart", ".html", ".css", ".sql", ".sh", ".vue", ".svelte"}
 SECRET_NAMES = ("secret", "credential", ".env", "id_rsa")
@@ -33,23 +34,27 @@ SKIP_DIRS = {"node_modules", "venv", "env", "__pycache__", "dist", "build", "tar
 SHELL_TOOLS = ("Bash", "PowerShell")
 MAX_SCAN = 5000  # code files looked at when searching for ones changed by a shell command
 MAX_LISTED = 200_000  # names of any kind walked past, code or not
-MAX_FILES = 100  # the newest edited files kept: a question picks from the 10 newest, and linking them is quadratic
+# The newest edited files kept: a question picks from the 10 newest, and linking them is quadratic
+MAX_FILES = 100
 # Lines that can name another file of the project.
 LINK_LINE = re.compile(r"^\s*(from|import|#include|use )|require\(|import\(|src=|href=|with_name\(")
 # Lines that show what a file offers to others.
 OUTLINE_LINE = re.compile(r"^\s*(export |public |async )*(def|class|function|func|fn|interface|struct)\b")
 MAX_OUTLINE = 900   # characters per related file
-MAX_KNOWN = 600  # concept names offered for reuse; past the cut, late names in the alphabet would come back as new spellings
+# Concept names offered for reuse; past the cut, late
+# names in the alphabet would come back as new spellings
+MAX_KNOWN = 600
 MAX_RELATED = 3
 
 ARCHITECTURE_SHARE = 0.2  # part of the questions that are about how the project's files connect
 ARCHITECTURE = "Project architecture"  # the concept of those questions
-# Areas of concept questions. "Architecture" belongs to questions about the person's own project only,
-# so a general idea such as atomic writes or MVC goes to "Software design" instead.
+# Areas of concept questions. "Architecture" belongs to questions about the person's own project
+# only, so a general idea such as atomic writes or MVC goes to "Software design" instead.
 AREAS = ("Python", "JavaScript", "Databases", "Web & HTTP", "Security", "Testing", "Git", "Frontend",
          "Software design", "Tools")
 
-# Most questions: general knowledge of a concept the code uses, so the person learns more than their project.
+# Most questions: general knowledge of a concept the code
+# uses, so the person learns more than their project.
 CONCEPT_ABOUT = """Test general knowledge, not memory of this project. Pick ONE concept or technology that the
 code in <code> really uses, for example async/await, SQL JOIN, JWT vs server sessions, CORS, list
 comprehension, HTTP status codes, React state, atomic file writes. Ask how it works, when to use it or
@@ -78,8 +83,8 @@ shown: if a connection is not visible, do not assume it. Do not repeat a questio
 
 
 def _language(russian: bool, texts: str) -> str:
-    # Russian is named only to those who write it: naming it to everyone made a question come in Russian
-    # now and then in an English project.
+    # Russian is named only to those who write it: naming it to everyone made a question come in
+    # Russian now and then in an English project.
     return (f"Write {texts} in Russian, informally, as «ты»" if russian
             else f"Write {texts} in the same language as <person_writes>")
 
@@ -153,7 +158,8 @@ def edited_files(sessions: list[Session], project: str) -> list[Path]:
 def is_safe_code(path: Path, root: Path) -> bool:
     """A code file inside the project whose path does not say it holds secrets."""
     return (path.is_relative_to(root) and path.is_file() and path.suffix.lower() in CODE_SUFFIXES
-            and path.stat().st_size <= MAX_FILE_BYTES  # a bundle or generated file, too big to read for one question
+            # A bundle or generated file, too big to read for one question
+            and path.stat().st_size <= MAX_FILE_BYTES
             # config/secrets/prod.js too: the folder can say it as well as the name
             and not any(word in part.lower() for part in path.relative_to(root).parts for word in SECRET_NAMES))
 
@@ -223,8 +229,8 @@ def changed_during(sessions: list[Session], root: Path) -> list[Path]:
                 status = path.lstat()
             except OSError:
                 continue
-            # A link could lead out of the project or into a secrets folder: links are skipped, and the
-            # resolved path of a file in a linked folder is checked.
+            # A link could lead out of the project or into a secrets folder: links are skipped, and
+            # the resolved path of a file in a linked folder is checked.
             changed = datetime.fromtimestamp(status.st_mtime).astimezone()
             if not stat.S_ISLNK(status.st_mode) and _inside(changed, windows):
                 resolved = path.resolve()
@@ -242,7 +248,8 @@ def find_links(files: list[Path]) -> dict[Path, list[Path]]:
         text = path.read_text(encoding="utf-8", errors="replace")
         lines = "\n".join(line for line in text.splitlines() if LINK_LINE.search(line))
         links[path] = [other for other in files if other != path and other.stem != "__init__"
-                       # "config" or "dashboard.css"; a same-named file of another kind needs its suffix
+                       # "config" or "dashboard.css"; a same-named
+                       # file of another kind needs its suffix
                        and re.search(rf"(?<![\w-]){re.escape(other.stem)}"
                                      + (rf"(?!\w|\.(?!{other.suffix[1:]}\b)\w+['\"])"
                                         if other.suffix == path.suffix else re.escape(other.suffix)), lines)]
@@ -284,8 +291,8 @@ def read_code(path: Path) -> str:
     """The start of the file, or a random window of a long one, with secrets hidden."""
     code = path.read_text(encoding="utf-8", errors="replace")
     if len(code) > MAX_CODE + 2 * MARGIN and not has_private_key(code):
-        # Only the window is redacted: redacting a file of megabytes takes seconds. Starting at least a
-        # margin before the end, it stays full length after secrets in it shrink.
+        # Only the window is redacted: redacting a file of megabytes takes seconds. Starting at
+        # least a margin before the end, it stays full length after secrets in it shrink.
         start = code.rfind("\n", 0, random.randrange(len(code) - MAX_CODE - MARGIN)) + 1
         return redact_window(code, start, MAX_CODE)[:MAX_CODE]
     code = redact(code)

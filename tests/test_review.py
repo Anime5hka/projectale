@@ -41,7 +41,8 @@ class ReviewTest(unittest.TestCase):
         self.assertTrue(review.record(self.db, self.root, CARD, 1, START))
         self.assertFalse(review.record(self.db, self.root, CARD, 0, START))  # right: done
         gone = {**CARD, "file": "gone.py", "question": "Where else?"}
-        self.assertFalse(review.record(self.db, self.root, gone, 1, START))  # nothing left to ask about
+        # Nothing left to ask about
+        self.assertFalse(review.record(self.db, self.root, gone, 1, START))
 
     def test_right_guesses_are_never_known_well(self):
         card = {**CARD, "concept": "File I/O", "area": "Python"}
@@ -63,7 +64,8 @@ class ReviewTest(unittest.TestCase):
         day = START
         day = answer(day + review.STEPS[0], right=True)          # 3 days: right
         self.assertIsNone(review.next_due(self.db, self.root, day + review.STEPS[1] - timedelta(seconds=1)))
-        day = answer(day + review.STEPS[1], right=False)         # 10 days later: missed, back to 3 days
+        # 10 days later: missed, back to 3 days
+        day = answer(day + review.STEPS[1], right=False)
         self.assertIsNone(review.next_due(self.db, self.root, day + review.STEPS[0] - timedelta(seconds=1)))
         for step in review.STEPS:                                # 3, 10, 20: right every time
             day = answer(day + step, right=True)
@@ -78,7 +80,8 @@ class ReviewTest(unittest.TestCase):
         review.record(self.db, self.root, again, again["correct"], LATER)
         self.assertEqual(self.db.concept_names(), ["atomic file writes"])
         self.assertEqual([row[0] for row in self.db.knowledge()], ["atomic file writes"] * 2)
-        review.record(self.db, self.root, {**CARD, "question": "Other?"}, 0, LATER)  # no concept: none saved
+        # No concept: none saved
+        review.record(self.db, self.root, {**CARD, "question": "Other?"}, 0, LATER)
         self.assertEqual(self.db.concept_names(), ["atomic file writes"])
 
     def test_right_answers_are_not_repeated(self):
@@ -106,7 +109,8 @@ class ReviewTest(unittest.TestCase):
         review.record(self.db, self.root, again, None, LATER)  # missed again, the file is gone
         self.assertIsNone(review.next_due(self.db, self.root, LATER))
         self.assertIsNotNone(review.next_due(self.db, self.root, LATER + review.DELAY))
-        review.record(self.db, self.root, {**card, "question": "New?"}, None, LATER)  # missed with no file
+        # Missed with no file
+        review.record(self.db, self.root, {**card, "question": "New?"}, None, LATER)
         self.assertIsNotNone(review.next_due(self.db, self.root, LATER + review.DELAY * 2))
 
     def test_an_architecture_question_still_needs_the_same_code(self):

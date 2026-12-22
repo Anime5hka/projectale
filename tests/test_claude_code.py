@@ -106,7 +106,8 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
         self.assertEqual(len(s.messages), 1)
 
     def test_records_of_another_shape_are_skipped(self):
-        # One odd record must not break every question and page: a newer Claude Code or a damaged file.
+        # One odd record must not break every question and
+        # page: a newer Claude Code or a damaged file.
         odd = [5, "text", None, [1], {"type": "user", "message": None}, {"type": "user", "message": {"content": [7]}},
                {"type": "assistant", "message": {"content": [{"type": "text", "text": 5}]}},
                {"type": "user", "timestamp": 12, "cwd": ["x"], "message": {"content": "typed"}},

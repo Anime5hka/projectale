@@ -20,8 +20,9 @@ from projectale.techniques import load_frameworks, load_techniques
 
 STYLE_PATH = Path(__file__).with_name("dashboard.css")
 SCRIPT_PATH = Path(__file__).with_name("dashboard.js")
-# Only our own script may run, it may talk only to this server, and nothing is loaded from other sites.
-# No other page may show it in a frame: an invisible one would let a site click "Allow" for the person.
+# Only our own script may run, it may talk only to this server, and nothing is loaded from
+# other sites. No other page may show it in a frame: an invisible one would let a site click
+# "Allow" for the person.
 CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'"
 # Replaced by the server with a secret per run, so other sites cannot send ratings.
 TOKEN_SLOT = "%projectale-token%"
@@ -545,7 +546,8 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
                 ask=ask_claude) -> ThreadingHTTPServer:
     """project: the folder the dashboard was started in, chosen first on the questions page."""
     token = secrets.token_urlsafe(24)
-    known = {"sessions": None}  # read on opening the questions page: reading every log takes seconds
+    # Read on opening the questions page: reading every log takes seconds
+    known = {"sessions": None}
 
     def current_sessions():
         found = known["sessions"]
@@ -653,7 +655,8 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
             self.reply(html.replace(TOKEN_SLOT, token, 1).encode("utf-8", errors="replace"), "text/html")
 
         def do_POST(self):
-            # Other sites cannot read the token, and a custom header needs a CORS check we never pass.
+            # Other sites cannot read the token, and a custom
+            # header needs a CORS check we never pass.
             path = urlparse(self.path).path
             if (not self.local_host() or path not in ("/rate", "/quiz/next", "/quiz/poll", "/quiz/answer",
                                                        "/analyze/new", "/analyze/start", "/analyze/poll", "/consent")

@@ -112,7 +112,8 @@ class ExercisesTest(unittest.TestCase):
         self.assertEqual(len(windows), 2)  # the first two commands overlap
         for minute, inside in ((0, True), (1.5, True), (50, False), (100.5, True), (102, False), (-1, False)):
             self.assertEqual(_inside(t + timedelta(minutes=minute), windows), inside, minute)
-        # A long script: another tool ran alongside and finished first; the window lasts to its own result.
+        # A long script: another tool ran alongside and
+        # finished first; the window lasts to its own result.
         parallel = [Message("assistant", "tool_use", "python3 long.py", t.isoformat(), "Bash", "b1"),
                     Message("assistant", "tool_use", "a.py", (t + timedelta(seconds=1)).isoformat(), "Read", "r1"),
                     Message("user", "tool_result", "x", (t + timedelta(seconds=2)).isoformat(), tool_id="r1"),
@@ -139,7 +140,8 @@ class ExercisesTest(unittest.TestCase):
                     Message("assistant", "tool_use", "x", t.isoformat(), "Bash", "b"),
                     Message("user", "tool_result", "ok", (t + timedelta(hours=5)).isoformat(), tool_id="b")]
         windows = _shell_windows([Session("s", "claude_code", "/p", messages=messages)])
-        self.assertEqual(len(windows), 1)  # a result hours later is a stamp gone wrong: only the call's moment
+        # A result hours later is a stamp gone wrong: only the call's moment
+        self.assertEqual(len(windows), 1)
         self.assertFalse(_inside(t + timedelta(hours=2), windows))
         now = time.time()
         for i in range(5):
@@ -166,7 +168,8 @@ class ExercisesTest(unittest.TestCase):
         self.assertEqual(edited_files([session], str(self.root)), [])
 
     def test_a_flood_of_changed_files_is_cut_to_the_newest(self):
-        # The AI cloned a repo into the project: thousands of fresh files, and linking them is quadratic.
+        # The AI cloned a repo into the project: thousands
+        # of fresh files, and linking them is quadratic.
         from projectale.exercises import MAX_FILES
         paths = [self.write(self.root / "src" / f"m{i}.py") for i in range(MAX_FILES + 30)]
         files = edited_files([self.session(*paths)], str(self.root))
@@ -202,7 +205,8 @@ class ExercisesTest(unittest.TestCase):
         key = "-----BEGIN RSA PRIVATE KEY-----\n" + "QUJD\n" * 4000 + "-----END RSA PRIVATE KEY-----\n"
         self.write(path, "x = 1\n" * 2000 + key + "y = 2\n" * 2000)
         for _ in range(20):
-            self.assertNotIn("QUJD", read_code(path))  # a window never starts inside the key unredacted
+            # A window never starts inside the key unredacted
+            self.assertNotIn("QUJD", read_code(path))
 
     def test_a_window_never_ends_or_starts_on_half_a_secret(self):
         import random
@@ -269,7 +273,8 @@ class ExercisesTest(unittest.TestCase):
         self.assertNotIn('"options"', question_prompt(False) + question_prompt(True))
 
     def test_russian_is_named_only_to_those_who_write_it(self):
-        # Naming Russian to everyone made a question come in Russian now and then in an English project.
+        # Naming Russian to everyone made a question come
+        # in Russian now and then in an English project.
         prompts = []
 
         def ask(prompt, model):
@@ -293,7 +298,8 @@ class ExercisesTest(unittest.TestCase):
         self.assertEqual((choice.concept, choice.area), (ARCHITECTURE, "Architecture"))
 
     def test_an_architecture_question_always_has_the_architecture_concept(self):
-        # The prompt says "always"; a model that names something else must not scatter them in the graph.
+        # The prompt says "always"; a model that names
+        # something else must not scatter them in the graph.
         for extra in ({"concept": "Data flow", "area": "Python"}, {"concept": "project architecture", "area": ""}):
             reply = json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.", **extra})
             choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply, architecture=True)

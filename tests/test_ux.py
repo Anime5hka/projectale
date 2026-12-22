@@ -60,7 +60,8 @@ class LanguageTest(unittest.TestCase):
         ids = {x.id for x in load_techniques()} | {x.id for x in load_frameworks()}
         self.assertEqual(set(names), ids)
         self.assertEqual(load_techniques(lang="ru")[0].name, names[load_techniques()[0].id]["name"])
-        self.assertNotIn("Пре-мортем", [x.name for x in load_frameworks()])  # the analyzer reads English
+        # The analyzer reads English
+        self.assertNotIn("Пре-мортем", [x.name for x in load_frameworks()])
 
     def test_russian_dashboard(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(i18n, "LANG", "ru"):
@@ -231,7 +232,8 @@ class BrowserQuizTest(unittest.TestCase):
         self.assertFalse(result["right"])
         self.assertEqual(reply["card"]["options"][result["correct"]], "In a file")
         self.assertIn("write_text", result["quote"])
-        self.assertEqual(self.post("/quiz/answer", {"id": reply["id"], "picked": 0}), 400)  # only once
+        # Only once
+        self.assertEqual(self.post("/quiz/answer", {"id": reply["id"], "picked": 0}), 400)
 
         with Storage(self.db_path) as db:
             self.assertEqual(db.list_exercises()[0].verdict, "missed")
@@ -266,14 +268,16 @@ class BrowserQuizTest(unittest.TestCase):
         self.assertTrue(self.post("/quiz/answer", {"id": again["id"], "picked": right, "sure": False})["right"])
         with Storage(self.db_path) as db:
             self.assertEqual(db.sure_but_wrong(), [])  # the latest answer was right
-            self.assertEqual(len(db.due_reviews(str(self.root), "2100-01-01")), 1)  # a guess is not known yet
+            # A guess is not known yet
+            self.assertEqual(len(db.due_reviews(str(self.root), "2100-01-01")), 1)
 
     def test_asks_once_before_sending_anything(self):
         reply = self.post("/quiz/next", {"project": str(self.root), "left": 0})
         self.assertEqual(reply["status"], "consent")
         self.assertIn("Nothing is sent to us", reply["text"])
         self.assertEqual(self.asked, [])
-        self.assertEqual(self.post("/consent", {"project": str(self.root.parent)}), 400)  # only known folders
+        # Only known folders
+        self.assertEqual(self.post("/consent", {"project": str(self.root.parent)}), 400)
         self.assertEqual(self.post("/consent", {"project": str(self.root)}, token="x"), 403)
         self.assertEqual(self.card(left=0)["status"], "done")
         with Storage(self.db_path) as db:
@@ -500,7 +504,8 @@ class EnoughSessionsTest(unittest.TestCase):
                 mock.patch.dict(sessions._parsed, clear=True), \
                 mock.patch("projectale.adapters.claude_code.parse_session",
                            wraps=sessions.claude_code.parse_session) as parse:
-            folder = Path(tmp) / "elsewhere"  # a name that does not match the project: all logs are candidates
+            # A name that does not match the project: all logs are candidates
+            folder = Path(tmp) / "elsewhere"
             folder.mkdir()
             now = time.time()
             for i, (cwd, text) in enumerate([("/p", "old one"), ("/other", "not mine"), ("/p", "/clear"),
@@ -598,7 +603,8 @@ class OpenQuizTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
             for is_open in (False, True):
-                material = quiz.Material(root, [root / "gone.py"], {}, "hi")  # the AI deleted it meanwhile
+                # The AI deleted it meanwhile
+                material = quiz.Material(root, [root / "gone.py"], {}, "hi")
                 args = Namespace(project=str(root), count=1, model="m", open=is_open, allow=True)
                 with mock.patch.object(config, "DB_PATH", root / "t.db"), \
                         mock.patch.object(cli, "prepare_quiz", return_value=material), \
@@ -748,7 +754,8 @@ class RateAndFeedbackTest(unittest.TestCase):
         return out.getvalue()
 
     def test_rating_saves_right_wrong_and_the_chosen_version(self):
-        # "x" is not a key and is asked again; "n" asks what was wrong; "2" rates right and picks version 2
+        # "x" is not a key and is asked again; "n" asks what
+        # was wrong; "2" rates right and picks version 2
         self.run_with(self.cli.cmd_rate, ["x", "n", "too picky", "2"])
         with Storage(self.db_path) as db:
             self.assertEqual(db.get_ratings(), {("s1", 0, "specific-prompt"): False, ("s1", 1, "give-a-check"): True})
@@ -774,7 +781,8 @@ class RateAndFeedbackTest(unittest.TestCase):
 
     def test_feedback_opens_the_prefilled_issue_only_on_yes(self):
         with mock.patch.object(self.cli.webbrowser, "open") as browser:
-            self.run_with(self.cli.cmd_feedback, ["nice", "y"], data_dir=self.root)  # no ratings: no texts question
+            # No ratings: no texts question
+            self.run_with(self.cli.cmd_feedback, ["nice", "y"], data_dir=self.root)
         self.assertTrue(browser.call_args[0][0].startswith("https://github.com/"))
 
 

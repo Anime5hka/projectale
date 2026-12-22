@@ -69,7 +69,8 @@ class OfflineTest(unittest.TestCase):
                 clean = {k: v for k, v in os.environ.items() if not self.llm.OTHER_ROUTE.search(k)}
                 with patch.dict(os.environ, clean, clear=True), patch("pathlib.Path.home", return_value=Path(home)), \
                         patch("urllib.request.getproxies", return_value={}):
-                    self.assertTrue(self.llm.other_route())  # a proxy only in Claude Code's settings
+                    # A proxy only in Claude Code's settings
+                    self.assertTrue(self.llm.other_route())
         finally:
             self.routes.start()
 
@@ -122,7 +123,8 @@ class JsonObjectTest(unittest.TestCase):
                        '{"a": 1} and a closing remark with a } brace'):
             self.assertEqual(json_object(answer), {"a": 1}, answer)
         self.assertEqual(json_object('{"a": {"b": 2}}'), {"a": {"b": 2}})  # the outer object wins
-        # Terminal control sequences in a model's answer (a clipboard write) are dropped; line breaks stay.
+        # Terminal control sequences in a model's answer (a
+        # clipboard write) are dropped; line breaks stay.
         self.assertEqual(json_object('{"a": "x\\u001b]52;c;aGk=\\u0007y\\nz", "b": ["\\u009bq"]}'),
                          {"a": "x]52;c;aGk=y\nz", "b": ["q"]})
         for bad in ("", "no json", "[1, 2]", "{broken"):

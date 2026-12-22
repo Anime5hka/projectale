@@ -5,7 +5,8 @@ from datetime import datetime, timedelta, timezone
 
 LEVELS = ("weak", "learning", "strong")
 RECENT = 5  # mastery is the mean of the latest answers: what you knew a month ago matters less
-RECALL = timedelta(days=3)  # known well needs right answers this far apart: remembered, not just seen
+# Known well needs right answers this far apart: remembered, not just seen
+RECALL = timedelta(days=3)
 
 
 @dataclass

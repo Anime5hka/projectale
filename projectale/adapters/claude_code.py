@@ -30,7 +30,8 @@ def folder_logs(logs_dir: Path, project: str) -> list[Path]:
     """The logs of one project folder: Claude Code names the folder of its logs after the project's
     path with every other character than a letter or digit made "-". [] when there is no such folder
     (or the name was shortened), so the caller reads them all."""
-    for path in dict.fromkeys((str(project), str(Path(project).resolve()))):  # as typed, then resolved
+    # As typed, then resolved
+    for path in dict.fromkeys((str(project), str(Path(project).resolve()))):
         found = sorted((logs_dir / re.sub(r"[^A-Za-z0-9]", "-", path)).glob("*.jsonl"))
         if found:
             return found
@@ -59,7 +60,8 @@ def parse_session(path: Path) -> Session | None:
                 continue
 
             timestamp = _text(record.get("timestamp"))
-            try:  # a record of another shape, from a newer Claude Code or a damaged file, is skipped
+            # A record of another shape, from a newer Claude Code or a damaged file, is skipped
+            try:
                 messages = _messages(record, timestamp)
             except (AttributeError, TypeError, KeyError):
                 continue

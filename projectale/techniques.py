@@ -8,7 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 TECHNIQUES_PATH = Path(__file__).with_name("techniques.json")
-# Techniques folded into another one: old id -> the id that took its place. Saved findings move along.
+# Techniques folded into another one: old id -> the
+# id that took its place. Saved findings move along.
 MERGED = {"name-the-boundaries": "limit-the-scope"}
 
 

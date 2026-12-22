@@ -207,8 +207,9 @@ class Storage:
     # --- reports ---
 
     def save_report(self, r: Report) -> int:
-        # A rating belongs to the finding that was rated. When a new review puts a different finding
-        # at the same prompt and technique, the old rating must not pass for a rating of the new one.
+        # A rating belongs to the finding that was rated. When a new review puts a different
+        # finding at the same prompt and technique, the old rating must not pass for a rating of
+        # the new one.
         before = self.get_latest_report(r.session_id)
         unchanged = {(f.message_index, f.technique_id, f.problem, f.advice) for f in before.findings} if before else set()
         stale = [(r.session_id, f.message_index, f.technique_id) for f in r.findings

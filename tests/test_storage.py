@@ -90,7 +90,8 @@ class KnowledgeTest(unittest.TestCase):
             db.save_concept("/p", "Q1", "a.py", "CORS", "Web & HTTP")
             db.save_concept("/p", "Q2", "a.py", "cors ", "Web & HTTP")
             db.save_concept("/p", "Q3", "a.py", "SQL JOIN", "Databases")
-            self.assertEqual(db.concept_names(), ["cors", "SQL JOIN"])  # the latest spelling, as in the graph
+            # The latest spelling, as in the graph
+            self.assertEqual(db.concept_names(), ["cors", "SQL JOIN"])
 
 
 @unittest.skipIf(os.name == "nt", "Windows has no such file modes")
