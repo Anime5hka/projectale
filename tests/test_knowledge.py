@@ -106,6 +106,13 @@ class KnowledgePageTest(unittest.TestCase):
         self.assertIn("Something new", page)  # an area the interface doesn't know stays as is
         self.assertNotIn("ты дал", page)
 
+    def test_russian_page_names_the_project_concept_in_russian(self):
+        answer(self.db, "/one", "app.py", "Project architecture", "Architecture", "good", 1)
+        with mock.patch.object(i18n, "LANG", "ru"):
+            page = knowledge_page(self.db)
+        self.assertIn("Устройство проекта", page)
+        self.assertNotIn("Project architecture", page)
+
     def test_graph_and_table_from_two_projects(self):
         answer(self.db, "/one", "app.py", "async/await", "Python", "missed", 1)
         self.db.save_repeat("2026-12-03T10:00:00", "/one", "async/await?", False)

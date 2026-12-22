@@ -444,7 +444,7 @@ def knowledge_graph(items: list) -> str:
         size = math.hypot(c.x - hx, c.y - hy) or 1
         dx, dy = (c.x - hx) / size, (c.y - hy) / size  # the label goes outward
         r = 7 + 3 * math.sqrt(min(len(c.scores), 9))  # bigger when it rests on more answers
-        name = short(c.name)
+        name = short(i18n.concept(c.name))
         if len(groups[c.area]) > knowledge.FAN:
             # A full circle: names would overlap at its top and bottom, so they point outward.
             lx, ly = c.x + dx * (r + 5), c.y + dy * (r + 5)
@@ -458,7 +458,8 @@ def knowledge_graph(items: list) -> str:
             lx, ly = (c.x + dx * (r + 5),
                       c.y + dy * (r + 5) + 4 + (dy * 8 if anchor == "middle" else 0))
             text = f"<text x='{lx:.1f}' y='{ly:.1f}' text-anchor='{anchor}'>"
-        label = f"{c.name} · {t('level_' + c.level)} · {count(len(c.scores), 'answer')}"
+        label = (f"{i18n.concept(c.name)} · {t('level_' + c.level)}"
+                 f" · {count(len(c.scores), 'answer')}")
         nodes.append(f"<a class='concept' href='#{ids[id(c)]}' aria-label='{escape(label)}'>"
                      f"<title>{escape(label)}</title>"
                      f"<circle class='node {c.level}' cx='{c.x:.1f}' cy='{c.y:.1f}' r='{r:.1f}'/>"
@@ -489,7 +490,7 @@ def concept_table(items: list) -> str:
         if len(places) > 4:
             files += f" +{len(places) - 4}"
         rows.append(
-            f"<tr id='{concept_id(number)}'><td dir='auto'>{escape(c.name)}</td>"
+            f"<tr id='{concept_id(number)}'><td dir='auto'>{escape(i18n.concept(c.name))}</td>"
             f"<td class='level'>{level_key(c.level)}{t('level_' + c.level)}</td>"
             f"<td class='number'>{len(c.scores)}</td>"
             f"<td class='number'>{round(c.value * 100)}%</td>"
@@ -538,7 +539,8 @@ def weak_concepts(db: Storage) -> str:
     weak = [(n, c) for n, c in enumerate(items) if c.level == "weak"][:3]
     if not weak:
         return ""
-    links = "".join(f"<li><a dir='auto' href='/knowledge#{concept_id(n)}'>{escape(c.name)}</a>"
+    links = "".join(f"<li><a dir='auto' href='/knowledge#{concept_id(n)}'>"
+                    f"{escape(i18n.concept(c.name))}</a>"
                     f" <span class='muted' dir='auto'>{area_name(c.area)}</span></li>"
                     for n, c in weak)
     return (f"<section class='panel weak-concepts'><h2>{t('worth_repeating')}</h2><ul>{links}</ul>"

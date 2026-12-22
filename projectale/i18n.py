@@ -361,6 +361,14 @@ AREAS_RU = {"Databases": "Базы данных", "Web & HTTP": "Веб и HTTP"
             "Tools": "Инструменты", "Architecture": "Архитектура"}
 
 
+# The one concept Projectale names itself (exercises.ARCHITECTURE); the others are the model's.
+CONCEPTS_RU = {"Project architecture": "Устройство проекта"}
+
+
+def concept(name: str) -> str:
+    return CONCEPTS_RU.get(name, name) if LANG == "ru" else name
+
+
 def area(name: str) -> str:
     """An area's name in the interface language; unknown areas stay as the model wrote them."""
     return AREAS_RU.get(name, name) if LANG == "ru" else name
