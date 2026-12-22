@@ -372,6 +372,9 @@ class Storage:
         return self.conn.execute("SELECT 1 FROM allowed WHERE project = ?",
                                  (folder_key(project),)).fetchone() is not None
 
+    def allowed_projects(self) -> list[str]:
+        return [row[0] for row in self.conn.execute("SELECT project FROM allowed ORDER BY allowed_at DESC")]
+
     # --- ratings: does the person agree with a finding? ---
 
     def save_rating(self, session_id: str, finding: Finding, correct: bool):

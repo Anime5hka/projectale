@@ -201,6 +201,22 @@ STRINGS = {
     "col_last_answer": ("Last answer", "Последний ответ"),
     "col_area": ("Area", "Область"),
     "col_files": ("Files", "Файлы"),
+    "unsaid_title": ("What you usually leave unsaid", "Что ты обычно не проговариваешь"),
+    "unsaid_how": ("From Claude's \"I'm assuming\" lines in plan mode: what it had to decide for you, "
+                   "and in how many tasks. Plans read: {count}.",
+                   "По строкам «Предполагаю» в режиме плана: что Claude пришлось решать за тебя "
+                   "и в скольких задачах. Планов прочитано: {count}."),
+    "unsaid_none": ("Plans read: {count}. In none of them did Claude have to guess what you meant.",
+                    "Планов прочитано: {count}. Ни в одном Claude не пришлось додумывать за тебя."),
+    "unsaid_off": ("Type /projectale plan on in Claude Code, and this page shows what your tasks most often leave unsaid.",
+                   "Напиши в Claude Code /projectale plan on, и здесь будет видно, что ты чаще всего "
+                   "не проговариваешь в задачах."),
+    "unsaid_scope": ("What must stay untouched", "Что трогать нельзя"),
+    "unsaid_format": ("The format of the result", "Формат результата"),
+    "unsaid_size": ("How much to do", "Сколько делать"),
+    "unsaid_check": ("How to check it", "Как проверить"),
+    "unsaid_edge": ("What to do with empty or wrong data", "Что делать с пустыми или ошибочными данными"),
+    "unsaid_other": ("Other details", "Другие детали"),
     "worth_repeating": ("Worth repeating", "Стоит повторить"),
     "see_knowledge": ("Everything you know", "Все твои знания"),
     "quiz_title": ("Questions about your code", "Вопросы по твоему коду"),

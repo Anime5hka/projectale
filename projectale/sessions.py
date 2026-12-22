@@ -50,6 +50,13 @@ def read_sessions(project: str | None = None, enough: int | None = None) -> list
     return sorted(sessions, key=lambda s: s.ended_at, reverse=True)
 
 
+def folder_sessions(project: str) -> list[Session]:
+    """The sessions of one folder from the logs Claude Code keeps for it, and none when it cannot tell
+    which those are: a page that shows this must not read every log on each visit."""
+    found = (_parse(path) for path in claude_code.folder_logs(config.CLAUDE_LOGS_DIR, project))
+    return [s for s in found if s and of_project(s, project)]
+
+
 def _modified(path) -> float:
     try:
         return path.stat().st_mtime

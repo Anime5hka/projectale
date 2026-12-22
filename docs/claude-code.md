@@ -34,12 +34,13 @@ With `/projectale plan on`, a message with a task gets a short block before the 
 - Short replies ("yes", "go on") and questions get no block.
 - "I'm assuming" shows what your message left out. Usually that is what the session review points to later, so you see it while it is cheap to fix.
 - No extra model call is made: Claude writes the block in its own reply, from a short note Projectale adds to your message. It needs no `/projectale on`.
+- The **Progress** page counts these lines: what your tasks most often leave out (what must stay untouched, the format, how much to do, how to check, empty or wrong data), each with a link to the practice that covers it. Answers like "nothing, it is all said" are skipped. It is word matching on your computer, with no model call.
 
 ## The dashboard
 
 Type `/projectale` and open the address it gives. It is reachable only from your computer.
 
-1. **Progress:** press **Review** for new sessions. Each finding shows what you wrote, what was missing and a better prompt to copy.
+1. **Progress:** press **Review** for new sessions. Each finding shows what you wrote, what was missing and a better prompt to copy. With plan mode on, it also shows what you usually leave unsaid.
 2. **Questions:** three short questions at a time. Press **Not sure, guessing** (or G) if you guess: a right guess still comes back. At the end you see how the round went.
 3. **Knowledge:** what you know well, what you are learning, and the answers you were sure of but got wrong.
 
