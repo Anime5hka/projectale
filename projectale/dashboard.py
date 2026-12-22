@@ -23,7 +23,8 @@ SCRIPT_PATH = Path(__file__).with_name("dashboard.js")
 # Only our own script may run, it may talk only to this server, and nothing is loaded from
 # other sites. No other page may show it in a frame: an invisible one would let a site click
 # "Allow" for the person.
-CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'"
+CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; "
+       "frame-ancestors 'none'")
 # Replaced by the server with a secret per run, so other sites cannot send ratings.
 TOKEN_SLOT = "%projectale-token%"
 MAX_BODY = 2048
@@ -46,22 +47,27 @@ def page(title: str, body: str, current: str = "", subtitle: str = "") -> str:
             f"<meta name='projectale-token' content='{TOKEN_SLOT}'>"
             f"<title>{escape(title)}</title><style>{style}</style>"
             "<script src='/app.js' defer></script></head><body>"
-            "<header><div class='top'><a class='brand' href='/'>projectale<span aria-hidden='true'></span></a>"
-            f"<nav>{''.join(nav_link(url, name, current) for url, name in nav)}</nav></div></header>"
+            "<header><div class='top'>"
+            "<a class='brand' href='/'>projectale<span aria-hidden='true'></span></a>"
+            f"<nav>{''.join(nav_link(url, name, current) for url, name in nav)}</nav>"
+            "</div></header>"
             + f"<main><h1 dir='auto'>{escape(title)}</h1>"
             + (f"<p class='subtitle'>{escape(subtitle)}</p>" if subtitle else "")
-            + f"{body}</main><footer><a href='/feedback'>{t('nav_feedback')}</a></footer></body></html>")
+            + f"{body}</main>"
+              f"<footer><a href='/feedback'>{t('nav_feedback')}</a></footer></body></html>")
 
 
 def feedback_page(db: Storage, query: dict) -> str:
-    """Write a comment, see everything that would be sent, then open GitHub. Nothing is sent from here:
-    the person submits the issue themselves."""
+    """Write a comment, see everything that would be sent, then open GitHub. Nothing is sent from
+    here: the person submits the issue themselves."""
     comment = query.get("comment", [""])[0][:4000]
     texts = query.get("texts", [""])[0] == "1" and bool(db.get_ratings())
     box = (f"<label class='label' for='comment'>{t('fb_comment_label')}</label>"
-           f"<textarea id='comment' name='comment' rows='5' dir='auto' maxlength='4000'>{escape(comment)}</textarea>")
+           f"<textarea id='comment' name='comment' rows='5' dir='auto' maxlength='4000'>"
+           f"{escape(comment)}</textarea>")
     if db.get_ratings():
-        box += (f"<label class='check'><input type='checkbox' name='texts' value='1'{' checked' if texts else ''}>"
+        box += (f"<label class='check'>"
+                f"<input type='checkbox' name='texts' value='1'{' checked' if texts else ''}>"
                 f" {t('fb_texts_label')}</label>")
     form = (f"<form class='panel feedback' method='get' action='/feedback'>{box}"
             f"<input type='hidden' name='preview' value='1'>"
@@ -74,7 +80,8 @@ def feedback_page(db: Storage, query: dict) -> str:
              f"<pre class='quote report' dir='auto'>{escape(report)}</pre>"
              f"<p class='warning'>{t('fb_public')}</p>"
              + ("" if filled else f"<p>{t('fb_too_long_page')}</p>")
-             + f"<a class='primary button' href='{escape(url)}' target='_blank' rel='noopener noreferrer'>"
+             + f"<a class='primary button' href='{escape(url)}' target='_blank'"
+             f" rel='noopener noreferrer'>"
              f"{t('fb_open_page')}</a><p class='muted'>{t('fb_check')}</p></section>")
     return page(t("nav_feedback"), shown + form, "/feedback", t("fb_subtitle"))
 
@@ -136,10 +143,12 @@ def session_list(pairs: list[tuple[Session, Report]], chart: str = "") -> str:
     legend = "".join(f"<li>{skill_key(s)}{skill_name(s)} <b>{totals[s]}</b></li>" for s in SKILLS)
     rows = []
     for session, report in reversed(pairs):
-        marks = "".join(f"<i style='--key:var(--{escape(f.skill)})' title='{skill_name(f.skill)}'></i>"
-                        for f in sorted(report.findings, key=lambda f: f.skill))
+        marks = "".join(
+            f"<i style='--key:var(--{escape(f.skill)})' title='{skill_name(f.skill)}'></i>"
+            for f in sorted(report.findings, key=lambda f: f.skill))
         rows.append(
-            f"<li><a href='{session_link(session)}'><span class='name' dir='auto'>{escape(session_name(session))}</span>"
+            f"<li><a href='{session_link(session)}'>"
+            f"<span class='name' dir='auto'>{escape(session_name(session))}</span>"
             f"<time>{escape(session.started_at[:10])}</time>"
             f"<span class='marks' aria-hidden='true'>{marks}</span>"
             f"<span class='count'>{count(len(report.findings), 'finding')}</span></a></li>")
@@ -151,7 +160,8 @@ CHART_HEIGHT, BAR, GAP, LEFT, TOP, BOTTOM, PLOT = 140, 20, 2, 28, 8, 22, 760
 
 
 def findings_chart(pairs: list[tuple[Session, Report]]) -> str:
-    """Findings per session, oldest to newest, stacked by skill. The session list below is its table."""
+    """Findings per session, oldest to newest, stacked by skill. The session list below is its
+    table."""
     pairs = pairs[-CHART_SESSIONS:]
     if len(pairs) < 3:
         return ""
@@ -167,7 +177,8 @@ def findings_chart(pairs: list[tuple[Session, Report]]) -> str:
     for value in range(0, top + 1, step):
         y = base - value * unit
         parts.append(f"<line class='grid' x1='{LEFT}' x2='{width}' y1='{y:.1f}' y2='{y:.1f}'/>"
-                     f"<text class='tick' x='{LEFT - 6}' y='{y + 4:.1f}' text-anchor='end'>{value}</text>")
+                     f"<text class='tick' x='{LEFT - 6}' y='{y + 4:.1f}' text-anchor='end'>"
+                     f"{value}</text>")
     for number, ((session, report), column) in enumerate(zip(pairs, counts)):
         x = LEFT + number * slot + (slot - BAR) / 2
         y = base
@@ -183,18 +194,24 @@ def findings_chart(pairs: list[tuple[Session, Report]]) -> str:
                     f"V{y + r:.1f}Q{x:.1f},{y:.1f} {x + r:.1f},{y:.1f}H{x + BAR - r:.1f}"
                     f"Q{x + BAR:.1f},{y:.1f} {x + BAR:.1f},{y + r:.1f}V{y + height:.1f}Z'/>")
             else:
-                segments.append(f"<rect fill='var(--{skill})' x='{x:.1f}' y='{y:.1f}' width='{BAR}' height='{height:.1f}'/>")
-        label = f"{session_name(session)} · {session.started_at[:10]} · {count(sum(column), 'finding')}"
+                segments.append(f"<rect fill='var(--{skill})' x='{x:.1f}' y='{y:.1f}'"
+                                f" width='{BAR}' height='{height:.1f}'/>")
+        label = (f"{session_name(session)} · {session.started_at[:10]}"
+                 f" · {count(sum(column), 'finding')}")
         parts.append(
-            f"<a class='bar' href='{session_link(session)}' data-title='{escape(session_name(session))}'"
-            f" data-date='{escape(session.started_at[:10])}' data-counts='{','.join(map(str, column))}'"
+            f"<a class='bar' href='{session_link(session)}'"
+            f" data-title='{escape(session_name(session))}'"
+            f" data-date='{escape(session.started_at[:10])}'"
+            f" data-counts='{','.join(map(str, column))}'"
             f" aria-label='{escape(label)}'><title>{escape(label)}</title>"
-            f"<rect class='hit' x='{LEFT + number * slot:.1f}' y='{TOP}' width='{slot:.1f}' height='{CHART_HEIGHT}'/>"
+            f"<rect class='hit' x='{LEFT + number * slot:.1f}' y='{TOP}' width='{slot:.1f}'"
+            f" height='{CHART_HEIGHT}'/>"
             + "".join(segments) + "</a>")
     first, last = pairs[0][0].started_at[:10], pairs[-1][0].started_at[:10]
     parts.append(f"<text class='tick' x='{LEFT}' y='{base + 16}'>{escape(first)}</text>")
     if last != first:  # sessions of one day: one date is enough
-        parts.append(f"<text class='tick' x='{width}' y='{base + 16}' text-anchor='end'>{escape(last)}</text>")
+        parts.append(f"<text class='tick' x='{width}' y='{base + 16}' text-anchor='end'>"
+                     f"{escape(last)}</text>")
     names = "|".join(skill_name(s) for s in SKILLS)
     return (f"<figure class='chart' data-skills='{names}' data-skill-keys='{'|'.join(SKILLS)}'>"
             f"<svg viewBox='0 0 {width} {base + BOTTOM}' style='max-width:{width:.0f}px'"
@@ -217,9 +234,11 @@ def technique_table(pairs: list[tuple[Session, Report]]) -> str:
         f"<td class='number'>{times}</td><td class='number'>{since_text(since)}</td></tr>"
         # Most recent first, then most frequent.
         for i, (times, since) in sorted(status.items(), key=lambda item: (item[1][1], -item[1][0])))
-    return (f"<section class='panel'><div class='scroll'><table><tr><th scope='col'>{t('col_technique')}</th>"
+    return (f"<section class='panel'><div class='scroll'><table>"
+            f"<tr><th scope='col'>{t('col_technique')}</th>"
             f"<th class='number' scope='col'>{t('col_times')}</th>"
-            f"<th class='number' scope='col'>{t('col_last')}</th></tr>{rows}</table></div></section>")
+            f"<th class='number' scope='col'>{t('col_last')}</th></tr>"
+            f"{rows}</table></div></section>")
 
 
 def exercise_section(db: Storage, project: str | None = None) -> str:
@@ -229,9 +248,12 @@ def exercise_section(db: Storage, project: str | None = None) -> str:
                 + t("exercises_empty", link=f"<a href='/quiz'>{t('nav_quiz')}</a>") + "</p>")
     good = sum(e.verdict == "good" for e in done)
     cards = "".join(
-        f"<details><summary>{t('verdict_' + e.verdict) if e.verdict in ('good', 'partial', 'guessed', 'missed') else escape(e.verdict)}"
-        f" · {escape(e.file)} · <span dir='auto'>{escape(e.question)}</span></summary>"
-        f"{quoted(t('your_answer_label'), e.answer)}<p dir='auto'>{escape(e.feedback)}</p></details>"
+        "<details><summary>"
+        + (t('verdict_' + e.verdict) if e.verdict in ('good', 'partial', 'guessed', 'missed')
+           else escape(e.verdict))
+        + f" · {escape(e.file)} · <span dir='auto'>{escape(e.question)}</span></summary>"
+          f"{quoted(t('your_answer_label'), e.answer)}"
+          f"<p dir='auto'>{escape(e.feedback)}</p></details>"
         for e in done[:20])
     again_right, again = db.repeat_score(project)
     score = t("ex_score", good=good, count=len(done))
@@ -250,13 +272,16 @@ def techniques_page(db: Storage) -> str:
         items = []
         for x in (x for x in techniques if x.skill == skill):
             times = status.get(x.id, (0, 0))[0]
-            flagged = f"<span class='chip'>{t('flagged_times', count=times)}</span>" if times else ""
+            flagged = (f"<span class='chip'>{t('flagged_times', count=times)}</span>"
+                       if times else "")
             items.append(
                 f"<details><summary>{escape(x.name)} {flagged}</summary><p>{escape(x.summary)}</p>"
                 f"<p class='label'>{escape(x.details)}</p>{quoted(t('example'), x.example)}"
-                f"<p><a href='{escape(x.source)}' target='_blank' rel='noreferrer'>{t('read_source')}</a></p></details>")
+                f"<p><a href='{escape(x.source)}' target='_blank' rel='noreferrer'>"
+                f"{t('read_source')}</a></p></details>")
         sections.append(f"<div data-skill='{skill}' data-name='{skill_name(skill)}'>"
-                        f"<h2><span class='swatch' style='--key:var(--{skill})'></span>{skill_name(skill)}</h2>"
+                        f"<h2><span class='swatch' style='--key:var(--{skill})'></span>"
+                        f"{skill_name(skill)}</h2>"
                         f"<section class='panel library'>{''.join(items)}</section></div>")
     return page(t("nav_techniques"), "".join(sections), "/techniques",
                 t("practices_count", count=count(len(techniques), "practice")))
@@ -271,7 +296,8 @@ def project_filter(pairs: list[tuple[Session, Report]], chosen: str | None) -> s
     if len(projects) < 2:
         return ""
     links = [("/", t("all_projects"), not chosen)] + [
-        (f"/?project={quote(p)}", Path(p).name or p, bool(chosen) and same_folder(p, chosen)) for p in projects]
+        (f"/?project={quote(p)}", Path(p).name or p, bool(chosen) and same_folder(p, chosen))
+        for p in projects]
     return ("<nav class='filters projects' aria-label='" + t("all_projects") + "'>"
             + "".join(f"<a class='filter' href='{escape(url)}'{CURRENT if on else ''}"
                       f" dir='auto'>{escape(name)}</a>" for url, name, on in links) + "</nav>")
@@ -290,7 +316,8 @@ def index_page(db: Storage, project: str | None = None) -> str:
     ratings = {key: value for key, value in db.get_ratings().items() if key[0] in ids}
     if ratings:
         totals[t("confirmed")] = f"{sum(ratings.values())}/{len(ratings)}"
-    stats = "".join(f"<div><dt>{name}</dt><dd>{value}</dd></div>" for name, value in totals.items() if value)
+    stats = "".join(f"<div><dt>{name}</dt><dd>{value}</dd></div>"
+                    for name, value in totals.items() if value)
     body = (f"{project_filter(every, project)}<dl class='totals'>{stats}</dl>{NEW_SESSIONS}"
             f"{next_step(pairs)}{weak_concepts(db)}"
             f"<h2>{t('sessions')}</h2>{session_list(pairs, findings_chart(pairs))}"
@@ -319,9 +346,9 @@ def area_name(area: str) -> str:
 
 
 def knowledge_graph(items: list) -> str:
-    """Areas are hubs, concepts sit around their area, concepts of one area asked about in the same file
-    are linked (links between areas would cross the whole graph and hide it), one after another around
-    the area: every pair would make a gray disc of a big area.
+    """Areas are hubs, concepts sit around their area, concepts of one area asked about in the same
+    file are linked (links between areas would cross the whole graph and hide it), one after another
+    around the area: every pair would make a gray disc of a big area.
     Every concept node links to its row in the table below, which is the graph's text version."""
     groups = knowledge.areas(items)
     hubs = knowledge.layout(groups)
@@ -335,18 +362,21 @@ def knowledge_graph(items: list) -> str:
         for together in by_file.values():
             for a, b in zip(together, together[1:]):
                 linked[tuple(sorted((ids[id(a)], ids[id(b)])))] = (a, b)
-    lines = [f"<line class='same-file' x1='{a.x:.1f}' y1='{a.y:.1f}' x2='{b.x:.1f}' y2='{b.y:.1f}'/>"
+    lines = [f"<line class='same-file' x1='{a.x:.1f}' y1='{a.y:.1f}'"
+             f" x2='{b.x:.1f}' y2='{b.y:.1f}'/>"
              for a, b in linked.values()]
     hub_marks = []
     for area, group in groups.items():
         hx, hy = hubs[area]
-        lines += [f"<line class='to-area' x1='{hx:.1f}' y1='{hy:.1f}' x2='{c.x:.1f}' y2='{c.y:.1f}'/>" for c in group]
+        lines += [f"<line class='to-area' x1='{hx:.1f}' y1='{hy:.1f}'"
+                  f" x2='{c.x:.1f}' y2='{c.y:.1f}'/>" for c in group]
         # The name goes toward the middle of the graph: the concepts fan out the other way.
         size = math.hypot(hx, hy)
         ux, uy = (-hx / size, -hy / size) if size else (0.0, 1.0)
         anchor = "start" if ux > 0.3 else "end" if ux < -0.3 else "middle"
         hub_marks.append(f"<circle class='hub' cx='{hx:.1f}' cy='{hy:.1f}' r='14'/>"
-                         f"<text class='hub-label' x='{hx + ux * 22:.1f}' y='{hy + uy * 26 + 5:.1f}'"
+                         f"<text class='hub-label' x='{hx + ux * 22:.1f}'"
+                         f" y='{hy + uy * 26 + 5:.1f}'"
                          f" text-anchor='{anchor}'>"
                          f"{area_name(short(area))}</text>")
     nodes = []
@@ -363,11 +393,13 @@ def knowledge_graph(items: list) -> str:
             lx, ly = c.x + dx * (r + 5), c.y + dy * (r + 5)
             ys.append(c.y + dy * (r + 5 + 7.5 * len(name)))  # reaches up or down
             turn = math.degrees(math.atan2(dy, dx)) + (180 if dx < 0 else 0)  # never upside down
-            text = (f"<text transform='rotate({turn:.1f} {lx:.1f} {ly:.1f})' x='{lx:.1f}' y='{ly:.1f}'"
-                    f" dominant-baseline='central' text-anchor='{'end' if dx < 0 else 'start'}'>")
+            text = (f"<text transform='rotate({turn:.1f} {lx:.1f} {ly:.1f})'"
+                    f" x='{lx:.1f}' y='{ly:.1f}' dominant-baseline='central'"
+                    f" text-anchor='{'end' if dx < 0 else 'start'}'>")
         else:
             anchor = "start" if dx > 0.3 else "end" if dx < -0.3 else "middle"
-            lx, ly = c.x + dx * (r + 5), c.y + dy * (r + 5) + 4 + (dy * 8 if anchor == "middle" else 0)
+            lx, ly = (c.x + dx * (r + 5),
+                      c.y + dy * (r + 5) + 4 + (dy * 8 if anchor == "middle" else 0))
             text = f"<text x='{lx:.1f}' y='{ly:.1f}' text-anchor='{anchor}'>"
         label = f"{c.name} · {t('level_' + c.level)} · {count(len(c.scores), 'answer')}"
         nodes.append(f"<a class='concept' href='#{ids[id(c)]}' aria-label='{escape(label)}'>"
@@ -376,10 +408,12 @@ def knowledge_graph(items: list) -> str:
                      f"{text}{escape(name)}</text></a>")
     left, top = min(xs) - 170, min(ys) - 40
     width, height = max(xs) - min(xs) + 340, max(ys) - min(ys) + 90
-    legend = "".join(f"<li>{level_key(level)}{t('level_' + level)}</li>" for level in knowledge.LEVELS)
+    legend = "".join(f"<li>{level_key(level)}{t('level_' + level)}</li>"
+                     for level in knowledge.LEVELS)
     return (f"<ul class='legend'>{legend}<li>{t('graph_size')}</li>"
             f"<li><i class='dash' aria-hidden='true'></i>{t('graph_same_file')}</li></ul>"
-            f"<figure class='chart graph'><svg viewBox='{left:.0f} {top:.0f} {width:.0f} {height:.0f}'"
+            f"<figure class='chart graph'>"
+            f"<svg viewBox='{left:.0f} {top:.0f} {width:.0f} {height:.0f}'"
             f" style='max-width:{width:.0f}px;--min-width:{width * 0.65:.0f}px' role='group'"
             f" aria-label='{t('graph_label')}'>"
             + "".join(lines) + "".join(hub_marks) + "".join(nodes) + "</svg></figure>")
@@ -391,21 +425,24 @@ def concept_table(items: list) -> str:
         places = list(reversed(c.files))  # latest first
         names = [file for _, file in places]
         # The same file name in two projects is told apart by the project's folder.
-        files = ", ".join(f"<span title='{escape(project)}' dir='auto'>"
-                          f"{escape((Path(project).name + '/' if names.count(file) > 1 else '') + file)}</span>"
-                          for project, file in places[:4])
+        files = ", ".join(
+            f"<span title='{escape(project)}' dir='auto'>"
+            f"{escape((Path(project).name + '/' if names.count(file) > 1 else '') + file)}</span>"
+            for project, file in places[:4])
         if len(places) > 4:
             files += f" +{len(places) - 4}"
         rows.append(
             f"<tr id='{concept_id(number)}'><td dir='auto'>{escape(c.name)}</td>"
             f"<td class='level'>{level_key(c.level)}{t('level_' + c.level)}</td>"
-            f"<td class='number'>{len(c.scores)}</td><td class='number'>{round(c.value * 100)}%</td>"
+            f"<td class='number'>{len(c.scores)}</td>"
+            f"<td class='number'>{round(c.value * 100)}%</td>"
             f"<td><time>{escape(c.last[:10])}</time></td>"
             f"<td dir='auto'>{area_name(c.area)}</td><td class='files'>{files}</td></tr>")
-    head = "".join(f"<th scope='col' class='number'>{t(key)}</th>" if key in ("col_answers", "col_recent")
+    head = "".join(f"<th scope='col' class='number'>{t(key)}</th>"
+                   if key in ("col_answers", "col_recent")
                    else f"<th scope='col'>{t(key)}</th>"
-                   for key in ("col_concept", "col_level", "col_answers", "col_recent", "col_last_answer",
-                               "col_area", "col_files"))
+                   for key in ("col_concept", "col_level", "col_answers", "col_recent",
+                               "col_last_answer", "col_area", "col_files"))
     return (f"<section class='panel'><div class='scroll'><table class='concepts'><tr>{head}</tr>"
             f"{''.join(rows)}</table></div></section>")
 
@@ -415,11 +452,14 @@ def knowledge_page(db: Storage) -> str:
     items = knowledge.concepts(db.knowledge())
     if not items:
         return page(t("nav_knowledge"), sure_but_wrong(db) + "<p class='muted'>"
-                    + t("knowledge_empty", link=f"<a href='/quiz'>{t('nav_quiz')}</a>") + "</p>", "/knowledge")
-    totals = "".join(f"<div><dt>{t('level_' + level)}</dt><dd>{sum(c.level == level for c in items)}</dd></div>"
+                    + t("knowledge_empty", link=f"<a href='/quiz'>{t('nav_quiz')}</a>") + "</p>",
+                    "/knowledge")
+    totals = "".join(f"<div><dt>{t('level_' + level)}</dt>"
+                     f"<dd>{sum(c.level == level for c in items)}</dd></div>"
                      for level in knowledge.LEVELS)
     body = (f"<dl class='totals'>{totals}</dl>{sure_but_wrong(db)}{knowledge_graph(items)}"
-            f"<h2>{t('concepts_weak_first')}</h2><p class='muted'>{t('knowledge_how')}</p>{concept_table(items)}")
+            f"<h2>{t('concepts_weak_first')}</h2><p class='muted'>{t('knowledge_how')}</p>"
+            f"{concept_table(items)}")
     return page(t("nav_knowledge"), body, "/knowledge", t("knowledge_subtitle"))
 
 
@@ -428,7 +468,8 @@ def sure_but_wrong(db: Storage) -> str:
     rows = db.sure_but_wrong()
     if not rows:
         return ""
-    items = "".join(f"<li><span dir='auto'>{escape(question)}</span> <span class='muted'>{escape(file)}</span></li>"
+    items = "".join(f"<li><span dir='auto'>{escape(question)}</span>"
+                    f" <span class='muted'>{escape(file)}</span></li>"
                     for question, file, _ in rows)
     return (f"<section class='panel sure-wrong'><h2>{t('sure_wrong_title')}</h2>"
             f"<p class='muted'>{t('sure_wrong_how')}</p><ul>{items}</ul></section>")
@@ -441,7 +482,8 @@ def weak_concepts(db: Storage) -> str:
     if not weak:
         return ""
     links = "".join(f"<li><a dir='auto' href='/knowledge#{concept_id(n)}'>{escape(c.name)}</a>"
-                    f" <span class='muted' dir='auto'>{area_name(c.area)}</span></li>" for n, c in weak)
+                    f" <span class='muted' dir='auto'>{area_name(c.area)}</span></li>"
+                    for n, c in weak)
     return (f"<section class='panel weak-concepts'><h2>{t('worth_repeating')}</h2><ul>{links}</ul>"
             f"<p><a href='/knowledge'>{t('see_knowledge')}</a></p></section>")
 
@@ -459,10 +501,12 @@ def prompt_at(session: Session, index: int) -> str:
     return text[:600] + ("…" if len(text) > 600 else "")
 
 
-def finding_card(session: Session, finding, techniques: dict, rating: bool | None, choice: int) -> str:
+def finding_card(session: Session, finding, techniques: dict, rating: bool | None,
+                 choice: int) -> str:
     x = techniques.get(finding.technique_id)
     title = escape(x.name if x else finding.technique_id)
-    source = (f" · <a href='{escape(x.source)}' target='_blank' rel='noreferrer'>{t('source')}</a>" if x else "")
+    source = (f" · <a href='{escape(x.source)}' target='_blank' rel='noreferrer'>{t('source')}</a>"
+              if x else "")
     # The script adds rating buttons from these.
     rate = (f" data-session='{escape(session.id)}' data-index='{finding.message_index}'"
             f" data-technique='{escape(finding.technique_id)}'"
@@ -472,7 +516,8 @@ def finding_card(session: Session, finding, techniques: dict, rating: bool | Non
             f"<p class='meta'>{skill_key(finding.skill)}{skill_name(finding.skill)}{source}</p>"
             f"{quoted(t('you_wrote_label'), prompt_at(session, finding.message_index))}"
             f"<p dir='auto'>{escape(finding.problem)}</p>"
-            f"{quoted(t('next_time_v1') if finding.alternative else t('next_time'), finding.advice, 'better')}"
+            + quoted(t('next_time_v1') if finding.alternative else t('next_time'), finding.advice,
+                     'better')
             + (quoted(t('or_v2'), finding.alternative, 'better') if finding.alternative else "")
             + "</article>")
 
@@ -502,7 +547,8 @@ def session_page(db: Storage, session_id: str) -> str | None:
     findings = "".join(card(f) for f in report.findings)
     body = f"<h2>{t('what_better')}</h2>" + (findings or f"<p>{t('no_problems')}</p>")
     if report.tips:
-        body += f"<h2>{t('ideas_next')}</h2>" + "".join(tip_card(session, x, frameworks) for x in report.tips)
+        body += (f"<h2>{t('ideas_next')}</h2>"
+                 + "".join(tip_card(session, x, frameworks) for x in report.tips))
     return page(session_name(session), body, subtitle=session.started_at[:10])
 
 
@@ -512,7 +558,8 @@ def quiz_page(projects: list[str], chosen: str | None) -> str:
         return page(t("quiz_title"), f"<p class='muted'>{t('quiz_no_projects')}</p>", "/quiz")
     options = "".join(f"<option value='{escape(p)}'{' selected' if p == chosen else ''}>"
                       f"{escape(Path(p).name or p)} · {escape(p)}</option>" for p in projects)
-    body = (f"<section class='panel quiz-start'><label class='label' for='project'>{t('quiz_project')}</label>"
+    body = (f"<section class='panel quiz-start'>"
+            f"<label class='label' for='project'>{t('quiz_project')}</label>"
             f"<select id='project'>{options}</select>"
             f"<p class='muted'>{t('quiz_privacy')}</p>"
             f"<p class='needs-js muted'>{t('quiz_needs_js')}</p></section>"
@@ -521,18 +568,21 @@ def quiz_page(projects: list[str], chosen: str | None) -> str:
 
 
 def save_rating(db: Storage, data: dict) -> bool:
-    """A rating from the dashboard: {session, index, technique, and correct (bool) or choice (0-2)}."""
+    """A rating from the dashboard: {session, index, technique, and correct (bool) or choice
+    (0-2)}."""
     report = db.get_latest_report(str(data.get("session", "")))
     if type(data.get("index")) is not int:
         return False
     finding = next((f for f in (report.findings if report else [])
-                    if f.message_index == data.get("index") and f.technique_id == data.get("technique")), None)
+                    if f.message_index == data.get("index")
+                    and f.technique_id == data.get("technique")), None)
     if finding is None:
         return False
     if isinstance(data.get("correct"), bool):
         db.save_rating(report.session_id, finding, data["correct"])
         return True
-    if data.get("choice") in (0, 1, 2) and finding.alternative and not isinstance(data["choice"], bool):
+    if (data.get("choice") in (0, 1, 2) and finding.alternative
+            and not isinstance(data["choice"], bool)):
         db.save_choice(report.session_id, finding, data["choice"])
         return True
     return False
@@ -613,7 +663,8 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
             return questions.poll(str(data.get("job", "")), left)
         if path == "/quiz/answer":
             picked, sure = data.get("picked"), data.get("sure")
-            if picked is not None and not small_int(picked, 0, 2) or not (sure is None or isinstance(sure, bool)):
+            if (picked is not None and not small_int(picked, 0, 2)
+                    or not (sure is None or isinstance(sure, bool))):
                 return None
             return questions.answer(str(data.get("id", "")), picked, sure)
         return None
@@ -642,7 +693,8 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
                 elif url.path == "/quiz":
                     known["sessions"] = None  # Claude Code may have written more since
                     found = folders()
-                    html = quiz_page(found, next((p for p in found if project and same_folder(p, project)), None))
+                    html = quiz_page(found, next((p for p in found
+                                                  if project and same_folder(p, project)), None))
                 elif url.path == "/session":
                     html = session_page(db, parse_qs(url.query).get("id", [""])[0])
                 else:
@@ -652,15 +704,18 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
             if html is None:
                 return self.send_error(404)
             # The slot is in <head>, before any text from sessions.
-            self.reply(html.replace(TOKEN_SLOT, token, 1).encode("utf-8", errors="replace"), "text/html")
+            self.reply(html.replace(TOKEN_SLOT, token, 1).encode("utf-8", errors="replace"),
+                       "text/html")
 
         def do_POST(self):
             # Other sites cannot read the token, and a custom
             # header needs a CORS check we never pass.
             path = urlparse(self.path).path
-            if (not self.local_host() or path not in ("/rate", "/quiz/next", "/quiz/poll", "/quiz/answer",
-                                                       "/analyze/new", "/analyze/start", "/analyze/poll", "/consent")
-                    or not secrets.compare_digest(self.headers.get("X-Projectale-Token", ""), token)):
+            if (not self.local_host()
+                    or path not in ("/rate", "/quiz/next", "/quiz/poll", "/quiz/answer",
+                                    "/analyze/new", "/analyze/start", "/analyze/poll", "/consent")
+                    or not secrets.compare_digest(self.headers.get("X-Projectale-Token", ""),
+                                                  token)):
                 return self.send_error(403)
             length = int(self.headers.get("Content-Length") or 0)
             if not 0 < length <= MAX_BODY:
@@ -673,10 +728,12 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
                 return self.send_error(400)
             if path != "/rate":
                 result = (consent_action(data) if path == "/consent" else
-                          (analysis_action if path.startswith("/analyze/") else quiz_action)(path, data))
+                          (analysis_action if path.startswith("/analyze/")
+                           else quiz_action)(path, data))
                 if result is None:
                     return self.send_error(400)
-                return self.reply(json.dumps(result, ensure_ascii=False).encode("utf-8"), "application/json")
+                return self.reply(json.dumps(result, ensure_ascii=False).encode("utf-8"),
+                                  "application/json")
             db = Storage(db_path)
             try:
                 saved = save_rating(db, data)
