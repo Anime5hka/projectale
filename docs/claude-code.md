@@ -5,7 +5,7 @@
 ![A Projectale question above the prompt in Claude Code](assets/claude-code.png)
 
 - Nothing is sent until you type `/projectale on` in a project. `/projectale off` stops the questions there; `/plugin disable projectale@projectale` turns Projectale off everywhere.
-- Answer by pressing `1`, `2` or `3` in an **empty** prompt, without Enter (with Enter it goes to Claude as a message); `4` if you do not know, `5` first if you are guessing, `0` closes. A wrong answer shows how it works, with lines from your code.
+- Answer by pressing `1`, `2` or `3` in an **empty** prompt, without Enter (with Enter it goes to Claude as a message); `4` if you do not know, `5` first if you are guessing, `0` closes. A wrong answer shows how it works, with lines from your code. A question closed with `0` before you answer comes back once in place of the next one, unless a change in your code made it wrong, so no limits are spent on a new one.
 - A question shows up when you send Claude a message and it has already edited code in this folder; a new empty folder has none yet. After that, at most one in 20 minutes.
 - In a project where you have not chosen yet, "ask questions…?" stays above the prompt. Answer `/projectale on` or `/projectale off` and it goes away; `0` hides it for this session.
 - The plugin and the dashboard speak English or Russian, following the language you write to Claude in. Set `PROJECTALE_LANG=en` or `ru` to choose.
