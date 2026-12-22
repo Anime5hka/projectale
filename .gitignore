@@ -16,3 +16,4 @@ image.png
 .claude-plugin/types/
 tsconfig.json
 .coverage
+.ruff_cache/

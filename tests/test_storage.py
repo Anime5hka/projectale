@@ -70,7 +70,7 @@ class StoredSecretsTest(unittest.TestCase):
             saved = db.get_session("a")
             db.close()
         self.assertNotIn("hunter2222", saved.messages[0].text)
-        self.assertNotIn("abcdef123456", saved.title)
+        self.assertNotIn("abcdef123456", saved.title)  # pragma: allowlist secret
 
 
 if __name__ == "__main__":
