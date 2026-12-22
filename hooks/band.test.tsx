@@ -584,3 +584,175 @@ test('/projectale plan on and off are kept per project', async ($, on) => {
   await $.command.run({ command: 'projectale', args: ' Plan  ON ' } as never)  // typed by hand on a phone
   expect(stored['plan:/p']).toBe(true)
 })
+
+// A question closed with 0 before it was answered: kept per project, and asked once more at the next
+// question in place of a new one, which would use the person's limits again.
+function closing(on: Parameters<TestBody>[1], stored: Record<string, unknown>, file: { code: string | null },
+  question: object = QUESTION) {
+  const clock = mock.clock(on)
+  const asks: string[] = []
+  const saved: string[] = []
+  stored['allow:/p'] = true
+  stored['asked:/p'] = -1e12
+  on('session.cwd', () => ({ value: '/p' }))
+  on('session.id', () => ({ value: 'now' }))
+  on('env.get', () => ({ value: '/home/me' }))
+  on('store.get', (_, e) => ({ value: stored[e.key] as never }))
+  on('store.set', (_, e) => {
+    stored[e.key] = e.value
+    return { value: undefined }
+  })
+  on('store.delete', (_, e) => {
+    delete stored[e.key]
+    return { value: undefined as never }
+  })
+  on('fs.read', (_, e) => {
+    expect(e.path).toBe('/p/app.py')
+    if (file.code === null) throw new Error(`read ${e.path} failed: ENOENT`)
+    return { value: file.code }
+  })
+  on('process.run', (_, e) => {
+    if (e.argv.includes('--save')) {
+      saved.push(e.init?.stdin ?? '')
+      return { value: { ...RAN, exitCode: 0, stdout: '{"back": false}' } }
+    }
+    asks.push(e.argv.join(' '))
+    return { value: { ...RAN, exitCode: 0, stdout: JSON.stringify(question) } }
+  })
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  return { clock, asks, saved }
+}
+
+const CODE = 'import pathlib\n\ndef save(path, data):\n    path.write_text(data)\n'
+const CHANGED = 'def save(path, data):\n    path.write_bytes(data)\n'
+
+async function nextQuestion($: Parameters<TestBody>[0], clock: ReturnType<typeof mock.clock>, first = false) {
+  if (!first) await clock.advance(21 * 60 * 1000) // the pause between two questions
+  await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
+  await clock.advance(5)
+  await clock.advance(5)
+  return $.ui.mount({ ...BAND, surface: 'terminal' })
+}
+
+test('a question closed without an answer comes back once, as it was, and no new one is made', async ($, on) => {
+  const stored: Record<string, unknown> = {}
+  const { clock, asks } = closing(on, stored, { code: CODE })
+
+  let ui = await nextQuestion($, clock, true)
+  await ui.press({ key: 'close' })
+  expect(await ui.find({ type: 'Text', text: /Where is data/ })).toBeUndefined()
+  expect(stored['closed:/p']).toBeDefined()
+  await ui.unmount()
+
+  ui = await nextQuestion($, clock)
+  expect((await ui.find({ type: 'Text', text: /Where is data/ }))?.text).toBe('Where is data saved?') // not "Again:"
+  expect(asks.length).toBe(1) // the program was not asked for another
+  for (const [index, option] of QUESTION.options.entries()) {
+    expect((await ui.find({ key: `option${index}` }))?.props.label).toBe(option)
+  }
+  await ui.press({ key: 'guess' })
+  expect((await ui.find({ key: 'guess' }))?.props.label).toBe('✓ Guessing')
+  // closed again: it is dropped, not asked a third time
+  await ui.press({ key: 'close' })
+  expect(stored['closed:/p']).toBeUndefined()
+  await ui.unmount()
+
+  ui = await nextQuestion($, clock)
+  expect(asks.length).toBe(2)
+  await ui.unmount()
+})
+
+test('a question that came back and is answered goes on as usual', async ($, on) => {
+  const stored: Record<string, unknown> = {}
+  const { clock, asks, saved } = closing(on, stored, { code: CODE })
+
+  let ui = await nextQuestion($, clock, true)
+  await ui.press({ key: 'close' })
+  await ui.unmount()
+  ui = await nextQuestion($, clock)
+  await ui.press({ key: 'option1' })
+  expect(await ui.find({ type: 'Text', text: /Not quite/ })).toBeDefined()
+  expect(JSON.parse(saved[0] ?? '{}')).toMatchObject({ question: 'Where is data saved?', picked: 1 })
+  await ui.press({ key: 'close' }) // the result, not the question: nothing is kept
+  expect(stored['closed:/p']).toBeUndefined()
+  await ui.unmount()
+
+  ui = await nextQuestion($, clock)
+  expect(asks.length).toBe(2)
+  await ui.unmount()
+})
+
+test('"don\'t know" is an answer: that question does not come back as a closed one', async ($, on) => {
+  const stored: Record<string, unknown> = {}
+  const { clock, asks, saved } = closing(on, stored, { code: CODE })
+
+  let ui = await nextQuestion($, clock, true)
+  await ui.press({ key: 'unknown' })
+  expect(JSON.parse(saved[0] ?? '{}').picked).toBe(null)
+  await ui.press({ key: 'close' })
+  expect(stored['closed:/p']).toBeUndefined()
+  await ui.unmount()
+
+  ui = await nextQuestion($, clock)
+  expect(asks.length).toBe(2)
+  await ui.unmount()
+})
+
+test('a closed question about code that has changed or gone is not asked again', async ($, on) => {
+  const stored: Record<string, unknown> = {}
+  const file: { code: string | null } = { code: CODE }
+  const { clock, asks } = closing(on, stored, file)
+
+  for (const changed of [CHANGED, null]) { // the quoted line is gone, then the whole file
+    file.code = CODE
+    const ui = await nextQuestion($, clock, asks.length === 0)
+    await ui.press({ key: 'close' })
+    await ui.unmount()
+    file.code = changed
+    const next = await nextQuestion($, clock)
+    expect(stored['closed:/p']).toBeUndefined()
+    await next.press({ key: 'unknown' }) // the new question, answered
+    await next.unmount()
+  }
+  expect(asks.length).toBe(4) // each time a new question was made
+})
+
+test('a closed question on general knowledge comes back though the code changed, without a stale quote', async ($, on) => {
+  const stored: Record<string, unknown> = {}
+  const file: { code: string | null } = { code: CODE }
+  const { clock, asks } = closing(on, stored, file, { ...QUESTION, concept: 'File I/O', area: 'Python' })
+
+  let ui = await nextQuestion($, clock, true)
+  await ui.press({ key: 'close' })
+  await ui.unmount()
+  file.code = CHANGED
+  ui = await nextQuestion($, clock)
+  expect(asks.length).toBe(1)
+  await ui.press({ key: 'option1' })
+  expect(await ui.find({ type: 'Text', text: /Not quite/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /write_text/ })).toBeUndefined() // that line is no longer there
+  await ui.unmount()
+})
+
+test('a project question without a quote comes back only while its file is unchanged', async ($, on) => {
+  const stored: Record<string, unknown> = {}
+  const file: { code: string | null } = { code: CODE }
+  const { clock, asks } = closing(on, stored, file, { ...QUESTION, quote: '', concept: 'Project architecture' })
+
+  let ui = await nextQuestion($, clock, true)
+  await ui.press({ key: 'close' })
+  await ui.unmount()
+  ui = await nextQuestion($, clock)
+  expect(asks.length).toBe(1) // unchanged: it came back
+  await ui.press({ key: 'close' })
+  await ui.unmount()
+
+  ui = await nextQuestion($, clock)
+  expect(asks.length).toBe(2)
+  await ui.press({ key: 'close' })
+  await ui.unmount()
+  file.code = CODE + '\nprint("changed")\n'
+  ui = await nextQuestion($, clock)
+  expect(asks.length).toBe(3)
+  await ui.unmount()
+})
