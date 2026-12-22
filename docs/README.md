@@ -8,3 +8,5 @@
 - [Terminal commands](terminal.md): installing with pip and using Projectale without the plugin.
 - [Development](development.md): tests and a map of the code.
 - [Install instructions for AI agents](../INSTALL.md): paste a link into Claude Code and let it install.
+- [Agent skill](../SKILL.md): how an AI agent installs Projectale for you, uses it and sorts out problems.
+- [Changelog](../CHANGELOG.md): what changed in each version.
