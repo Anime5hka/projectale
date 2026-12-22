@@ -2,24 +2,26 @@
 
 [Русский](questions.ru.md) · [Documentation](README.md)
 
-Questions are about the concepts and technologies your code uses (async/await, SQL JOIN, CORS…), taken from a real file the AI edited, and asked in general form, so you learn the idea, not your project by heart. About one in five is about how your project is built.
+Questions are about the concepts and technologies your code uses (async/await, SQL JOIN, CORS and so on). Each one is taken from a real file the AI edited but asked in general form, because the point is to learn the idea, not to memorise your project. About one in five is about how your project itself is built.
 
 ![A question about the code: why write to a temporary file, then rename it](assets/question.png)
 
 ## Repeats
 
-- A question you miss comes back after 3 days; answered right, again after 10 and then 20 days. A miss starts over from 3 days.
-- A question about how your project is built is dropped once that code changes. A question about a general concept still comes back.
+Miss a question and it comes back after 3 days. Get it right then, and it comes back after 10 days, then after 20. Another miss along the way starts it over from 3 days.
+
+Questions about how your project is built are dropped once that code changes, since the answer may not be true anymore. Questions about a general concept still come back.
 
 ## Levels
 
-- **Known well** needs right answers at least 3 days apart, so one lucky guess does not count.
-- An answer marked as a guess counts half, even when right.
-- **Sure, but wrong**: answers you did not mark as a guess and got wrong are listed on the Knowledge page.
+**Known well** needs right answers at least 3 days apart, so one lucky guess won't get you there. An answer you marked as a guess counts half, even when it's right.
+
+Answers you didn't mark as a guess and still got wrong are listed on the Knowledge page as **Sure, but wrong**. Those are usually the gaps worth your time.
 
 ![The Knowledge page with sample data](assets/knowledge.png)
 
 ## Session reviews
 
-- A session already reviewed is not sent again: its saved report is shown.
-- Every finding comes with a practice from the documentation of Anthropic, OpenAI and Google (`projectale/techniques.json`, 123 of them, each with its source).
+A session that's already been reviewed isn't sent again. You just get its saved report.
+
+Every finding comes with a practice from the documentation of Anthropic, OpenAI or Google. There are 123 of them in `projectale/techniques.json`, each with a link to its source.
