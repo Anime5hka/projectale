@@ -1,24 +1,24 @@
 # Contributing to Projectale
 
-Bug reports, focused fixes, documentation and testing are welcome. Projectale is an early version led by its author.
+Thanks for wanting to help! Bug reports and small, focused fixes are the most useful thing right now, and so is simply trying Projectale on your own projects and telling me what happened. It's an early version, and I'm the one steering it.
 
 ## Project direction
 
-Discuss new features, changes to what the questions or reviews teach, and changes to what is stored or read **before implementation**. Open an [idea](https://github.com/Anime5hka/projectale/issues/new?template=idea.yml) and explain the problem and the behavior you propose.
+If you want to add a feature, change what the questions or reviews teach, or change what gets stored or read, please talk to me **before you build it**. Open an [idea](https://github.com/Anime5hka/projectale/issues/new?template=idea.yml) with the problem and the behavior you'd like. It saves us both from a PR that can't be merged.
 
-A fix restores intended behavior; changing what the intended behavior should be is a proposal.
+Roughly: a fix brings back what was meant to happen, and anything that changes what's meant to happen is a proposal.
 
 ## Pull requests
 
-**Keep each PR focused on one problem.** Include the tests and documentation that change needs. Projectale uses only the Python standard library: do not add dependencies.
+Keep each PR to one problem, with the tests and docs that change needs. Projectale uses only the Python standard library, so please don't add dependencies.
 
-Explain:
+In the description, cover:
 
 - The problem, with a link to the issue if there is one.
 - What changed and why it fixes the problem.
 - How you verified it, and what you did not test.
 
-Use clear, short language. AI-assisted and hand-written contributions follow the same standards. You are responsible for the description, the code and the tests.
+Plain, short language is great. It's fine if an AI helped you write it (Projectale is built that way too), but you're the one answering for the description, the code and the tests.
 
 ### Verification
 
@@ -41,8 +41,8 @@ If a change touches what Claude reads, say whether you tried it with the real mo
 
 ## Bug reports
 
-Use the [bug form](https://github.com/Anime5hka/projectale/issues/new?template=bug.yml). Include the Claude Code, Python and plugin versions, what you did, what you expected and what happened.
+Use the [bug form](https://github.com/Anime5hka/projectale/issues/new?template=bug.yml). It asks for your Claude Code, Python and plugin versions, the steps, what you expected and what happened instead.
 
-Do not post session logs, code or keys you would not publish. Security problems go through [private reporting](SECURITY.md).
+Please don't post session logs, code or keys you wouldn't publish, since issues are public. Security problems go through [private reporting](SECURITY.md).
 
 Projectale is licensed under [MIT](LICENSE).
