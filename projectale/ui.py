@@ -16,7 +16,8 @@ ACCENT = "38;5;80"  # teal, the same accent as the dashboard
 FANCY = {"tl": "╭", "tr": "╮", "bl": "╰", "br": "╯", "h": "─", "v": "│",
          "dot": "●", "sub": "└", "ok": "✓", "no": "✗", "prompt": "›", "spin": "·∙●∙", "enter": "↵"}
 PLAIN = {"tl": "+", "tr": "+", "bl": "+", "br": "+", "h": "-", "v": "|",
-         "dot": "*", "sub": "\\", "ok": "+", "no": "x", "prompt": ">", "spin": "|/-\\", "enter": ">"}
+         "dot": "*", "sub": "\\", "ok": "+", "no": "x", "prompt": ">", "spin": "|/-\\",
+         "enter": ">"}
 
 
 def sym(name: str) -> str:
@@ -47,7 +48,8 @@ def short(text: str, limit: int) -> str:
 
 def wrap(text: str, indent: str = "  ", first: str | None = None) -> str:
     return textwrap.fill(" ".join(text.split()), width(),
-                         initial_indent=indent if first is None else first, subsequent_indent=indent)
+                         initial_indent=indent if first is None else first,
+                         subsequent_indent=indent)
 
 
 def box(lines: list[tuple[str, str]], accent: str = ACCENT) -> str:

@@ -43,9 +43,12 @@ def _translated(items: list[dict], lang: str) -> list[dict]:
     return [{**item, **names.get(item["id"], {})} for item in items]
 
 
-def load_frameworks(path: Path = TECHNIQUES_PATH.with_name("frameworks.json"), lang: str = "en") -> list[Framework]:
-    return [Framework(**item) for item in _translated(json.loads(path.read_text(encoding="utf-8")), lang)]
+def load_frameworks(path: Path = TECHNIQUES_PATH.with_name("frameworks.json"),
+                    lang: str = "en") -> list[Framework]:
+    return [Framework(**item)
+            for item in _translated(json.loads(path.read_text(encoding="utf-8")), lang)]
 
 
 def load_techniques(path: Path = TECHNIQUES_PATH, lang: str = "en") -> list[Technique]:
-    return [Technique(**item) for item in _translated(json.loads(path.read_text(encoding="utf-8")), lang)]
+    return [Technique(**item)
+            for item in _translated(json.loads(path.read_text(encoding="utf-8")), lang)]

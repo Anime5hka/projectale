@@ -1,4 +1,5 @@
-"""What the person knows: mastery per concept from their answers, and a fixed layout for the graph."""
+"""What the person knows: mastery per concept from their answers, and a fixed layout for the
+graph."""
 import math
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone

@@ -36,12 +36,14 @@ def prepare(sessions: list[Session], project: str) -> Material:
     if not files:
         raise NoMaterial(t("no_ai_code"))
     samples = "\n".join([m.text[:150] for m in recent[0].messages
-                         if m.role == "user" and m.kind == "text" and not m.text.startswith(("/", "<"))][-4:])
+                         if m.role == "user" and m.kind == "text"
+                         and not m.text.startswith(("/", "<"))][-4:])
     return Material(Path(project).resolve(), files, exercises.find_links(files), samples)
 
 
 def next_material(db: Storage, material: Material):
-    """The file to ask about: (its name, its code, its connections, earlier questions, known concepts)."""
+    """The file to ask about: (its name, its code, its connections, earlier questions, known
+    concepts)."""
     root = material.root
     # Deleted or renamed since
     if not material.files or not all(f.is_file() for f in material.files):
@@ -50,12 +52,13 @@ def next_material(db: Storage, material: Material):
             raise NoMaterial(t("no_ai_code"))
         material.links = exercises.find_links(material.files)
     done = [e for e in db.list_exercises() if e.project == str(root)]  # newest first
-    path = exercises.pick_file(material.files, {e.file for e in done} | set(material.used), root, material.links)
+    path = exercises.pick_file(material.files, {e.file for e in done} | set(material.used), root,
+                               material.links)
     name = path.relative_to(root).as_posix()
     material.used.append(name)
     earlier = list(dict.fromkeys([*reversed(material.asked), *(e.question for e in done)]))
-    return (name, exercises.read_code(path), exercises.project_context(path, material.links, root), earlier,
-            db.concept_names())
+    return (name, exercises.read_code(path), exercises.project_context(path, material.links, root),
+            earlier, db.concept_names())
 
 
 def now_stamp() -> str:
@@ -88,7 +91,8 @@ def start_choice(db: Storage, material: Material, model: str, ask=ask_claude) ->
     """Begin making a 3-option question; its result is a card."""
     name, code, context, earlier, known = next_material(db, material)
     return Background(name, lambda: {"file": name, **vars(exercises.ask_choice(
-        name, code, material.samples, model=model, ask=ask, context=context, asked=earlier, known=known))})
+        name, code, material.samples, model=model, ask=ask, context=context, asked=earlier,
+        known=known))})
 
 
 PUBLIC = ("file", "question", "options", "review")
@@ -112,9 +116,11 @@ class BrowserQuiz:
         return {"status": "done", "id": card_id, "card": {k: card.get(k) for k in PUBLIC}}
 
     def _prefetch(self, db: Storage, project: str, left: int, reviewing: bool):
-        """Make the next question now, unless none is wanted or it will be a missed one asked again."""
+        """Make the next question now, unless none is wanted or it will be a missed one asked
+        again."""
         material = self.materials[project][1]
-        if left > 0 and project not in self.ahead and due_count(db, material.root) <= int(reviewing):
+        if (left > 0 and project not in self.ahead
+                and due_count(db, material.root) <= int(reviewing)):
             try:
                 self.ahead[project] = start_choice(db, material, self.model, self.ask)
             except NoMaterial:

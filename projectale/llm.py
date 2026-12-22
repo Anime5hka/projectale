@@ -25,7 +25,8 @@ CAUSES = [
     ("err_missing", r"command was not found"),
     ("err_timeout", r"did not answer within"),
     ("err_login", r"not logged in|please log ?in|/login|authenticat|invalid api key|\b401\b|oauth"),
-    ("err_limit", r"hit your [\w -]*limit|usage limit|limit reached|rate.?limit|\b429\b|credit balance|quota"),
+    ("err_limit", r"hit your [\w -]*limit|usage limit|limit reached|rate.?limit|\b429\b"
+                  r"|credit balance|quota"),
     ("err_busy", r"overloaded|\b529\b|\b50[234]\b|try again later"),
     ("err_network", r"network|connection|ENOTFOUND|ECONN|getaddrinfo"),
     ("err_format", r"expected JSON|empty answer|3 different options|Unknown verdict"),
@@ -60,7 +61,8 @@ def json_object(answer: str) -> dict:
 
 def cause(error: Exception) -> str:
     """The kind of failure, as a key of CAUSES, or "err_other"."""
-    return next((key for key, pattern in CAUSES if re.search(pattern, str(error), re.IGNORECASE)), "err_other")
+    return next((key for key, pattern in CAUSES if re.search(pattern, str(error), re.IGNORECASE)),
+                "err_other")
 
 
 # Failures the person has to fix; waiting or trying again does not help.
@@ -98,10 +100,12 @@ _reachable = False  # once the server was found, there is no need to look again
 
 
 def other_route() -> bool:
-    """A proxy or another API address, in the environment, in Claude Code's settings or in the system."""
+    """A proxy or another API address, in the environment, in Claude Code's settings or in the
+    system."""
     names = list(os.environ)
     try:
-        settings = json.loads((Path.home() / ".claude" / "settings.json").read_text(encoding="utf-8"))
+        settings = json.loads((Path.home() / ".claude" / "settings.json")
+                              .read_text(encoding="utf-8"))
         names += list(settings.get("env") or {})
     except (OSError, ValueError, AttributeError):
         pass

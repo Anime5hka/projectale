@@ -8,7 +8,8 @@ HIDDEN = "[HIDDEN]"
 
 PATTERNS = [
     # PEM keys, and PGP ones ("PRIVATE KEY BLOCK")
-    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----.*?(-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|\Z)", re.DOTALL),
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----.*?"
+               r"(-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|\Z)", re.DOTALL),
     re.compile(r"\bsk-[A-Za-z0-9_\-]{16,}"),                  # OpenAI, Anthropic
     re.compile(r"\b[sr]k_(?:live|test)_[A-Za-z0-9]{16,}"),     # Stripe
     re.compile(r"\bhf_[A-Za-z0-9]{30,}"),                      # Hugging Face
@@ -32,7 +33,8 @@ COMMAND_PASSWORD = [re.compile(r"((?:\s-u|--user)\s+[^\s:]+:)\S+"),
                     re.compile(r"(\b(?:mysql|mysqldump|mysqladmin)\b[^\n]*?\s-p)(?=\S)[^\s-]\S*")]
 # The name of a secret, then what separates it from its value: PASSWORD=, "api_key": , 'pass' => ,
 # define('DB_PASSWORD', ...
-KEY = (r"""(?i)([A-Z0-9_\-]{0,40}(?:password|passwd|(?<![a-z])pass(?![a-z])|secret|token|api[_\-]?key|credential|private[_\-]?key)"""
+KEY = (r"""(?i)([A-Z0-9_\-]{0,40}(?:password|passwd|(?<![a-z])pass(?![a-z])|secret|token"""
+       r"""|api[_\-]?key|credential|private[_\-]?key)"""
        r"""[A-Z0-9_\-]{0,40}["']?\s*(?:[:=]|=>|(?<=["'])\s*,)\s*""")
 # A quoted value may have spaces: hide all of it.
 QUOTED_ASSIGNMENT = re.compile(KEY + r"""(["']))[^"'\n]{6,}(?=\2)""")
@@ -74,8 +76,8 @@ def has_private_key(text: str) -> bool:
 
 
 def redact_window(text: str, start: int, size: int) -> str:
-    """The redacted text from start, to be cut at size. The lines just before the window are redacted
-    with it and then dropped, since a key name there can make the next line a secret."""
+    """The redacted text from start, to be cut at size. The lines just before the window are
+    redacted with it and then dropped, since a key name there can make the next line a secret."""
     before = text.rfind("\n", 0, max(0, start - MARGIN)) + 1
     skip = text.count("\n", before, start)
     return redact_start(text[before:], size, lambda part: part.split("\n", skip)[-1])

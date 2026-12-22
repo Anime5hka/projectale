@@ -12,6 +12,7 @@ MAX_FINDINGS = 5
 MAX_TIPS = 2
 MAX_TRANSCRIPT = 80_000  # characters sent to the model
 
+# Prompt text is kept exactly as the model gets it, so its long lines stay.
 INSTRUCTIONS = """You are a coach for people who build software with an AI coding agent.
 Review the session below and find the moments where the PERSON (not the AI) could have worked better.
 
@@ -41,7 +42,7 @@ that would have made a particular prompt much stronger, even if nothing went wro
 
 Answer with JSON only:
 {{"findings": [{{"message_index": 0, "technique_id": "...", "problem": "...", "advice": "...", "alternative": ""}}],
- "tips": [{{"message_index": 0, "framework_id": "...", "why": "...", "example": "..."}}]}}"""
+ "tips": [{{"message_index": 0, "framework_id": "...", "why": "...", "example": "..."}}]}}"""  # noqa: E501
 
 
 def _line(index: int, m: Message, limits: dict) -> str:
@@ -104,8 +105,10 @@ def build_transcript(session: Session) -> str:
 
 def _language(session: Session) -> str:
     """Russian is named only to people who write it, as in the question prompts."""
-    if writes_russian(" ".join(m.text for m in session.messages if m.role == "user" and m.kind == "text")):
-        return 'Write "problem" and "advice" in Russian, speaking to the person informally, as «ты» (не «вы»).'
+    if writes_russian(" ".join(m.text for m in session.messages
+                               if m.role == "user" and m.kind == "text")):
+        return ('Write "problem" and "advice" in Russian, speaking to the person informally, '
+                'as «ты» (не «вы»).')
     return 'Write "problem" and "advice" in the same language as the person\'s USER messages.'
 
 
@@ -115,7 +118,8 @@ def build_prompt(session: Session, techniques: list[Technique],
              "not_a_problem_when": t.not_a_problem_when, "example": t.example}
             for t in techniques]
     return "\n\n".join([
-        INSTRUCTIONS.format(max_findings=MAX_FINDINGS, max_tips=MAX_TIPS, language=_language(session)),
+        INSTRUCTIONS.format(max_findings=MAX_FINDINGS, max_tips=MAX_TIPS,
+                            language=_language(session)),
         f"<techniques>\n{json.dumps(base, ensure_ascii=False)}\n</techniques>",
         f"<frameworks>\n{json.dumps([vars(f) for f in frameworks])}\n</frameworks>",
         f"<session>\n{build_transcript(session)}\n</session>",

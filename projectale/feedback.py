@@ -16,7 +16,8 @@ MAX_URL = 7000  # longer links are refused by GitHub
 
 
 def release_version() -> str:
-    """The plugin's version when run from the plugin, as most people do; else the installed package's."""
+    """The plugin's version when run from the plugin, as most people do; else the installed
+    package's."""
     manifest = Path(__file__).resolve().parent.parent / ".claude-plugin" / "plugin.json"
     try:
         return json.loads(manifest.read_text(encoding="utf-8"))["version"]
@@ -29,14 +30,16 @@ def release_version() -> str:
 
 
 def build(db: Storage, comment: str, with_texts: bool) -> str:
-    """Never contains session text, project names or paths, unless the person asks for finding texts."""
+    """Never contains session text, project names or paths, unless the person asks for finding
+    texts."""
     release = release_version()
     ratings, notes = db.get_ratings(), db.get_notes()
     exercises = db.list_exercises()
     lines = ["## Projectale feedback",
              f"Version: {release}, system: {platform.system()}",
              f"Findings rated right: {sum(ratings.values())} of {len(ratings)}",
-             f"Quiz answers understood: {sum(e.verdict == 'good' for e in exercises)} of {len(exercises)}",
+             f"Quiz answers understood: "
+             f"{sum(e.verdict == 'good' for e in exercises)} of {len(exercises)}",
              "Asked again later, right: {} of {}".format(*db.repeat_score())]
     if comment:
         lines += ["", "### Comment", redact(comment)]
@@ -57,8 +60,9 @@ def build(db: Storage, comment: str, with_texts: bool) -> str:
                 reports[session_id] = db.get_latest_report(session_id)
             for f in reports[session_id].findings if reports[session_id] else []:
                 if (f.message_index, f.technique_id) == (index, technique):
-                    lines += [f"  - {label}: {redact(' '.join(text.split()))}" for label, text in
-                              (("Problem", f.problem), ("Version 1", f.advice), ("Version 2", f.alternative)) if text]
+                    lines += [f"  - {label}: {redact(' '.join(text.split()))}"
+                              for label, text in (("Problem", f.problem), ("Version 1", f.advice),
+                                                  ("Version 2", f.alternative)) if text]
     return "\n".join(lines) + "\n"
 
 
