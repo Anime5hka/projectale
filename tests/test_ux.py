@@ -1,6 +1,6 @@
 import io
-import os
 import json
+import os
 import re
 import tempfile
 import threading
@@ -13,7 +13,13 @@ from urllib.request import Request, urlopen
 
 from projectale import i18n
 from projectale.__main__ import is_new, suggestion
-from projectale.dashboard import index_page, knowledge_page, make_server, session_page, techniques_page
+from projectale.dashboard import (
+    index_page,
+    knowledge_page,
+    make_server,
+    session_page,
+    techniques_page,
+)
 from projectale.models import Finding, Message, Report, Session, Tip
 from projectale.storage import Storage
 from projectale.techniques import load_frameworks, load_techniques
@@ -485,7 +491,9 @@ class SessionCacheTest(unittest.TestCase):
 
 class EnoughSessionsTest(unittest.TestCase):
     def test_only_the_newest_logs_are_read_until_enough_sessions_of_the_project(self):
-        import os, time
+        import os
+        import time
+
         from projectale import config, sessions
         with tempfile.TemporaryDirectory() as tmp, \
                 mock.patch.object(config, "CLAUDE_LOGS_DIR", Path(tmp)), \
@@ -563,7 +571,9 @@ class RatingAfterNewReviewTest(unittest.TestCase):
 class OpenQuizTest(unittest.TestCase):
     def test_an_open_answer_saves_its_concept(self):
         from argparse import Namespace
-        from projectale import __main__ as cli, config, quiz
+
+        from projectale import __main__ as cli
+        from projectale import config, quiz
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
             (root / "app.py").write_text("x = 1\n" * 50, encoding="utf-8")
@@ -582,7 +592,9 @@ class OpenQuizTest(unittest.TestCase):
 
     def test_files_deleted_during_a_quiz_end_it_with_a_message(self):
         from argparse import Namespace
-        from projectale import __main__ as cli, config, quiz
+
+        from projectale import __main__ as cli
+        from projectale import config, quiz
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
             for is_open in (False, True):
@@ -604,7 +616,11 @@ class TerminalGuessTest(unittest.TestCase):
         """(picked, sure) as saved, or None if nothing was; and what was printed."""
         from projectale import __main__ as cli
         saved = []
-        save = lambda picked, sure: saved.append((picked, sure)) or back
+
+        def save(picked, sure):
+            saved.append((picked, sure))
+            return back
+
         with mock.patch.object(cli.ui, "ask", side_effect=replies), redirect_stdout(io.StringIO()) as out:
             cli.show_choice("app.py", self.CARD, save)
         return (saved or [None])[0], out.getvalue()
@@ -767,6 +783,7 @@ class PluginAskTest(unittest.TestCase):
 
     def ask(self, folder, **patches):
         from contextlib import ExitStack
+
         from projectale import __main__ as cli
         out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")  # it reconfigures stdout
         with ExitStack() as stack:
@@ -780,7 +797,8 @@ class PluginAskTest(unittest.TestCase):
         return json.loads(out.buffer.getvalue())
 
     def test_a_new_question_is_printed_as_json_and_the_project_is_allowed(self):
-        from projectale import __main__ as cli, quiz
+        from projectale import __main__ as cli
+        from projectale import quiz
         from projectale.exercises import Choice
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()
@@ -805,7 +823,8 @@ class PluginAskTest(unittest.TestCase):
         model.assert_not_called()
 
     def test_a_failure_the_person_must_fix_exits_3_others_1(self):
-        from projectale import __main__ as cli, quiz
+        from projectale import __main__ as cli
+        from projectale import quiz
         from projectale.llm import LLMError
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()

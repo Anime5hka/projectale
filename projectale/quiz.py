@@ -13,7 +13,6 @@ from projectale.models import Session
 from projectale.sessions import pick_sessions
 from projectale.storage import Storage
 
-
 RECENT = 5  # sessions of the project whose edited files questions come from
 
 

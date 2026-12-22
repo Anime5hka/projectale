@@ -4,7 +4,7 @@ import sqlite3
 from pathlib import Path
 
 from projectale.exercises import Exercise
-from projectale.models import folder_key, Finding, Message, Report, Session, Tip
+from projectale.models import Finding, Message, Report, Session, Tip, folder_key
 from projectale.redact import redact
 from projectale.techniques import MERGED
 

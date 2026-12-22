@@ -7,9 +7,10 @@ import bisect
 import json
 import os
 import random
-import stat
 import re
+import stat
 import textwrap
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -323,7 +324,7 @@ def _question_prompt(rules: str, name: str, code: str, samples: str, context: st
     ])
 
 
-def _concept(data, architecture: bool, known: list[str] = []) -> tuple[str, str]:
+def _concept(data, architecture: bool, known: Sequence[str] = ()) -> tuple[str, str]:
     """(concept, area) from the model's answer. "" when missing: then nothing is saved for the graph.
     A concept asked about before keeps its earlier spelling, so "sql  join" does not make a new one."""
     def text(key):
@@ -342,7 +343,7 @@ def _concept(data, architecture: bool, known: list[str] = []) -> tuple[str, str]
 
 
 def ask_question(name: str, code: str, samples: str, model: str = "sonnet", ask=ask_claude,
-                 context: str = "", asked: list[str] = [], known: list[str] = [],
+                 context: str = "", asked: Sequence[str] = (), known: Sequence[str] = (),
                  architecture: bool | None = None) -> tuple[str, str, str]:
     """An open question: (question, concept, area)."""
     if architecture is None:
@@ -378,7 +379,7 @@ def find_quote(quote, code: str) -> str:
 
 
 def ask_choice(name: str, code: str, samples: str, model: str = "sonnet", ask=ask_claude,
-               context: str = "", asked: list[str] = [], known: list[str] = [],
+               context: str = "", asked: Sequence[str] = (), known: Sequence[str] = (),
                architecture: bool | None = None) -> Choice:
     """A 3-option question, on a concept the code uses or, now and then, on the architecture."""
     if architecture is None:

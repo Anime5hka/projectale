@@ -5,9 +5,22 @@ from pathlib import Path
 from unittest import mock
 
 from projectale.dashboard import exercise_section
-from projectale.exercises import (ARCHITECTURE, MAX_CODE, Exercise, ask_choice, ask_question, check_answer,
-                                  edited_files, find_links, find_quote, pick_architecture, pick_file,
-                                  project_context, question_prompt, read_code)
+from projectale.exercises import (
+    ARCHITECTURE,
+    MAX_CODE,
+    Exercise,
+    ask_choice,
+    ask_question,
+    check_answer,
+    edited_files,
+    find_links,
+    find_quote,
+    pick_architecture,
+    pick_file,
+    project_context,
+    question_prompt,
+    read_code,
+)
 from projectale.llm import LLMError
 from projectale.models import Message, Session
 from projectale.storage import Storage
@@ -64,7 +77,8 @@ class ExercisesTest(unittest.TestCase):
 
     def test_files_changed_by_a_shell_command_count_too(self):
         # The AI edited by a script in a shell command: no note in the log, only the file's time.
-        import os, time
+        import os
+        import time
         noted, scripted = self.write(self.root / "app.py"), self.write(self.root / "streaks.py")
         mine = self.write(self.root / "mine.py")  # the person's own edit, between the AI's commands
         before = self.write(self.root / "old.py")
@@ -87,6 +101,7 @@ class ExercisesTest(unittest.TestCase):
 
     def test_shell_windows_are_merged_and_looked_up(self):
         from datetime import datetime, timedelta, timezone
+
         from projectale.exercises import _inside, _shell_windows
         t = datetime(2026, 12, 20, 10, tzinfo=timezone.utc)
         messages = []
@@ -113,8 +128,10 @@ class ExercisesTest(unittest.TestCase):
         self.assertTrue(_inside((t + timedelta(minutes=100, seconds=5)).astimezone(elsewhere), windows))
 
     def test_odd_stamps_and_caps_on_the_walk(self):
-        import os, time
+        import os
+        import time
         from datetime import datetime, timedelta, timezone
+
         from projectale import exercises
         from projectale.exercises import _inside, _shell_windows
         t = datetime(2026, 12, 20, 10, tzinfo=timezone.utc)
@@ -134,7 +151,8 @@ class ExercisesTest(unittest.TestCase):
                 self.assertLessEqual(len(edited_files([session], str(self.root))), 2, cap)
 
     def test_a_link_cannot_lead_to_secrets_or_out_of_the_project(self):
-        import os, time
+        import os
+        import time
         outside = self.write(self.base / "elsewhere.py")
         secret = self.write(self.root / "secrets" / "prod.py")
         for target, name in ((outside, "link.py"), (secret, "settings.py")):
@@ -173,6 +191,7 @@ class ExercisesTest(unittest.TestCase):
 
     def test_a_big_file_shows_a_redacted_window(self):
         import random
+
         from projectale.redact import MARGIN
         path = self.write(self.root / "big.py", "x = 1\npassword = 'hunter22222'\n" * (MAX_CODE + MARGIN))
         for seed in range(300):  # every start, the last ones too

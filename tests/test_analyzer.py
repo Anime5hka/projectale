@@ -8,7 +8,13 @@ from urllib.request import urlopen
 
 from projectale.__main__ import pick_sessions
 from projectale.analyzer import MAX_TRANSCRIPT, analyze, build_transcript
-from projectale.dashboard import index_page, make_server, session_page, technique_status, techniques_page
+from projectale.dashboard import (
+    index_page,
+    make_server,
+    session_page,
+    technique_status,
+    techniques_page,
+)
 from projectale.llm import LLMError
 from projectale.models import Finding, Message, Report, Session
 from projectale.redact import redact

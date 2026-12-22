@@ -9,12 +9,12 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
 from projectale import consent, feedback, i18n, knowledge
+from projectale.browser_analysis import BrowserAnalysis
 from projectale.i18n import count, t, word
 from projectale.llm import ask_claude
-from projectale.quiz import BrowserQuiz, NoMaterial
-from projectale.browser_analysis import BrowserAnalysis
-from projectale.sessions import new_sessions, project_list, read_sessions, same_folder
 from projectale.models import SKILLS, Report, Session
+from projectale.quiz import BrowserQuiz, NoMaterial
+from projectale.sessions import new_sessions, project_list, read_sessions, same_folder
 from projectale.storage import Storage
 from projectale.techniques import load_frameworks, load_techniques
 
