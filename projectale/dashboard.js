@@ -559,4 +559,12 @@ if (groups.length) {
   }
   search.addEventListener("input", apply);
   groups[0].before(search, filters, status);
+
+  // A link from the progress page names one practice: open it.
+  const openTarget = () => {
+    const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (target && target.tagName === "DETAILS") target.open = true;
+  };
+  openTarget();
+  window.addEventListener("hashchange", openTarget);
 }

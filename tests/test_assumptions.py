@@ -1,8 +1,16 @@
+import json
+import re
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
-from projectale import assumptions, i18n
+from projectale import assumptions, config, i18n
 from projectale.assumptions import assumed, bucket, is_nothing, items, kinds, unsaid
-from projectale.models import Message, Session
+from projectale.dashboard import index_page, plan_sessions, techniques_page
+from projectale.models import Finding, Message, Report, Session
+from projectale.sessions import folder_sessions
+from projectale.storage import Storage
 from projectale.techniques import load_techniques
 
 # Plan blocks as Claude wrote them in real sessions (a demo habit tracker).
@@ -142,6 +150,76 @@ class BucketTest(unittest.TestCase):
         self.assertEqual(counts["edge"], 2)
         user_only = [Session("c", "claude_code", "/p", messages=[Message("user", "text", EN_INLINE)])]
         self.assertEqual(unsaid(user_only), (0, {}))
+
+
+def block(html: str) -> str:
+    found = re.search(r"<section class='panel unsaid'>.*?</section>", html, re.S)
+    return found.group(0) if found else ""
+
+
+class ProgressBlockTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.db = Storage(Path(self.tmp.name) / "test.db")
+
+    def tearDown(self):
+        self.db.close()
+        self.tmp.cleanup()
+
+    def test_block_shows_counts_and_links_to_practices(self):
+        logs = {"/app": [session("a", "/app", EN_INLINE, EN_BULLETS, RU_INLINE, RU_BULLETS)]}
+        html = block(index_page(self.db, start="/app", read=lambda p: logs.get(p, [])))
+        self.assertIn(i18n.t("unsaid_title"), html)
+        self.assertIn("Plans read: 4.", html)
+        first = f"<li><b class='number'>3</b> {i18n.t('unsaid_edge')}"
+        self.assertEqual(html.find(first), html.index("<li>"))  # the most frequent first
+        self.assertLess(html.index(i18n.t("unsaid_format")), html.index(i18n.t("unsaid_other")))  # other last
+        self.assertIn("href='/techniques#technique-limit-the-scope'", html)
+        self.assertEqual(html.count("<li>"), 5)
+        self.assertIn("id='technique-limit-the-scope'", techniques_page(self.db))
+
+    def test_without_plan_mode_one_dim_line(self):
+        html = index_page(self.db, start="/app", read=lambda p: [session("a", p, "No plan here.")])
+        self.assertEqual(block(html), "")
+        self.assertIn(f"<p class='muted unsaid-off'>{i18n.t('unsaid_off')}</p>", html)
+
+    def test_only_nothing_assumed(self):
+        html = block(index_page(self.db, start="/app",
+                                read=lambda p: [session("a", p, plan("nothing, it is all said"))]))
+        self.assertIn("Plans read: 1.", html)
+        self.assertNotIn("<li>", html)
+
+    def test_russian_block(self):
+        with mock.patch.object(i18n, "LANG", "ru"):
+            html = block(index_page(self.db, start="/app", read=lambda p: [session("a", p, RU_BULLETS)]))
+        self.assertIn("Что ты обычно не проговариваешь", html)
+        self.assertIn("Формат результата", html)
+        self.assertIn("Планов прочитано: 1.", html)
+
+    def test_projects_read_follow_the_page(self):
+        self.db.save_session(Session("r", "claude_code", "/reviewed", "2026-12-01", "2026-12-01", "Old"))
+        self.db.save_report(Report("r", "now", "m", [Finding("verification", 0, "p", "give-a-check", "a")]))
+        self.db.allow("/allowed", "now")
+        read = []
+        every = [(s, self.db.get_latest_report(s.id)) for s in self.db.list_sessions()]
+        plan_sessions(self.db, every, None, "/start", lambda p: read.append(p) or [])
+        self.assertEqual(sorted(read), ["/allowed", "/reviewed", "/start"])
+        read.clear()
+        plan_sessions(self.db, every, "/reviewed", "/start", lambda p: read.append(p) or [])
+        self.assertEqual(read, ["/reviewed"])
+
+    def test_folder_sessions_reads_only_that_folders_logs(self):
+        logs = Path(self.tmp.name) / "logs"
+        for folder, cwd in (("-app", "/app"), ("-other", "/other")):
+            (logs / folder).mkdir(parents=True)
+            records = [{"type": "user", "cwd": cwd, "timestamp": "t", "message": {"content": "add a command"}},
+                       {"type": "assistant", "timestamp": "t", "message": {"content": [{"type": "text", "text": RU_INLINE}]}}]
+            (logs / folder / "s.jsonl").write_text("\n".join(map(json.dumps, records)), encoding="utf-8")
+        with mock.patch.object(config, "CLAUDE_LOGS_DIR", logs):
+            found = folder_sessions("/app")
+            self.assertEqual(folder_sessions("/missing"), [])  # never every log instead
+        self.assertEqual([s.project for s in found], ["/app"])
+        self.assertEqual(unsaid(found)[0], 1)
 
 
 if __name__ == "__main__":

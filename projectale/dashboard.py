@@ -8,13 +8,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
-from projectale import consent, feedback, i18n, knowledge
+from projectale import assumptions, consent, feedback, i18n, knowledge
 from projectale.i18n import count, t, word
 from projectale.llm import ask_claude
 from projectale.quiz import BrowserQuiz, NoMaterial
 from projectale.browser_analysis import BrowserAnalysis
-from projectale.sessions import new_sessions, project_list, read_sessions, same_folder
-from projectale.models import SKILLS, Report, Session
+from projectale.sessions import folder_sessions, new_sessions, project_list, read_sessions, same_folder
+from projectale.models import SKILLS, Report, Session, folder_key
 from projectale.storage import Storage
 from projectale.techniques import load_frameworks, load_techniques
 
@@ -240,6 +240,10 @@ def exercise_section(db: Storage, project: str | None = None) -> str:
             f"<p class='label' style='margin-top:0'>{score}</p>{cards}</section>")
 
 
+def technique_anchor(technique_id: str) -> str:
+    return "technique-" + quote(technique_id)
+
+
 def techniques_page(db: Storage) -> str:
     """The whole technique base, grouped by skill."""
     status = technique_status(analyzed_sessions(db))
@@ -251,7 +255,8 @@ def techniques_page(db: Storage) -> str:
             times = status.get(x.id, (0, 0))[0]
             flagged = f"<span class='chip'>{t('flagged_times', count=times)}</span>" if times else ""
             items.append(
-                f"<details><summary>{escape(x.name)} {flagged}</summary><p>{escape(x.summary)}</p>"
+                f"<details id='{technique_anchor(x.id)}'><summary>{escape(x.name)} {flagged}</summary>"
+                f"<p>{escape(x.summary)}</p>"
                 f"<p class='label'>{escape(x.details)}</p>{quoted(t('example'), x.example)}"
                 f"<p><a href='{escape(x.source)}' target='_blank' rel='noreferrer'>{t('read_source')}</a></p></details>")
         sections.append(f"<div data-skill='{skill}' data-name='{skill_name(skill)}'>"
@@ -276,12 +281,48 @@ def project_filter(pairs: list[tuple[Session, Report]], chosen: str | None) -> s
                       f" dir='auto'>{escape(name)}</a>" for url, name, on in links) + "</nav>")
 
 
-def index_page(db: Storage, project: str | None = None) -> str:
+UNSAID_SHOWN = 5
+
+
+def plan_sessions(db: Storage, every: list[tuple[Session, Report]], project: str | None, start: str | None,
+                  read=folder_sessions) -> list[Session]:
+    """The sessions whose plan blocks the progress page counts: the chosen project's, or those of every
+    project Projectale knows (reviewed, allowed, or the folder the dashboard was started in).
+    Only their own log folders are read, and parsed logs are kept between visits."""
+    known = [project] if project else [s.project for s, _ in every] + db.allowed_projects() + [start or ""]
+    folders = {folder_key(p): p for p in reversed(known) if p}
+    return list({s.id: s for p in folders.values() for s in read(p)}.values())
+
+
+def unsaid_section(sessions: list[Session]) -> str:
+    """What the person's tasks most often leave to Claude, from its "I'm assuming" lines in plan mode."""
+    blocks, counts = assumptions.unsaid(sessions)
+    if not blocks:
+        return f"<p class='muted unsaid-off'>{t('unsaid_off')}</p>"
+    if not counts:
+        return (f"<section class='panel unsaid'><h2>{t('unsaid_title')}</h2>"
+                f"<p class='muted'>{t('unsaid_none', count=blocks)}</p></section>")
+    order = list(assumptions.BUCKETS)
+    shown = sorted(counts, key=lambda kind: (kind == "other", -counts[kind], order.index(kind)))[:UNSAID_SHOWN]
+    techniques = techniques_by_id()
+    rows = []
+    for kind in shown:
+        tid = assumptions.BUCKETS[kind][0]
+        name = techniques[tid].name if tid in techniques else tid
+        rows.append(f"<li><b class='number'>{counts[kind]}</b> {t('unsaid_' + kind)}"
+                    f" <span class='muted'>·</span> <a href='/techniques#{technique_anchor(tid)}'>{escape(name)}</a></li>")
+    return (f"<section class='panel unsaid'><h2>{t('unsaid_title')}</h2>"
+            f"<p class='muted'>{t('unsaid_how', count=blocks)}</p><ul>{''.join(rows)}</ul></section>")
+
+
+def index_page(db: Storage, project: str | None = None, start: str | None = None, read=folder_sessions) -> str:
+    """start: the folder the dashboard was started in; read: the sessions of one folder (tests pass their own)."""
     every = analyzed_sessions(db)
     pairs = [(s, r) for s, r in every if not project or same_folder(s.project, project)]
+    unsaid = unsaid_section(plan_sessions(db, every, project, start, read))
     if not every:
         return page(t("no_reports"), NEW_SESSIONS + f"<p>{t('no_reports_text')}</p>"
-                                     + weak_concepts(db) + exercise_section(db), "/")
+                                     + unsaid + weak_concepts(db) + exercise_section(db), "/")
     numbers = {"reviewed": len(pairs), "finding": sum(len(r.findings) for _, r in pairs),
                "idea": sum(len(r.tips) for _, r in pairs)}
     totals = {word(number, key): number for key, number in numbers.items()}
@@ -291,7 +332,7 @@ def index_page(db: Storage, project: str | None = None) -> str:
         totals[t("confirmed")] = f"{sum(ratings.values())}/{len(ratings)}"
     stats = "".join(f"<div><dt>{name}</dt><dd>{value}</dd></div>" for name, value in totals.items() if value)
     body = (f"{project_filter(every, project)}<dl class='totals'>{stats}</dl>{NEW_SESSIONS}"
-            f"{next_step(pairs)}{weak_concepts(db)}"
+            f"{next_step(pairs)}{unsaid}{weak_concepts(db)}"
             f"<h2>{t('sessions')}</h2>{session_list(pairs, findings_chart(pairs))}"
             f"<h2>{t('techniques')}</h2>{technique_table(pairs)}"
             f"{exercise_section(db, project)}")
@@ -630,7 +671,7 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
             db = Storage(db_path)
             try:
                 if url.path == "/":
-                    html = index_page(db, parse_qs(url.query).get("project", [""])[0] or None)
+                    html = index_page(db, parse_qs(url.query).get("project", [""])[0] or None, project)
                 elif url.path == "/techniques":
                     html = techniques_page(db)
                 elif url.path == "/knowledge":
