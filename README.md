@@ -23,28 +23,28 @@
   <a href="README.ru.md">Русский</a>
 </p>
 
-Projectale is a Claude Code plugin that teaches you from your own work. It reviews your sessions, shows where a prompt could have been better, and asks short questions about the code the AI just wrote for you.
+Projectale is a Claude Code plugin that teaches you from your own work. It looks over your sessions, shows where a prompt could have been better, and asks you short questions about the code the AI just wrote.
 
-It is not a course from zero. It is for people who already build with an AI agent and want to understand what they ship and ask for it better.
+I'm building it because with vibe coding the AI writes the code, and you often can't explain what it wrote. So it's not a course from zero. It's for people who already build with an AI agent and want to understand what they ship and ask for it better.
 
 ![A Projectale question above the prompt in Claude Code](docs/assets/claude-code.png)
 
 ## How it works
 
-1. **Ask.** While Claude works, a short question appears above the prompt. It is about a concept from a file the AI just edited, asked in general form, so you learn the idea rather than your project. Press 1, 2 or 3 in an empty prompt to answer.
-2. **Review.** `/projectale analyze` finds the prompts where a clearer task, a smaller step or a check would have helped. It quotes them, says what it cost in that session and suggests a better prompt.
-3. **Plan.** With `/projectale plan on`, Claude starts each task by saying how it understood you: the goal, the steps, what it assumes and how it will check. On a large task it waits for your yes.
-4. **Repeat.** Missed questions come back after 3, 10 and 20 days. A right answer marked as a guess comes back too.
+1. **Ask.** While Claude works, a short question shows up above the prompt. It's about a concept from a file the AI just edited, but asked in general form, so it's still useful in your next project. Press 1, 2 or 3 in an empty prompt to answer.
+2. **Review.** Run `/projectale analyze` after a session and it finds the prompts where a clearer task, a smaller step or a quick check would have helped. Each one comes quoted, with what it cost in that session and a better way to ask.
+3. **Plan.** Type `/projectale plan on` and Claude starts each task by telling you how it understood you: the goal, the steps, what it's assuming and how it'll check. On a big task it waits for your yes.
+4. **Repeat.** Questions you missed come back after 3, 10 and 20 days. So does a right answer you marked as a guess.
 
-**Grounded in practice.** Every finding is tied to one of 123 practices from the documentation of [Anthropic](https://code.claude.com/docs/en/best-practices) (44), [OpenAI](https://learn.chatgpt.com/codex/prompting) (45) and [Google](https://aistudio.google.com/docs/prompting-strategies) (34), each with a link to its source. The review only names what it can point to in the session.
+**Grounded in practice.** Every finding is tied to one of 123 practices from the documentation of [Anthropic](https://code.claude.com/docs/en/best-practices) (44), [OpenAI](https://learn.chatgpt.com/codex/prompting) (45) and [Google](https://aistudio.google.com/docs/prompting-strategies) (34), each with a link to its source. If the review can't point to the spot in your session, it doesn't bring it up.
 
-**See what you left out.** The plan's "I'm assuming" line shows what your message did not say. That is usually the gap a review would point to later, and you see it while it is still cheap to fix.
+**See what you left out.** The plan's "I'm assuming" line is whatever your message didn't say. That's usually the very thing a review would flag later, and here you catch it while it's still cheap to fix.
 
 ## What you know
 
-Every concept you were asked about goes into a knowledge graph: known well, learning, or worth repeating. Known well needs right answers at least 3 days apart, so one lucky guess does not count. Answers you were sure of but got wrong are listed separately.
+Every concept you've been asked about goes into a knowledge graph as known well, learning or worth repeating. "Known well" takes right answers at least 3 days apart, so one lucky guess won't get you there. Answers you were sure of and still got wrong get a list of their own.
 
-`/projectale` opens the dashboard with the graph, your progress and every session report.
+Type `/projectale` and the dashboard opens with the graph, your progress and every session report.
 
 ![The Knowledge page of the dashboard](docs/assets/knowledge-top.png)
 
@@ -56,7 +56,7 @@ Every concept you were asked about goes into a knowledge graph: known well, lear
 
 - **Requirements:** Claude Code 2.1.335 or later and Python 3.10 or later.
 - **Start:** restart Claude Code, then type `/projectale on` in a project.
-- **Update:** `claude plugin update projectale@projectale` in a terminal, then restart Claude Code.
+- **Update:** run `claude plugin update projectale@projectale` in a terminal, then restart Claude Code.
 
 **Let your agent install it.** Paste this into Claude Code, or any other agent that can use a terminal. It'll go through the steps and tell you what it did.
 
@@ -68,14 +68,14 @@ Never paste keys, tokens or passwords into commands, issues or this chat.
 Then check that it works and tell me what you did.
 ```
 
-The first question comes after Claude has edited code in that folder. See [Inside Claude Code](docs/claude-code.md) for keys and commands, and [terminal commands](docs/terminal.md) to use Projectale without the plugin.
+The first question shows up once Claude has edited code in that folder. Keys and commands are in [Inside Claude Code](docs/claude-code.md), and if you'd rather not use the plugin, there are [terminal commands](docs/terminal.md).
 
 ## Your data
 
-- **Nothing is sent to us.** No servers, no accounts, no analytics.
-- **Local storage.** Reports, questions and answers live in `~/.projectale/`, readable only by you.
-- **Your Claude Code.** The AI work runs through your own Claude Code and uses your limits, only in projects you allowed.
-- **Open source.** Prompts and practices are plain files you can read. MIT license.
+- **Nothing is sent to us.** There's no server, no account and no analytics, so your sessions never reach us.
+- **Local storage.** Reports, questions and answers live in `~/.projectale/`, and only your user account can read them.
+- **Your Claude Code.** The AI work runs through your own Claude Code on your limits, and only in projects you've allowed.
+- **Open source.** The prompts and the [practices](projectale/techniques.json) are plain files you can read. MIT license.
 
 ## Development and support
 
@@ -84,6 +84,6 @@ python -m unittest discover -s tests
 claude plugin test .
 ```
 
-See the [documentation index](docs/README.md) for all guides, [development](docs/development.md) for a map of the code, and [your data](docs/privacy.md) for exactly what Claude reads.
+See the [documentation index](docs/README.md) for all guides and [how the parts fit together](docs/README.md#how-it-fits-together), [development](docs/development.md) for a map of the code, and [your data](docs/privacy.md) for exactly what Claude reads.
 
-Projectale is an early version. Questions, bug reports and ideas: [GitHub Issues](https://github.com/Anime5hka/projectale/issues).
+Projectale is still early, so if something breaks or you have an idea, please open a [GitHub issue](https://github.com/Anime5hka/projectale/issues). I'd also love to hear what it taught you.
