@@ -95,10 +95,11 @@ h2 { font-size: 1.125rem; margin: 3rem 0 0.75rem; }
 }
 
 details { margin-top: 0.75rem; font-size: 0.9375rem; }
-summary { cursor: pointer; color: var(--muted); }
-.library details { margin: 0; padding: 0.625rem 0; border-top: 1px solid var(--line); }
+summary { cursor: pointer; color: var(--muted); padding: 0.25rem 0; }
+.library details { margin: 0; border-top: 1px solid var(--line); }
 .library details:first-child { border-top: 0; }
-.library summary { color: var(--text); font-weight: 500; }
+.library summary { color: var(--text); font-weight: 500; padding: 0.625rem 0; }
+.library details[open] { padding-bottom: 0.625rem; }
 .chip { display: inline-block; margin-left: 0.5rem; padding: 0 0.5rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 0.75rem; font-weight: 600; }
 
 .scroll { overflow-x: auto; }
