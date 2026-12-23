@@ -47,6 +47,31 @@ class AnalyzerTest(unittest.TestCase):
                finding(index="0"), "text"]
         self.assertEqual(self.run_with(json.dumps({"findings": bad})).findings, [])
 
+    def test_review_prompt_judges_short_messages_in_context_and_skips_gender(self):
+        prompts = []
+
+        def ask(prompt, model):
+            prompts.append(prompt)
+            return json.dumps({"findings": []})
+        analyze(make_session(), ask=ask)
+        russian = make_session()
+        russian.messages[0] = Message("user", "text", "почини, чтобы работало")
+        analyze(russian, ask=ask)
+        english, ru = prompts
+        # an early short message is fine when the session already holds what it leaves out
+        self.assertIn("Judge a short message in its place in the session", english)
+        # the person's gender is unknown: «ты написал» guessed it
+        self.assertIn("gender", ru)
+        self.assertNotIn("gender", english)
+
+    def test_message_numbers_are_taken_out_of_the_texts(self):
+        # the model wrote "в [254] ты повторяешь"; the reader never sees those numbers
+        found = {**finding(), "problem": "а потом в [254] ты повторяешь, and in [303] again",
+                 "advice": "use habits[0] and data[1][2] here [7]"}
+        report = self.run_with(json.dumps({"findings": [found]}))
+        self.assertEqual(report.findings[0].problem, "а потом ты повторяешь, and again")
+        self.assertEqual(report.findings[0].advice, "use habits[0] and data[1][2] here")
+
     def test_the_same_prompt_and_practice_twice_is_kept_once(self):
         report = self.run_with(json.dumps({"findings": [finding(),
                                                         {**finding(), "advice": "other"}]})

@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from projectale.i18n import writes_russian
+from projectale.i18n import RU_NO_GENDER, writes_russian
 from projectale.llm import LLMError, ask_claude, json_object
 from projectale.models import Session
 from projectale.redact import MARGIN, has_private_key, redact, redact_start, redact_window
@@ -89,7 +89,8 @@ shown: if a connection is not visible, do not assume it. Do not repeat a questio
 def _language(russian: bool, texts: str) -> str:
     # Russian is named only to those who write it: naming it to everyone made a question come in
     # Russian now and then in an English project.
-    return (f"Write {texts} in Russian, informally, as «ты»" if russian
+    return (f"Write {texts} in Russian, informally, as «ты», "
+            "with no gender endings about the person" if russian
             else f"Write {texts} in the same language as <person_writes>")
 
 
@@ -423,7 +424,7 @@ def ask_choice(name: str, code: str, samples: str, model: str = "sonnet", ask=as
 def check_answer(question: str, code: str, reply: str, model: str = "sonnet",
                  ask=ask_claude) -> tuple[str, str]:
     """Returns (verdict, feedback)."""
-    russian = ("\nIn Russian, speak to the person informally, as «ты»."
+    russian = ("\nIn Russian, speak to the person informally, as «ты». " + RU_NO_GENDER
                if writes_russian(question) else "")
     prompt = (f"{FEEDBACK_PROMPT}{russian}\n\n<code>\n{code}\n</code>\n\n"
               f"<question>\n{question}\n</question>\n\n"

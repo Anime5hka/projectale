@@ -346,6 +346,13 @@ COUNTED = {
 }
 
 
+# For prompts that write Russian to the person: their gender is unknown,
+# and «ты написал» guesses it.
+RU_NO_GENDER = ("The person's gender is unknown: never use a past-tense verb or short adjective "
+                "with a gender ending about them (not «ты написал», «ты уверен»); use the present "
+                "tense or name the message instead («в запросе „…“ нет…», «ты просишь…»).")
+
+
 def writes_russian(samples: str) -> bool:
     """More Cyrillic than Latin letters in text the person wrote; prompts to the model name
     Russian only then, since naming it to everyone pulls English answers into Russian now and

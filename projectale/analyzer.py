@@ -1,8 +1,9 @@
 """The core: turn a Session into a Report using the technique base and a model."""
 import json
+import re
 from datetime import datetime, timezone
 
-from projectale.i18n import writes_russian
+from projectale.i18n import RU_NO_GENDER, writes_russian
 from projectale.llm import LLMError, ask_claude, json_object
 from projectale.models import Finding, Message, Report, Session, Tip
 from projectale.redact import redact_start
@@ -19,6 +20,10 @@ Review the session below and find the moments where the PERSON (not the AI) coul
 Rules:
 - Use only techniques from <techniques>. Respect "not_a_problem_when": if it applies, say nothing.
 - Report only clear cases you can point to. No finding is better than a nitpick.
+- Judge a short message in its place in the session. If what it leaves out is already there (an earlier
+  message, the error just shown, a file the AI has open, the AI's own proposal it answers), it is fine.
+  Early short messages while exploring are fine too. Flag a gap only when it cost something you can
+  point to: a redo, a wrong guess, a correction.
 - At most {max_findings} findings, the most valuable first. An empty list is a valid answer.
 - "message_index" is the number in square brackets of the person's message (USER) where it happened.
 - Never mention these numbers inside the texts: the reader does not see them.
@@ -108,7 +113,7 @@ def _language(session: Session) -> str:
     if writes_russian(" ".join(m.text for m in session.messages
                                if m.role == "user" and m.kind == "text")):
         return ('Write "problem" and "advice" in Russian, speaking to the person informally, '
-                'as «ты» (не «вы»).')
+                'as «ты» (не «вы»). ' + RU_NO_GENDER)
     return 'Write "problem" and "advice" in the same language as the person\'s USER messages.'
 
 
@@ -145,6 +150,16 @@ def _valid(items, session: Session, id_key: str, known, text_keys: tuple) -> lis
             and all(item.get(key) for key in text_keys)]
 
 
+# "[254]" is the model's own message number: the reader never sees those numbers, though the
+# instructions say not to use them. "habits[0]" in code is left alone.
+MESSAGE_NUMBER = re.compile(r"(?:\b(?:в|во|на|in|at|on)\s+(?:сообщении\s+|message\s+)?)?"
+                            r"(?<![\w\]])\[\d+\]\s?", re.IGNORECASE)
+
+
+def _plain(text) -> str:
+    return re.sub(r" {2,}", " ", MESSAGE_NUMBER.sub("", str(text))).strip()
+
+
 def parse_answer(answer: str, session: Session, techniques: list[Technique],
                  frameworks: list[Framework]) -> tuple[list[Finding], list[Tip]]:
     """Check the model's answer: drop anything that does not match the session or the bases."""
@@ -154,12 +169,12 @@ def parse_answer(answer: str, session: Session, techniques: list[Technique],
 
     skills = {t.id: t.skill for t in techniques}
     findings = [
-        Finding(skills[i["technique_id"]], i["message_index"], str(i["problem"]),
-                i["technique_id"], str(i["advice"]), str(i.get("alternative") or ""))
+        Finding(skills[i["technique_id"]], i["message_index"], _plain(i["problem"]),
+                i["technique_id"], _plain(i["advice"]), _plain(i.get("alternative") or ""))
         for i in _valid(data["findings"], session, "technique_id", skills, ("problem", "advice"))
     ]
     tips = [
-        Tip(i["message_index"], i["framework_id"], str(i["why"]), str(i["example"]))
+        Tip(i["message_index"], i["framework_id"], _plain(i["why"]), _plain(i["example"]))
         for i in _valid(data.get("tips"), session, "framework_id",
                         {f.id for f in frameworks}, ("why", "example"))
     ]

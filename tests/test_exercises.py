@@ -311,6 +311,8 @@ class ExercisesTest(unittest.TestCase):
             for prompt in prompts[-3:]:
                 self.assertEqual("«ты»" in prompt, russian, prompt[-300:])
                 self.assertEqual("Russian" in prompt, russian)
+                # the person's gender is unknown: «ты написал» guessed it
+                self.assertEqual("gender" in prompt, russian)
 
     def test_a_missing_concept_is_left_empty(self):
         for extra in ({}, {"concept": 5, "area": "Python"}, {"concept": " ", "area": "Python"}):

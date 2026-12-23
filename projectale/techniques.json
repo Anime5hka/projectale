@@ -8,7 +8,7 @@
     "source": "https://code.claude.com/docs/en/best-practices#write-a-specific-prompt",
     "details": "A specific prompt gives information the AI cannot read from the code, which saves correction rounds. A preference between two reasonable approaches is such information.",
     "example": "Instead of 'fix the login bug': 'users report login fails after the session times out. look at token refresh in src/auth/, write a failing test that reproduces it, then fix it'.",
-    "not_a_problem_when": "Exploring is different: a vague 'what would you improve in this file?' is completely fine."
+    "not_a_problem_when": "Exploring is different: a vague 'what would you improve in this file?' is completely fine. A short message is also fine when the session already holds what it leaves out: an earlier message, the error just shown, or the AI's own proposal it answers."
   },
   {
     "id": "share-hidden-context",
@@ -19,7 +19,7 @@
     "source": "https://code.claude.com/docs/en/best-practices#tell-claude-what-it-cant-see",
     "details": "Test before writing something down: could the AI find it by reading the code, and would it actually go and look? If both are yes, leave it out.",
     "example": "'Integration tests need DATABASE_URL set.'",
-    "not_a_problem_when": "The AI can find the fact in the repository on its own (file layout, conventions, test framework)."
+    "not_a_problem_when": "The AI can find the fact in the repository on its own (file layout, conventions, test framework). Also fine when the person already said it earlier in the session."
   },
   {
     "id": "hand-over-artifacts",
@@ -30,7 +30,7 @@
     "source": "https://code.claude.com/docs/en/best-practices#write-a-specific-prompt",
     "details": "Include a file with @path, paste a screenshot of the design or the error, or pipe command output into the prompt.",
     "example": "cat error.log | claude -p \"what's going on here\"",
-    "not_a_problem_when": "There is no artifact yet, or the AI can easily read it itself."
+    "not_a_problem_when": "There is no artifact yet, or the AI can easily read it itself. Also fine when the error or file is already in the session, for example the output the AI just got."
   },
   {
     "id": "give-the-reason",
