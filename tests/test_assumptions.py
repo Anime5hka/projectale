@@ -207,7 +207,7 @@ class ProgressBlockTest(unittest.TestCase):
                                     read=lambda p: [session("a", p, RU_BULLETS)]))
         self.assertIn("Что ты обычно не проговариваешь", html)
         self.assertIn("Формат результата", html)
-        self.assertIn("Планов прочитано: 1.", html)
+        self.assertIn("Планов: 1.", html)
 
     def test_projects_read_follow_the_page(self):
         self.db.save_session(

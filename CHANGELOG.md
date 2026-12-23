@@ -4,6 +4,12 @@ Notable changes to Projectale, newest first. The format is based on [Keep a Chan
 
 v0.4.0, v0.7.0, v0.8.0, v0.9.0 and v0.10.0 went out as GitHub releases. The other versions are dated by their commits.
 
+## [Unreleased]
+
+### Changed
+
+- Far fewer words in the README and on the dashboard pages.
+
 ## [0.10.0] - 2026-12-23
 
 ### Added

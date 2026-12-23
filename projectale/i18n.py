@@ -126,10 +126,8 @@ STRINGS = {
                   "Это уйдёт как issue на GitHub: ПУБЛИЧНО, от твоего аккаунта. "
                   "Сначала проверь, нет ли там личного."),
     "nav_feedback": ("Send feedback", "Отправить отзыв"),
-    "fb_subtitle": ("Tell the authors what works and what "
-                    "does not. Nothing is sent from this page.",
-                    "Расскажи авторам, что работает, а что нет. "
-                    "С этой страницы ничего не отправляется."),
+    "fb_subtitle": ("What works and what doesn't? Nothing is sent from this page.",
+                    "Что работает, а что нет? С этой страницы ничего не отправляется."),
     "fb_comment_label": ("Your comment", "Твой отзыв"),
     "fb_texts_label": ("Also include the texts of rated findings (they can quote your prompts)",
                        "Добавить тексты оценённых замечаний (в "
@@ -208,23 +206,14 @@ STRINGS = {
     "nav_techniques": ("Techniques", "Техники"),
     "nav_quiz": ("Questions", "Вопросы"),
     "nav_knowledge": ("Knowledge", "Знания"),
-    "knowledge_subtitle": ("What you know, judged by your answers to "
-                           "questions about your code, in every project.",
-                           "Что ты знаешь, судя по ответам на "
-                           "вопросы о твоём коде, во всех проектах."),
-    "knowledge_empty": ("No answers yet. Answer a few on {link}, "
-                        "and the concepts they test show up here.",
-                        "Ответов пока нет. Ответь на несколько в разделе "
-                        "{link}, и темы этих вопросов появятся здесь."),
-    "knowledge_how": ("Recent is the share of right answers among the latest five. Known well "
-                      "needs right answers at least 3 days apart: one right answer can be luck.",
-                      "Недавно — доля верных ответов среди последних пяти. «Знаю хорошо» — верные "
-                      "ответы с разницей хотя бы в 3 дня: один верный ответ мог быть случайным."),
+    "knowledge_subtitle": ("From your answers, across all projects.",
+                           "По твоим ответам во всех проектах."),
+    "knowledge_empty": ("Empty for now. Answer a few on {link}.",
+                        "Пока пусто. Ответь на несколько в разделе {link}."),
+    "knowledge_how": ("Recent: right among the last five. Known well: right again 3+ days later.",
+                      "Недавно: верные из последних пяти. Знаю хорошо: снова верно через 3+ дня."),
     "sure_wrong_title": ("Sure, but wrong", "Уверенно, но неверно"),
-    "sure_wrong_how": ("You were sure of these answers, and they were wrong. Such "
-                       "gaps are the easiest to miss. They come back for a repeat.",
-                       "В этих ответах была уверенность, но они неверны. Такие "
-                       "пробелы заметить труднее всего. Они вернутся на повтор."),
+    "sure_wrong_how": ("These will come back.", "Эти вопросы вернутся."),
     "difficulty_easy": ("easy", "лёгкий"),
     "difficulty_medium": ("medium", "средний"),
     "difficulty_hard": ("hard", "сложный"),
@@ -243,14 +232,11 @@ STRINGS = {
     "profile_style": ("How to ask you", "Как задавать тебе вопросы"),
     "profile_goal": ("What you want to learn", "Чему ты хочешь научиться"),
     "profile_save": ("Save", "Сохранить"),
-    "profile_file": ("Questions are made from this. The same is in {file}.",
-                     "По этим данным составляются вопросы. То же самое лежит в файле {file}."),
+    "profile_file": ("Questions are made from this. File: {file}",
+                     "По этому составляются вопросы. Файл: {file}"),
     "technologies_title": ("Technologies of your projects", "Технологии твоих проектов"),
-    "technologies_how": ("How hard the next question will be. Two sure right answers in a row "
-                         "make it harder, a miss makes it easier. You can set it yourself too.",
-                         "Насколько сложным будет следующий вопрос. Два верных уверенных ответа "
-                         "подряд делают вопросы сложнее, ошибка делает их легче. Можно "
-                         "поставить и вручную."),
+    "technologies_how": ("Two sure right answers in a row: harder. A miss: easier.",
+                         "Два уверенных верных ответа подряд: сложнее. Ошибка: легче."),
     "col_technology": ("Technology", "Технология"),
     "col_next_question": ("Next question", "Следующий вопрос"),
     "level_weak": ("Worth repeating", "Стоит повторить"),
@@ -273,16 +259,12 @@ STRINGS = {
     "col_area": ("Area", "Область"),
     "col_files": ("Files", "Файлы"),
     "unsaid_title": ("What you usually leave unsaid", "Что ты обычно не проговариваешь"),
-    "unsaid_how": ("From Claude's \"I'm assuming\" lines in plan mode: what it had to decide "
-                   "for you, and in how many tasks. Plans read: {count}.",
-                   "По строкам «Предполагаю» в режиме плана: что Claude пришлось решать за тебя "
-                   "и в скольких задачах. Планов прочитано: {count}."),
-    "unsaid_none": ("Plans read: {count}. In none of them did Claude have to guess what you meant.",
-                    "Планов прочитано: {count}. Ни в одном Claude не пришлось додумывать за тебя."),
-    "unsaid_off": ("Type /projectale plan on in Claude Code, and this page shows what your tasks "
-                   "most often leave unsaid.",
-                   "Напиши в Claude Code /projectale plan on, и здесь будет видно, что ты "
-                   "чаще всего не проговариваешь в задачах."),
+    "unsaid_how": ("What Claude had to guess, and in how many tasks. Plans read: {count}.",
+                   "Что Claude пришлось додумать и в скольких задачах. Планов: {count}."),
+    "unsaid_none": ("Plans read: {count}. Claude had nothing to guess.",
+                    "Планов: {count}. Додумывать не пришлось."),
+    "unsaid_off": ("Turn on in Claude Code: /projectale plan on",
+                   "Включи в Claude Code: /projectale plan on"),
     "unsaid_scope": ("What must stay untouched", "Что трогать нельзя"),
     "unsaid_format": ("The format of the result", "Формат результата"),
     "unsaid_size": ("How much to do", "Сколько делать"),
@@ -293,10 +275,7 @@ STRINGS = {
     "worth_repeating": ("Worth repeating", "Стоит повторить"),
     "see_knowledge": ("Everything you know", "Все твои знания"),
     "quiz_title": ("Questions about your code", "Вопросы по твоему коду"),
-    "quiz_subtitle": ("Three short questions about the code the AI wrote: "
-                      "what it relies on and how its parts fit together.",
-                      "Три коротких вопроса о коде, который написал "
-                      "ИИ: на чём он держится и как связаны его части."),
+    "quiz_subtitle": ("Three short questions.", "Три коротких вопроса."),
     "quiz_project": ("Project", "Проект"),
     "quiz_privacy": ("Your Claude Code reads part of one file of this project "
                      "and how its files are connected. It uses your limits.",
