@@ -114,7 +114,8 @@ class AnalyzerTest(unittest.TestCase):
     def test_more_secret_forms_are_hidden_and_ordinary_text_is_not(self):
         hidden = {"export DB_PASS=Hunter2Secret99": "Hunter2",
                   'Stripe("sk_live_51Hc8abcdefghijklmnop")': "51Hc8",
-                  "hf_" + "a" * 34: "aaaa", "npm_" + "b" * 36: "bbbb", "glpat-" + "c" * 20: "cccc",
+                  "KGAT_" + "0a" * 16: "0a0a", "hf_" + "a" * 34: "aaaa",
+                  "npm_" + "b" * 36: "bbbb", "glpat-" + "c" * 20: "cccc",
                   "Authorization: Basic YWRtaW46cGFzc3dvcmQ=": "YWRt",
                   "curl -u admin:S3cr3tPassw0rd x": "S3cr3t",
                   "mysql -u root -pS3cr3tPw db": "S3cr3t",

@@ -13,6 +13,7 @@ PATTERNS = [
     re.compile(r"\bsk-[A-Za-z0-9_\-]{16,}"),                  # OpenAI, Anthropic
     re.compile(r"\b[sr]k_(?:live|test)_[A-Za-z0-9]{16,}"),     # Stripe
     re.compile(r"\bhf_[A-Za-z0-9]{30,}"),                      # Hugging Face
+    re.compile(r"\bKGAT_[A-Fa-f0-9]{20,}"),                    # Kaggle
     re.compile(r"\bnpm_[A-Za-z0-9]{30,}"),                     # npm
     re.compile(r"\bglpat-[A-Za-z0-9_\-]{20,}"),                # GitLab
     re.compile(r"\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}"),  # GitHub
