@@ -80,13 +80,19 @@ def allowed(db: Storage, project: str, allow: bool = False) -> bool:
 
 
 def cmd_analyze(args):
-    sessions = pick_sessions(read_sessions(args.project), args.project, args.last)
-    if not sessions:
+    # The plugin leaves out the session it runs in: it is still going on.
+    found = [s for s in read_sessions(args.project) if s.id != args.skip]
+    sessions = pick_sessions(found, args.project, args.last)
+    if not sessions and not args.count:
         sys.exit(t("no_sessions_for", project=args.project))
     db = Storage(config.DB_PATH)
+    findings = 0
     try:
         # A session already analyzed and unchanged costs nothing to show again.
         todo = sessions if args.again else [s for s in sessions if is_new(db, s)]
+        if args.count:  # for the plugin, before it offers a review: nothing is sent
+            print(len(todo))
+            return
         if todo and not allowed(db, args.project, args.allow):
             return
         if not todo:
@@ -105,12 +111,15 @@ def cmd_analyze(args):
                 report = analyze(session, model=args.model)
             db.save_session(session)
             db.save_report(report)
+            findings += len(report.findings)
             print_report(session, report)
     except LLMError as error:
         sys.exit(friendly(error))
     finally:
         db.close()
     print("\n" + ui.color("  " + t("after_analyze"), ui.DIM))
+    if args.summary:  # the last line, for the plugin
+        print(json.dumps({"sessions": len(todo), "findings": findings}))
 
 
 def show_choice(name: str, card: dict, save) -> tuple | None:
@@ -523,6 +532,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--allow", action="store_true",
                    help="you agreed that Claude reads this project's sessions")
     p.add_argument("--model", default="sonnet", help="Claude model (default: sonnet)")
+    # Used by the Claude Code plugin for its first-day review, not listed in the help.
+    p.add_argument("--count", action="store_true", help=argparse.SUPPRESS)
+    p.add_argument("--summary", action="store_true", help=argparse.SUPPRESS)
+    p.add_argument("--skip", help=argparse.SUPPRESS)
     p.set_defaults(run=cmd_analyze)
 
     p = commands.add_parser("quiz", help="answer short questions about the code the AI wrote")
