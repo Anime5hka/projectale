@@ -689,7 +689,7 @@ class TerminalGuessTest(unittest.TestCase):
         with mock.patch.object(i18n, "LANG", "en"):
             self.assertIn("though a guess", self.pick("1g")[1])
             self.assertNotIn("though a guess", self.pick("1g", back=False)[1])  # nothing comes back
-            self.assertNotIn("again in 3 days", self.pick("2", back=False)[1])
+            self.assertNotIn("again soon", self.pick("2", back=False)[1])
 
     def test_the_terminal_quiz_saves_answers(self):
         from projectale import __main__ as cli

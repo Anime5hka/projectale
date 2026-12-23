@@ -43,7 +43,8 @@ projectale/
   assumptions.py   — sorts what plan blocks assume ("I'm assuming:") into kinds, for the progress page
   exercises.py     — questions about your code and feedback on answers
   quiz.py          — picks the file to ask about, makes the next question ahead
-  review.py        — asks missed questions again (3, 10, 20 days)
+  review.py        — asks missed questions again; FSRS picks the day
+  _vendor/fsrs/    — copy of py-fsrs (MIT), not edited by hand
   consent.py       — asks once per project before anything is sent
   hook.py          — removes the hook of version 0.2
   feedback.py      — builds the text a person may send to the authors
@@ -61,6 +62,6 @@ types/             — types of the plugin's state
 tests/             — unit tests
 ```
 
-Projectale is a standalone Python program (standard library only). The Claude Code plugin is a thin layer over it: `hooks/register.tsx` runs the program from the plugin folder and shows its questions above the prompt.
+Projectale is a standalone Python program (the standard library plus a copy of FSRS). The Claude Code plugin is a thin layer over it: `hooks/register.tsx` runs the program from the plugin folder and shows its questions above the prompt.
 
 Projectale is under the [MIT license](../LICENSE). Pull requests are welcome: see [contributing](../CONTRIBUTING.md).

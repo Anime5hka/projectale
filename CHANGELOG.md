@@ -4,6 +4,13 @@ Notable changes to Projectale, newest first. The format is based on [Keep a Chan
 
 v0.4.0, v0.7.0 and v0.8.0 went out as GitHub releases. The other versions are dated by their commits.
 
+## [Unreleased]
+
+### Changed
+
+- Repeats adapt to your answers. A missed question comes back the next day, then after about 4 and 17 days while you get it right, and more often if you keep missing it. It used to be 3, 10 and 20 days for everyone. The timing comes from FSRS, the open algorithm built into Anki, and it ships inside the plugin, so there's still nothing to install.
+- The README badges are files in the repo now, so they load even where shields.io doesn't.
+
 ## [0.8.0] - 2026-12-23
 
 ### Added
@@ -130,6 +137,7 @@ Released on GitHub as a pre-release.
 - A local dashboard, a terminal menu, short exercises and a way to rate each finding.
 - Secrets are masked before anything goes to the model.
 
+[Unreleased]: https://github.com/Anime5hka/projectale/compare/v0.8.0...HEAD
 [0.8.0]: https://github.com/Anime5hka/projectale/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Anime5hka/projectale/compare/v0.4.0...v0.7.0
 [0.4.0]: https://github.com/Anime5hka/projectale/releases/tag/v0.4.0

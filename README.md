@@ -34,7 +34,7 @@ I'm building it because of how vibe coding goes. The AI writes the code, and you
 1. **Ask.** While Claude works, a short question shows up above the prompt. It's about a concept from a file the AI just edited (say, why a program saves to a temporary file and then renames it over the original), but asked in general form, so it's still useful in your next project. Press 1, 2 or 3 in an empty prompt to answer.
 2. **Review.** Run `/projectale analyze` after a session and it finds the prompts where a clearer task, a smaller step or a quick check would have helped. Each one comes quoted, with what it cost in that session and a better way to ask.
 3. **Plan.** Type `/projectale plan on` and Claude starts each task by telling you how it understood you: the goal, the steps, what it's assuming and how it'll check. Big tasks wait for your yes.
-4. **Repeat.** Questions you missed come back after 3, 10 and 20 days. So does a right answer you marked as a guess.
+4. **Repeat.** Questions you missed come back the next day, then less and less often while you get them right. So does a right answer you marked as a guess. The timing comes from [FSRS](https://github.com/open-spaced-repetition), the open algorithm built into Anki.
 
 **Grounded in practice.** Every finding is tied to one of 92 practices from the documentation of [Anthropic](https://code.claude.com/docs/en/best-practices) (44), [OpenAI](https://learn.chatgpt.com/codex/prompting) (36) and [Google](https://aistudio.google.com/docs/prompting-strategies) (12), each with a link to its source. If the review can't point to the spot in your session, it stays quiet.
 

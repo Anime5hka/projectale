@@ -8,7 +8,9 @@ Questions are about the concepts and technologies your code uses (async/await, S
 
 ## Repeats
 
-Miss a question and it comes back after 3 days. Get it right then, and it comes back after 10 days, then after 20. Another miss along the way starts it over from 3 days.
+Miss a question and it comes back the next day. Get it right and the next one is about 4 days later, then about 17, and after that it's done. Miss it again and the waits get shorter, so the questions you find hard come up more often. A right answer you marked as a guess comes back sooner than one you were sure about.
+
+The days are picked by [FSRS](https://github.com/open-spaced-repetition), the open algorithm built into Anki. It ships inside Projectale, so there's nothing to install.
 
 Questions about how your project is built are dropped once that code changes, since the answer may not be true anymore. Questions about a general concept still come back.
 

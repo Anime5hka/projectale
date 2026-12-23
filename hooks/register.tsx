@@ -131,11 +131,11 @@ const isTask = (text: string) => !text.trim().startsWith('/') && text.trim().spl
 const LABELS = {
   en: {
     again: 'Again: ', unknown: "Don't know", close: 'Close', right: 'Right.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
-    guess: 'Not sure, guessing', guessing: '✓ Guessing', luckyGuess: 'Right, though a guess.', comesBack: ' It comes back in 3 days to make it stick.',
+    guess: 'Not sure, guessing', guessing: '✓ Guessing', luckyGuess: 'Right, though a guess.', comesBack: ' It comes back soon to make it stick.',
   },
   ru: {
     again: 'Повтор: ', unknown: 'Не знаю', close: 'Закрыть', right: 'Верно.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
-    guess: 'Не уверен, угадываю', guessing: '✓ Угадываю', luckyGuess: 'Верно, хоть и наугад.', comesBack: ' Вопрос вернётся через 3 дня, чтобы закрепить.',
+    guess: 'Не уверен, угадываю', guessing: '✓ Угадываю', luckyGuess: 'Верно, хоть и наугад.', comesBack: ' Вопрос скоро вернётся, чтобы закрепить.',
   },
 }
 const labelsFor = (question: Question) => (/[а-яё]/i.test(question.question) ? LABELS.ru : LABELS.en)

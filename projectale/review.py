@@ -1,7 +1,8 @@
 """Ask a missed question again some days later. No model call: the question is already stored.
 
-A missed question comes back after 3 days, then, while it is answered right, after 10 and 20 days.
-A miss on any step starts the ladder again.
+FSRS, the scheduler built into Anki, picks the day from how the question was answered before:
+after a miss it comes back the next day, then, while it is answered right, after about 4 and 17
+days. Once the next wait would be longer than LEARNED, the question is done.
 
 First tries stay in `exercises`, later tries go to `repeats`, so the two can be compared.
 """
@@ -11,12 +12,17 @@ import random
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from projectale._vendor.fsrs import Card, Rating, Scheduler
 from projectale.exercises import ARCHITECTURE, Exercise, find_quote
 from projectale.redact import redact
 from projectale.storage import Storage
 
-STEPS = (timedelta(days=3), timedelta(days=10), timedelta(days=20))
-DELAY = STEPS[0]
+LEARNED = timedelta(days=21)  # what Anki calls a mature card
+# Asked again when the chance to remember falls to 85%. The usual 90% means about one more repeat
+# per question, and these questions interrupt somebody's work. No learning steps: they are minutes
+# apart. No fuzz: the same answers always give the same day.
+SCHEDULER = Scheduler(desired_retention=0.85, learning_steps=(), relearning_steps=(),
+                      enable_fuzzing=False)
 
 
 def _stamp(moment: datetime) -> str:
@@ -45,6 +51,15 @@ def verdict(right: bool, sure: bool | None) -> str:
     return "missed" if not right else "guessed" if sure is False else "good"
 
 
+def _schedule(card: dict, right: bool, sure: bool | None, now: datetime) -> tuple[dict, timedelta]:
+    """What FSRS remembers about the question after this answer, and how long to wait."""
+    # Cards saved before FSRS have no memory: they start as new ones.
+    memory = Card.from_dict(card["memory"]) if card.get("memory") else Card()
+    rating = Rating.Again if not right else Rating.Hard if sure is False else Rating.Good
+    memory, _ = SCHEDULER.review_card(memory, rating, now)
+    return memory.to_dict(), memory.due - now
+
+
 def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetime | None = None,
            sure: bool | None = None):
     """Save an answer.
@@ -65,9 +80,8 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
         db.save_concept(str(root), card["question"], card["file"], card["concept"],
                         card.get("area") or "")
     known = right and sure is not False
-    # The next step of the ladder after a right repeat, the first one after any miss or guess.
-    step = card.get("step", 0) + 1 if known else 0
-    if known and (not card.get("review") or step >= len(STEPS)):
+    memory, wait = _schedule(card, right, sure, now)
+    if known and (not card.get("review") or wait > LEARNED):
         db.drop_review(str(root), card["question"])
         return False
     code = _read(root, card["file"])
@@ -75,9 +89,9 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
         stored = {k: card[k]
                   for k in ("file", "question", "options", "correct", "explanation", "quote")}
         stored.update(concept=card.get("concept") or "", area=card.get("area") or "")
-        stored.update(digest="" if code is None else _digest(code), step=step)
+        stored.update(digest="" if code is None else _digest(code), memory=memory)
         db.save_review(str(root), card["question"], json.dumps(stored, ensure_ascii=False),
-                       _stamp(now + STEPS[step]))
+                       _stamp(now + min(wait, LEARNED)))
         return True
     # The file is gone and the question was about it: there is nothing to ask again.
     db.drop_review(str(root), card["question"])

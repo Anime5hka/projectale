@@ -11,7 +11,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Anime5hka" }]
 requires-python = ">=3.10"
-# The program uses only the standard library: keep this list empty.
+# Nothing to install: libraries are copied into projectale/_vendor. Keep this list empty.
 dependencies = []
 keywords = ["claude-code", "claude-code-plugin", "ai-coding", "prompting", "learning", "quiz"]
 classifiers = [
@@ -45,10 +45,11 @@ Changelog = "https://github.com/Anime5hka/projectale/blob/main/CHANGELOG.md"
 projectale = "projectale.__main__:main"
 
 [tool.setuptools]
-packages = ["projectale", "projectale.adapters"]
+packages = ["projectale", "projectale.adapters", "projectale._vendor", "projectale._vendor.fsrs"]
 
 [tool.setuptools.package-data]
 projectale = ["techniques.json", "techniques.ru.json", "frameworks.json", "dashboard.css", "dashboard.js"]
+"projectale._vendor.fsrs" = ["LICENSE"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -57,7 +58,8 @@ testpaths = ["tests"]
 target-version = "py310"
 line-length = 100
 # Worktrees of coding agents hold copies of the repository.
-extend-exclude = [".claude"]
+# _vendor holds copied libraries, kept as they came.
+extend-exclude = [".claude", "projectale/_vendor"]
 
 [tool.ruff.lint]
 select = [

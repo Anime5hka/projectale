@@ -8,6 +8,7 @@ export type Question = {
   concept?: string // what general knowledge it tests; sent back with the answer
   area?: string
   review?: boolean // asked again after a miss
+  memory?: object // what the scheduler knows about a repeated question; sent back with the answer
 }
 
 export type Card =

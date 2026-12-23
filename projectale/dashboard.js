@@ -11,14 +11,14 @@ const TEXT = {
     questionOf: (n, total) => `Question ${n} of ${total}`, again: "asked again",
     making: "Making a question, usually under a minute", unknown: "Don't know",
     right: "Right", notQuite: (n) => `Not quite, and that is fine. It is ${n}.`, from: "From",
-    seeAgain: "This one comes back in 3 days.", next: "Next question",
+    seeAgain: "This one comes back soon.", next: "Next question",
     score: (r, total) => `Right: ${r} of ${total}`, more: "3 more questions", retry: "Try again",
     lost: "No answer from the dashboard. Is it still running in the terminal?",
     keys: "Keys: 1, 2, 3 to answer, 4 for Don't know, G to mark a guess.",
-    guessing: "Not sure, guessing", luckyGuess: "Right, though a guess. It comes back in 3 days to make it stick.",
+    guessing: "Not sure, guessing", luckyGuess: "Right, though a guess. It comes back soon to make it stick.",
     finish: "See how it went", summaryTitle: "This round",
     marks: { good: "Right", guessed: "Right, a guess", missed: "Missed", unknown: "Didn't know" },
-    comeBack: (n) => (n === 1 ? "1 question comes back in 3 days." : `${n} questions come back in 3 days.`),
+    comeBack: (n) => (n === 1 ? "1 question comes back soon." : `${n} questions come back soon.`),
     allKnown: "Nothing to repeat: every answer was right and sure.",
     newTitle: "Not reviewed yet", review: "Review",
     newCount: (n) => (n === 1 ? "1 new session" : `${n} new sessions`),
@@ -37,14 +37,14 @@ const TEXT = {
     questionOf: (n, total) => `Вопрос ${n} из ${total}`, again: "повтор",
     making: "Готовлю вопрос, обычно меньше минуты", unknown: "Не знаю",
     right: "Верно", notQuite: (n) => `Не совсем, и это нормально. Правильно: ${n}.`, from: "Из",
-    seeAgain: "Этот вопрос вернётся через 3 дня.", next: "Следующий вопрос",
+    seeAgain: "Этот вопрос скоро вернётся.", next: "Следующий вопрос",
     score: (r, total) => `Верно: ${r} из ${total}`, more: "Ещё 3 вопроса", retry: "Попробовать снова",
     lost: "Дашборд не отвечает. Он ещё запущен в терминале?",
     keys: "Клавиши: 1, 2, 3 — ответ, 4 — «не знаю», G или П — «угадываю».",
-    guessing: "Не уверен, угадываю", luckyGuess: "Верно, хоть и наугад. Вопрос вернётся через 3 дня, чтобы закрепить.",
+    guessing: "Не уверен, угадываю", luckyGuess: "Верно, хоть и наугад. Вопрос скоро вернётся, чтобы закрепить.",
     finish: "Посмотреть итог", summaryTitle: "Итог занятия",
     marks: { good: "Верно", guessed: "Верно, наугад", missed: "Ошибка", unknown: "Не знаю" },
-    comeBack: (n) => `${n} ${["вопрос вернётся", "вопроса вернутся", "вопросов вернутся"][ruForm(n)]} через 3 дня.`,
+    comeBack: (n) => `${n} ${["вопрос скоро вернётся", "вопроса скоро вернутся", "вопросов скоро вернутся"][ruForm(n)]}.`,
     allKnown: "Повторять нечего: все ответы верные и уверенные.",
     newTitle: "Ещё не разобраны", review: "Разобрать",
     newCount: (n) => `${n} ${["новая сессия", "новые сессии", "новых сессий"][ruForm(n)]}`,
@@ -418,7 +418,7 @@ if (area && token) {
       }
       list.append(row);
     }
-    // Only misses and guesses start again at 3 days; a right, sure repeat moves on to 10 or 20.
+    // Only misses and guesses come back soon; a right, sure repeat waits longer.
     const back = results.filter((item) => item.back && item.mark !== "good").length;
     const allGood = results.every((item) => item.mark === "good");
     const more = element("button", "primary", text.more);

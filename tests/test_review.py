@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -10,7 +11,8 @@ CARD = {"file": "app.py", "question": "Where is data saved?",
         "options": ["file", "memory", "nowhere"],
         "correct": 0, "explanation": "It writes a file.", "quote": "save(data)"}
 START = datetime(2026, 1, 1, tzinfo=timezone.utc)
-LATER = START + review.DELAY + timedelta(seconds=1)
+DAY = timedelta(days=1)
+LATER = START + DAY  # when a missed question is due
 
 
 class ReviewTest(unittest.TestCase):
@@ -31,10 +33,9 @@ class ReviewTest(unittest.TestCase):
         self.assertTrue(again["review"])
         self.assertEqual(again["options"][again["correct"]], "file")
         review.record(self.db, self.root, again, again["correct"], LATER)
-        # Right once: it comes back on the next step of the ladder, not sooner.
-        self.assertIsNone(review.next_due(self.db, self.root,
-                                          LATER + review.STEPS[1] - timedelta(seconds=1)))
-        self.assertIsNotNone(review.next_due(self.db, self.root, LATER + review.STEPS[1]))
+        # Right once: the next wait is longer.
+        self.assertIsNone(review.next_due(self.db, self.root, LATER + 3 * DAY))
+        self.assertIsNotNone(review.next_due(self.db, self.root, LATER + 4 * DAY))
         # The first try and the repeat are counted apart.
         self.assertEqual([e.verdict for e in self.db.list_exercises()], ["missed"])
         self.assertEqual(self.db.repeat_score(), (1, 1))
@@ -49,32 +50,51 @@ class ReviewTest(unittest.TestCase):
     def test_right_guesses_are_never_known_well(self):
         card = {**CARD, "concept": "File I/O", "area": "Python"}
         review.record(self.db, self.root, card, 0, START, sure=False)
-        again = review.next_due(self.db, self.root, LATER)
-        review.record(self.db, self.root, again, again["correct"], LATER, sure=False)
+        again = review.next_due(self.db, self.root, START + 2 * DAY)
+        review.record(self.db, self.root, again, again["correct"], START + 2 * DAY, sure=False)
         self.assertEqual([e.verdict for e in self.db.list_exercises()], ["guessed"])
         self.assertEqual([row[-1] for row in self.db.knowledge()], [0.5, 0.5])
         self.assertEqual(knowledge.concepts(self.db.knowledge())[0].level, "learning")
 
-    def test_right_repeats_climb_the_ladder_and_a_miss_starts_it_again(self):
-        def answer(moment, right):
-            card = review.next_due(self.db, self.root, moment)
-            self.assertIsNotNone(card, moment)
-            review.record(self.db, self.root, card, card["correct"] if right else None, moment)
-            return moment
-
+    def waits(self, answers):
+        """Miss the question, then answer it as given each time it is due: the days between."""
         review.record(self.db, self.root, CARD, 1, START)
-        day = START
-        day = answer(day + review.STEPS[0], right=True)          # 3 days: right
-        self.assertIsNone(review.next_due(self.db, self.root,
-                                          day + review.STEPS[1] - timedelta(seconds=1)))
-        # 10 days later: missed, back to 3 days
-        day = answer(day + review.STEPS[1], right=False)
-        self.assertIsNone(review.next_due(self.db, self.root,
-                                          day + review.STEPS[0] - timedelta(seconds=1)))
-        for step in review.STEPS:                                # 3, 10, 20: right every time
-            day = answer(day + step, right=True)
-        self.assertIsNone(review.next_due(self.db, self.root, day + timedelta(days=365)))
-        self.assertEqual(self.db.repeat_score(), (4, 5))
+        moment, days = START, []
+        for right, sure in answers:
+            wait = next((n for n in range(1, 60)
+                         if review.next_due(self.db, self.root, moment + n * DAY)), None)
+            days.append(wait)
+            if wait is None:
+                break
+            moment += wait * DAY
+            card = json.loads(json.dumps(review.next_due(self.db, self.root, moment)))  # as sent
+            review.record(self.db, self.root, card, card["correct"] if right else None, moment,
+                          sure=sure)
+        return days
+
+    def test_right_repeats_come_less_often_until_the_question_is_done(self):
+        self.assertEqual(self.waits([(True, None)] * 4), [1, 4, 17, None])
+        self.assertEqual(self.db.repeat_score(), (3, 3))
+
+    def test_a_question_missed_again_needs_more_repeats(self):
+        days = self.waits([(True, None), (False, None)] + [(True, None)] * 5)
+        self.assertEqual(days[:3], [1, 4, 1])  # the second miss starts from a day again
+        self.assertGreater(len(days), 5)
+
+    def test_a_guess_comes_back_sooner_than_a_known_answer_and_is_never_done(self):
+        days = self.waits([(True, False)] * 8)
+        self.assertLess(days[1], 4)
+        self.assertNotIn(None, days)
+        self.assertLessEqual(max(days), review.LEARNED.days)
+
+    def test_a_question_saved_before_fsrs_still_works(self):
+        old = {**CARD, "concept": "", "area": "", "step": 1,
+               "digest": review._digest("save(data)\n")}
+        self.db.save_review(str(self.root), CARD["question"], json.dumps(old),
+                            review._stamp(START))
+        card = review.next_due(self.db, self.root, START)
+        self.assertTrue(review.record(self.db, self.root, card, card["correct"], START))
+        self.assertIsNotNone(review.next_due(self.db, self.root, START + 4 * DAY))
 
     def test_the_concept_is_saved_with_first_tries_and_repeats(self):
         card = {**CARD, "concept": "atomic file writes", "area": "Python"}
@@ -112,10 +132,10 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual(review.next_due(self.db, self.root, LATER)["quote"], "")
         review.record(self.db, self.root, again, None, LATER)  # missed again, the file is gone
         self.assertIsNone(review.next_due(self.db, self.root, LATER))
-        self.assertIsNotNone(review.next_due(self.db, self.root, LATER + review.DELAY))
+        self.assertIsNotNone(review.next_due(self.db, self.root, LATER + DAY))
         # Missed with no file
         review.record(self.db, self.root, {**card, "question": "New?"}, None, LATER)
-        self.assertIsNotNone(review.next_due(self.db, self.root, LATER + review.DELAY * 2))
+        self.assertIsNotNone(review.next_due(self.db, self.root, LATER + 2 * DAY))
 
     def test_an_architecture_question_still_needs_the_same_code(self):
         card = {**CARD, "concept": "Project architecture", "area": "Architecture", "quote": ""}

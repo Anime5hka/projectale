@@ -10,7 +10,7 @@ Roughly: a fix brings back what was meant to happen, and anything that changes w
 
 ## Pull requests
 
-Keep each PR to one problem, with the tests and docs that change needs. Projectale uses only the Python standard library, so please don't add dependencies.
+Keep each PR to one problem, with the tests and docs that change needs. Nobody should have to install anything besides Projectale, so please don't add dependencies. The one library it uses, FSRS, is copied into `projectale/_vendor/`.
 
 In the description, cover:
 
