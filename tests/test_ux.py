@@ -81,6 +81,15 @@ class LanguageTest(unittest.TestCase):
         self.assertIn("Проверка", library)
 
 
+    def test_the_release_badge_shows_the_current_version(self):
+        # The badges are files in the repo (shields.io did not load for a reader), so the
+        # version in this one has to be changed with each release.
+        root = Path(i18n.__file__).parents[1]
+        version = re.search(r'^version = "(.+)"$', (root / "pyproject.toml").read_text("utf-8"),
+                            re.M).group(1)
+        badge = (root / "docs/assets/badge-release.svg").read_text("utf-8")
+        self.assertIn(f"release: v{version}", badge)
+
     def test_the_agent_skill_does_not_take_the_plugins_command(self):
         # Claude Code loads SKILL.md at the plugin root as a skill; named "projectale" it took the
         # /projectale command, and the plugin's own command was refused at start.
