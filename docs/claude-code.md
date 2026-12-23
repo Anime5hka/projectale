@@ -27,6 +27,8 @@ The plugin and the dashboard speak English or Russian, whichever you write to Cl
 
 Where questions are on, a new session that follows one with real work offers `/projectale analyze`. It never runs a review on its own.
 
+Turning Projectale on in a project you've already worked in? Right after `/projectale on` it offers to review your last few sessions there (up to five), so the dashboard has something to show on day one. Press `1` in an empty prompt to start, or `0` and it won't ask again in that project. The review runs in the background, takes a few minutes and uses your limits, and when it's done a line above the prompt says how many findings there are. Sessions that were already reviewed aren't sent again, and the session you're in right now isn't part of it.
+
 If you don't have Python 3.10 or later, the commands tell you where to get it.
 
 Still have the old `projectale-quiz` mod? Remove it with `/plugin uninstall projectale-quiz@projectale`, install Projectale, and type `/projectale on` again in your projects.

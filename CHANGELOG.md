@@ -4,6 +4,12 @@ Notable changes to Projectale, newest first. The format is based on [Keep a Chan
 
 Only v0.4.0 went out as a GitHub release. The other versions are dated by their commits.
 
+## [Unreleased]
+
+### Added
+
+- Right after `/projectale on` in a project you've already worked in, Projectale offers to review your last few sessions there (up to five), so the dashboard has findings on the first day. Nothing starts until you press `1`, and it uses your limits.
+
 ## [0.7.0] - 2026-12-22
 
 ### Added
@@ -111,5 +117,6 @@ Released on GitHub as a pre-release.
 - A local dashboard, a terminal menu, short exercises and a way to rate each finding.
 - Secrets are masked before anything goes to the model.
 
+[Unreleased]: https://github.com/Anime5hka/projectale/compare/v0.7.0...HEAD
 [0.7.0]: https://github.com/Anime5hka/projectale/compare/v0.4.0...v0.7.0
 [0.4.0]: https://github.com/Anime5hka/projectale/releases/tag/v0.4.0
