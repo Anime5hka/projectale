@@ -9,6 +9,12 @@ Only v0.4.0 went out as a GitHub release. The other versions are dated by their 
 ### Changed
 
 - The practice base is down from 123 to 92. Duplicates between the OpenAI and Google sets were folded together, and practices you can't really spot in a coding session were dropped. In seven live reviews the bigger base found nothing new but made the review prompt twice as long. Old findings move to the practice that took over, so your reports keep them.
+- Reviews go easier on short messages. If the session already has what a quick "fix it" leaves out, like the error that was just shown, it isn't flagged. A gap only counts when it actually cost a redo or a wrong guess.
+- In Russian, reviews and answer checks don't guess your gender anymore (no more «ты написал»).
+
+### Fixed
+
+- Reviews sometimes mentioned message numbers like "[254]" that you can't see anywhere. They're taken out now.
 
 ## [0.7.0] - 2026-12-22
 
