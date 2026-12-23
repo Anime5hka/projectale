@@ -132,6 +132,26 @@ class AnalyzerTest(unittest.TestCase):
                      'git commit -m "pass tests"', "the token, which expires"):
             self.assertEqual(redact(text), text)
 
+    def test_keys_of_popular_services_are_hidden(self):
+        # Joined here, so that secret scanners do not take these made-up keys for real ones.
+        body, hexes = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU1vW3xY5z", "0a1b2c3d4e5f6071" * 4
+        starts = ("KGAT_", "gsk_", "r8_", "vcp_", "sbp_", "sb_secret_", "ntn_", "lin_api_",
+                  "figd_", "shpat_", "whsec_", "GOCSPX-", "dckr_pat_", "pscale_tkn_", "dop_v1_",
+                  "xai-", "pplx-", "tvly-dev-", "pypi-AgEI", "ya29.", "1//0", "xapp-1-A0",
+                  "https://hooks.slack.com/services/T0/B0/", "authtoken ",
+                  "https://discord.com/api/webhooks/123456/")
+        keys = [start + body for start in starts]
+        keys += [f"SG.{body}.{body}", "dapi" + hexes[:32], f"pat{body[:14]}.{hexes}",
+                 "AGE-SECRET-KEY-1" + "Q2" * 29, "ASIA" + "AB12" * 4]
+        for key in keys:
+            cleaned = redact(f"вот {key} ок")
+            self.assertNotIn(key[-12:], cleaned, key[:12])
+            self.assertTrue(cleaned.startswith("вот ") and cleaned.endswith(" ок"), key[:12])
+        for text in ("pypi-publish-action-for-github", "see http://a.b/1//0/page", "gsk_test",
+                     "https://discord.com/api/webhooks/ID/TOKEN", "patch.object(x)",
+                     "the xai-sdk-python-examples-folder", "run ngrok authtoken TOKEN"):
+            self.assertEqual(redact(text), text)
+
     def test_transcript_is_redacted(self):
         session = make_session()
         session.messages[0].text = "my token=abcdef123456"

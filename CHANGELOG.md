@@ -12,7 +12,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0 and v0.10.0 went out as GitHub releases. The othe
 
 ### Fixed
 
-- Kaggle tokens (`KGAT_...`) are now hidden before anything reaches the model.
+- Keys of about 25 more services (Kaggle, Groq, Vercel, Supabase, Notion and others) are now hidden before anything reaches the model.
 
 ## [0.10.0] - 2026-12-23
 

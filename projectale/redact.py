@@ -13,12 +13,27 @@ PATTERNS = [
     re.compile(r"\bsk-[A-Za-z0-9_\-]{16,}"),                  # OpenAI, Anthropic
     re.compile(r"\b[sr]k_(?:live|test)_[A-Za-z0-9]{16,}"),     # Stripe
     re.compile(r"\bhf_[A-Za-z0-9]{30,}"),                      # Hugging Face
-    re.compile(r"\bKGAT_[A-Fa-f0-9]{20,}"),                    # Kaggle
+    # Kaggle, Groq, Replicate, Vercel, Supabase, Notion, Linear, Figma, Shopify, webhook secrets,
+    # Google OAuth, Docker, PlanetScale, DigitalOcean
+    re.compile(r"\b(?:KGAT_|gsk_|r8_|vcp_|sbp_|sb_secret_|ntn_|lin_api_|figd_|shp(?:at|ca|pa|ss)_"
+               r"|whsec_|GOCSPX-|dckr_pat_|pscale_(?:tkn|pw)_|do[opr]_v1_)[A-Za-z0-9_\-]{20,}"),
+    re.compile(r"\b(?:xai-|pplx-|tvly-(?:dev-|prod-)?)[A-Za-z0-9]{20,}"),  # xAI, Perplexity, Tavily
+    re.compile(r"\bpypi-AgE[A-Za-z0-9_\-]{20,}"),             # PyPI
+    re.compile(r"\bSG\.[A-Za-z0-9_\-]{16,}\.[A-Za-z0-9_\-]{16,}"),  # SendGrid
+    re.compile(r"\bya29\.[A-Za-z0-9_\-]{20,}"),              # Google access token
+    re.compile(r"(?<![\w/:])1//0[A-Za-z0-9_\-]{30,}"),       # Google refresh token
+    re.compile(r"\bdapi[0-9a-f]{32}\b"),                     # Databricks
+    re.compile(r"\bpat[A-Za-z0-9]{14}\.[0-9a-f]{64}\b"),     # Airtable
+    re.compile(r"\bxapp-[A-Za-z0-9\-]{20,}"),                # Slack app
+    re.compile(r"(?<=hooks\.slack\.com/services/)[A-Za-z0-9/]{20,}"),
+    re.compile(r"(?<=/api/webhooks/)\d+/[A-Za-z0-9_\-]{30,}"),  # Discord
+    re.compile(r"\bAGE-SECRET-KEY-1[A-Z0-9]{40,}"),
+    re.compile(r"(?<=authtoken )[A-Za-z0-9_\-]{20,}"),       # ngrok
     re.compile(r"\bnpm_[A-Za-z0-9]{30,}"),                     # npm
     re.compile(r"\bglpat-[A-Za-z0-9_\-]{20,}"),                # GitLab
     re.compile(r"\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}"),  # GitHub
     re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}"),
-    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),                      # AWS
+    re.compile(r"\bA[KS]IA[0-9A-Z]{16}\b"),                      # AWS
     re.compile(r"\bAIza[0-9A-Za-z_\-]{30,}"),                 # Google
     re.compile(r"\bxox[abprs]-[A-Za-z0-9\-]{10,}"),           # Slack
     re.compile(r"\b\d{8,10}:[A-Za-z0-9_\-]{35}\b"),           # Telegram bot
