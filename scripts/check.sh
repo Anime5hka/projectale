@@ -14,20 +14,35 @@ git -C "$root" archive -o "$work/src.tar" HEAD
 mkdir "$work/src" && tar -xf "$work/src.tar" -C "$work/src"
 cd "$work/src"
 
-echo "ruff"
-ruff check .
-echo "plugin tests"
-claude plugin test . >"$work/plugin.log" 2>&1 || { cat "$work/plugin.log"; exit 1; }
+# Each check runs in the background with its own log; a failed one leaves a .failed file.
+start() {
+    name=$1; shift
+    { "$@" >"$work/$name.log" 2>&1 || touch "$work/$name.failed"; } &
+    names="$names $name"
+}
+names=""
+in_docker() {
+    docker run --rm -v "$work/src:/src:ro" "python:$1-slim" sh -c \
+        'cp -r /src /app && cd /app && python -m unittest discover -s tests'
+}
 
+start ruff ruff check .
+start plugin claude plugin test .
 if docker info >/dev/null 2>&1; then
-    for version in 3.10 3.13; do
-        echo "Python $version"
-        docker run --rm -v "$work/src:/src:ro" "python:$version-slim" sh -c \
-            'cp -r /src /app && cd /app && python -m unittest discover -s tests' \
-            >"$work/py.log" 2>&1 || { cat "$work/py.log"; exit 1; }
-    done
+    start python-3.10 in_docker 3.10
+    start python-3.13 in_docker 3.13
 else
-    echo "Python (no Docker, so only the installed version)"
-    python3 -m unittest discover -s tests
+    echo "No Docker, so the tests run only on the installed Python."
+    start python python3 -m unittest discover -s tests
 fi
-echo "All checks passed."
+wait
+
+failed=0
+for name in $names; do
+    if [ -e "$work/$name.failed" ]; then
+        failed=1; echo "FAILED: $name"; cat "$work/$name.log"
+    else
+        echo "ok: $name"
+    fi
+done
+exit $failed
