@@ -18,5 +18,5 @@ Projectale itself runs on your computer. Whatever reaches the model goes through
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/architecture-light.svg">
-  <img src="assets/architecture-light.svg" alt="Session logs go to Projectale, which masks secrets and passes on only allowed projects to your Claude Code (claude -p). It reviews sessions against 92 practices and writes questions; the results are stored in ~/.projectale and shown in Claude Code and the dashboard." width="800">
+  <img src="assets/architecture-light.svg" alt="Session logs go to Projectale, which masks secrets and passes on only allowed projects to your Claude Code (claude -p). It reviews sessions against 82 practices and writes questions; the results are stored in ~/.projectale and shown in Claude Code and the dashboard." width="800">
 </picture>

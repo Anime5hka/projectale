@@ -33,17 +33,6 @@
     "not_a_problem_when": "There is no artifact yet, or the AI can easily read it itself. Also fine when the error or file is already in the session, for example the output the AI just got."
   },
   {
-    "id": "give-the-reason",
-    "skill": "task_setting",
-    "name": "Explain why",
-    "summary": "Give the reason behind an instruction so the AI can apply it correctly to cases you did not list.",
-    "signs": "A bare rule that the AI follows too literally or misapplies.",
-    "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#add-context-to-improve-performance",
-    "details": "The AI can generalize from the explanation to cases the rule did not mention.",
-    "example": "Instead of 'NEVER use ellipses': 'your response will be read aloud by a text-to-speech engine, so never use ellipses'.",
-    "not_a_problem_when": "The instruction is obvious and was followed correctly."
-  },
-  {
     "id": "ask-for-action",
     "skill": "task_setting",
     "name": "Say whether you want advice or changes",
@@ -121,17 +110,6 @@
     "not_a_problem_when": "There is nothing runnable, e.g. only documentation changed."
   },
   {
-    "id": "review-against-spec",
-    "skill": "verification",
-    "name": "Review against the spec",
-    "summary": "Ask a review to check each requirement and edge case, not style. Do not blindly fix every finding.",
-    "signs": "An open-ended 'find problems' review leads to extra abstractions or needless changes.",
-    "source": "https://code.claude.com/docs/en/best-practices#review-against-your-spec",
-    "details": "A reviewer asked to find problems will always find something; fixing everything adds extra abstraction and tests for impossible cases. Ask for gaps that affect correctness and skip style.",
-    "example": "'review the diff against SPEC.md, check every requirement is implemented and edge cases have tests, report gaps that affect correctness and skip style'",
-    "not_a_problem_when": "The user wants an open exploration of improvements and filters the results."
-  },
-  {
     "id": "warn-about-misleading-code",
     "skill": "architecture",
     "name": "Point out misleading code",
@@ -207,17 +185,6 @@
     "details": "Examples should mirror the real case and differ enough that no accidental pattern is copied. Three to five work well.",
     "example": "'Name the commands like these: add-user, list-users, remove-user.'",
     "not_a_problem_when": "The format is standard or was right the first time."
-  },
-  {
-    "id": "separate-material",
-    "skill": "task_setting",
-    "name": "Separate material from instructions",
-    "summary": "When you paste material into a request, mark what is data and what you want done with it.",
-    "signs": "A long paste mixed with requests, and the AI misreads which part is the instruction.",
-    "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#structure-prompts-with-xml-tags",
-    "details": "Consistent tags such as <context> or <log> reduce misreading.",
-    "example": "'<log> ... </log> Find why the build in this log failed.'",
-    "not_a_problem_when": "The message is short and unambiguous."
   },
   {
     "id": "say-what-to-do",
@@ -306,28 +273,6 @@
     "details": "Choosing first keeps the decision with the person.",
     "example": "'Suggest a few ways to fix this' then 'apply the second one'.",
     "not_a_problem_when": "There is one obvious fix."
-  },
-  {
-    "id": "refactor-in-steps",
-    "skill": "decomposition",
-    "name": "Refactor in small testable steps",
-    "summary": "Change old code in small increments that keep behaviour the same, testing each.",
-    "signs": "A large rewrite in one request, followed by breakage that is hard to locate.",
-    "source": "https://code.claude.com/docs/en/common-workflows#refactor-code",
-    "details": "Ask for the same behaviour or backward compatibility explicitly, then run the tests.",
-    "example": "'Refactor utils.js without changing behaviour, one function at a time, run tests after each.'",
-    "not_a_problem_when": "The code is tiny or new and has no users yet."
-  },
-  {
-    "id": "save-progress-state",
-    "skill": "decomposition",
-    "name": "Keep progress in files and git",
-    "summary": "For long work, have the AI record progress in a file and commit as checkpoints.",
-    "signs": "A new session has to be told again what was done and what is left.",
-    "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#state-management-best-practices",
-    "details": "Structured files suit test status; free text suits notes; git shows what changed and allows going back.",
-    "example": "'Update progress.txt and commit after each module.'",
-    "not_a_problem_when": "The task fits in one short session."
   },
   {
     "id": "try-a-few-first",
@@ -510,7 +455,7 @@
     "skill": "verification",
     "name": "Say when the AI must stop and ask",
     "summary": "Decide in advance what the AI may assume on its own and which choices it should bring to you, for example between two behaviours users would notice.",
-    "signs": "The AI guessed a behaviour or a design choice the person cared about, and the person found out only afterwards and had it redone.",
+    "signs": "The AI guessed a behaviour or a design choice the person cared about, and the person found out only afterwards and had it redone. Or the AI invented a field name, endpoint or business rule that was not in the material.",
     "source": "https://aistudio.google.com/docs/prompting-strategies",
     "details": "Details are safe to leave to the AI; choices that are really the person's are not. Saying which is which up front keeps you in charge without watching every step. Actions that are hard to undo are a separate practice.",
     "example": "'Choose the details yourself, but ask me before deciding what happens to streaks when a day is skipped.'",
@@ -521,7 +466,7 @@
     "skill": "decomposition",
     "name": "One step per prompt for a complex task",
     "summary": "Split a complex task into steps and give them one at a time, checking each result before the next.",
-    "signs": "One prompt asked for several connected changes; a mistake in an early part spread into the later ones and was found only at the end.",
+    "signs": "One prompt asked for several connected changes; a mistake in an early part spread into the later ones and was found only at the end. Or a large rewrite in one request broke something that is hard to locate.",
     "source": "https://aistudio.google.com/docs/prompting-strategies",
     "details": "Each step gets the AI's full attention and a check of its own, and the output of a checked step is a solid base for the next one.",
     "example": "'First add deleting habits and show me it works. Then we'll do weekly stats.'",
@@ -543,7 +488,7 @@
     "skill": "task_setting",
     "name": "Say what the result is for",
     "summary": "Tell the AI who will use the result and how: a one-off script, a demo tomorrow, code others will maintain, a note for users.",
-    "signs": "The result has the wrong weight for its use: a heavily abstracted module for a throwaway script, a quick hack for code that will ship, or a commit message full of internal details.",
+    "signs": "The result has the wrong weight for its use: a heavily abstracted module for a throwaway script, a quick hack for code that will ship, or a commit message full of internal details. Or a bare rule with no reason was followed too literally or misapplied.",
     "source": "https://learn.chatgpt.com/codex/prompting#make-the-result-ready-to-use",
     "details": "The same request has different right answers depending on its use. Knowing the audience and purpose lets the AI choose length, detail and robustness instead of guessing.",
     "example": "'This import script runs once on my own data, so keep it simple: no config options, no tests.'",
@@ -572,17 +517,6 @@
     "not_a_problem_when": "The request has only one part, or every part is equally needed."
   },
   {
-    "id": "say-what-the-mockup-cant-show",
-    "skill": "task_setting",
-    "name": "Describe what a screenshot can't show",
-    "summary": "When you give a mockup or screenshot, also write down the behaviour it cannot show: hover and focus states, validation, empty and error states, keyboard use. Name the stack too.",
-    "signs": "The AI rebuilt a screen from an image, and the person then sent several follow-ups about behaviour: what happens on click, on wrong input, or with no data.",
-    "source": "https://learn.chatgpt.com/codex/prompting#prototype-from-a-screenshot",
-    "details": "An image fixes the look but not the behaviour. Whatever is left out gets guessed, and guesses about interaction are often wrong.",
-    "example": "'Build this screen from the screenshot in React. Not visible in it: the Save button stays disabled until a name is entered, and with no habits the list shows a short hint.'",
-    "not_a_problem_when": "A static page with no interaction, or the person only wants a quick visual draft."
-  },
-  {
     "id": "mention-your-own-edits",
     "skill": "task_setting",
     "name": "Tell the AI about your own edits",
@@ -598,7 +532,7 @@
     "skill": "verification",
     "name": "Ask review findings to show the failing case",
     "summary": "When you ask for a review, say what to prioritise, and ask that each finding name the input that triggers it, the expected behaviour and the actual one.",
-    "signs": "A review returned a long list of vague concerns ('this may cause issues'), and the person either fixed all of them or could not tell which were real.",
+    "signs": "A review returned a long list of vague concerns ('this may cause issues'), and the person either fixed all of them or could not tell which were real. Or an open-ended 'find problems' review led to extra abstractions and needless changes.",
     "source": "https://learn.chatgpt.com/codex/code-review#customize-your-review",
     "details": "A finding with a concrete triggering input can be checked in a minute; a vague one cannot. Naming priorities such as data loss or behaviour changes puts serious problems ahead of style remarks.",
     "example": "'Review my last commit. Focus on data loss and behaviour changes. For each problem give the input that breaks it, what should happen and what happens now. Most serious first.'",
@@ -625,17 +559,6 @@
     "details": "A correction in chat is gone when the session ends. A rule written after real friction stays short and earns its place, unlike a long list written up front.",
     "example": "'This is the second time you used npm here. Look at why it happened and add one line to the project notes so it does not happen again.'",
     "not_a_problem_when": "The mistake happened once, or the instruction is specific to this one task."
-  },
-  {
-    "id": "check-loaded-instructions",
-    "skill": "architecture",
-    "name": "Check which instructions the AI loaded",
-    "summary": "If the AI seems to ignore your project notes, ask it to list the instruction files it loaded and summarise their rules.",
-    "signs": "The AI repeatedly breaks a rule that the person says is 'in the notes', and nobody checks whether the file is loaded at all (wrong folder, wrong file name, overridden by another file).",
-    "source": "https://learn.chatgpt.com/codex/agent-configuration/agents-md#verify-your-setup",
-    "details": "Instruction files are picked up by location and name, and a file in the wrong place is skipped silently. A quick summary shows what the AI really sees before you rewrite rules it never read.",
-    "example": "'Which project instruction files did you load for this folder? Summarise the rules from each.'",
-    "not_a_problem_when": "The AI follows the notes, or the person just edited them and restarted the session."
   },
   {
     "id": "fix-the-environment",
@@ -704,22 +627,11 @@
     "not_a_problem_when": "The AI already knows exactly what failed, for example it ran the test and saw the error."
   },
   {
-    "id": "flag-gaps-not-guess",
-    "skill": "task_setting",
-    "name": "Say what to do when information is missing",
-    "summary": "Tell the AI how to handle missing facts: stop and ask, or carry on and mark the gap, but never quietly invent field names, endpoints or numbers.",
-    "signs": "The AI invented a field name, endpoint, config key or business rule that was not in the material, and it surfaced only when the code failed.",
-    "source": "https://learn.chatgpt.com/codex/working-with-agents#give-the-agent-a-clear-assignment",
-    "details": "When material is incomplete, the AI tends to fill the hole with something plausible. A stated rule for gaps makes the hole visible instead. Making the AI open files before answering is a separate practice; this covers facts that are nowhere to be found.",
-    "example": "'Use only the fields in this API response. If something you need is not there, write TODO and list it for me instead of guessing a name.'",
-    "not_a_problem_when": "The material is complete, or the person asked for placeholder data."
-  },
-  {
     "id": "say-what-to-take-from-each",
     "skill": "task_setting",
     "name": "Say what each attached source is for",
     "summary": "Attach only the sources that matter and say what to take from each one.",
-    "signs": "The person pasted or attached several files, documents or links without comment, and the AI used the wrong one, mixed them up, or followed an outdated one.",
+    "signs": "The person pasted or attached several files, documents or links without comment, and the AI used the wrong one, mixed them up, or followed an outdated one. Or a long paste was mixed with the request, and the AI misread which part was the instruction.",
     "source": "https://learn.chatgpt.com/codex/prompting#add-useful-context",
     "details": "Without a note, every attachment looks equally important. One line per source tells the AI which is the target, which is only an example, and which to ignore when they disagree.",
     "example": "'design.png is the target look. old_page.html only shows which fields we had; don't copy its layout.'",
@@ -763,7 +675,7 @@
     "skill": "architecture",
     "name": "Ask the AI to debug your instructions",
     "summary": "When the AI keeps doing something unwanted despite your notes, show it the instructions and the bad behaviour, and ask which lines caused it and what minimal edit would fix it.",
-    "signs": "The person rewrites the project notes several times by guesswork, adding louder rules, and the unwanted behaviour continues.",
+    "signs": "The person rewrites the project notes several times by guesswork, adding louder rules, and the unwanted behaviour continues. Or a rule is 'in the notes' and nobody checks whether the AI loaded that file at all.",
     "source": "https://developers.openai.com/cookbook/examples/gpt-5/gpt-5_prompting_guide#metaprompting",
     "details": "The AI can often point to the exact line that pushed it the wrong way, which is hard to see from outside. Asking for a minimal edit keeps the notes from growing into a pile of patches.",
     "example": "'You keep adding comments to every function. Here are my project notes. Which lines lead to that, and what is the smallest change that would stop it?'",
@@ -774,7 +686,7 @@
     "skill": "verification",
     "name": "Ask for every plan item's final status",
     "summary": "When the AI works from a plan or to-do list, ask it to finish by marking each item done, blocked (with why) or dropped (with why).",
-    "signs": "The plan had several items, the final summary mentions only some of them, and a planned step (tests, migration, cleanup) silently never happened.",
+    "signs": "The plan had several items, the final summary mentions only some of them, and a planned step (tests, migration, cleanup) silently never happened. Or a job over many similar items was done in part, with 'and similarly for the rest'.",
     "source": "https://developers.openai.com/cookbook/examples/gpt-5/gpt-5-1_prompting_guide#maximizing-coding-performance-from-planning-to-execution",
     "details": "Summaries tend to list what went well. A required status for every item makes skipped work visible at once. Asking for proof of claims is a separate practice; this catches the claims that are missing.",
     "example": "'At the end, go through your plan and mark each step done, blocked or skipped, with a reason for the last two.'",
@@ -785,7 +697,7 @@
     "skill": "decomposition",
     "name": "Record decisions and reasons in the plan",
     "summary": "For long work, have the AI keep a living plan file that records each design decision with its reason, plus surprises found along the way, so a fresh session can continue from the file alone.",
-    "signs": "In a later session the AI reopened a question that was already settled, or undid an earlier choice, because the reason was not written anywhere.",
+    "signs": "In a later session the AI reopened a question that was already settled, or undid an earlier choice, because the reason was not written anywhere. Or a new session has to be told again what was done and what is left.",
     "source": "https://developers.openai.com/cookbook/articles/codex_exec_plans#plansmd",
     "details": "Progress notes say what was done; a decision log says why. With the reasons written down, a new session does not repeat the debate or reverse the choice. Tracking progress in files is a related practice; this adds the reasons.",
     "example": "'Keep docs/plan.md updated with progress and a decision log. Write down why we chose local storage over a server, so later sessions don't change it back.'",
@@ -869,17 +781,6 @@
     "not_a_problem_when": "The person allowed substitutes in advance."
   },
   {
-    "id": "flag-direction-changes",
-    "skill": "verification",
-    "name": "Ask to hear about direction changes",
-    "summary": "For long runs, ask the AI to share its plan up front and to tell you about key findings or changes of direction right away, while you can still weigh in.",
-    "signs": "A long run changed approach midway (a new library, a different data model) without saying so, and the person found out only at the end, when objecting was expensive.",
-    "source": "https://developers.openai.com/api/docs/guides/latest-model#gpt-6.3-astra-progress-updates",
-    "details": "An early note about a change of course costs one line; discovering it at the end can cost the whole run. Watching and interrupting yourself is a related practice; here the AI raises the flag.",
-    "example": "'Start with a short plan. If you decide to change the data format or add a dependency, tell me as soon as you decide.'",
-    "not_a_problem_when": "Short tasks the person is watching live."
-  },
-  {
     "id": "use-numbers-not-adjectives",
     "skill": "task_setting",
     "name": "Use numbers instead of vague words",
@@ -895,22 +796,11 @@
     "skill": "task_setting",
     "name": "Give the UI stack and design rules",
     "summary": "For front-end work, name the libraries to use and a few design rules: colours, spacing, fonts, and the states to handle (hover, loading, empty, error).",
-    "signs": "The AI picked its own UI libraries or generic styling, screens look inconsistent with each other, loading or empty states are missing, and many follow-ups are about looks.",
+    "signs": "The AI picked its own UI libraries or generic styling, screens look inconsistent with each other, loading or empty states are missing, and many follow-ups are about looks. Or the AI rebuilt a screen from an image, and follow-ups were needed about clicks, wrong input or empty data.",
     "source": "https://developers.openai.com/cookbook/examples/gpt-5/gpt-5_prompting_guide#matching-codebase-design-standards",
     "details": "Without rules the AI falls back on generic defaults. A short set of design rules, kept in the project notes, makes each new screen fit the rest.",
     "example": "'Use Tailwind and only the existing colour variables. Spacing in multiples of 4. Every list needs loading and empty states.'",
     "not_a_problem_when": "A quick prototype where looks do not matter, or the rules are already in the project notes."
-  },
-  {
-    "id": "insist-on-every-item",
-    "skill": "decomposition",
-    "name": "Insist on every item in long repetitive jobs",
-    "summary": "For a job over many similar items, say clearly that every item must be handled, or split it into batches, and check that none were skipped.",
-    "signs": "Asked to update 40 files or translate 200 strings, the AI handled part of them and wrote 'and similarly for the rest', or the final count does not match.",
-    "source": "https://developers.openai.com/cookbook/examples/gpt4-1_prompting_guide#caveats",
-    "details": "Models can resist very long, repetitive output and stop early. An explicit demand for completeness, smaller batches and a final count catch the gap. Trying a change on a few items first is a separate practice; this is about finishing all of them.",
-    "example": "'Translate all 120 strings in en.json. Do them in batches of 30, and at the end confirm the count matches.'",
-    "not_a_problem_when": "The job is short, or a script handles all items."
   },
   {
     "id": "say-your-level",
@@ -950,7 +840,7 @@
     "skill": "decomposition",
     "name": "Re-plan when facts contradict the plan",
     "summary": "Tell the AI to stop and revise the plan when it finds something that breaks an assumption, and revise the plan yourself when your priorities change.",
-    "signs": "The AI discovered a problem with the plan (an incompatible library, a different data shape) and kept going with workarounds instead of raising it.",
+    "signs": "The AI discovered a problem with the plan (an incompatible library, a different data shape) and kept going with workarounds instead of raising it. Or a long run changed approach midway without saying so, and the person found out only at the end.",
     "source": "https://geminicli.com/docs/cli/tutorials/task-planning/#how-to-handle-unexpected-changes",
     "details": "A plan is built on assumptions. Pushing on after one fails piles up workarounds; a quick re-plan keeps the work pointed at the goal.",
     "example": "'If you find that the data doesn't look like the plan assumes, stop and propose a revised plan before writing more code.'",
