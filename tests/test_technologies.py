@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from projectale import dashboard, quiz, review
+from projectale import quiz, review
 from projectale.exercises import ask_choice
 from projectale.storage import Storage
 from projectale.technologies import difficulties, pick, used_in
@@ -111,8 +111,6 @@ class TechnologiesTest(unittest.TestCase):
                     "correct": 0, "explanation": "e", "quote": "", "concept": "useState",
                     "area": "Frontend", "technology": "React", "difficulty": "easy"}, 0, sure=True)
             self.assertEqual(quiz.next_material(db, material)[2]["difficulty"], "medium")
-            page = dashboard.knowledge_page(db)
-            self.assertIn("<td>React</td><td>medium</td>", page)
 
     def test_a_missed_question_comes_back_with_its_label(self):
         self.write("App.tsx", "x\n")

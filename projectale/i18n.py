@@ -152,15 +152,17 @@ STRINGS = {
     "consent_text": (
         "- Nothing is sent to us: Projectale has no servers and no accounts.\n"
         "- Your own Claude Code reads a shortened copy of this project's sessions to "
-        "review them. For questions it reads part of one code file, how the files "
-        "are connected and a few of your recent prompts. This uses your limits.\n"
+        "review them. For questions it reads the names of the technologies you use, up to 30 "
+        "of your recent prompts and, for some, part of one code file and how the files are "
+        "connected. This uses your limits.\n"
         "- Keys, passwords and emails are hidden by patterns first. This can miss things.\n"
         "- Reports stay on your computer in ~/.projectale/. Delete that folder to remove them.\n"
         "Other projects are asked about separately.",
         "- Нам ничего не отправляется: у Projectale нет своих серверов и аккаунтов.\n"
         "- Твой Claude Code читает сокращённую копию сессий этого проекта, чтобы "
-        "их разобрать. Для вопросов он читает часть одного файла, связи между "
-        "файлами и несколько твоих последних запросов. Это тратит твои лимиты.\n"
+        "их разобрать. Для вопросов он читает названия твоих технологий, до 30 твоих "
+        "последних запросов, а для части вопросов ещё кусок одного файла и связи между "
+        "файлами. Это тратит твои лимиты.\n"
         "- Ключи, пароли и адреса почты сначала скрываются "
         "по шаблонам. Шаблоны могут что-то пропустить.\n"
         "- Отчёты остаются у тебя в ~/.projectale/. Чтобы их удалить, удали эту папку.\n"
@@ -226,11 +228,29 @@ STRINGS = {
     "difficulty_easy": ("easy", "лёгкий"),
     "difficulty_medium": ("medium", "средний"),
     "difficulty_hard": ("hard", "сложный"),
+    "profile_broken": ("{file} has a mistake in line {line}, often a missing comma or quote. Fix "
+                       "it, or delete the file and Projectale will write a new one.",
+                       "В {file} ошибка в строке {line}: часто это пропущенная запятая или кавычка."
+                       " Исправь её или удали файл, и Projectale напишет новый."),
+    "profile_unreadable": ("Cannot read {file}: {error}",
+                           "Не получается прочитать {file}: {error}"),
+    "profile_no_technologies": ("{file} has no \"technologies\" list. Add it, or delete the file "
+                                "and Projectale will write a new one.",
+                                "В {file} нет списка \"technologies\". Добавь его или удали файл, "
+                                "и Projectale напишет новый."),
+    "profile_bad_level": ("{file}: the level of {name} must be easy, medium or hard.",
+                          "{file}: уровень у {name} должен быть easy, medium или hard."),
+    "profile_style": ("How to ask you", "Как задавать тебе вопросы"),
+    "profile_goal": ("What you want to learn", "Чему ты хочешь научиться"),
+    "profile_save": ("Save", "Сохранить"),
+    "profile_file": ("Questions are made from this. The same is in {file}.",
+                     "По этим данным составляются вопросы. То же самое лежит в файле {file}."),
     "technologies_title": ("Technologies of your projects", "Технологии твоих проектов"),
     "technologies_how": ("How hard the next question will be. Two sure right answers in a row "
-                         "make it harder, a miss makes it easier.",
+                         "make it harder, a miss makes it easier. You can set it yourself too.",
                          "Насколько сложным будет следующий вопрос. Два верных уверенных ответа "
-                         "подряд делают вопросы сложнее, ошибка делает их легче."),
+                         "подряд делают вопросы сложнее, ошибка делает их легче. Можно "
+                         "поставить и вручную."),
     "col_technology": ("Technology", "Технология"),
     "col_next_question": ("Next question", "Следующий вопрос"),
     "level_weak": ("Worth repeating", "Стоит повторить"),

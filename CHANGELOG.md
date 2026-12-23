@@ -8,7 +8,12 @@ v0.4.0, v0.7.0, v0.8.0 and v0.9.0 went out as GitHub releases. The other version
 
 ### Added
 
-- Questions come in three levels: easy, medium and hard. They're about the frameworks and other technologies your project uses, and each technology has its own level that follows your answers. You see it above the question and on the Knowledge page.
+- Questions come in three levels: easy, medium and hard. They're about the frameworks and other technologies your project uses, and each technology has its own level that follows your answers. You see it above the question.
+- A profile, `~/.projectale/profile.json`: your level in each technology, how to ask you and what you want to learn. Claude writes it once and you can change it on the Knowledge page.
+
+### Changed
+
+- Questions about technologies are made from the profile, about five in one request. They use fewer of your limits, most show up right away, and your code isn't sent for them.
 
 ## [0.9.0] - 2026-12-23
 

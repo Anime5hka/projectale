@@ -1,4 +1,5 @@
 """Local SQLite storage. Nothing leaves the computer."""
+import json
 import os
 import sqlite3
 from pathlib import Path
@@ -109,6 +110,13 @@ CREATE TABLE IF NOT EXISTS technologies (
     difficulty TEXT NOT NULL,
     PRIMARY KEY (project, question)
 );
+CREATE TABLE IF NOT EXISTS ready (
+    question TEXT PRIMARY KEY,
+    technology TEXT NOT NULL,
+    difficulty TEXT NOT NULL,
+    russian INTEGER NOT NULL,
+    card TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS exercises (
     created_at TEXT NOT NULL,
     project TEXT NOT NULL,
@@ -144,6 +152,7 @@ def _private(db_path: Path):
 class Storage:
     def __init__(self, db_path: Path):
         _private(db_path)
+        self.path = db_path
         self.conn = sqlite3.connect(db_path)
         self.conn.executescript(SCHEMA)
         self._move_merged_techniques()
@@ -395,6 +404,41 @@ class Storage:
         return self.conn.execute(
             "SELECT t.technology, e.verdict FROM technologies t JOIN exercises e"
             " ON e.project = t.project AND e.question = t.question ORDER BY e.rowid").fetchall()
+
+    def technology_questions(self, names: list[str], limit: int = 40) -> list[str]:
+        """Questions asked or waiting about these technologies, newest first."""
+        rows = self.conn.execute("SELECT question, technology FROM ready UNION ALL SELECT * FROM "
+                                 "(SELECT question, technology FROM technologies "
+                                 "ORDER BY rowid DESC)").fetchall()
+        return [question for question, technology in rows if technology in names][:limit]
+
+    # --- ready: questions made ahead, several in one request ---
+
+    def add_ready(self, card: dict, russian: bool):
+        with self.conn:
+            self.conn.execute("INSERT OR IGNORE INTO ready VALUES (?, ?, ?, ?, ?)",
+                              (card["question"], card["technology"], card["difficulty"],
+                               int(russian), json.dumps(card, ensure_ascii=False)))
+
+    def count_ready(self, russian: bool) -> dict[tuple[str, str], int]:
+        """(technology, difficulty) -> how many questions wait."""
+        return {(row[0], row[1]): row[2] for row in self.conn.execute(
+            "SELECT technology, difficulty, COUNT(*) FROM ready WHERE russian = ? "
+            "GROUP BY technology, difficulty", (int(russian),))}
+
+    def take_ready(self, technology: str, difficulty: str, russian: bool) -> dict | None:
+        """The oldest waiting question. It is gone from the list: two sessions never get the same
+        one."""
+        while True:
+            row = self.conn.execute(
+                "SELECT question, card FROM ready WHERE technology = ? AND difficulty = ? "
+                "AND russian = ? ORDER BY rowid", (technology, difficulty, int(russian))).fetchone()
+            if row is None:
+                return None
+            with self.conn:
+                taken = self.conn.execute("DELETE FROM ready WHERE question = ?", row[:1]).rowcount
+            if taken:
+                return json.loads(row[1])
 
     # --- consent: projects whose sessions and code the person allowed to send ---
 

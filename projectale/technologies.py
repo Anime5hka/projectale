@@ -167,20 +167,26 @@ def pick(names: list[str]) -> str:
     return random.choices(names, [1 if n in languages else FRAMEWORK_WEIGHT for n in names])[0]
 
 
+def next_level(level: str, verdicts: list[str]) -> str:
+    """The level after the last of these answers. Two sure right answers in a row go one step up,
+    a miss one step down. A guess or a partly right answer keeps it, but breaks the row."""
+    step, row = DIFFICULTIES.index(level), 0
+    for verdict in reversed(verdicts):
+        if verdict != "good":
+            break
+        row += 1
+    if row and row % RAISE_AFTER == 0:
+        step += 1
+    elif verdicts and verdicts[-1] == "missed":
+        step -= 1
+    return DIFFICULTIES[min(max(step, 0), len(DIFFICULTIES) - 1)]
+
+
 def difficulties(answers: list[tuple[str, str]]) -> dict[str, str]:
-    """The next question's difficulty for every technology asked about.
-    answers: (technology, verdict), oldest first. Two sure right answers in a row go one step up,
-    a miss one step down. A guess or a partly right answer keeps the step, but breaks the row."""
-    steps, rows = {}, {}
+    """The level these answers lead to from "easy", for every technology in them.
+    answers: (technology, verdict), oldest first."""
+    levels, given = {}, {}
     for name, verdict in answers:
-        step, row = steps.get(name, 0), rows.get(name, 0)
-        if verdict == "good":
-            row += 1
-            if row == RAISE_AFTER:
-                step, row = min(step + 1, len(DIFFICULTIES) - 1), 0
-        else:
-            row = 0
-            if verdict == "missed":
-                step = max(step - 1, 0)
-        steps[name], rows[name] = step, row
-    return {name: DIFFICULTIES[step] for name, step in steps.items()}
+        given.setdefault(name, []).append(verdict)
+        levels[name] = next_level(levels.get(name, "easy"), given[name])
+    return levels

@@ -2,7 +2,7 @@
 
 [Русский](questions.ru.md) · [Documentation](README.md)
 
-Questions are about the technologies your project uses (React, FastAPI, SQLite and so on) and the ideas behind them. Each one is taken from a real file the AI edited but asked in general form, because the point is to learn the idea, not to memorise your project. About one in five is about how your project itself is built.
+Questions are about the technologies your project uses (React, FastAPI, SQLite and so on) and the ideas behind them. The technology comes from a file the AI just edited, but the question is asked in general form, because the point is to learn the idea, not to memorise your project. About one in five is about how your project itself is built.
 
 ![A question about the code: why write to a temporary file, then rename it](assets/question.png)
 
@@ -14,7 +14,26 @@ Projectale reads the imports in the file, plus `package.json`, `requirements.txt
 - **Medium**: what happens, or which way to use. "When does `useEffect` run again?"
 - **Hard**: trade-offs and typical bugs. "Why does the counter stop at 1?"
 
-Every technology starts at easy and moves on its own, so you can be on hard Python and easy React. Two sure right answers in a row take you one step up. A miss or "don't know" takes you one step down, and a guess changes nothing. The Knowledge page shows where you are in each one.
+Every technology starts at easy and moves on its own, so you can be on hard Python and easy React. Two sure right answers in a row take you one step up. A miss or "don't know" takes you one step down, and a guess changes nothing. 
+
+## Your profile
+
+Before the first question Claude writes a small file about you, `~/.projectale/profile.json`:
+
+```json
+{
+  "technologies": {
+    "React": {"level": "medium", "note": "knows hooks, mixes up useEffect dependencies"},
+    "FastAPI": {"level": "easy", "note": ""}
+  },
+  "style": "short, with everyday examples",
+  "goal": "understand the code the AI writes"
+}
+```
+
+Questions are made from this file, about five in one request, so most of them show up right away and your code isn't sent for them. The first levels are a guess, and never above medium. After that your answers move them, and new technologies join at easy.
+
+If something's off, change it on the Knowledge page or right in the file. When the file has a typo, Projectale tells you the line and leaves the file alone.
 
 ## Repeats
 

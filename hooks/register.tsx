@@ -46,7 +46,7 @@ const TEXTS = {
       'Install it (on Windows, tick "Add python.exe to PATH"), then restart Claude Code.',
     missing: 'Projectale needs Python 3.10 or newer.', missingWhere: 'https://www.python.org/downloads/ (then restart Claude Code)',
     consent: 'Projectale: ask questions about your code while Claude works?',
-    consentCost: "Claude reads parts of this project's code for them, which uses your limits. Nothing is sent to us.",
+    consentCost: "Claude reads your recent prompts and parts of this project's code for them, which uses your limits. Nothing is sent to us.",
     consentHow: 'Type /projectale on to allow, or /projectale off to stop asking.',
     hint: 'Projectale: your last session here can be reviewed. Type /projectale analyze (it uses your limits).',
     on: 'Questions are on for this project. They use your Claude limits.',
@@ -71,7 +71,7 @@ const TEXTS = {
       'Установи его (на Windows отметь «Add python.exe to PATH») и перезапусти Claude Code.',
     missing: 'Projectale нужен Python 3.10 или новее.', missingWhere: 'https://www.python.org/downloads/ (потом перезапусти Claude Code)',
     consent: 'Projectale: задавать вопросы по твоему коду, пока Claude работает?',
-    consentCost: 'Для них Claude читает части кода этого проекта, это тратит твои лимиты. Нам ничего не отправляется.',
+    consentCost: 'Для них Claude читает твои последние запросы и части кода этого проекта, это тратит твои лимиты. Нам ничего не отправляется.',
     consentHow: 'Напиши /projectale on, чтобы разрешить, или /projectale off, чтобы больше не спрашивать.',
     hint: 'Projectale: прошлую сессию здесь можно разобрать. Напиши /projectale analyze (тратит лимиты).',
     on: 'Вопросы для этого проекта включены. Они тратят твои лимиты Claude.',
@@ -574,7 +574,7 @@ export const register: Register = on => {
         const toggle = () => update($, card, now => (now?.status === 'asked' ? { ...now, guessing: !guessing } : now))
         return (
           <Box flexDirection="column">
-            {question.technology && question.difficulty ? <Text dimColor>{`${question.technology} · ${label.difficulty[question.difficulty]}`}</Text> : null}
+            {question.technology && question.difficulty ? <Text dimColor>{`${question.technology} · ${label.difficulty[question.difficulty]} · ${question.file}`}</Text> : null}
             <Text bold>{question.review ? label.again : ''}{question.question}</Text>
             {question.options.map((option, index) => (
               <Button key={`option${index}`} plain hotkey={String(index + 1)} label={option}

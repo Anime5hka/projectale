@@ -8,7 +8,7 @@ import webbrowser
 from datetime import datetime, timezone
 from pathlib import Path
 
-from projectale import config, consent, exercises, feedback, hook, quiz, review, ui
+from projectale import config, consent, exercises, feedback, hook, profile, quiz, review, ui
 from projectale.analyzer import analyze
 from projectale.dashboard import make_server
 from projectale.i18n import LANG, count, t
@@ -214,14 +214,16 @@ def cmd_ask(args):
             db.allow(args.project, quiz.now_stamp())
         # NoMaterial is answered below
         material = quiz.prepare(read_sessions(args.project, enough=quiz.RECENT), args.project)
-        name, code, details = quiz.next_material(db, material)
-        choice = exercises.ask_choice(name, code, material.samples, model=args.model, **details)
-        print(json.dumps({"file": name, **vars(choice)}, ensure_ascii=False))
+        card = quiz.make_choice(db, material, args.model)[1]()
+        print(json.dumps(card, ensure_ascii=False))
     except quiz.NoMaterial as error:
         # Exit code 4: nothing to ask about yet, and no
         # model was called; the plugin may try again soon.
         print(error, file=sys.stderr)
         sys.exit(NO_MATERIAL)
+    except profile.ProfileError as error:
+        print(error, file=sys.stderr)
+        sys.exit(3)
     except LLMError as error:
         # Exit code 3 asks the mod to show the advice: the person has to do something about it.
         print(friendly(error), file=sys.stderr)
@@ -281,6 +283,8 @@ def cmd_quiz(args):
                     db.save_concept(str(root), question, job.name, concept, area)
                 if technology:
                     db.save_technology(str(root), question, technology, difficulty)
+                    profile.answered(db.path.parent, technology, [
+                        given for name, given in db.technology_answers() if name == technology])
             else:
                 result = show_choice(card["file"], card,
                                      lambda picked, sure: review.record(db, root, card, picked,
@@ -292,6 +296,8 @@ def cmd_quiz(args):
             right += good
     except LLMError as error:
         sys.exit(friendly(error))
+    except profile.ProfileError as error:
+        sys.exit(str(error))
     except quiz.NoMaterial as error:  # the files asked about were deleted meanwhile
         sys.exit(str(error))
     except (KeyboardInterrupt, EOFError):

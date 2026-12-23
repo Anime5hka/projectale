@@ -194,10 +194,12 @@ class BrowserQuizTest(unittest.TestCase):
             "concept": "file I/O", "area": "Python"}
 
     def setUp(self):
-        # Concept questions: an architecture question would always get the architecture concept.
-        patcher = mock.patch("projectale.exercises.pick_architecture", return_value=False)
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        # Questions made from the code, one per request, but with a concept that stays true when
+        # the code changes. The ones made from the profile are in test_profile.py.
+        for name, value in (("pick_architecture", True), ("_concept", ("file I/O", "Python"))):
+            patcher = mock.patch(f"projectale.exercises.{name}", return_value=value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
         self.tmp = tempfile.TemporaryDirectory()
         base = Path(self.tmp.name).resolve()
         self.root = base / "project"
@@ -565,6 +567,7 @@ class EnoughSessionsTest(unittest.TestCase):
 
 
 class StaleFilesTest(unittest.TestCase):
+    @mock.patch("projectale.exercises.pick_architecture", lambda: True)  # those read the code
     def test_questions_follow_files_deleted_and_written_while_the_dashboard_runs(self):
         from projectale.quiz import BrowserQuiz, NoMaterial
         with tempfile.TemporaryDirectory() as tmp:
@@ -920,6 +923,7 @@ class PluginAskTest(unittest.TestCase):
             material = quiz.Material(root, [root / "app.py"], {}, "hi")
             choice = Choice("Why?", ["a", "b", "c"], 1, "Because.", "", "CORS", "Web & HTTP")
             with mock.patch.object(cli.quiz, "prepare", return_value=material), \
+                    mock.patch.object(cli.exercises, "pick_architecture", return_value=True), \
                     mock.patch.object(cli.exercises, "ask_choice", return_value=choice):
                 card = self.ask(folder, read_sessions=mock.Mock(return_value=[]))
             self.assertEqual((card["file"], card["question"], card["correct"], card["concept"]),
@@ -946,6 +950,7 @@ class PluginAskTest(unittest.TestCase):
             material = quiz.Material(root, [root / "app.py"], {}, "hi")
             for message, code in (("Not logged in. Please run /login", 3), ("socket hang up", 1)):
                 with mock.patch.object(cli.quiz, "prepare", return_value=material), \
+                        mock.patch.object(cli.exercises, "pick_architecture", return_value=True), \
                         mock.patch.object(cli.exercises, "ask_choice",
                                           side_effect=LLMError(message)), \
                         self.assertRaises(SystemExit) as stop:

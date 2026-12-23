@@ -204,6 +204,24 @@ async function post(path, body) {
   return reply.json();
 }
 
+const profileForm = document.getElementById("profile");
+profileForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const status = profileForm.querySelector("[role='status']");
+  // form.style would be the CSS of the form
+  const field = (name) => profileForm.elements.namedItem(name).value;
+  const levels = {};
+  for (const select of profileForm.querySelectorAll("select")) {
+    levels[select.dataset.technology] = select.value;
+  }
+  try {
+    await post("/profile", { levels, style: field("style"), goal: field("goal") });
+    status.textContent = text.saved;
+  } catch {
+    status.textContent = text.failed;
+  }
+});
+
 // Asked once per project before its sessions or code are sent.
 // Resolves true once allowed, false if declined, null if the dashboard did not answer.
 function askConsent(project, reply, place) {

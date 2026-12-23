@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
-from projectale import assumptions, consent, feedback, i18n, knowledge, technologies
+from projectale import assumptions, consent, feedback, i18n, knowledge, profile, technologies
 from projectale.browser_analysis import BrowserAnalysis
 from projectale.i18n import count, t, word
 from projectale.llm import ask_claude
@@ -518,24 +518,40 @@ def knowledge_page(db: Storage) -> str:
                      for level in knowledge.LEVELS)
     body = (f"<dl class='totals'>{totals}</dl>{sure_but_wrong(db)}{knowledge_graph(items)}"
             f"<h2>{t('concepts_weak_first')}</h2><p class='muted'>{t('knowledge_how')}</p>"
-            f"{concept_table(items)}{technology_table(db)}")
+            f"{concept_table(items)}{profile_form(db)}")
     return page(t("nav_knowledge"), body, "/knowledge", t("knowledge_subtitle"))
 
 
-def technology_table(db: Storage) -> str:
-    """The person's step in every technology they were asked about, most answers first."""
-    answers = db.technology_answers()
-    if not answers:
+def profile_form(db: Storage) -> str:
+    """The person's level in every technology, how to ask them and what they want, all editable."""
+    try:
+        mine = profile.load(db.path.parent)
+    except profile.ProfileError as error:
+        return (f"<section class='panel'><h2>{t('technologies_title')}</h2>"
+                f"<p class='warning'>{escape(str(error))}</p></section>")
+    if not mine:
         return ""
-    steps, counts = technologies.difficulties(answers), Counter(name for name, _ in answers)
-    rows = "".join(f"<tr><td>{escape(name)}</td><td>{t('difficulty_' + steps[name])}</td>"
-                   f"<td class='number'>{total}</td></tr>" for name, total in counts.most_common())
+    counts = Counter(name for name, _ in db.technology_answers())
+    rows = "".join(
+        f"<tr><td>{escape(name)}</td><td><select aria-label='{escape(name)}'"
+        f" data-technology='{escape(name)}'>" + "".join(
+            f"<option value='{level}'{' selected' if level == entry['level'] else ''}>"
+            f"{t('difficulty_' + level)}</option>" for level in technologies.DIFFICULTIES)
+        + f"</select></td><td class='number'>{counts[name]}</td></tr>"
+        for name, entry in sorted(mine["technologies"].items(), key=lambda x: -counts[x[0]]))
+    texts = "".join(
+        f"<label class='label' for='{key}'>{t('profile_' + key)}</label>"
+        f"<textarea id='{key}' name='{key}' rows='2' dir='auto' maxlength='{profile.MAX_TEXT}'>"
+        f"{escape(str(mine.get(key) or ''))}</textarea>" for key in ("style", "goal"))
+    where = f"<code>{escape(str(profile.path(db.path.parent)))}</code>"
     return (f"<h2>{t('technologies_title')}</h2><p class='muted'>{t('technologies_how')}</p>"
-            "<section class='panel'><div class='scroll'><table class='technologies'><tr>"
+            "<form class='panel' id='profile'><div class='scroll'><table class='technologies'><tr>"
             f"<th scope='col'>{t('col_technology')}</th>"
             f"<th scope='col'>{t('col_next_question')}</th>"
-            f"<th scope='col' class='number'>{t('col_answers')}</th></tr>{rows}"
-            "</table></div></section>")
+            f"<th scope='col' class='number'>{t('col_answers')}</th></tr>{rows}</table></div>"
+            f"{texts}<button class='primary' type='submit'>{t('profile_save')}</button>"
+            f" <span class='muted' role='status'></span>"
+            f"<p class='muted'>{t('profile_file', file=where)}</p></form>")
 
 
 def sure_but_wrong(db: Storage) -> str:
@@ -690,6 +706,12 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
     def ask_consent(folder: str) -> dict:
         return {"status": "consent", "title": consent.title(folder), "text": t("consent_text")}
 
+    def profile_action(data: dict) -> dict | None:
+        try:
+            return {"status": "saved"} if profile.change(db_path.parent, data) else None
+        except profile.ProfileError:
+            return None
+
     def consent_action(data: dict) -> dict | None:
         if data.get("project") not in folders():
             return None
@@ -733,7 +755,7 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
                     return ask_consent(data["project"])
             try:
                 return questions.next(data["project"], left)
-            except NoMaterial as error:
+            except (NoMaterial, profile.ProfileError) as error:
                 return {"status": "error", "message": str(error)}
         if path == "/quiz/poll":
             return questions.poll(str(data.get("job", "")), left)
@@ -790,7 +812,8 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
             path = urlparse(self.path).path
             if (not self.local_host()
                     or path not in ("/rate", "/quiz/next", "/quiz/poll", "/quiz/answer",
-                                    "/analyze/new", "/analyze/start", "/analyze/poll", "/consent")
+                                    "/analyze/new", "/analyze/start", "/analyze/poll", "/consent",
+                                    "/profile")
                     or not secrets.compare_digest(self.headers.get("X-Projectale-Token", ""),
                                                   token)):
                 return self.send_error(403)
@@ -805,6 +828,7 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
                 return self.send_error(400)
             if path != "/rate":
                 result = (consent_action(data) if path == "/consent" else
+                          profile_action(data) if path == "/profile" else
                           (analysis_action if path.startswith("/analyze/")
                            else quiz_action)(path, data))
                 if result is None:

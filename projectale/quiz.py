@@ -6,13 +6,14 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from projectale import exercises, review, technologies
-from projectale.i18n import t
-from projectale.llm import ask_claude, friendly
+from projectale import exercises, profile, review, technologies
+from projectale.i18n import t, writes_russian
+from projectale.llm import LLMError, ask_claude, friendly
 from projectale.models import Session
 from projectale.sessions import pick_sessions
 from projectale.storage import Storage
 
+NEWEST = 10  # files whose technologies are asked about
 RECENT = 5  # sessions of the project whose edited files questions come from
 
 
@@ -28,6 +29,7 @@ class Material:
     samples: str  # a few of the person's own messages, so the question comes in their language
     used: list = field(default_factory=list)   # files asked about in this run
     asked: list = field(default_factory=list)  # questions of this run, which may not be saved yet
+    history: str = ""  # more of their messages, read once to write the profile
 
 
 def prepare(sessions: list[Session], project: str) -> Material:
@@ -38,7 +40,11 @@ def prepare(sessions: list[Session], project: str) -> Material:
     samples = "\n".join([m.text[:150] for m in recent[0].messages
                          if m.role == "user" and m.kind == "text"
                          and not m.text.startswith(("/", "<"))][-4:])
-    return Material(Path(project).resolve(), files, exercises.find_links(files), samples)
+    history = "\n".join([m.text[:300] for session in recent for m in session.messages
+                         if m.role == "user" and m.kind == "text"
+                         and not m.text.startswith(("/", "<"))][:30])
+    return Material(Path(project).resolve(), files, exercises.find_links(files), samples,
+                    history=history)
 
 
 def next_material(db: Storage, material: Material):
@@ -57,10 +63,17 @@ def next_material(db: Storage, material: Material):
     material.used.append(name)
     earlier = list(dict.fromkeys([*reversed(material.asked), *(e.question for e in done)]))
     technology = technologies.pick(technologies.used_in(path, root))
-    difficulty = technologies.difficulties(db.technology_answers()).get(technology, "easy")
+    mine = profile.load(db.path.parent)
+    difficulty = (mine["technologies"].get(technology, {}).get("level", "easy") if mine else
+                  technologies.difficulties(db.technology_answers()).get(technology, "easy"))
     return name, exercises.read_code(path), {
         "context": exercises.project_context(path, material.links, root), "asked": earlier,
         "known": db.concept_names(), "technology": technology, "difficulty": difficulty}
+
+
+def explain(error: Exception) -> str:
+    """What to show the person. A broken profile already says what to do."""
+    return str(error) if isinstance(error, profile.ProfileError) else friendly(error)
 
 
 def now_stamp() -> str:
@@ -89,11 +102,62 @@ class Background:
             self.done.set()
 
 
-def start_choice(db: Storage, material: Material, model: str, ask=ask_claude) -> Background:
-    """Begin making a 3-option question; its result is a card."""
+def _ready(db: Storage, mine: dict, names: list[str], russian: bool) -> dict | None:
+    """A waiting question on one of these technologies, on the person's level in it."""
+    waiting = db.count_ready(russian)
+    levels = {name: mine["technologies"][name]["level"] for name in names
+              if name in mine["technologies"]}
+    name = technologies.pick([n for n, level in levels.items() if (n, level) in waiting])
+    return db.take_ready(name, levels[name], russian) if name else None
+
+
+def make_choice(db: Storage, material: Material, model: str, ask=ask_claude):
+    """(file, work): work() returns a new 3-option question as a card. Most are about a technology
+    of a file the AI edited lately. They are made from the profile, several in one request, so work
+    is often done at once. The others are about how the project is built, from its code."""
     name, code, details = next_material(db, material)
-    return Background(name, lambda: {"file": name, **vars(exercises.ask_choice(
-        name, code, material.samples, model=model, ask=ask, **details))})
+    if exercises.pick_architecture():
+        details.update(technology="", architecture=True)
+        return name, lambda: {"file": name, **vars(exercises.ask_choice(
+            name, code, material.samples, model=model, ask=ask, **details))}
+
+    root, russian = material.root, writes_russian(material.samples)
+    files = [root / name, *(f for f in material.files[:NEWEST] if f != root / name)]
+    used = {f.relative_to(root).as_posix(): technologies.used_in(f, root) for f in files}
+    here = used[name]
+    names = list(dict.fromkeys(tech for found in used.values() for tech in found))
+    mine = profile.load(db.path.parent)
+    if mine:
+        profile.add(db.path.parent, mine, names)
+        for file, found in used.items():
+            card = _ready(db, mine, found, russian)
+            if card:
+                return file, lambda: {**card, "file": file}
+
+    def work():
+        with Storage(db.path) as own:  # another thread: SQLite wants its own connection
+            person = profile.load(own.path.parent) or profile.create(
+                own.path.parent, names, own.technology_answers(),
+                material.history or material.samples, model, ask)
+            wanted = profile.plan(person, here, names, own.count_ready(russian))
+            about = list(dict.fromkeys(tech for tech, _ in wanted))
+            asked = own.technology_questions(about)
+            for choice in exercises.ask_batch(
+                    wanted, profile.for_model(person, about), material.samples, model=model,
+                    ask=ask, asked=asked, known=own.concept_names()):
+                if choice.question not in asked:
+                    own.add_ready(vars(choice), russian)
+            # The one for this file may be the one the model got wrong.
+            card = _ready(own, person, here, russian) or _ready(own, person, names, russian)
+        if card is None:
+            raise LLMError("The model did not return a question on the level asked for.")
+        return {**card, "file": name}
+
+    return name, work
+
+
+def start_choice(db: Storage, material: Material, model: str, ask=ask_claude) -> Background:
+    return Background(*make_choice(db, material, model, ask))
 
 
 PUBLIC = ("file", "question", "options", "review", "technology", "difficulty")
@@ -126,6 +190,8 @@ class BrowserQuiz:
                 self.ahead[project] = start_choice(db, material, self.model, self.ask)
             except NoMaterial:
                 pass  # the files are gone: the next request says so
+            except profile.ProfileError:
+                pass  # the same
 
     def next(self, project: str, left: int) -> dict:
         """A card at once (a missed question asked again), or a job to poll."""
@@ -158,7 +224,7 @@ class BrowserQuiz:
                 return {"status": "working", "job": job_id}
             del self.jobs[job_id]
             if job.error:
-                return {"status": "error", "message": friendly(job.error)}
+                return {"status": "error", "message": explain(job.error)}
             material = self.materials[project][1]
             material.asked.append(job.result["question"])
             with Storage(self.db_path) as db:
