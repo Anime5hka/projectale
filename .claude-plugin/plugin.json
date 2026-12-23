@@ -1,6 +1,6 @@
 {
   "name": "projectale",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Projectale: reviews your Claude Code sessions and asks about your own code while Claude works",
   "author": {
     "name": "Anime5hka",

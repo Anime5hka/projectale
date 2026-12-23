@@ -2,17 +2,18 @@
 
 Notable changes to Projectale, newest first. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Projectale is still an early version.
 
-v0.4.0 and v0.7.0 went out as GitHub releases. The other versions are dated by their commits.
+v0.4.0, v0.7.0 and v0.8.0 went out as GitHub releases. The other versions are dated by their commits.
 
-## [Unreleased]
+## [0.8.0] - 2026-12-23
 
 ### Added
 
 - Right after `/projectale on` in a project you've already worked in, Projectale offers to review your last few sessions there (up to five), so the dashboard has findings on the first day. Nothing starts until you press `1`, and it uses your limits.
+- The plugin has an icon.
 
 ### Changed
 
-- The practice base is down from 123 to 92. Duplicates between the OpenAI and Google sets were folded together, and practices you can't really spot in a coding session were dropped. In seven live reviews the bigger base found nothing new but made the review prompt twice as long. Old findings move to the practice that took over, so your reports keep them.
+- The practice base is down from 123 to 92. Duplicates between the OpenAI and Google sets were folded together, and practices you can't really spot in a coding session were dropped. In seven live reviews a new practice showed up only once, while the review prompt got about twice as long. Old findings move to the practice that took over, so your reports keep them.
 - Reviews go easier on short messages. If the session already has what a quick "fix it" leaves out, like the error that was just shown, it isn't flagged. A gap only counts when it actually cost a redo or a wrong guess.
 - In Russian, reviews and answer checks don't guess your gender anymore (no more «ты написал»).
 
@@ -20,6 +21,7 @@ v0.4.0 and v0.7.0 went out as GitHub releases. The other versions are dated by t
 
 - With a recent Claude Code, `/projectale` didn't work at all: the agent skill added in 0.7.0 was loaded under the same name and took the command. The skill is now called `projectale-setup`.
 - Reviews sometimes mentioned message numbers like "[254]" that you can't see anywhere. They're taken out now.
+- The Russian Knowledge page showed area names in English. They're in Russian now.
 
 ## [0.7.0] - 2026-12-22
 
@@ -128,6 +130,6 @@ Released on GitHub as a pre-release.
 - A local dashboard, a terminal menu, short exercises and a way to rate each finding.
 - Secrets are masked before anything goes to the model.
 
-[Unreleased]: https://github.com/Anime5hka/projectale/compare/v0.7.0...HEAD
+[0.8.0]: https://github.com/Anime5hka/projectale/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Anime5hka/projectale/compare/v0.4.0...v0.7.0
 [0.4.0]: https://github.com/Anime5hka/projectale/releases/tag/v0.4.0
