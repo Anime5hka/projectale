@@ -21,6 +21,12 @@ pre-commit run --all-files   # or just: ruff check .
 
 The hooks run `ruff check --fix`, the usual file checks (whitespace, JSON/YAML/TOML, large files) and detect-secrets. Please skip `ruff format`, since the code keeps its own style.
 
+There's no CI on GitHub, the checks run on your machine. Before pushing, run `sh scripts/check.sh`: it takes the last commit and runs ruff, the plugin tests and, if you have Docker, the unit tests on Python 3.10 and 3.13. To have it run on every push:
+
+```bash
+ln -s ../../scripts/check.sh .git/hooks/pre-push
+```
+
 ## Map of the code
 
 ```

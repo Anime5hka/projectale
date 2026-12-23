@@ -18,7 +18,7 @@ repos:
       - id: check-added-large-files
         args: [--maxkb=500]
 
-  # Keep the version in step with the one CI installs (.github/workflows/tests.yml).
+  # The same ruff version everywhere: scripts/check.sh runs whichever one is installed.
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.8
     hooks:
