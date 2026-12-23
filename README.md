@@ -68,7 +68,7 @@ Then check that it works and tell me what you did.
 
 You'll need Claude Code 2.1.335 or later and Python 3.10 or later. Restart Claude Code after installing, then type `/projectale on` in a project. To update, run `claude plugin update projectale@projectale` in a terminal and restart again.
 
-The first question shows up once Claude has edited code in that folder. Keys and commands are in [Inside Claude Code](docs/claude-code.md), and if you'd rather not use the plugin, there are [terminal commands](docs/terminal.md).
+If you've already worked in that project, it'll offer to review your last few sessions right away, so the dashboard isn't empty on day one. The first question shows up once Claude has edited code in that folder. Keys and commands are in [Inside Claude Code](docs/claude-code.md), and if you'd rather not use the plugin, there are [terminal commands](docs/terminal.md).
 
 ## Your data
 
