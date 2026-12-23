@@ -756,3 +756,186 @@ test('a project question without a quote comes back only while its file is uncha
   expect(asks.length).toBe(3)
   await ui.unmount()
 })
+
+// The first day: after /projectale on, past sessions here are offered for review once, and
+// reviewed only on a yes. The offer counts them without sending anything.
+function firstDay(on: Parameters<TestBody>[1], stored: Record<string, unknown>, count = '2\n', question = false) {
+  const clock = mock.clock(on)
+  const runs: string[][] = []
+  const spawned: string[][] = []
+  const review = { code: 0, stdout: 'Fix the streak\n...\n{"sessions": 2, "findings": 3}\n', stderr: '' }
+  on('session.cwd', () => ({ value: '/p' }))
+  on('session.id', () => ({ value: 'now' }))
+  on('env.get', () => ({ value: '/home/me' }))
+  on('store.get', (_, e) => ({ value: (e.key.startsWith('asked:') ? -1e12 : stored[e.key]) as never }))
+  on('store.set', (_, e) => {
+    stored[e.key] = e.value
+    return { value: undefined }
+  })
+  on('store.delete', (_, e) => {
+    delete stored[e.key]
+    return { value: undefined as never }
+  })
+  on('process.run', (_, e) => {
+    runs.push([...e.argv])
+    if (e.argv.includes('--count')) {
+      // '' stands for a program from before the first-day review
+      if (count === '') return { value: { ...RAN, exitCode: 2, stdout: '', stderr: 'error: unrecognized arguments: --skip now --count' } }
+      return { value: { ...RAN, exitCode: 0, stdout: count } }
+    }
+    if (question) return { value: { ...RAN, exitCode: 0, stdout: e.argv.includes('--save') ? '' : JSON.stringify(QUESTION) } }
+    return { value: { ...RAN, exitCode: 4, stdout: '', stderr: 'No code written by the AI was found.' } } // no question
+  })
+  on('process.spawn', async function* (_, e) {
+    spawned.push([...e.argv])
+    if (review.stdout) yield { stream: 'stdout' as const, text: review.stdout }
+    if (review.stderr) yield { stream: 'stderr' as const, text: review.stderr }
+    return { value: { code: review.code, signal: null } }
+  })
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  const settle = async () => {
+    for (let i = 0; i < 4; i++) await clock.advance(5)
+  }
+  const counts = () => runs.filter(argv => argv.includes('--count')).length
+  return { runs, spawned, review, settle, counts }
+}
+
+const REVIEW = ['analyze', '--project', '/p', '--last', '5', '--skip', 'now']
+
+test('after /projectale on, past sessions are offered for review, and nothing is reviewed without a yes', async ($, on) => {
+  const stored: Record<string, unknown> = {}
+  const { runs, spawned, settle } = firstDay(on, stored)
+
+  await $.command.run({ command: 'projectale', args: 'on' } as never)
+  await settle()
+  const counted = runs.find(argv => argv.includes('--count')) ?? []
+  // the five latest past sessions, without the one going on now; counting sends nothing
+  expect(counted.slice(-8)).toEqual([...REVIEW, '--count'])
+
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /review your last/ }))?.text)
+    .toBe('Projectale: review your last 2 sessions here now, so the dashboard has findings today?')
+  expect(await ui.find({ type: 'Text', text: /uses your Claude limits and takes a few minutes/ })).toBeDefined()
+  // prompts go on, the offer stays, and still nothing starts by itself
+  await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
+  await settle()
+  expect(await ui.find({ type: 'Text', text: /review your last/ })).toBeDefined()
+  expect(spawned.length).toBe(0)
+  expect(runs.filter(argv => argv.includes('analyze') && !argv.includes('--count')).length).toBe(0)
+  expect(stored['firstday:/p']).toBeUndefined()
+  await ui.unmount()
+})
+
+test('yes reviews the five latest past sessions in the background, with the consent of /projectale on', async ($, on) => {
+  const stored: Record<string, unknown> = {}
+  const { spawned, settle, counts } = firstDay(on, stored)
+
+  await $.command.run({ command: 'projectale', args: 'on' } as never)
+  await settle()
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  await ui.press({ key: 'review' })
+  expect((await ui.find({ type: 'Text', text: /reviewing/ }))?.text).toBe('Projectale is reviewing your last 2 sessions…')
+  expect(await ui.find({ key: 'review' })).toBeUndefined() // no second press to start it twice
+  expect(stored['firstday:/p']).toBe('yes')
+
+  await settle()
+  expect(spawned.length).toBe(1)
+  expect(spawned[0]?.slice(-9)).toEqual([...REVIEW, '--summary', '--allow'])
+  expect((await ui.find({ type: 'Text', text: /reviewed/ }))?.text)
+    .toBe('Projectale reviewed 2 sessions: 3 findings. Type /projectale to open them.')
+  // read by the next message; and not offered again in this project
+  await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
+  expect(await ui.find({ type: 'Text', text: /reviewed/ })).toBeUndefined()
+  await $.command.run({ command: 'projectale', args: 'on' } as never)
+  await settle()
+  expect(counts()).toBe(1)
+  await ui.unmount()
+})
+
+test('0 turns the offer down for good in this project', async ($, on) => {
+  const stored: Record<string, unknown> = {}
+  const { spawned, settle, counts } = firstDay(on, stored)
+
+  await $.command.run({ command: 'projectale', args: 'on' } as never)
+  await settle()
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  await ui.press({ key: 'noReview' })
+  expect(await ui.find({ type: 'Text', text: /review your last/ })).toBeUndefined()
+  expect(stored['firstday:/p']).toBe('no')
+
+  await $.command.run({ command: 'projectale', args: 'off' } as never)
+  await $.command.run({ command: 'projectale', args: 'on' } as never)
+  await settle()
+  expect(counts()).toBe(1)
+  expect(await ui.find({ type: 'Text', text: /review your last/ })).toBeUndefined()
+  expect(spawned.length).toBe(0)
+  await ui.unmount()
+})
+
+for (const [why, count] of [['no past sessions', '0\n'], ['an older program', '']] as const) {
+  test(`nothing is offered with ${why}`, async ($, on) => {
+    const { settle } = firstDay(on, {}, count)
+    await $.command.run({ command: 'projectale', args: 'on' } as never)
+    await settle()
+    const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+    expect(await ui.find({ type: 'Text', text: /review your last/ })).toBeUndefined()
+    expect(await ui.find({ type: 'Button' })).toBeUndefined()
+    await ui.unmount()
+  })
+}
+
+test('/projectale off takes back an offer not answered yet', async ($, on) => {
+  const { settle } = firstDay(on, {})
+  await $.command.run({ command: 'projectale', args: 'on' } as never)
+  await settle()
+  await $.command.run({ command: 'projectale', args: 'off' } as never)
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: /review your last/ })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('a question waits behind the offer, and shows under the review line', async ($, on) => {
+  const { settle } = firstDay(on, {}, '2\n', true)
+  await $.command.run({ command: 'projectale', args: 'on' } as never) // also makes a question
+  await settle()
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  // both use digits: the offer is shown alone
+  expect(await ui.find({ type: 'Text', text: /review your last/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Where is data/ })).toBeUndefined()
+  await ui.press({ key: 'review' })
+  expect(await ui.find({ type: 'Text', text: /reviewing/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Where is data/ })).toBeDefined()
+  await settle()
+  expect(await ui.find({ type: 'Text', text: /reviewed 2 sessions/ })).toBeDefined()
+  await ui.press({ key: 'option0' }) // the question's keys work as before
+  expect(await ui.find({ type: 'Text', text: /^Right/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a review that fails says what to do', async ($, on) => {
+  const { review, settle } = firstDay(on, {}, '1\n')
+  Object.assign(review, { code: 1, stdout: '', stderr: 'Log in to Claude Code.\n(claude failed: /login)\n' })
+  await $.command.run({ command: 'projectale', args: 'on' } as never)
+  await settle()
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /review your last/ }))?.text).toContain('review your last session here')
+  await ui.press({ key: 'review' })
+  await settle()
+  expect((await ui.find({ type: 'Text', text: /Log in/ }))?.text).toBe('Projectale: Log in to Claude Code.')
+  await ui.unmount()
+})
+
+test('the offer and its result speak Russian, with the right word forms', async ($, on) => {
+  const { review, settle } = firstDay(on, { lang: 'ru' }, '5\n')
+  review.stdout = '{"sessions": 5, "findings": 1}\n'
+  await $.command.run({ command: 'projectale', args: 'on' } as never)
+  await settle()
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: /разобрать 5 прошлых сессий здесь сейчас/ })).toBeDefined()
+  await ui.press({ key: 'review' })
+  expect(await ui.find({ type: 'Text', text: /разбирает 5 прошлых сессий/ })).toBeDefined()
+  await settle()
+  expect((await ui.find({ type: 'Text', text: /разобрал/ }))?.text)
+    .toBe('Projectale разобрал 5 сессий: 1 находка. Напиши /projectale, чтобы их открыть.')
+  await ui.unmount()
+})

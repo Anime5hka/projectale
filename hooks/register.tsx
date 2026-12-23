@@ -1,9 +1,10 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Card, Question } from '../types'
+import type { Card, FirstDay, Question } from '../types'
 
 const card = atom({ plugin: 'projectale', key: 'card' } as const, null)
+const firstDay = atom({ plugin: 'projectale', key: 'firstDay' } as const, null)
 const PAUSE = 20 * 60 * 1000 // between two questions: each one uses the person's Claude limits
 
 // The plugin ships the program: its Python code is in this plugin's folder, the same version as
@@ -27,6 +28,16 @@ const launches = ($: EngineInterface, lang: Lang): Launch[] => [
 // Store: it says "Python was not found". An old program from pipx does not know newer commands.
 const TOO_OLD = /No module named|invalid choice|unrecognized arguments|Python was not found/
 
+// The Russian form for a number: 1 сессия, 2 сессии, 5 сессий.
+function ruForm(n: number, one: string, few: string, many: string) {
+  const last = n % 10
+  const lastTwo = n % 100
+  if (last === 1 && lastTwo !== 11) return one
+  return last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? few : many
+}
+const enSessions = (n: number) => (n === 1 ? '1 session' : `${n} sessions`)
+const ruSessions = (n: number) => `${n} ${ruForm(n, 'сессию', 'сессии', 'сессий')}`
+
 // The words of the plugin itself, in the language the person writes in (see langOf).
 type Lang = 'en' | 'ru'
 const TEXTS = {
@@ -46,6 +57,14 @@ const TEXTS = {
     running: 'The Projectale dashboard is running: ', stops: 'It stops when this Claude Code session ends.',
     stopped: 'the dashboard stopped.', noOutput: 'Projectale: no output.', loading: 'Projectale is preparing a question…',
     close: 'Close', later: 'Not now', noQuestion: 'no question', notSaved: 'answer not saved',
+    offer: (n: number) => `Projectale: review ${n === 1 ? 'your last session' : `your last ${n} sessions`} here now, so the dashboard has findings today?`,
+    offerCost: 'It uses your Claude limits and takes a few minutes. You can keep working meanwhile.',
+    offerYes: 'Review now', offerNo: 'No, thanks',
+    reviewing: (n: number) => `Projectale is reviewing ${n === 1 ? 'your last session' : `your last ${n} sessions`}…`,
+    reviewed: (n: number, found: number) => (found === 0
+      ? `Projectale reviewed ${enSessions(n)}: nothing to fix. Type /projectale to see the reports.`
+      : `Projectale reviewed ${enSessions(n)}: ${found === 1 ? '1 finding' : `${found} findings`}. Type /projectale to open them.`),
+    reviewedNone: 'Projectale: those sessions were already reviewed. Type /projectale to see the reports.',
   },
   ru: {
     notInstalled: 'Projectale нужен Python 3.10 или новее: https://www.python.org/downloads/\n' +
@@ -63,6 +82,14 @@ const TEXTS = {
     running: 'Дашборд Projectale работает: ', stops: 'Он остановится, когда закончится эта сессия Claude Code.',
     stopped: 'дашборд остановился.', noOutput: 'Projectale: программа ничего не вывела.', loading: 'Projectale готовит вопрос…',
     close: 'Закрыть', later: 'Не сейчас', noQuestion: 'вопроса нет', notSaved: 'ответ не сохранён',
+    offer: (n: number) => `Projectale: разобрать ${n === 1 ? 'твою прошлую сессию' : `${n} ${ruForm(n, 'прошлую сессию', 'прошлые сессии', 'прошлых сессий')}`} здесь сейчас, чтобы в дашборде уже сегодня были находки?`,
+    offerCost: 'Это тратит твои лимиты Claude и занимает несколько минут. Работать можно дальше.',
+    offerYes: 'Разобрать', offerNo: 'Не надо',
+    reviewing: (n: number) => `Projectale разбирает ${n === 1 ? 'твою прошлую сессию' : `${n} ${ruForm(n, 'прошлую сессию', 'прошлые сессии', 'прошлых сессий')}`}…`,
+    reviewed: (n: number, found: number) => (found === 0
+      ? `Projectale разобрал ${ruSessions(n)}: исправлять нечего. Напиши /projectale, чтобы посмотреть отчёты.`
+      : `Projectale разобрал ${ruSessions(n)}: ${found} ${ruForm(found, 'находка', 'находки', 'находок')}. Напиши /projectale, чтобы их открыть.`),
+    reviewedNone: 'Projectale: эти сессии уже разобраны. Напиши /projectale, чтобы посмотреть отчёты.',
   },
 }
 
@@ -143,6 +170,33 @@ async function projectale($: EngineInterface, args: string[], stdin?: string, ti
 // The last line the program printed about a failure: Python ends a traceback with the error itself.
 const failure = (ran: { exitCode: number; stderr: string }) =>
   ran.stderr.trim().split(/\r?\n/).pop() || `exit code ${ran.exitCode}`
+
+// A review that failed says what to do in its first line (friendly in projectale/llm.py), and the
+// model's own words after it; a traceback, in its last.
+function reason(ran: { exitCode: number; stderr: string }) {
+  const lines = ran.stderr.trim().split(/\r?\n/)
+  return (lines[0]?.startsWith('Traceback') ? lines.pop() : lines[0]) || `exit code ${ran.exitCode}`
+}
+
+// Reviewing a few sessions may take longer than the ten minutes a run may last, so the program is
+// started and read to its end, with no time limit; it stops with the session at the latest.
+async function projectaleToTheEnd($: EngineInterface, args: string[]) {
+  const home = await homeFolder($)
+  for (const launch of launches($, await langOf($))) {
+    const pieces = $.process.spawn({ argv: [...launch.argv, ...args], cwd: home, env: launch.env })[Symbol.asyncIterator]()
+    let piece = await pieces.next().catch(() => null)
+    if (piece === null) continue // this command does not exist on this computer
+    let stdout = ''
+    let stderr = ''
+    for (; !piece.done; piece = await pieces.next()) {
+      if (piece.value.stream === 'stderr') stderr += piece.value.text
+      else stdout += piece.value.text
+    }
+    // A missing or old program: try the next way to start it.
+    if (!TOO_OLD.test(stderr)) return { exitCode: piece.value.code ?? 1, stdout, stderr }
+  }
+  throw new NotInstalled('no Python 3.10 or newer was found')
+}
 
 // A question closed with 0 before it was answered comes back once, in place of a new one, so no
 // limits are spent on another. It is kept per project with a digest of its file, and dropped when its
@@ -263,7 +317,72 @@ async function startQuestion($: EngineInterface) {
 async function setAllowed($: EngineInterface, isAllowed: boolean) {
   await $.store.set(`allow:${await $.session.cwd()}`, isAllowed)
   await update($, card, () => null)
-  if (isAllowed) await startQuestion($)
+  await update($, firstDay, current => (current?.status === 'offer' ? null : current))
+  if (!isAllowed) return
+  await startQuestion($)
+  // Not awaited: the reply to /projectale on must not wait for the logs to be read.
+  $.clock.after(1, () => offerFirstDay($))
+}
+
+// /projectale on is the person's consent, as for questions; without it the program asks in a terminal.
+async function consent($: EngineInterface, cwd: string) {
+  return (await $.store.get(`allow:${cwd}`)) === true ? ['--allow'] : []
+}
+
+// The first day: past sessions here are reviewed only if the person says yes, so the dashboard has
+// findings at once instead of after new sessions. Offered once per project; the session this runs
+// in is left out, it is still going on. As many as the dashboard reviews in one go (MAX_NEW).
+const FIRST_DAY = 5
+const firstDayArgs = async ($: EngineInterface, cwd: string) =>
+  ['analyze', '--project', cwd, '--last', String(FIRST_DAY), '--skip', await $.session.id()]
+
+// Counting reads the logs on this computer and sends nothing.
+async function offerFirstDay($: EngineInterface) {
+  const cwd = await $.session.cwd()
+  if ((await $.store.get(`firstday:${cwd}`)) !== undefined) return // said yes or no once
+  try {
+    const ran = await projectale($, [...(await firstDayArgs($, cwd)), '--count'])
+    const count = ran.exitCode === 0 ? Number(ran.stdout.trim()) : 0
+    if (!(count > 0) || (await $.store.get(`allow:${cwd}`)) !== true) return
+    await update($, firstDay, current => current ?? { status: 'offer', count })
+  } catch (error) {
+    // No Python or an older program: there is simply no offer.
+    $.ui.log(`no first-day review (${error instanceof Error ? error.message : error})`)
+  }
+}
+
+// The person said yes. It runs in the background; the band says how far it is. Only from the offer,
+// once: a second press finds it running.
+async function startReview($: EngineInterface) {
+  let count = 0
+  await update($, firstDay, (current): FirstDay | null => {
+    if (current?.status !== 'offer') return current
+    count = current.count
+    return { status: 'running', count }
+  })
+  if (count === 0) return
+  await $.store.set(`firstday:${await $.session.cwd()}`, 'yes')
+  // Not awaited: the review takes minutes.
+  $.clock.after(1, () => reviewPast($))
+}
+
+async function reviewPast($: EngineInterface) {
+  const cwd = await $.session.cwd()
+  let done: FirstDay
+  try {
+    const ran = await projectaleToTheEnd($, [...(await firstDayArgs($, cwd)), '--summary', ...(await consent($, cwd))])
+    if (ran.exitCode !== 0) throw new Error(reason(ran))
+    // The program's last line: {"sessions": reviewed, "findings": found}.
+    const summary = JSON.parse(ran.stdout.trim().split(/\r?\n/).pop() ?? '')
+    const words = TEXTS[await langOf($)]
+    const text = summary.sessions > 0 ? words.reviewed(summary.sessions, summary.findings) : words.reviewedNone
+    done = { status: 'done', text }
+  } catch (error) {
+    const text = error instanceof NotInstalled ? TEXTS[await langOf($)].missing
+      : `Projectale: ${error instanceof Error ? error.message : error}`
+    done = { status: 'done', text, failed: true }
+  }
+  await update($, firstDay, () => done)
 }
 
 // The person asked for it, so it may use their limits. Up to ten minutes: the most a program may run.
@@ -271,9 +390,7 @@ async function analyzeLatest($: EngineInterface) {
   const cwd = await $.session.cwd()
   await update($, card, current => (current?.status === 'hint' ? null : current))
   try {
-    // /projectale on is the person's consent, as for questions; without it the program asks in a terminal.
-    const allow = (await $.store.get(`allow:${cwd}`)) === true ? ['--allow'] : []
-    const ran = await projectale($, ['analyze', '--project', cwd, ...allow], undefined, 10 * 60 * 1000)
+    const ran = await projectale($, ['analyze', '--project', cwd, ...(await consent($, cwd))], undefined, 10 * 60 * 1000)
     if (ran.exitCode === 0) await $.store.delete(`worked:${cwd}`) // the hint has done its job
     return (ran.stdout + '\n' + ran.stderr).replace(/\r\n/g, '\n').trim() || TEXTS[await langOf($)].noOutput
   } catch (error) {
@@ -363,6 +480,8 @@ export const register: Register = on => {
       && (await $.store.get(`plan:${await $.session.cwd()}`)) === true
     const result = await next(plan ? { ...e, context: [...(e.context ?? []), PLAN_NOTE] } : e)
     if (e.command) return result
+    // The result of the first-day review has been read by now.
+    await update($, firstDay, current => (current?.status === 'done' ? null : current))
     // The plugin speaks the language the person writes in. Any Russian is enough; English needs a
     // sentence of the person's own, not "ok" or a pasted error, which a Russian speaker sends too.
     const latin = e.text.match(/\b[a-z]{2,}\b/gi) ?? []
@@ -391,104 +510,140 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const current = await read($, card)
-    if (e.props.hasSurvey || current === null) return next(e)
+    const first = await read($, firstDay)
+    if (e.props.hasSurvey || (current === null && first === null)) return next(e)
     const words = TEXTS[await langOf($)]
 
     const { Box, Button, Text } = $.ui.resolve(e)
-    const close = () => update($, card, () => null)
 
-    if (current.status === 'consent') {
-      return (
-        <Box flexDirection="column">
-          <Text bold>{words.consent}</Text>
-          <Text dimColor>{words.consentCost}</Text>
-          <Text>{words.consentHow}</Text>
-          <Button key="close" plain hotkey="0" label={words.later} onPress={async () => {
-            await $.store.set(`later:${await $.session.cwd()}`, await $.session.id())
-            await close()
-          }} />
-        </Box>
-      )
-    }
+    // The card above the prompt, or null where there is nothing to show.
+    const cardView = (current: Card) => {
+      const close = () => update($, card, () => null)
 
-    if (current.status === 'hint') {
-      return (
-        <Box flexDirection="column">
-          <Text>{words.hint}</Text>
-          <Button key="close" plain hotkey="0" label={words.close} onPress={close} />
-        </Box>
-      )
-    }
-
-    if (current.status === 'missing') {
-      return (
-        <Box flexDirection="column">
-          <Text color="warning">{words.missing}</Text>
-          <Text dimColor>{words.missingWhere}</Text>
-          <Button key="close" plain hotkey="0" label={words.close} onPress={close} />
-        </Box>
-      )
-    }
-
-    if (current.status === 'failed') {
-      return (
-        <Box flexDirection="column">
-          <Text color="warning">Projectale: {current.message}</Text>
-          <Button key="close" plain hotkey="0" label={/[а-яё]/i.test(current.message) ? LABELS.ru.close : LABELS.en.close}
-            onPress={close} />
-        </Box>
-      )
-    }
-
-    if (current.status === 'loading') {
-      return e.props.isWorking ? <Text dimColor>{words.loading}</Text> : next(e)
-    }
-
-    const { question } = current
-    const label = labelsFor(question)
-    if (current.status === 'asked') {
-      const guessing = current.guessing === true
-      const toggle = () => update($, card, now => (now?.status === 'asked' ? { ...now, guessing: !guessing } : now))
-      return (
-        <Box flexDirection="column">
-          <Text bold>{question.review ? label.again : ''}{question.question}</Text>
-          {question.options.map((option, index) => (
-            <Button key={`option${index}`} plain hotkey={String(index + 1)} label={option}
-              onPress={() => answer($, question, index, guessing)} />
-          ))}
-          <Box>
-            <Button key="unknown" plain hotkey="4" label={label.unknown} onPress={() => answer($, question, null)} />
-            <Text>   </Text>
-            <Text>   </Text>
-            <Button key="guess" plain hotkey="5" label={guessing ? label.guessing : label.guess} onPress={toggle} />
-            <Text>   </Text>
-            <Button key="close" plain hotkey="0" label={label.close} onPress={async () => {
+      if (current.status === 'consent') {
+        return (
+          <Box flexDirection="column">
+            <Text bold>{words.consent}</Text>
+            <Text dimColor>{words.consentCost}</Text>
+            <Text>{words.consentHow}</Text>
+            <Button key="close" plain hotkey="0" label={words.later} onPress={async () => {
+              await $.store.set(`later:${await $.session.cwd()}`, await $.session.id())
               await close()
-              // Unanswered: it comes back once, at the next question. Closed again, it is dropped.
-              if (!current.returned) await keepClosed($, question)
+            }} />
+          </Box>
+        )
+      }
+
+      if (current.status === 'hint') {
+        return (
+          <Box flexDirection="column">
+            <Text>{words.hint}</Text>
+            <Button key="close" plain hotkey="0" label={words.close} onPress={close} />
+          </Box>
+        )
+      }
+
+      if (current.status === 'missing') {
+        return (
+          <Box flexDirection="column">
+            <Text color="warning">{words.missing}</Text>
+            <Text dimColor>{words.missingWhere}</Text>
+            <Button key="close" plain hotkey="0" label={words.close} onPress={close} />
+          </Box>
+        )
+      }
+
+      if (current.status === 'failed') {
+        return (
+          <Box flexDirection="column">
+            <Text color="warning">Projectale: {current.message}</Text>
+            <Button key="close" plain hotkey="0" label={/[а-яё]/i.test(current.message) ? LABELS.ru.close : LABELS.en.close}
+              onPress={close} />
+          </Box>
+        )
+      }
+
+      if (current.status === 'loading') {
+        return e.props.isWorking ? <Text dimColor>{words.loading}</Text> : null
+      }
+
+      const { question } = current
+      const label = labelsFor(question)
+      if (current.status === 'asked') {
+        const guessing = current.guessing === true
+        const toggle = () => update($, card, now => (now?.status === 'asked' ? { ...now, guessing: !guessing } : now))
+        return (
+          <Box flexDirection="column">
+            <Text bold>{question.review ? label.again : ''}{question.question}</Text>
+            {question.options.map((option, index) => (
+              <Button key={`option${index}`} plain hotkey={String(index + 1)} label={option}
+                onPress={() => answer($, question, index, guessing)} />
+            ))}
+            <Box>
+              <Button key="unknown" plain hotkey="4" label={label.unknown} onPress={() => answer($, question, null)} />
+              <Text>   </Text>
+              <Text>   </Text>
+              <Button key="guess" plain hotkey="5" label={guessing ? label.guessing : label.guess} onPress={toggle} />
+              <Text>   </Text>
+              <Button key="close" plain hotkey="0" label={label.close} onPress={async () => {
+                await close()
+                // Unanswered: it comes back once, at the next question. Closed again, it is dropped.
+                if (!current.returned) await keepClosed($, question)
+              }} />
+            </Box>
+          </Box>
+        )
+      }
+
+      const right = current.picked === question.correct
+      return (
+        <Box flexDirection="column">
+          <Text color={right ? 'success' : 'warning'}>
+            {right ? (current.guessing ? label.luckyGuess + (current.back ? label.comesBack : '') : label.right)
+              : label.wrong + question.options[question.correct]}
+          </Text>
+          <Text>{question.explanation}</Text>
+          {!right && question.quote !== '' && (
+            <Box flexDirection="column" marginTop={1}>
+              <Text dimColor>{label.from}{question.file}</Text>
+              {question.quote.split('\n').map(line => (
+                <Text color="suggestion" wrap="truncate">  {line}</Text>
+              ))}
+            </Box>
+          )}
+          <Button key="close" plain hotkey="0" label={label.close} onPress={close} />
+        </Box>
+      )
+    }
+
+    // The offer has the band to itself: a question's keys are the same digits.
+    if (first?.status === 'offer') {
+      return (
+        <Box flexDirection="column">
+          <Text bold>{words.offer(first.count)}</Text>
+          <Text dimColor>{words.offerCost}</Text>
+          <Box>
+            <Button key="review" plain hotkey="1" label={words.offerYes} onPress={() => startReview($)} />
+            <Text>   </Text>
+            <Button key="noReview" plain hotkey="0" label={words.offerNo} onPress={async () => {
+              await $.store.set(`firstday:${await $.session.cwd()}`, 'no')
+              await update($, firstDay, () => null)
             }} />
           </Box>
         </Box>
       )
     }
-
-    const right = current.picked === question.correct
+    // How the review goes, a line above the question, which works as before.
+    const line = first === null ? null : first.status === 'running'
+      ? <Text dimColor>{words.reviewing(first.count)}</Text>
+      : <Text color={first.failed ? 'warning' : 'success'}>{first.text}</Text>
+    const shown = current === null ? null : cardView(current)
+    if (line === null) return shown ?? next(e)
+    if (shown === null) return line
     return (
       <Box flexDirection="column">
-        <Text color={right ? 'success' : 'warning'}>
-          {right ? (current.guessing ? label.luckyGuess + (current.back ? label.comesBack : '') : label.right)
-            : label.wrong + question.options[question.correct]}
-        </Text>
-        <Text>{question.explanation}</Text>
-        {!right && question.quote !== '' && (
-          <Box flexDirection="column" marginTop={1}>
-            <Text dimColor>{label.from}{question.file}</Text>
-            {question.quote.split('\n').map(line => (
-              <Text color="suggestion" wrap="truncate">  {line}</Text>
-            ))}
-          </Box>
-        )}
-        <Button key="close" plain hotkey="0" label={label.close} onPress={close} />
+        {line}
+        {shown}
       </Box>
     )
   })
