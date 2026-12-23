@@ -1,5 +1,5 @@
 ---
-name: projectale
+name: projectale-setup
 description: Install, set up, use and troubleshoot Projectale, a Claude Code plugin that reviews the user's AI coding sessions and asks short questions about the code the AI wrote. Use when the user wants to install or update Projectale, turn it on in a project, answer its questions, open its dashboard, review a session, or fix a problem with it.
 ---
 

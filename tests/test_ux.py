@@ -81,6 +81,13 @@ class LanguageTest(unittest.TestCase):
         self.assertIn("Проверка", library)
 
 
+    def test_the_agent_skill_does_not_take_the_plugins_command(self):
+        # Claude Code loads SKILL.md at the plugin root as a skill; named "projectale" it took the
+        # /projectale command, and the plugin's own command was refused at start.
+        skill = Path(i18n.__file__).parents[1] / "SKILL.md"
+        name = re.search(r"^name: (.+)$", skill.read_text(encoding="utf-8"), re.M).group(1)
+        self.assertNotEqual(name.strip(), "projectale")
+
     def test_header_keeps_room_when_the_nav_wraps(self):
         # on a phone the nav wraps to two lines and the brand touched the top of the screen
         css = Path(i18n.__file__).with_name("dashboard.css").read_text(encoding="utf-8")

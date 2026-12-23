@@ -2,7 +2,7 @@
 
 Notable changes to Projectale, newest first. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Projectale is still an early version.
 
-Only v0.4.0 went out as a GitHub release. The other versions are dated by their commits.
+v0.4.0 and v0.7.0 went out as GitHub releases. The other versions are dated by their commits.
 
 ## [Unreleased]
 
@@ -18,6 +18,7 @@ Only v0.4.0 went out as a GitHub release. The other versions are dated by their 
 
 ### Fixed
 
+- With a recent Claude Code, `/projectale` didn't work at all: the agent skill added in 0.7.0 was loaded under the same name and took the command. The skill is now called `projectale-setup`.
 - Reviews sometimes mentioned message numbers like "[254]" that you can't see anywhere. They're taken out now.
 
 ## [0.7.0] - 2026-12-22
