@@ -6,6 +6,10 @@ Only v0.4.0 went out as a GitHub release. The other versions are dated by their 
 
 ## [Unreleased]
 
+### Added
+
+- Right after `/projectale on` in a project you've already worked in, Projectale offers to review your last few sessions there (up to five), so the dashboard has findings on the first day. Nothing starts until you press `1`, and it uses your limits.
+
 ### Changed
 
 - The practice base is down from 123 to 92. Duplicates between the OpenAI and Google sets were folded together, and practices you can't really spot in a coding session were dropped. In seven live reviews the bigger base found nothing new but made the review prompt twice as long. Old findings move to the practice that took over, so your reports keep them.
@@ -123,5 +127,6 @@ Released on GitHub as a pre-release.
 - A local dashboard, a terminal menu, short exercises and a way to rate each finding.
 - Secrets are masked before anything goes to the model.
 
+[Unreleased]: https://github.com/Anime5hka/projectale/compare/v0.7.0...HEAD
 [0.7.0]: https://github.com/Anime5hka/projectale/compare/v0.4.0...v0.7.0
 [0.4.0]: https://github.com/Anime5hka/projectale/releases/tag/v0.4.0

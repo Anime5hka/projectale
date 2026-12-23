@@ -6,6 +6,7 @@ import tempfile
 import threading
 import unittest
 from contextlib import redirect_stdout
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 from urllib.error import HTTPError
@@ -727,7 +728,7 @@ class TerminalGuessTest(unittest.TestCase):
 class TerminalAnalyzeTest(unittest.TestCase):
     """projectale analyze: also what /projectale analyze runs in Claude Code."""
 
-    def run_analyze(self, folder, **flags):
+    def run_analyze(self, folder, sessions=None, **flags):
         from projectale import __main__ as cli
         from projectale.models import Finding, Report, Tip
         session = Session("abc12345", "claude_code", folder, "2026-12-01T09:00:00",
@@ -739,11 +740,14 @@ class TerminalAnalyzeTest(unittest.TestCase):
                         [Tip(0, "definition-of-done", "Say when it is done.",
                              "Done when the test passes.")])
         args = mock.Mock(**{"project": folder, "last": 1, "again": False, "allow": False,
-                            "model": "sonnet", **flags})
+                            "model": "sonnet", "count": False, "summary": False, "skip": None,
+                            **flags})
         out = io.StringIO()
         with mock.patch.object(cli.config, "DB_PATH", Path(folder) / "db"), \
-                mock.patch.object(cli, "read_sessions", return_value=[session]), \
-                mock.patch.object(cli, "analyze", return_value=report) as model, \
+                mock.patch.object(cli, "read_sessions",
+                                  return_value=[session] if sessions is None else sessions), \
+                mock.patch.object(cli, "analyze", side_effect=lambda session, model: replace(
+                    report, session_id=session.id)) as model, \
                 mock.patch.object(i18n, "LANG", "en"), redirect_stdout(out):
             cli.cmd_analyze(args)
         return out.getvalue(), model.call_count
@@ -762,6 +766,46 @@ class TerminalAnalyzeTest(unittest.TestCase):
             self.assertEqual(calls, 0)
             self.assertIn("Already reviewed", printed)
             self.assertIn("Say the steps first.", printed)
+
+    def past(self, folder, number):
+        return Session(f"past{number}", "claude_code", folder, "2026-12-01T09:00:00",
+                       f"2026-12-0{number}T10:00:00", "", [Message("user", "text", "fix it")])
+
+    def test_the_plugin_counts_past_sessions_not_reviewed_without_sending_anything(self):
+        with tempfile.TemporaryDirectory() as folder:
+            sessions = [self.past(folder, n) for n in (3, 2, 1)]
+            commands = Session("cmds", "claude_code", folder, "2026-12-04T09:00:00",
+                               "2026-12-04T10:00:00", "", [Message("user", "text", "/model")])
+            printed, calls = self.run_analyze(folder, [commands, *sessions], count=True,
+                                              last=5, skip="past3")
+            self.assertEqual((printed, calls), ("2\n", 0))  # neither the commands nor this one
+            self.run_analyze(folder, sessions, last=5, allow=True)
+            printed, _ = self.run_analyze(folder, sessions, count=True, last=5)
+            self.assertEqual(printed, "0\n")  # reviewed, so nothing to offer
+            printed, _ = self.run_analyze(folder, [], count=True, last=5)
+            self.assertEqual(printed, "0\n")  # no sessions at all is not an error here
+
+    def test_the_summary_ends_with_how_many_sessions_and_findings(self):
+        with tempfile.TemporaryDirectory() as folder:
+            sessions = [self.past(folder, n) for n in (2, 1)]
+            printed, calls = self.run_analyze(folder, sessions, last=5, allow=True, summary=True)
+            self.assertEqual(calls, 2)
+            self.assertEqual(json.loads(printed.strip().splitlines()[-1]),
+                             {"sessions": 2, "findings": 2})
+            printed, calls = self.run_analyze(folder, sessions, last=5, summary=True)
+            self.assertEqual(json.loads(printed.strip().splitlines()[-1]),
+                             {"sessions": 0, "findings": 0})
+
+    def test_the_hidden_plugin_flags_stay_out_of_the_help(self):
+        from projectale import __main__ as cli
+        parser = cli.build_parser()
+        args = parser.parse_args(["analyze", "--last", "5", "--count", "--summary",
+                                  "--skip", "abc"])
+        self.assertEqual((args.count, args.summary, args.skip), (True, True, "abc"))
+        commands = next(a for a in parser._actions if a.dest == "command" or a.choices)
+        text = commands.choices["analyze"].format_help()
+        for flag in ("--count", "--summary", "--skip"):
+            self.assertNotIn(flag, text)
 
 
 class RateAndFeedbackTest(unittest.TestCase):

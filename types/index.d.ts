@@ -19,8 +19,14 @@ export type Card =
   | { status: 'asked'; question: Question; guessing?: boolean; returned?: boolean } // guessing: the person marked a guess; returned: closed unanswered once and asked again
   | { status: 'answered'; question: Question; picked: number | null; guessing?: boolean; back?: boolean } // back: it comes back later
 
+// The review of past sessions offered once after /projectale on, so the dashboard has findings on day one.
+export type FirstDay =
+  | { status: 'offer'; count: number } // count: past sessions here not reviewed yet
+  | { status: 'running'; count: number }
+  | { status: 'done'; text: string; failed?: boolean }
+
 declare module 'claude-code' {
   interface PluginState {
-    projectale: { card: Card | null }
+    projectale: { card: Card | null; firstDay: FirstDay | null }
   }
 }
