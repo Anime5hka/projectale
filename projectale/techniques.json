@@ -572,17 +572,6 @@
     "not_a_problem_when": "The request has only one part, or every part is equally needed."
   },
   {
-    "id": "reproduce-before-fixing",
-    "skill": "verification",
-    "name": "Have the AI reproduce the bug first",
-    "summary": "Ask the AI to make the bug happen before it changes code, then rerun the same steps after the fix, ideally as a regression test.",
-    "signs": "The AI changed code based on a guess about the cause and said it was fixed without ever seeing the failure; the bug came back or was never fixed.",
-    "source": "https://learn.chatgpt.com/codex/prompting#fix-a-bug",
-    "details": "Seeing the failure confirms the AI is looking at the right problem. Rerunning the same steps after the fix is direct proof, and a regression test keeps the bug from returning. This differs from say-how-to-reproduce, where the person gives the steps.",
-    "example": "'Streaks reset after midnight. First reproduce it with a failing test, then fix it, then show me the test passing.'",
-    "not_a_problem_when": "The cause is obvious from the error message (a typo, a missing import), or the bug cannot be reproduced locally and the person said so."
-  },
-  {
     "id": "say-what-the-mockup-cant-show",
     "skill": "task_setting",
     "name": "Describe what a screenshot can't show",
@@ -649,17 +638,6 @@
     "not_a_problem_when": "The AI follows the notes, or the person just edited them and restarted the session."
   },
   {
-    "id": "start-with-default-permissions",
-    "skill": "verification",
-    "name": "Start with default permissions",
-    "summary": "Keep the standard approval and sandbox settings until you know how the AI works in this project. Loosen them only for trusted repositories or specific workflows.",
-    "signs": "Full-access or skip-permissions mode is on from the start in a new or unfamiliar project, and the AI runs commands or touches files the person did not expect.",
-    "source": "https://learn.chatgpt.com/guides/best-practices#common-mistakes",
-    "details": "Approval prompts show you what the AI actually does. After you have seen the workflow, you can allow the safe parts on purpose instead of allowing everything blindly. Blocking specific secret files is a separate practice.",
-    "example": "Instead of turning on full access in a new project: keep the default approvals, and after a few sessions allow only the commands you saw it use, such as 'npm test'.",
-    "not_a_problem_when": "A throwaway container or sandbox, set up on purpose, where nothing of value can be harmed."
-  },
-  {
     "id": "fix-the-environment",
     "skill": "architecture",
     "name": "Fix the setup, not the prompt",
@@ -669,17 +647,6 @@
     "details": "Many quality problems are really setup problems. A fixed environment helps every later task, while a workaround helps only the current one.",
     "example": "'Tests keep failing because DATABASE_URL is missing. Add a .env.example and a setup step to the project notes, then rerun the tests.'",
     "not_a_problem_when": "A one-off failure caused by the code itself, not by the setup."
-  },
-  {
-    "id": "run-by-hand-before-scheduling",
-    "skill": "decomposition",
-    "name": "Run it by hand before scheduling it",
-    "summary": "Get a recurring task working reliably in a normal session first, then make it scheduled or looping.",
-    "signs": "The person set up a schedule, loop or background run with a prompt that had never been run by hand, and the runs failed or produced noise.",
-    "source": "https://learn.chatgpt.com/guides/best-practices#use-scheduled-tasks-for-repeated-work",
-    "details": "One watched run shows the missing steps and wrong assumptions while you can still fix them. A schedule repeats whatever is wrong with the prompt.",
-    "example": "'Before we schedule the daily dependency check, run it now in this session, and we'll fix the prompt until the report is useful.'",
-    "not_a_problem_when": "The prompt was already run manually and worked."
   },
   {
     "id": "park-side-ideas",
@@ -713,17 +680,6 @@
     "details": "A pointer to a working example carries many conventions at once that would take long to describe. It differs from examples written into the prompt and from warnings about code not to copy.",
     "example": "'Add a notes page. Build it the same way as src/pages/Habits.tsx: same data loading and the same layout component.'",
     "not_a_problem_when": "A brand-new project with no existing code to follow."
-  },
-  {
-    "id": "size-tasks-to-an-hour",
-    "skill": "decomposition",
-    "name": "Size each task to about an hour",
-    "summary": "Give the AI tasks about the size a person would finish in an hour, or a few hundred lines of code, and split anything larger.",
-    "signs": "One prompt asked for a whole app or a large feature; the result was a huge change that was hard to review and had several broken parts.",
-    "source": "https://openai.com/business/guides-and-resources/how-openai-uses-codex/#start-with-ask-mode",
-    "details": "A task of this size is big enough to be worth delegating and small enough to review properly. Giving steps one at a time is a related practice; this one gives a size to aim for.",
-    "example": "Instead of 'build the habits app': 'add a habits list with create and delete, saved locally'.",
-    "not_a_problem_when": "A throwaway prototype whose code the person will not review, or one mechanical change across many files."
   },
   {
     "id": "delegate-what-you-can-judge",
@@ -924,28 +880,6 @@
     "not_a_problem_when": "Short tasks the person is watching live."
   },
   {
-    "id": "set-answer-length",
-    "skill": "task_setting",
-    "name": "Set how long summaries should be",
-    "summary": "Tell the AI how much to report back: for example a few lines for small changes, file names instead of pasted code, no full logs.",
-    "signs": "The person complains about long recaps, skips them, or asks 'just tell me what changed'; the summaries repeat whole functions and test logs.",
-    "source": "https://developers.openai.com/cookbook/examples/gpt-5/gpt-5-1_prompting_guide#agentic-steerability",
-    "details": "Long reports hide the one line that matters. A standing rule on length, best kept in the project notes, makes every summary quicker to read.",
-    "example": "'Keep summaries to 3-5 lines: what changed, in which files, and anything I need to do. No code unless I ask.'",
-    "not_a_problem_when": "The person wants detailed explanations to learn from."
-  },
-  {
-    "id": "restate-fading-rules",
-    "skill": "task_setting",
-    "name": "Restate rules that fade in long sessions",
-    "summary": "In a long conversation, repeat important instructions from early on, or move them into the project notes, as the AI drifts away from them.",
-    "signs": "The AI followed a format or rule at the start of a long session and later stopped, and the person corrected it again and again.",
-    "source": "https://developers.openai.com/cookbook/examples/gpt-5/gpt-5_prompting_guide#markdown-formatting",
-    "details": "An instruction given once early in a long conversation loses weight as more text piles up after it. Repeating it, or keeping it in a file that is always loaded, keeps it active.",
-    "example": "'Reminder for the rest of this session: all dates stay in UTC, and no new dependencies.'",
-    "not_a_problem_when": "Short sessions, or rules already in the project notes that the AI keeps following."
-  },
-  {
     "id": "use-numbers-not-adjectives",
     "skill": "task_setting",
     "name": "Use numbers instead of vague words",
@@ -968,28 +902,6 @@
     "not_a_problem_when": "A quick prototype where looks do not matter, or the rules are already in the project notes."
   },
   {
-    "id": "self-rubric",
-    "skill": "verification",
-    "name": "Have the AI score itself on criteria",
-    "summary": "For a new app or screen, ask the AI to first write a short quality rubric for an excellent result, then check and improve its work against it before showing you.",
-    "signs": "The first version of a new app or page worked but was plain or rough, and the person pointed out obvious quality issues one by one.",
-    "source": "https://developers.openai.com/cookbook/examples/gpt-5/gpt-5_prompting_guide#zero-to-one-app-generation",
-    "details": "A rubric turns 'make it good' into specific criteria the AI can check itself against, so it fixes obvious weak spots before you see them.",
-    "example": "'Before building the landing page, list 5 criteria for a great result. Build it, check it against each one, and improve whatever falls short.'",
-    "not_a_problem_when": "The person gave a detailed spec or design, or wants a rough draft."
-  },
-  {
-    "id": "global-preferences",
-    "skill": "architecture",
-    "name": "Keep personal preferences in a global file",
-    "summary": "Keep preferences that apply to all your projects (package manager, test habits, asking before new dependencies) in your global instruction file, instead of repeating them in every project or prompt.",
-    "signs": "The person types the same personal preference at the start of sessions in different projects ('use pnpm', 'ask before adding packages').",
-    "source": "https://learn.chatgpt.com/codex/agent-configuration/agents-md#create-global-guidance",
-    "details": "A global file loads in every project, so the preference applies without being repeated. Rules for a single project still belong in that project's notes.",
-    "example": "'Add to my global instructions: always use pnpm, run the tests after changing code, and ask me before adding a production dependency.'",
-    "not_a_problem_when": "The preference applies to only one project."
-  },
-  {
     "id": "insist-on-every-item",
     "skill": "decomposition",
     "name": "Insist on every item in long repetitive jobs",
@@ -999,50 +911,6 @@
     "details": "Models can resist very long, repetitive output and stop early. An explicit demand for completeness, smaller batches and a final count catch the gap. Trying a change on a few items first is a separate practice; this is about finishing all of them.",
     "example": "'Translate all 120 strings in en.json. Do them in batches of 30, and at the end confirm the count matches.'",
     "not_a_problem_when": "The job is short, or a script handles all items."
-  },
-  {
-    "id": "plan-strong-build-fast",
-    "skill": "task_setting",
-    "name": "Strong model to plan, fast to build",
-    "summary": "Use a stronger reasoning model for planning, tricky bugs and review, and a faster model for carrying out a clear plan.",
-    "signs": "A whole session ran on a fast model for an ambiguous design question or a hard bug, with repeated wrong attempts; or a slow strong model was used for many simple edits.",
-    "source": "https://developers.openai.com/api/docs/guides/reasoning-best-practices#how-to-choose",
-    "details": "Reasoning models are better at ambiguous, multi-step problems, while faster models are cheaper and quicker at well-defined work. Matching the model to the phase gets both. The effort setting is a separate lever.",
-    "example": "'Switch to the stronger model for this question: how should streaks work across time zones? Once the plan is settled, switch back for the edits.'",
-    "not_a_problem_when": "The tool picks models automatically, or the task is small."
-  },
-  {
-    "id": "define-unclear-terms",
-    "skill": "task_setting",
-    "name": "Define words that can mean several things",
-    "summary": "When a request rests on a word like 'active', 'done', 'fast' or 'clean', say what exactly you mean by it.",
-    "signs": "The AI read a key word differently from the person (for example 'active habit' or 'finished'), and the person had to explain the meaning after the work was done.",
-    "source": "https://aistudio.google.com/docs/prompting-strategies#core-prompting-principles",
-    "details": "The AI fills a vague word with the most common meaning, which may not be yours. One sentence with a measurable definition removes the guess.",
-    "example": "Instead of 'show only active habits': 'show only active habits, meaning habits checked at least once in the last 7 days'.",
-    "not_a_problem_when": "The term is already defined in the project notes or the code, or the AI asked what it means before building."
-  },
-  {
-    "id": "material-first-question-last",
-    "skill": "task_setting",
-    "name": "With long material, ask at the end",
-    "summary": "When you paste a long log, document or several files, put the material first and your question or instructions after it, repeating the key limits at the end.",
-    "signs": "A long paste where the actual request sits at the top or is buried in the middle, and the AI answered about the material in general instead of the question.",
-    "source": "https://aistudio.google.com/docs/prompting-strategies#core-prompting-principles",
-    "details": "After a big block of text, the last thing the AI read is what it acts on. A question placed at the end, with a short phrase linking it to the material, keeps the task in focus.",
-    "example": "'<log pasted here> Based on the log above: why does saving a habit fail after midnight? Answer in three lines.'",
-    "not_a_problem_when": "The pasted material is short, or the material is a file the AI opens itself."
-  },
-  {
-    "id": "answer-only-from-given-source",
-    "skill": "task_setting",
-    "name": "Limit the answer to the source you gave",
-    "summary": "When you give the AI a spec, a doc page or an API reference, tell it to rely only on that and to say when the source does not cover something.",
-    "signs": "The person supplied a document or spec, and the AI still used options, fields or functions that are not in it, without saying they came from elsewhere.",
-    "source": "https://aistudio.google.com/docs/prompting-strategies#gemini-3-flash-strategies",
-    "details": "Without the limit, the AI mixes the given text with what it remembers. Asking it to name the gaps turns silent invention into a question you can answer.",
-    "example": "'Use only the endpoints described in api.md. If something we need is not there, stop and tell me instead of guessing.'",
-    "not_a_problem_when": "The source is only a starting point and the person is fine with the AI adding its own knowledge."
   },
   {
     "id": "say-your-level",
@@ -1056,39 +924,6 @@
     "not_a_problem_when": "The person only wants the change made and does not need explanations."
   },
   {
-    "id": "turn-request-into-choice",
-    "skill": "task_setting",
-    "name": "Turn an open request into a choice",
-    "summary": "If the AI keeps missing an open request like 'make it nicer', reframe it: ask for a few concrete options and pick one, or answer yes or no to specific changes.",
-    "signs": "The person repeats the same open request several times ('still not right', 'make it better') and each attempt misses in a different way.",
-    "source": "https://aistudio.google.com/docs/prompting-strategies#iteration",
-    "details": "An open request leaves the AI guessing what 'right' means. Choosing between concrete options shows your taste faster than describing it.",
-    "example": "Instead of a third 'make the stats screen nicer': 'show me three different layouts for the stats screen as short descriptions, and I'll pick one'.",
-    "not_a_problem_when": "The first or second attempt was close and a specific correction is enough."
-  },
-  {
-    "id": "give-the-skeleton",
-    "skill": "task_setting",
-    "name": "Start the structure you want",
-    "summary": "When the shape matters, write its beginning yourself: a function signature, a file outline or the headings of a report, and ask the AI to fill it in.",
-    "signs": "The AI produced the right content in the wrong shape (different function names, a different file layout, a different report structure), and the person had it reworked.",
-    "source": "https://aistudio.google.com/docs/prompting-strategies#format-responses-with-the-completion-strategy",
-    "details": "The AI continues a pattern it is given very reliably. A started structure fixes names and layout more precisely than a description of them.",
-    "example": "'Implement this in habits/streaks.py, keeping exactly this signature: def current_streak(checkins: list[date], today: date) -> int.'",
-    "not_a_problem_when": "The person does not care about the exact shape, or the project already has an obvious pattern to follow."
-  },
-  {
-    "id": "ask-for-a-format",
-    "skill": "task_setting",
-    "name": "Ask for the answer in a set format",
-    "summary": "Say what form you want the answer in: a table, a short list, a yes or no first, a fixed set of fields.",
-    "signs": "Long prose answers the person has to dig through, followed by messages like 'just tell me which files' or 'shorter please'.",
-    "source": "https://docs.cloud.google.com/gemini/platform/models/prompts/clear-instructions",
-    "details": "A set format makes the answer quick to read and compare, and forces the AI to give exactly the parts you asked for.",
-    "example": "'List the changes as a table: file, what changes, risk (low, medium, high). No other text.'",
-    "not_a_problem_when": "The person is exploring and a free-form answer is fine."
-  },
-  {
     "id": "point-at-the-screenshot-detail",
     "skill": "task_setting",
     "name": "Say what to look at in a screenshot",
@@ -1098,28 +933,6 @@
     "details": "A screenshot holds many details, and the AI may fix the most visible one. Naming the detail, or checking its description, separates a misread image from a wrong fix.",
     "example": "Instead of '<screenshot> fix this': '<screenshot> the streak counter in the top right overlaps the menu icon on narrow screens; move it below the title'.",
     "not_a_problem_when": "The screenshot shows a single obvious problem, such as one error message."
-  },
-  {
-    "id": "specify-edge-case-behavior",
-    "skill": "task_setting",
-    "name": "Say what should happen with bad or missing data",
-    "summary": "In the request, state how the feature should handle empty, missing or malformed input, instead of leaving it to the AI.",
-    "signs": "A feature worked on normal data but crashed or behaved oddly on empty or broken input, and the person then had to decide that behaviour in a follow-up.",
-    "source": "https://docs.cloud.google.com/gemini/platform/models/prompts/prompt-design-strategies#prompt-and-system-design-issues",
-    "details": "An underspecified task leaves the unusual cases to chance. One line about empty and broken input gives the AI a decision it would otherwise invent.",
-    "example": "'Import habits from CSV. Skip rows with no name, treat an empty date as today, and show a list of skipped rows at the end.'",
-    "not_a_problem_when": "A quick prototype where only the happy path matters, or the person asked the AI to propose the edge-case behaviour."
-  },
-  {
-    "id": "remove-conflicting-instructions",
-    "skill": "task_setting",
-    "name": "Check your instructions for contradictions",
-    "summary": "Before a big request, make sure your instructions do not pull in opposite directions, including between the prompt, earlier messages and the project notes.",
-    "signs": "The AI followed one of two conflicting instructions (for example 'keep it minimal' and 'add full validation', or a prompt that contradicts the project notes), and the person was unhappy with the choice.",
-    "source": "https://docs.cloud.google.com/gemini/platform/models/prompts/prompt-design-strategies#issues-with-instructions-and-examples",
-    "details": "Faced with a contradiction, the AI has to pick one side silently. Removing the conflict, or saying which rule wins, makes the result predictable.",
-    "example": "'The project notes say no new dependencies; for this task a date library is allowed. Everything else in the notes still applies.'",
-    "not_a_problem_when": "The person deliberately overrides an older instruction and says so."
   },
   {
     "id": "improve-the-prompt-first",
@@ -1133,39 +946,6 @@
     "not_a_problem_when": "The task is small and the request is already clear."
   },
   {
-    "id": "ask-for-design-directions",
-    "skill": "task_setting",
-    "name": "Ask for several design directions",
-    "summary": "For a new screen or look, ask for two or three different directions (or name a style) and pick one, instead of taking the first generic design.",
-    "signs": "The AI produced a bland default design, and the person went through several rounds of vague visual feedback.",
-    "source": "https://codelabs.developers.google.com/codelabs/beyond-vibe-coding-for-the-web",
-    "details": "Without a direction, the AI produces the most average design. Seeing a few distinct options is a faster way to find what you like than correcting one.",
-    "example": "'Make three quick mockups of the habits home screen: one minimal, one playful, one focused on accessibility. Show them side by side; don't build the app yet.'",
-    "not_a_problem_when": "The project already has a design system the AI must follow."
-  },
-  {
-    "id": "say-when-you-changed-files",
-    "skill": "task_setting",
-    "name": "Tell the AI when you changed files",
-    "summary": "After you edit files by hand, revert changes or switch branches, tell the AI so it re-reads them instead of working from what it saw earlier.",
-    "signs": "The AI overwrote a manual edit, or reasoned about code that the person had already changed or reverted.",
-    "source": "https://geminicli.com/docs/cli/rewind/#key-considerations",
-    "details": "The AI remembers files as it last read them. A one-line note about your change makes it look again before editing.",
-    "example": "'I reverted your last change to storage.py and renamed save() to persist() myself. Re-read the file before continuing.'",
-    "not_a_problem_when": "The AI re-reads files before every edit anyway, or the change is in files it will not touch."
-  },
-  {
-    "id": "likely-causes-before-fix",
-    "skill": "decomposition",
-    "name": "Ask for likely causes before a fix",
-    "summary": "For a bug that is not obvious, ask the AI to list possible causes, including less obvious ones, explain how to tell them apart, check, and only then fix.",
-    "signs": "The AI patched the first suspect, the bug stayed, and several patch attempts followed, each on a new guess.",
-    "source": "https://aistudio.google.com/docs/prompting-strategies#agentic-si-template",
-    "details": "Jumping to the obvious cause often fixes a symptom. Laying out the hypotheses and the reasoning lets you and the AI spot a wrong assumption before code changes.",
-    "example": "'The streak resets for some users. Before changing code, list 3 possible causes, what evidence would confirm each, and check them in that order.'",
-    "not_a_problem_when": "The cause is clear from the error message or stack trace."
-  },
-  {
     "id": "replan-when-facts-change",
     "skill": "decomposition",
     "name": "Re-plan when facts contradict the plan",
@@ -1175,28 +955,6 @@
     "details": "A plan is built on assumptions. Pushing on after one fails piles up workarounds; a quick re-plan keeps the work pointed at the goal.",
     "example": "'If you find that the data doesn't look like the plan assumes, stop and propose a revised plan before writing more code.'",
     "not_a_problem_when": "A short task with no real plan, or the surprise was minor and handled cleanly."
-  },
-  {
-    "id": "try-two-from-one-point",
-    "skill": "decomposition",
-    "name": "Try two approaches from the same starting point",
-    "summary": "When you can't choose between two approaches, save the current state (a commit or a branch), try one, go back, try the other, then compare.",
-    "signs": "The person tried an approach, disliked it, and the AI built the second approach on top of the leftovers of the first; or the person kept wondering whether the other way would have been better.",
-    "source": "https://geminicli.com/docs/cli/tutorials/session-management/#how-to-fork-conversations",
-    "details": "A clean starting point for each attempt makes the comparison fair and leaves no traces of the rejected one.",
-    "example": "'Commit the current state. Try storing check-ins in one JSON file; then go back to the commit and try SQLite. Show me both diffs.'",
-    "not_a_problem_when": "One approach is clearly better, or trying both would cost more than the choice is worth."
-  },
-  {
-    "id": "comment-on-the-plan-file",
-    "skill": "decomposition",
-    "name": "Edit the plan file instead of retelling it",
-    "summary": "When the plan or spec is a file, change it directly or leave comments next to the steps, then ask the AI to revise, instead of describing every change in chat.",
-    "signs": "Long chat messages listing changes to many plan steps ('in step 3... and in step 7...'), after which the AI applied some of them wrongly.",
-    "source": "https://geminicli.com/docs/cli/plan-mode/#collaborative-plan-editing",
-    "details": "A comment next to the exact step cannot be misplaced. Editing the file is often faster and more precise than explaining the edits.",
-    "example": "'I left comments marked NOTE in plan.md. Address each one and update the plan.'",
-    "not_a_problem_when": "The feedback is short and applies to the whole plan."
   },
   {
     "id": "inventory-before-sweeping-change",
@@ -1219,83 +977,6 @@
     "details": "Repeating an identical failed step rarely helps. A retry limit turns a loop into either a new idea or a clear report you can act on.",
     "example": "'If the tests fail twice for the same reason, stop, tell me what you tried and what you think is wrong.'",
     "not_a_problem_when": "The failure is a temporary one, such as a network timeout, where a retry is reasonable."
-  },
-  {
-    "id": "quote-the-source",
-    "skill": "verification",
-    "name": "Ask the AI to quote the code or doc it relies on",
-    "summary": "When the AI makes a claim about how the code works or what a doc says, ask it to quote the exact lines with file and line number.",
-    "signs": "The AI confidently described what a function or doc does, the person acted on it, and the claim turned out wrong; no file or line was ever cited.",
-    "source": "https://aistudio.google.com/docs/prompting-strategies#agentic-si-template",
-    "details": "A quote can be checked in seconds, and having to produce one makes the AI look instead of recall.",
-    "example": "'You said streaks ignore weekends. Quote the lines that do that, with file and line number.'",
-    "not_a_problem_when": "The claim is trivial or the person can see the code on screen."
-  },
-  {
-    "id": "compute-with-code",
-    "skill": "verification",
-    "name": "Have numbers computed by code",
-    "summary": "For counts, sums, dates or statistics, ask the AI to run a script or query instead of estimating in its head.",
-    "signs": "The AI stated a number (rows, users, lines, file sizes, days between dates) without running anything, and the number was wrong.",
-    "source": "https://aistudio.google.com/docs/prompting-strategies#grounding-and-code-execution",
-    "details": "Language models are weak at exact arithmetic and counting. Running code gives an exact answer and shows how it was obtained.",
-    "example": "Instead of 'how many check-ins are in this file?': 'count the check-ins in data.json with a short script and show the output'.",
-    "not_a_problem_when": "A rough estimate is enough for the decision."
-  },
-  {
-    "id": "sandbox-before-auto-approve",
-    "skill": "verification",
-    "name": "Use a sandbox for auto-approve and unknown code",
-    "summary": "Turn on auto-approve, or let the AI run code from an unfamiliar project, only inside a sandbox or container that limits what it can touch.",
-    "signs": "The person switched on auto-approve or bypass mode on their main machine, or let the AI run install scripts from a freshly cloned unknown repository.",
-    "source": "https://geminicli.com/docs/cli/tutorials/shell-commands/#sandboxing",
-    "details": "With auto-approve the AI acts with your full permissions and no pause. A sandbox keeps a mistake or a hostile script inside the project.",
-    "example": "'Run this cloned repo's setup and tests inside the Docker sandbox, not on my machine.'",
-    "not_a_problem_when": "The work already runs in a container, VM or disposable machine."
-  },
-  {
-    "id": "vet-tools-before-installing",
-    "skill": "verification",
-    "name": "Install only tools and servers you trust",
-    "summary": "Before adding an MCP server, plugin or extension, check where it comes from; it runs code with your account's permissions.",
-    "signs": "The person added an MCP server or plugin from an unknown source, often with access tokens, without checking who made it.",
-    "source": "https://docs.cloud.google.com/gemini/docs/codeassist/use-agentic-chat-pair-programmer#mcp-trust",
-    "details": "A connected tool can read files and run commands just as you can. Checking the source is the only defence that comes before the damage.",
-    "example": "'Before installing this calendar MCP server, tell me who publishes it, what permissions it asks for, and whether there is an official one.'",
-    "not_a_problem_when": "The tool comes from an official or well-known publisher."
-  },
-  {
-    "id": "check-the-setup-loaded",
-    "skill": "architecture",
-    "name": "Check that rules and tools actually loaded",
-    "summary": "After adding project notes, a skill or an MCP server, confirm the AI actually sees it: list loaded tools or context, or ask it to use the new thing once.",
-    "signs": "The person complains that the AI ignores a rule from the notes file or never uses a tool they installed, and nobody checked whether it was loaded.",
-    "source": "https://aistudio.google.com/docs/coding-agents.md",
-    "details": "Files in the wrong folder or a server that failed to start fail silently. A quick check separates 'the AI ignored it' from 'the AI never had it'.",
-    "example": "'Which project rules and MCP tools do you have loaded right now? Use the docs tool to look up one function so I can see it works.'",
-    "not_a_problem_when": "The setup has been in use and working for a while."
-  },
-  {
-    "id": "save-repeated-corrections",
-    "skill": "architecture",
-    "name": "Turn repeated corrections into project rules",
-    "summary": "When you correct the AI on the same thing a second time, add it to the project notes; add things it did well too, so they repeat.",
-    "signs": "The same correction appears again and again across messages or sessions ('use const', 'don't touch the old API', 'tests go in tests/').",
-    "source": "https://codelabs.developers.google.com/codelabs/beyond-vibe-coding-for-the-web",
-    "details": "A correction in chat lasts one conversation; a line in the project notes applies every time. Recording good behaviour keeps it from drifting away.",
-    "example": "'Add to the project notes: dates are always stored in UTC, and new screens get a test in tests/ui/. Then re-run the last task to check it follows them.'",
-    "not_a_problem_when": "A one-off preference for this task only."
-  },
-  {
-    "id": "prune-stale-rules",
-    "skill": "architecture",
-    "name": "Remove outdated rules from project notes",
-    "summary": "Review the project notes now and then and delete rules about commands, folders or libraries that no longer exist.",
-    "signs": "The AI followed an outdated instruction from the notes file (an old command, a removed folder, a replaced library) and the person had to explain it is no longer true.",
-    "source": "https://geminicli.com/docs/cli/tutorials/memory-management/#best-practices",
-    "details": "The AI trusts the notes file. A stale rule there is worse than no rule, because it is applied confidently every time.",
-    "example": "'Check the project notes against the current code and list rules that are out of date. Remove the ones I confirm.'",
-    "not_a_problem_when": "The notes were written or reviewed recently."
   },
   {
     "id": "name-the-stack",
@@ -1329,27 +1010,5 @@
     "details": "An explicit list of states and transitions is easy to review and leaves no room for in-between situations that nobody planned.",
     "example": "'Before coding the daily check-in, list its states (not started, done, missed, frozen) and which transitions are allowed, as a short diagram.'",
     "not_a_problem_when": "Simple code with no modes, such as a one-off script."
-  },
-  {
-    "id": "spec-the-how-separately",
-    "skill": "architecture",
-    "name": "Write a technical design before building",
-    "summary": "After the requirements are clear, have the AI write a separate short design: file structure, data storage, state and dependencies. Review it before any code.",
-    "signs": "The AI went from a feature description straight to code, and structural choices (where data lives, how parts talk) surfaced only in review and were costly to change.",
-    "source": "https://codelabs.developers.google.com/codelabs/beyond-vibe-coding-for-the-web",
-    "details": "Requirements say what users get; the design says how it is built. Reviewing them separately catches structural mistakes while they are still a paragraph.",
-    "example": "'Using the spec, write design.md: folders and files, how check-ins are stored, and which libraries we add. No code until I approve it.'",
-    "not_a_problem_when": "A small change that does not alter the structure."
-  },
-  {
-    "id": "record-decisions-in-the-spec",
-    "skill": "architecture",
-    "name": "Update the spec when you decide something",
-    "summary": "When you settle a choice mid-work (a design, a rule, a trade-off), ask the AI to write it into the spec or design file right away.",
-    "signs": "A decision made in chat was forgotten later: a new session or a later step went against it, and the person had to repeat it.",
-    "source": "https://codelabs.developers.google.com/codelabs/beyond-vibe-coding-for-the-web",
-    "details": "Chat history fades and gets cleared; the spec is what future steps and sessions read. Writing the decision there keeps everything that follows consistent.",
-    "example": "'We chose the playful design and decided missed days don't break a streak on weekends. Add both to spec.md.'",
-    "not_a_problem_when": "A short task that ends in this session."
   }
 ]

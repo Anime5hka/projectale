@@ -10,7 +10,40 @@ from pathlib import Path
 TECHNIQUES_PATH = Path(__file__).with_name("techniques.json")
 # Techniques folded into another one: old id -> the
 # id that took its place. Saved findings move along.
-MERGED = {"name-the-boundaries": "limit-the-scope"}
+MERGED = {
+    "name-the-boundaries": "limit-the-scope",
+    "remove-conflicting-instructions": "remove-contradictions",
+    "say-when-you-changed-files": "mention-your-own-edits",
+    "save-repeated-corrections": "mistake-to-rule",
+    "check-the-setup-loaded": "check-loaded-instructions",
+    "try-two-from-one-point": "best-of-n",
+    "record-decisions-in-the-spec": "log-decisions",
+    "likely-causes-before-fix": "ask-for-root-cause",
+    "define-unclear-terms": "use-numbers-not-adjectives",
+    "reproduce-before-fixing": "say-how-to-reproduce",
+    "quote-the-source": "read-before-claiming",
+    "spec-the-how-separately": "interview-then-spec",
+    "specify-edge-case-behavior": "test-edge-cases",
+    "ask-for-a-format": "describe-the-result",
+    "turn-request-into-choice": "options-then-apply",
+    "restate-fading-rules": "keep-project-notes-short",
+    "material-first-question-last": "separate-material",
+    "answer-only-from-given-source": "point-to-current-docs",
+    "give-the-skeleton": "describe-the-result",
+    "compute-with-code": "ask-for-evidence",
+    "set-answer-length": "describe-the-result",
+    "plan-strong-build-fast": "match-effort",
+    "global-preferences": "keep-project-notes-short",
+    "prune-stale-rules": "keep-project-notes-short",
+    "vet-tools-before-installing": "protect-secrets",
+    "sandbox-before-auto-approve": "protect-secrets",
+    "start-with-default-permissions": "protect-secrets",
+    "run-by-hand-before-scheduling": "prepare-unattended-run",
+    "size-tasks-to-an-hour": "chain-the-steps",
+    "self-rubric": "give-a-check",
+    "ask-for-design-directions": "options-then-apply",
+    "comment-on-the-plan-file": "plan-before-editing",
+}
 
 
 @dataclass

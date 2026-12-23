@@ -36,7 +36,7 @@ I'm building it because of how vibe coding goes. The AI writes the code, and you
 3. **Plan.** Type `/projectale plan on` and Claude starts each task by telling you how it understood you: the goal, the steps, what it's assuming and how it'll check. Big tasks wait for your yes.
 4. **Repeat.** Questions you missed come back after 3, 10 and 20 days. So does a right answer you marked as a guess.
 
-**Grounded in practice.** Every finding is tied to one of 123 practices from the documentation of [Anthropic](https://code.claude.com/docs/en/best-practices) (44), [OpenAI](https://learn.chatgpt.com/codex/prompting) (45) and [Google](https://aistudio.google.com/docs/prompting-strategies) (34), each with a link to its source. If the review can't point to the spot in your session, it stays quiet.
+**Grounded in practice.** Every finding is tied to one of 92 practices from the documentation of [Anthropic](https://code.claude.com/docs/en/best-practices) (44), [OpenAI](https://learn.chatgpt.com/codex/prompting) (36) and [Google](https://aistudio.google.com/docs/prompting-strategies) (12), each with a link to its source. If the review can't point to the spot in your session, it stays quiet.
 
 **See what you left out.** The plan's "I'm assuming" line is whatever your message didn't say. That's usually the very thing a review would flag later, and here you catch it while it's still cheap to fix.
 

@@ -4,6 +4,12 @@ Notable changes to Projectale, newest first. The format is based on [Keep a Chan
 
 Only v0.4.0 went out as a GitHub release. The other versions are dated by their commits.
 
+## [Unreleased]
+
+### Changed
+
+- The practice base is down from 123 to 92. Duplicates between the OpenAI and Google sets were folded together, and practices you can't really spot in a coding session were dropped. In seven live reviews the bigger base found nothing new but made the review prompt twice as long. Old findings move to the practice that took over, so your reports keep them.
+
 ## [0.7.0] - 2026-12-22
 
 ### Added

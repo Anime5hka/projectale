@@ -18,5 +18,5 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-dark.ru.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/architecture-light.ru.svg">
-  <img src="assets/architecture-light.ru.svg" alt="Логи сессий попадают в Projectale, он скрывает секреты и отдаёт только разрешённые проекты твоему Claude Code (claude -p). Тот разбирает сессии по 123 практикам и пишет вопросы; результаты хранятся в ~/.projectale и видны в Claude Code и в дашборде." width="800">
+  <img src="assets/architecture-light.ru.svg" alt="Логи сессий попадают в Projectale, он скрывает секреты и отдаёт только разрешённые проекты твоему Claude Code (claude -p). Тот разбирает сессии по 92 практикам и пишет вопросы; результаты хранятся в ~/.projectale и видны в Claude Code и в дашборде." width="800">
 </picture>

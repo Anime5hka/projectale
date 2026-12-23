@@ -24,4 +24,4 @@ Answers you didn't mark as a guess and still got wrong are listed on the Knowled
 
 A session that's already been reviewed isn't sent again. You just get its saved report.
 
-Every finding comes with a practice from the documentation of Anthropic, OpenAI or Google. There are 123 of them in `projectale/techniques.json`, each with a link to its source.
+Every finding comes with a practice from the documentation of Anthropic, OpenAI or Google. There are 92 of them in `projectale/techniques.json`, each with a link to its source.
