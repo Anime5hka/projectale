@@ -222,7 +222,16 @@ select { width: 100%; font: inherit; margin: 0.25rem 0 0.5rem; padding: 0.5rem 0
 .level-key .node { stroke-width: 2; }
 .legend .dash { display: inline-block; width: 1.25rem; margin-right: 0.4rem; vertical-align: middle; border-top: 1.5px dashed var(--muted); }
 /* Wide graphs scroll: shrunk to the page, their names would be too small to read. */
-.graph { overflow-x: auto; }
+/* A shadow at an edge says there is more that way; the page-colored covers move with the graph and
+   hide it at the ends. */
+.graph {
+  overflow-x: auto;
+  background:
+    linear-gradient(to right, var(--page) 50%, transparent) left / 3rem 100% no-repeat local,
+    linear-gradient(to left, var(--page) 50%, transparent) right / 3rem 100% no-repeat local,
+    linear-gradient(to right, var(--line), transparent) left / 1.25rem 100% no-repeat scroll,
+    linear-gradient(to left, var(--line), transparent) right / 1.25rem 100% no-repeat scroll;
+}
 .graph svg { margin: 0 auto; min-width: var(--min-width); }
 .graph .to-area { stroke: var(--line); stroke-width: 1.5; }
 .graph .same-file { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; opacity: 0.6; }

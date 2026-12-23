@@ -140,6 +140,11 @@ for (const chart of document.querySelectorAll(".chart[data-skills]")) {
 }
 
 // Rating buttons on findings: is it right, and which version is better.
+// On a phone the knowledge graph is wider than the screen: start in its middle, not at an empty edge.
+for (const graph of document.querySelectorAll(".graph")) {
+  graph.scrollLeft = (graph.scrollWidth - graph.clientWidth) / 2;
+}
+
 const token = document.querySelector("meta[name='projectale-token']")?.content;
 
 function choiceRow(label, options, current, send) {

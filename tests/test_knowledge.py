@@ -166,7 +166,8 @@ class KnowledgePageTest(unittest.TestCase):
                                 page[page.index("chart graph"):])[1])
         self.assertIn(f"--min-width:{width * 0.65:.0f}px", page)
         css = Path(__file__).parent.parent.joinpath("projectale", "dashboard.css").read_text()
-        self.assertIn(".graph { overflow-x: auto; }", css.rsplit("@media (max-width: 36rem)", 1)[0])
+        wide = css.rsplit("@media (max-width: 36rem)", 1)[0]
+        self.assertIn(".graph {\n  overflow-x: auto;", wide)
 
     def test_names_of_a_small_area_stay_level(self):
         for n in range(3):
