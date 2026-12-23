@@ -4,6 +4,12 @@ Notable changes to Projectale, newest first. The format is based on [Keep a Chan
 
 v0.4.0, v0.7.0, v0.8.0 and v0.9.0 went out as GitHub releases. The other versions are dated by their commits.
 
+## [Unreleased]
+
+### Added
+
+- Questions come in three levels: easy, medium and hard. They're about the frameworks and other technologies your project uses, and each technology has its own level that follows your answers. You see it above the question and on the Knowledge page.
+
 ## [0.9.0] - 2026-12-23
 
 ### Changed
@@ -138,6 +144,7 @@ Released on GitHub as a pre-release.
 - A local dashboard, a terminal menu, short exercises and a way to rate each finding.
 - Secrets are masked before anything goes to the model.
 
+[Unreleased]: https://github.com/Anime5hka/projectale/compare/v0.9.0...HEAD
 [0.9.0]: https://github.com/Anime5hka/projectale/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Anime5hka/projectale/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Anime5hka/projectale/compare/v0.4.0...v0.7.0

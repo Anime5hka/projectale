@@ -1,0 +1,129 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from projectale import dashboard, quiz, review
+from projectale.exercises import ask_choice
+from projectale.storage import Storage
+from projectale.technologies import difficulties, pick, used_in
+
+REPLY = json.dumps({"question": "What is useState for?", "options": ["state", "styles", "routes"],
+                    "explanation": "It keeps a value.", "quote": "", "concept": "useState",
+                    "area": "Frontend"})
+
+
+class TechnologiesTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve()
+
+    def write(self, name, text):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def test_python_imports(self):
+        app = self.write("app.py", "import os, sqlite3 as db\nfrom fastapi import FastAPI\n"
+                                   "import helpers\n    # import flask\n")
+        self.assertEqual(used_in(app, self.root), ["SQLite", "FastAPI", "Python"])
+
+    def test_a_listed_library_counts_under_its_own_name(self):
+        app = self.write("app.py", "import loguru\nimport unknown_thing\n")
+        self.assertEqual(used_in(app, self.root), ["Python"])
+        self.write("pyproject.toml", '[project]\nname = "x"\ndependencies = ["loguru>=0.7"]\n')
+        self.assertEqual(used_in(app, self.root), ["loguru", "Python"])
+
+    def test_the_projects_own_module_is_not_a_library(self):
+        self.write("redis.py", "x = 1\n")
+        self.assertEqual(used_in(self.write("app.py", "import redis\n"), self.root), ["Python"])
+
+    def test_scripts_with_a_package_json_above_them(self):
+        self.write("web/package.json", json.dumps({"dependencies": {
+            "react": "19", "nanoid": "5", "tailwindcss": "4"}}))
+        app = self.write("web/src/App.tsx", 'import { useState } from "react"\n'
+                         "import fs from 'node:fs'\nimport { nanoid } from 'nanoid'\n"
+                         'import Card from "./Card"\nconst a = <div className="p-2" />\n')
+        self.assertEqual(used_in(app, self.root),
+                         ["React", "Node.js", "nanoid", "Tailwind CSS", "TypeScript"])
+
+    def test_a_broken_package_json_is_no_problem(self):
+        self.write("package.json", "{oops")
+        app = self.write("a.js", "const e = require('express')\n")
+        self.assertEqual(used_in(app, self.root), ["Express", "JavaScript"])
+
+    def test_other_languages(self):
+        self.assertEqual(used_in(self.write("main.go", 'import "net/http"\n'), self.root),
+                         ["net/http", "Go"])
+        self.assertEqual(used_in(self.write("main.dart", "import 'package:flutter/a.dart';\n"),
+                                 self.root), ["Flutter", "Dart"])
+
+    def test_pick(self):
+        self.assertEqual(pick([]), "")
+        self.assertEqual(pick(["Go"]), "Go")
+
+    def test_difficulty_moves_by_the_answers(self):
+        def after(*verdicts):
+            return difficulties([("React", v) for v in verdicts])["React"]
+
+        self.assertEqual(after("good"), "easy")
+        self.assertEqual(after("good", "good"), "medium")
+        self.assertEqual(after("good", "guessed", "good"), "easy")  # not in a row
+        self.assertEqual(after(*["good"] * 9), "hard")
+        self.assertEqual(after(*["good"] * 4, "missed"), "medium")
+        self.assertEqual(after(*["good"] * 4, "partial"), "hard")
+        self.assertEqual(after("missed", "missed", "good", "good"), "medium")
+
+    def test_each_technology_has_its_own_difficulty(self):
+        self.assertEqual(difficulties([("Python", "good"), ("React", "missed"),
+                                       ("Python", "good")]), {"Python": "medium", "React": "easy"})
+
+    def test_the_prompt_names_the_technology_and_the_difficulty(self):
+        prompts = []
+
+        def ask(prompt, model):
+            prompts.append(prompt)
+            return REPLY
+
+        card = ask_choice("a.tsx", "x", "hi", ask=ask, architecture=False, technology="React",
+                          difficulty="hard")
+        self.assertIn("Pick ONE concept of React", prompts[0])
+        self.assertIn("Difficulty: hard.", prompts[0])
+        self.assertNotIn("{technology}", prompts[0])
+        self.assertEqual((card.technology, card.difficulty), ("React", "hard"))
+        card = ask_choice("a.tsx", "x", "hi", ask=ask, architecture=True, technology="React")
+        self.assertNotIn("React", prompts[1])
+        self.assertEqual((card.technology, card.difficulty), ("", ""))
+
+    def test_two_right_answers_make_the_next_question_harder(self):
+        self.write("App.tsx", 'import { useState } from "react"\n' + "// line\n" * 40)
+        with Storage(self.root / "db" / "p.db") as db, \
+                patch("projectale.technologies.pick", lambda names: names[0]):
+            material = quiz.Material(self.root, [self.root / "App.tsx"], {}, "hi")
+            for number in range(2):
+                details = quiz.next_material(db, material)[2]
+                self.assertEqual((details["technology"], details["difficulty"]), ("React", "easy"))
+                review.record(db, self.root, {
+                    "file": "App.tsx", "question": f"q{number}", "options": ["a", "b", "c"],
+                    "correct": 0, "explanation": "e", "quote": "", "concept": "useState",
+                    "area": "Frontend", "technology": "React", "difficulty": "easy"}, 0, sure=True)
+            self.assertEqual(quiz.next_material(db, material)[2]["difficulty"], "medium")
+            page = dashboard.knowledge_page(db)
+            self.assertIn("<td>React</td><td>medium</td>", page)
+
+    def test_a_missed_question_comes_back_with_its_label(self):
+        self.write("App.tsx", "x\n")
+        with Storage(self.root / "db" / "p.db") as db:
+            card = {"file": "App.tsx", "question": "q", "options": ["a", "b", "c"], "correct": 0,
+                    "explanation": "e", "quote": "", "concept": "useState", "area": "Frontend",
+                    "technology": "React", "difficulty": "medium"}
+            review.record(db, self.root, card, 1, sure=True)
+            stored = json.loads(db.due_reviews(str(self.root), "9999")[0])
+            self.assertEqual((stored["technology"], stored["difficulty"]), ("React", "medium"))
+
+
+if __name__ == "__main__":
+    unittest.main()

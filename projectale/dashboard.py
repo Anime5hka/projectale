@@ -2,13 +2,14 @@
 import json
 import math
 import secrets
+from collections import Counter
 from datetime import datetime, timezone
 from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
-from projectale import assumptions, consent, feedback, i18n, knowledge
+from projectale import assumptions, consent, feedback, i18n, knowledge, technologies
 from projectale.browser_analysis import BrowserAnalysis
 from projectale.i18n import count, t, word
 from projectale.llm import ask_claude
@@ -517,8 +518,24 @@ def knowledge_page(db: Storage) -> str:
                      for level in knowledge.LEVELS)
     body = (f"<dl class='totals'>{totals}</dl>{sure_but_wrong(db)}{knowledge_graph(items)}"
             f"<h2>{t('concepts_weak_first')}</h2><p class='muted'>{t('knowledge_how')}</p>"
-            f"{concept_table(items)}")
+            f"{concept_table(items)}{technology_table(db)}")
     return page(t("nav_knowledge"), body, "/knowledge", t("knowledge_subtitle"))
+
+
+def technology_table(db: Storage) -> str:
+    """The person's step in every technology they were asked about, most answers first."""
+    answers = db.technology_answers()
+    if not answers:
+        return ""
+    steps, counts = technologies.difficulties(answers), Counter(name for name, _ in answers)
+    rows = "".join(f"<tr><td>{escape(name)}</td><td>{t('difficulty_' + steps[name])}</td>"
+                   f"<td class='number'>{total}</td></tr>" for name, total in counts.most_common())
+    return (f"<h2>{t('technologies_title')}</h2><p class='muted'>{t('technologies_how')}</p>"
+            "<section class='panel'><div class='scroll'><table class='technologies'><tr>"
+            f"<th scope='col'>{t('col_technology')}</th>"
+            f"<th scope='col'>{t('col_next_question')}</th>"
+            f"<th scope='col' class='number'>{t('col_answers')}</th></tr>{rows}"
+            "</table></div></section>")
 
 
 def sure_but_wrong(db: Storage) -> str:

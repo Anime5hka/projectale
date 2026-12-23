@@ -125,7 +125,9 @@ def cmd_analyze(args):
 def show_choice(name: str, card: dict, save) -> tuple | None:
     """Show a 3-option question and save the answer with save(picked, sure), which says whether the
     question comes back. Returns (picked or None for "don't know",), or None to stop."""
-    print("\n" + ui.box([(card["question"], ui.BOLD)]) + "\n")
+    about = ([(f"{card['technology']} · {t('difficulty_' + card['difficulty'])}", ui.DIM)]
+             if card.get("technology") else [])
+    print("\n" + ui.box([*about, (card["question"], ui.BOLD)]) + "\n")
     for number, option in enumerate(card["options"], 1):
         # Wrap first, then color the number, so color codes do not count as width.
         line = ui.wrap(option, "     ", f"  {number}. ")
@@ -212,9 +214,8 @@ def cmd_ask(args):
             db.allow(args.project, quiz.now_stamp())
         # NoMaterial is answered below
         material = quiz.prepare(read_sessions(args.project, enough=quiz.RECENT), args.project)
-        name, code, context, asked, known = quiz.next_material(db, material)
-        choice = exercises.ask_choice(name, code, material.samples, model=args.model,
-                                      context=context, asked=asked, known=known)
+        name, code, details = quiz.next_material(db, material)
+        choice = exercises.ask_choice(name, code, material.samples, model=args.model, **details)
         print(json.dumps({"file": name, **vars(choice)}, ensure_ascii=False))
     except quiz.NoMaterial as error:
         # Exit code 4: nothing to ask about yet, and no
@@ -241,10 +242,10 @@ def cmd_quiz(args):
     def start() -> quiz.Background:
         if not args.open:
             return quiz.start_choice(db, material, args.model)
-        name, code, context, earlier, known = quiz.next_material(db, material)
-        return quiz.Background(name, lambda: (code + "\n\n" + context, *exercises.ask_question(
-            name, code, material.samples, model=args.model, context=context, asked=earlier,
-            known=known)))
+        name, code, details = quiz.next_material(db, material)
+        return quiz.Background(name, lambda: (
+            code + "\n\n" + details["context"], details["technology"], details["difficulty"],
+            *exercises.ask_question(name, code, material.samples, model=args.model, **details)))
 
     try:
         for number in range(1, args.count + 1):
@@ -258,7 +259,9 @@ def cmd_quiz(args):
             if job:
                 result = wait(job, t("making_question"))
                 if args.open:
-                    code, question, concept, area = result
+                    code, technology, difficulty, question, concept, area = result
+                    if concept == exercises.ARCHITECTURE:
+                        technology = ""
                 else:
                     card, question = result, result["question"]
                 material.asked.append(question)
@@ -276,6 +279,8 @@ def cmd_quiz(args):
                 db.save_exercise(exercises.Exercise(quiz.now_stamp(), str(root), job.name, *result))
                 if concept:
                     db.save_concept(str(root), question, job.name, concept, area)
+                if technology:
+                    db.save_technology(str(root), question, technology, difficulty)
             else:
                 result = show_choice(card["file"], card,
                                      lambda picked, sure: review.record(db, root, card, picked,

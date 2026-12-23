@@ -7,6 +7,8 @@ export type Question = {
   quote: string
   concept?: string // what general knowledge it tests; sent back with the answer
   area?: string
+  technology?: string // of the project, e.g. React
+  difficulty?: 'easy' | 'medium' | 'hard'
   review?: boolean // asked again after a miss
   memory?: object // what the scheduler knows about a repeated question; sent back with the answer
 }

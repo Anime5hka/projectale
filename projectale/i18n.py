@@ -223,6 +223,16 @@ STRINGS = {
                        "gaps are the easiest to miss. They come back for a repeat.",
                        "В этих ответах была уверенность, но они неверны. Такие "
                        "пробелы заметить труднее всего. Они вернутся на повтор."),
+    "difficulty_easy": ("easy", "лёгкий"),
+    "difficulty_medium": ("medium", "средний"),
+    "difficulty_hard": ("hard", "сложный"),
+    "technologies_title": ("Technologies of your projects", "Технологии твоих проектов"),
+    "technologies_how": ("How hard the next question will be. Two sure right answers in a row "
+                         "make it harder, a miss makes it easier.",
+                         "Насколько сложным будет следующий вопрос. Два верных уверенных ответа "
+                         "подряд делают вопросы сложнее, ошибка делает их легче."),
+    "col_technology": ("Technology", "Технология"),
+    "col_next_question": ("Next question", "Следующий вопрос"),
     "level_weak": ("Worth repeating", "Стоит повторить"),
     "level_learning": ("Learning", "Учу"),
     "level_strong": ("Known well", "Знаю хорошо"),

@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from projectale import exercises, review
+from projectale import exercises, review, technologies
 from projectale.i18n import t
 from projectale.llm import ask_claude, friendly
 from projectale.models import Session
@@ -42,8 +42,7 @@ def prepare(sessions: list[Session], project: str) -> Material:
 
 
 def next_material(db: Storage, material: Material):
-    """The file to ask about: (its name, its code, its connections, earlier questions, known
-    concepts)."""
+    """The file to ask about: (its name, its code, the rest of what the question is made from)."""
     root = material.root
     # Deleted or renamed since
     if not material.files or not all(f.is_file() for f in material.files):
@@ -57,8 +56,11 @@ def next_material(db: Storage, material: Material):
     name = path.relative_to(root).as_posix()
     material.used.append(name)
     earlier = list(dict.fromkeys([*reversed(material.asked), *(e.question for e in done)]))
-    return (name, exercises.read_code(path), exercises.project_context(path, material.links, root),
-            earlier, db.concept_names())
+    technology = technologies.pick(technologies.used_in(path, root))
+    difficulty = technologies.difficulties(db.technology_answers()).get(technology, "easy")
+    return name, exercises.read_code(path), {
+        "context": exercises.project_context(path, material.links, root), "asked": earlier,
+        "known": db.concept_names(), "technology": technology, "difficulty": difficulty}
 
 
 def now_stamp() -> str:
@@ -89,13 +91,12 @@ class Background:
 
 def start_choice(db: Storage, material: Material, model: str, ask=ask_claude) -> Background:
     """Begin making a 3-option question; its result is a card."""
-    name, code, context, earlier, known = next_material(db, material)
+    name, code, details = next_material(db, material)
     return Background(name, lambda: {"file": name, **vars(exercises.ask_choice(
-        name, code, material.samples, model=model, ask=ask, context=context, asked=earlier,
-        known=known))})
+        name, code, material.samples, model=model, ask=ask, **details))})
 
 
-PUBLIC = ("file", "question", "options", "review")
+PUBLIC = ("file", "question", "options", "review", "technology", "difficulty")
 
 
 class BrowserQuiz:

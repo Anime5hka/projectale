@@ -102,6 +102,13 @@ CREATE TABLE IF NOT EXISTS concepts (
     area TEXT NOT NULL,
     PRIMARY KEY (project, question)
 );
+CREATE TABLE IF NOT EXISTS technologies (
+    project TEXT NOT NULL,
+    question TEXT NOT NULL,
+    technology TEXT NOT NULL,
+    difficulty TEXT NOT NULL,
+    PRIMARY KEY (project, question)
+);
 CREATE TABLE IF NOT EXISTS exercises (
     created_at TEXT NOT NULL,
     project TEXT NOT NULL,
@@ -375,6 +382,19 @@ class Storage:
             " LEFT JOIN confidence g ON g.project = r.project AND g.question = r.question"
             " AND g.created_at = r.created_at"
             " ORDER BY 5").fetchall()
+
+    # --- technologies: what a question was about and how hard it was ---
+
+    def save_technology(self, project: str, question: str, technology: str, difficulty: str):
+        with self.conn:
+            self.conn.execute("INSERT OR REPLACE INTO technologies VALUES (?, ?, ?, ?)",
+                              (project, question, technology, difficulty))
+
+    def technology_answers(self) -> list[tuple[str, str]]:
+        """(technology, verdict) of every first answer, in all projects, oldest first."""
+        return self.conn.execute(
+            "SELECT t.technology, e.verdict FROM technologies t JOIN exercises e"
+            " ON e.project = t.project AND e.question = t.question ORDER BY e.rowid").fetchall()
 
     # --- consent: projects whose sessions and code the person allowed to send ---
 

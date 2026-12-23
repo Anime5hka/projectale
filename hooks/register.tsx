@@ -130,11 +130,11 @@ const isTask = (text: string) => !text.trim().startsWith('/') && text.trim().spl
 // The question comes in the person's language; the words around it follow it.
 const LABELS = {
   en: {
-    again: 'Again: ', unknown: "Don't know", close: 'Close', right: 'Right.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
+    again: 'Again: ', difficulty: { easy: 'easy', medium: 'medium', hard: 'hard' }, unknown: "Don't know", close: 'Close', right: 'Right.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
     guess: 'Not sure, guessing', guessing: '✓ Guessing', luckyGuess: 'Right, though a guess.', comesBack: ' It comes back soon to make it stick.',
   },
   ru: {
-    again: 'Повтор: ', unknown: 'Не знаю', close: 'Закрыть', right: 'Верно.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
+    again: 'Повтор: ', difficulty: { easy: 'лёгкий', medium: 'средний', hard: 'сложный' }, unknown: 'Не знаю', close: 'Закрыть', right: 'Верно.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
     guess: 'Не уверен, угадываю', guessing: '✓ Угадываю', luckyGuess: 'Верно, хоть и наугад.', comesBack: ' Вопрос скоро вернётся, чтобы закрепить.',
   },
 }
@@ -574,6 +574,7 @@ export const register: Register = on => {
         const toggle = () => update($, card, now => (now?.status === 'asked' ? { ...now, guessing: !guessing } : now))
         return (
           <Box flexDirection="column">
+            {question.technology && question.difficulty ? <Text dimColor>{`${question.technology} · ${label.difficulty[question.difficulty]}`}</Text> : null}
             <Text bold>{question.review ? label.again : ''}{question.question}</Text>
             {question.options.map((option, index) => (
               <Button key={`option${index}`} plain hotkey={String(index + 1)} label={option}

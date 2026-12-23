@@ -2,9 +2,19 @@
 
 [Русский](questions.ru.md) · [Documentation](README.md)
 
-Questions are about the concepts and technologies your code uses (async/await, SQL JOIN, CORS and so on). Each one is taken from a real file the AI edited but asked in general form, because the point is to learn the idea, not to memorise your project. About one in five is about how your project itself is built.
+Questions are about the technologies your project uses (React, FastAPI, SQLite and so on) and the ideas behind them. Each one is taken from a real file the AI edited but asked in general form, because the point is to learn the idea, not to memorise your project. About one in five is about how your project itself is built.
 
 ![A question about the code: why write to a temporary file, then rename it](assets/question.png)
+
+## Easy, medium, hard
+
+Projectale reads the imports in the file, plus `package.json`, `requirements.txt` and `pyproject.toml`, to see what your project is built with. Above the question you see what it's about, like **React · medium**.
+
+- **Easy**: what a thing is and what it's for. "What is `useState` for?"
+- **Medium**: what happens, or which way to use. "When does `useEffect` run again?"
+- **Hard**: trade-offs and typical bugs. "Why does the counter stop at 1?"
+
+Every technology starts at easy and moves on its own, so you can be on hard Python and easy React. Two sure right answers in a row take you one step up. A miss or "don't know" takes you one step down, and a guess changes nothing. The Knowledge page shows where you are in each one.
 
 ## Repeats
 

@@ -1,0 +1,186 @@
+"""What a project is built with, and how hard the next question about each technology should be.
+
+Technologies come from the imports of a file and the project's lists of dependencies. No model
+call. Every technology has its own difficulty: somebody can be on hard questions about Python and
+on easy ones about React.
+"""
+import json
+import random
+import re
+from pathlib import Path
+
+DIFFICULTIES = ("easy", "medium", "hard")
+RAISE_AFTER = 2  # sure right answers in a row
+MAX_MANIFEST = 500_000  # bytes of a dependency list worth reading
+FRAMEWORK_WEIGHT = 3  # a library comes up this much more often than the language itself
+
+LANGUAGES = {
+    ".py": "Python", ".js": "JavaScript", ".jsx": "JavaScript", ".ts": "TypeScript",
+    ".tsx": "TypeScript", ".java": "Java", ".kt": "Kotlin", ".go": "Go", ".rs": "Rust", ".c": "C",
+    ".h": "C", ".cpp": "C++", ".cs": "C#", ".php": "PHP", ".rb": "Ruby", ".swift": "Swift",
+    ".dart": "Dart", ".html": "HTML", ".css": "CSS", ".sql": "SQL", ".sh": "Shell", ".vue": "Vue",
+    ".svelte": "Svelte"}
+SCRIPTS = {".js", ".jsx", ".ts", ".tsx", ".vue", ".svelte"}
+
+# Import name -> what people call it. Other imports count when the project lists them as a
+# dependency, under their own name.
+PYTHON = {
+    "fastapi": "FastAPI", "flask": "Flask", "django": "Django", "rest_framework": "Django",
+    "sqlalchemy": "SQLAlchemy", "pydantic": "Pydantic", "sqlite3": "SQLite", "numpy": "NumPy",
+    "pandas": "pandas", "matplotlib": "Matplotlib", "sklearn": "scikit-learn", "torch": "PyTorch",
+    "tensorflow": "TensorFlow", "transformers": "Transformers", "streamlit": "Streamlit",
+    "requests": "Requests", "httpx": "HTTPX", "aiohttp": "aiohttp", "aiogram": "aiogram",
+    "telegram": "python-telegram-bot", "telebot": "pyTelegramBotAPI", "discord": "discord.py",
+    "pygame": "pygame", "pytest": "pytest", "unittest": "unittest", "asyncio": "asyncio",
+    "tkinter": "Tkinter", "bs4": "Beautiful Soup", "selenium": "Selenium", "redis": "Redis",
+    "celery": "Celery", "psycopg2": "PostgreSQL", "psycopg": "PostgreSQL", "asyncpg": "PostgreSQL",
+    "pymongo": "MongoDB", "cv2": "OpenCV", "PIL": "Pillow"}
+NPM = {
+    "react": "React", "react-dom": "React", "next": "Next.js", "vue": "Vue", "svelte": "Svelte",
+    "@angular/core": "Angular", "express": "Express", "@nestjs/common": "NestJS",
+    "react-native": "React Native", "expo": "Expo", "react-router-dom": "React Router",
+    "react-router": "React Router", "redux": "Redux", "@reduxjs/toolkit": "Redux",
+    "zustand": "Zustand", "@tanstack/react-query": "TanStack Query", "axios": "Axios",
+    "zod": "Zod", "three": "Three.js", "d3": "D3", "socket.io": "Socket.IO",
+    "socket.io-client": "Socket.IO", "mongoose": "MongoDB", "mongodb": "MongoDB",
+    "pg": "PostgreSQL", "@prisma/client": "Prisma", "drizzle-orm": "Drizzle",
+    "@supabase/supabase-js": "Supabase", "firebase": "Firebase", "vite": "Vite",
+    "vitest": "Vitest", "jest": "Jest", "@jest/globals": "Jest", "electron": "Electron",
+    "phaser": "Phaser", "telegraf": "Telegraf", "discord.js": "discord.js"}
+NODE = {"fs", "path", "http", "https", "crypto", "os", "events", "stream", "child_process", "url"}
+# Other languages name a library in the import itself.
+OTHERS = {
+    (".java", ".kt"): {r"org\.springframework": "Spring", r"androidx\.compose": "Jetpack Compose",
+                       r"android[x]?\.": "Android"},
+    (".go",): {r"gin-gonic/gin": "Gin", r"labstack/echo": "Echo", r"gorm\.io": "GORM",
+               r'"net/http"': "net/http"},
+    (".rs",): {r"use tokio": "Tokio", r"use axum": "Axum", r"use actix_web": "Actix Web",
+               r"use serde": "Serde"},
+    (".cs",): {r"using UnityEngine": "Unity", r"using Microsoft\.AspNetCore": "ASP.NET Core",
+               r"using Microsoft\.EntityFrameworkCore": "Entity Framework"},
+    (".php",): {r"use Illuminate\\": "Laravel", r"use Symfony\\": "Symfony"},
+    (".rb",): {r"ActiveRecord|ApplicationRecord|ApplicationController": "Rails"},
+    (".swift",): {r"import SwiftUI": "SwiftUI", r"import UIKit": "UIKit"},
+    (".dart",): {r"package:flutter/": "Flutter"},
+    (".html",): {r"cdn\.tailwindcss\.com": "Tailwind CSS", r"bootstrap[\w.@/-]*\.css": "Bootstrap",
+                 r"\bhx-(get|post|target)=": "htmx"},
+    (".css",): {r"@tailwind |@import ['\"]tailwindcss": "Tailwind CSS"}}
+
+PY_IMPORT = re.compile(r"^[ \t]*(?:from[ \t]+(\w[\w.]*)[ \t]+import\b|import[ \t]+(\w[^\n#;]*))",
+                       re.M)
+JS_IMPORT = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\(\s*)['"]([^'"\n]+)['"]""")
+
+
+def _read(path: Path) -> str:
+    try:
+        if path.is_file() and path.stat().st_size <= MAX_MANIFEST:
+            return path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        pass
+    return ""
+
+
+def _folders(path: Path, root: Path) -> list[Path]:
+    """The file's folder and those above it, up to the project: a repo can hold several apps."""
+    return [folder for folder in path.parents if folder.is_relative_to(root)]
+
+
+def _npm_listed(path: Path, root: Path) -> set[str]:
+    names = set()
+    for folder in _folders(path, root):
+        try:
+            data = json.loads(_read(folder / "package.json") or "{}")
+        except ValueError:
+            continue
+        for key in ("dependencies", "devDependencies"):
+            listed = data.get(key) if isinstance(data, dict) else None
+            names |= set(listed) if isinstance(listed, dict) else set()
+    return names
+
+
+def _python_listed(path: Path, root: Path) -> set[str]:
+    names = set()
+    for folder in _folders(path, root):
+        names |= set(re.findall(r"^([A-Za-z][\w.-]*)", _read(folder / "requirements.txt"), re.M))
+        # "fastapi>=0.100" in a list, or poetry's fastapi = "^0.100"
+        names |= set(re.findall(r"""^\s*['"]?([A-Za-z][\w.-]*)""",
+                                _read(folder / "pyproject.toml"), re.M))
+        names |= set(re.findall(r"""[\[,]\s*['"]([A-Za-z][\w.-]*)""",
+                                _read(folder / "pyproject.toml")))
+    return {name.lower().replace("-", "_") for name in names}
+
+
+def _python(path: Path, root: Path, code: str) -> list[str]:
+    modules = []
+    for source, plain in PY_IMPORT.findall(code):
+        modules += [source] if source else [part.split()[0] for part in plain.split(",")
+                                            if part.strip()]
+    listed, found = _python_listed(path, root), []
+    for module in dict.fromkeys(m.split(".")[0] for m in modules):
+        own = any((folder / module).is_dir() or (folder / f"{module}.py").is_file()
+                  for folder in _folders(path, root))
+        if own:  # the project's own code, whatever it is called
+            continue
+        if module in PYTHON:
+            found.append(PYTHON[module])
+        elif module.lower() in listed:
+            found.append(module)
+    return found
+
+
+def _scripts(path: Path, root: Path, code: str) -> list[str]:
+    listed, found = _npm_listed(path, root), []
+    for source in dict.fromkeys(JS_IMPORT.findall(code)):
+        parts = source.split("/")
+        package = "/".join(parts[:2]) if source.startswith("@") else parts[0]
+        if package in NPM:
+            found.append(NPM[package])
+        elif source.startswith("node:") or package in NODE:
+            found.append("Node.js")
+        elif package in listed:
+            found.append(package)
+    # Never imported in the code that uses it
+    if "tailwindcss" in listed and re.search(r"\bclass(Name)?=", code):
+        found.append("Tailwind CSS")
+    return found
+
+
+def used_in(path: Path, root: Path) -> list[str]:
+    """Technologies a file uses: its libraries first, its language last."""
+    code, suffix = _read(path), path.suffix.lower()
+    found = []
+    if suffix == ".py":
+        found = _python(path, root, code)
+    elif suffix in SCRIPTS:
+        found = _scripts(path, root, code)
+    for suffixes, patterns in OTHERS.items():
+        if suffix in suffixes:
+            found += [name for pattern, name in patterns.items() if re.search(pattern, code)]
+    return list(dict.fromkeys([*found, *filter(None, [LANGUAGES.get(suffix)])]))
+
+
+def pick(names: list[str]) -> str:
+    """One technology to ask about, "" if there is none."""
+    if not names:
+        return ""
+    languages = set(LANGUAGES.values())
+    return random.choices(names, [1 if n in languages else FRAMEWORK_WEIGHT for n in names])[0]
+
+
+def difficulties(answers: list[tuple[str, str]]) -> dict[str, str]:
+    """The next question's difficulty for every technology asked about.
+    answers: (technology, verdict), oldest first. Two sure right answers in a row go one step up,
+    a miss one step down. A guess or a partly right answer keeps the step, but breaks the row."""
+    steps, rows = {}, {}
+    for name, verdict in answers:
+        step, row = steps.get(name, 0), rows.get(name, 0)
+        if verdict == "good":
+            row += 1
+            if row == RAISE_AFTER:
+                step, row = min(step + 1, len(DIFFICULTIES) - 1), 0
+        else:
+            row = 0
+            if verdict == "missed":
+                step = max(step - 1, 0)
+        steps[name], rows[name] = step, row
+    return {name: DIFFICULTIES[step] for name, step in steps.items()}

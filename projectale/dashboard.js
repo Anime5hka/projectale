@@ -9,6 +9,7 @@ const TEXT = {
     better: "Which version is better?", version: "Version", saved: "Saved, thank you",
     failed: "Not saved. Is the dashboard still running in the terminal?",
     questionOf: (n, total) => `Question ${n} of ${total}`, again: "asked again",
+    difficulty: { easy: "easy", medium: "medium", hard: "hard" },
     making: "Making a question, usually under a minute", unknown: "Don't know",
     right: "Right", notQuite: (n) => `Not quite, and that is fine. It is ${n}.`, from: "From",
     seeAgain: "This one comes back soon.", next: "Next question",
@@ -35,6 +36,7 @@ const TEXT = {
     better: "Какой вариант лучше?", version: "Вариант", saved: "Сохранено, спасибо",
     failed: "Не сохранилось. Дашборд ещё запущен в терминале?",
     questionOf: (n, total) => `Вопрос ${n} из ${total}`, again: "повтор",
+    difficulty: { easy: "лёгкий", medium: "средний", hard: "сложный" },
     making: "Готовлю вопрос, обычно меньше минуты", unknown: "Не знаю",
     right: "Верно", notQuite: (n) => `Не совсем, и это нормально. Правильно: ${n}.`, from: "Из",
     seeAgain: "Этот вопрос скоро вернётся.", next: "Следующий вопрос",
@@ -316,6 +318,9 @@ if (area && token) {
     head.append(bar);
     if (card) {
       head.append(element("span", "file", card.file));
+      if (card.technology) {
+        head.append(element("span", "chip", `${card.technology} · ${text.difficulty[card.difficulty]}`));
+      }
       if (card.review) head.append(element("span", "chip", text.again));
     }
     return head;

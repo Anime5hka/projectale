@@ -362,7 +362,7 @@ test('a question may take as long as the program gives the model', async ($, on)
 })
 
 test('the answer sends the whole card back, concept and area included', async ($, on) => {
-  const card = { ...QUESTION, concept: 'File I/O', area: 'Python', review: true }
+  const card = { ...QUESTION, concept: 'File I/O', area: 'Python', technology: 'FastAPI', difficulty: 'medium', review: true }
   const saved: string[] = []
   const clock = mock.clock(on)
   on('session.cwd', () => ({ value: '/p' }))
@@ -380,6 +380,7 @@ test('the answer sends the whole card back, concept and area included', async ($
   await clock.advance(5)
   await clock.advance(5)
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: /FastAPI · medium/ })).toBeDefined()
   await ui.press({ key: 'unknown' })
   expect(JSON.parse(saved[0] ?? '{}')).toEqual({ ...card, picked: null })
   await ui.unmount()
