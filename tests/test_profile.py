@@ -105,6 +105,22 @@ class ProfileTest(unittest.TestCase):
             self.assertEqual(profile.path(self.data).read_text(encoding="utf-8"), text)
             self.assertIn("warning", dashboard.profile_form(self.db))
 
+    def test_more_technologies_than_one_request_names(self):
+        model = Model()
+        with patch("projectale.profile.MAX_TECHNOLOGIES", 1):
+            quiz.make_choice(self.db, self.material(), "m", model)[1]()
+        self.assertEqual(self.levels(), {"React": "medium", "TypeScript": "easy"})
+
+    def test_a_locked_profile_does_not_lose_the_answer(self):
+        profile.save(self.data, {"technologies": {"React": {"level": "hard", "note": ""}}})
+        card = {"file": "a", "question": "q", "options": ["a", "b", "c"], "correct": 0,
+                "explanation": "e", "quote": "", "concept": "state", "area": "Frontend",
+                "technology": "React", "difficulty": "hard"}
+        with patch("projectale.profile.os.replace", side_effect=PermissionError):
+            self.assertTrue(review.record(self.db, self.root, card, 1, sure=True))
+        self.assertEqual(len(self.db.due_reviews(str(self.root), "9999")), 1)
+        self.assertEqual([p.name for p in self.data.glob("profile*")], ["profile.json"])
+
     def test_only_the_person_can_read_the_file(self):
         profile.save(self.data, {"technologies": {}})
         if os.name != "nt":

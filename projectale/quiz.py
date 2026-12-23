@@ -139,6 +139,7 @@ def make_choice(db: Storage, material: Material, model: str, ask=ask_claude):
             person = profile.load(own.path.parent) or profile.create(
                 own.path.parent, names, own.technology_answers(),
                 material.history or material.samples, model, ask)
+            profile.add(own.path.parent, person, names)  # more than one request names
             wanted = profile.plan(person, here, names, own.count_ready(russian))
             about = list(dict.fromkeys(tech for tech, _ in wanted))
             asked = own.technology_questions(about)

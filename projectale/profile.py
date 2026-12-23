@@ -120,7 +120,10 @@ def answered(folder: Path, technology: str, verdicts: list[str]):
         level = next_level(entry["level"], verdicts)
         if level != entry["level"]:
             entry["level"] = level
-            save(folder, profile)
+            try:
+                save(folder, profile)
+            except OSError:
+                pass  # e.g. open in an editor on Windows; the answer still has to be saved
 
 
 def change(folder: Path, data: dict) -> bool:
