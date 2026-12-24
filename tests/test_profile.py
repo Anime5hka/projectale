@@ -30,7 +30,8 @@ class Model:
 
     def __call__(self, prompt, model):
         self.prompts.append(prompt)
-        wanted = re.findall(r"^(\d+)\. (.+), (\w+)$", prompt.split("<wanted>\n")[1], re.M)
+        wanted = re.findall(r"^(\d+)\. (.+?), (\w+)(?:, interview)?$",
+                            prompt.split("<wanted>\n")[1], re.M)
         return json.dumps({"questions": [
             {"line": int(n), "question": f"{name} {level} {len(self.prompts)}.{n}?",
              "options": ["right", "b", "c"], "explanation": "e", "concept": f"{name} {n}",

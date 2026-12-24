@@ -9,7 +9,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0 and v0.10.0 went out as GitHub releases. The othe
 ### Changed
 
 - Far fewer words in the README and on the dashboard pages.
-- Questions about technologies are now small problems with a concrete situation or a line of code, like tiny LeetCode tasks. Wrong answers are written to sound as good as the right one.
+- Questions about technologies now start from a concrete situation or a line of code. About one in four medium and hard ones is asked the way an interviewer would. Wrong answers are written to sound as good as the right one.
 - `profile.json` now holds what you know and your gaps in each technology, filled only by your answers. New questions go back to the gaps. The style, the goal and the first guess at your levels are gone, so your prompts are no longer read for the profile. Your levels are kept, and the lists are filled from earlier answers.
 
 ### Fixed

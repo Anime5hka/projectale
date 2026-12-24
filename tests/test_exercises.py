@@ -8,10 +8,12 @@ from projectale.dashboard import exercise_section
 from projectale.exercises import (
     ARCHITECTURE,
     BATCH_PROMPT,
+    INTERVIEW_RULE,
     MAX_CODE,
     OPTIONS_RULE,
     TASK_RULE,
     Exercise,
+    ask_batch,
     ask_choice,
     ask_question,
     check_answer,
@@ -379,11 +381,30 @@ if __name__ == "__main__":
 
 
 class PromptRulesTest(unittest.TestCase):
-    def test_technology_questions_are_small_tasks_with_convincing_wrong_options(self):
+    def test_technology_questions_test_understanding_with_convincing_wrong_options(self):
         for prompt in (BATCH_PROMPT, choice_prompt(False),
                        choice_prompt(False, technology="React")):
             self.assertIn(TASK_RULE, prompt)
             self.assertIn(OPTIONS_RULE, prompt)
+
+    def test_some_medium_and_hard_questions_are_in_interview_style(self):
+        sent = []
+
+        def ask(prompt, model):
+            sent.append(prompt)
+            return ('{"question": "q", "concept": "c", "area": "Tools", "questions": [{"line": 1, '
+                    '"question": "q", "options": ["a", "b", "c"], "explanation": "e"}]}')
+
+        for roll, expected in ((0.0, True), (0.99, False)):
+            with mock.patch("projectale.exercises.random.random", lambda roll=roll: roll):
+                ask_batch([("Go", "easy"), ("Go", "medium"), ("Go", "hard")], "{}", "hi", ask=ask)
+                lines = sent[-1].split("<wanted>\n")[1]
+                self.assertIn("1. Go, easy\n", lines)
+                self.assertEqual(lines.count("interview"), 2 * expected)
+                for level in ("easy", "hard"):
+                    ask_question("a.go", "code", "hi", ask=ask, architecture=False,
+                                 technology="Go", difficulty=level)
+                    self.assertEqual(INTERVIEW_RULE in sent[-1], expected and level == "hard")
 
     def test_architecture_questions_keep_their_form(self):
         self.assertNotIn(TASK_RULE, choice_prompt(True))
