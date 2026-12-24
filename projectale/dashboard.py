@@ -523,7 +523,7 @@ def knowledge_page(db: Storage) -> str:
 
 
 def profile_form(db: Storage) -> str:
-    """The person's level in every technology, how to ask them and what they want, all editable."""
+    """The person's level in every technology, which they can change, and what it rests on."""
     try:
         mine = profile.load(db.path.parent)
     except profile.ProfileError as error:
@@ -532,24 +532,28 @@ def profile_form(db: Storage) -> str:
     if not mine:
         return ""
     counts = Counter(name for name, _ in db.technology_answers())
+
+    def concepts(entry: dict, key: str) -> str:  # latest first
+        return escape(", ".join(i18n.concept(c) for c in entry.get(key, [])[:-6:-1]))
+
     rows = "".join(
         f"<tr><td>{escape(name)}</td><td><select aria-label='{escape(name)}'"
         f" data-technology='{escape(name)}'>" + "".join(
             f"<option value='{level}'{' selected' if level == entry['level'] else ''}>"
             f"{t('difficulty_' + level)}</option>" for level in technologies.DIFFICULTIES)
-        + f"</select></td><td class='number'>{counts[name]}</td></tr>"
+        + f"</select></td><td class='number'>{counts[name]}</td>"
+        + "".join(f"<td dir='auto'>{concepts(entry, key)}</td>" for key in ("knows", "gaps"))
+        + "</tr>"
         for name, entry in sorted(mine["technologies"].items(), key=lambda x: -counts[x[0]]))
-    texts = "".join(
-        f"<label class='label' for='{key}'>{t('profile_' + key)}</label>"
-        f"<textarea id='{key}' name='{key}' rows='2' dir='auto' maxlength='{profile.MAX_TEXT}'>"
-        f"{escape(str(mine.get(key) or ''))}</textarea>" for key in ("style", "goal"))
     where = f"<code>{escape(str(profile.path(db.path.parent)))}</code>"
     return (f"<h2>{t('technologies_title')}</h2><p class='muted'>{t('technologies_how')}</p>"
             "<form class='panel' id='profile'><div class='scroll'><table class='technologies'><tr>"
             f"<th scope='col'>{t('col_technology')}</th>"
             f"<th scope='col'>{t('col_next_question')}</th>"
-            f"<th scope='col' class='number'>{t('col_answers')}</th></tr>{rows}</table></div>"
-            f"{texts}<button class='primary' type='submit'>{t('profile_save')}</button>"
+            f"<th scope='col' class='number'>{t('col_answers')}</th>"
+            f"<th scope='col'>{t('col_knows')}</th><th scope='col'>{t('col_gaps')}</th></tr>"
+            f"{rows}</table></div>"
+            f"<button class='primary' type='submit'>{t('profile_save')}</button>"
             f" <span class='muted' role='status'></span>"
             f"<p class='muted'>{t('profile_file', file=where)}</p></form>")
 

@@ -20,22 +20,22 @@ Every technology starts at easy and moves on its own, so you can be on hard Pyth
 
 ## Your profile
 
-Before the first question Claude writes a small file about you, `~/.projectale/profile.json`:
+Projectale keeps a small file about you, `~/.projectale/profile.json`. It's about what you understand, not about how good the code is, since the AI wrote that:
 
 ```json
 {
   "technologies": {
-    "React": {"level": "medium", "note": "knows hooks, mixes up useEffect dependencies"},
-    "FastAPI": {"level": "easy", "note": ""}
-  },
-  "style": "short, with everyday examples",
-  "goal": "understand the code the AI writes"
+    "React": {"level": "medium", "knows": ["state updates"], "gaps": ["useEffect dependencies"]},
+    "FastAPI": {"level": "easy", "knows": [], "gaps": []}
+  }
 }
 ```
 
-Questions are made from this file, about five in one request, so most of them show up right away and your code isn't sent for them. The first levels are a guess, and never above medium. After that your answers move them, and new technologies join at easy.
+Only your answers fill it. A sure right answer puts the concept in `knows`, a miss or "don't know" puts it in `gaps`, and a guess changes nothing. Answer a gap right later and it moves to `knows`.
 
-If something's off, change it on the Knowledge page or right in the file. When the file has a typo, Projectale tells you the line and leaves the file alone.
+Questions are made from this file, about five in one request, so most of them show up right away and your code isn't sent for them. New ones go back to your gaps and skip what you already know.
+
+If a level is off, change it on the Knowledge page. The rest you can edit right in the file. When the file has a typo, Projectale tells you the line and leaves the file alone.
 
 ## Repeats
 

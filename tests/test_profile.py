@@ -11,20 +11,25 @@ from projectale.exercises import ask_batch
 from projectale.llm import LLMError
 from projectale.storage import Storage
 
-CREATED = {"levels": {"React": {"level": "hard", "note": "knows   hooks"}, "Fake": {}},
-           "style": "short", "goal": "understand the code"}
+
+def entry(level, knows=(), gaps=()):
+    return {"level": level, "knows": list(knows), "gaps": list(gaps)}
+
+
+def card(level="medium", concept="state"):
+    return {"file": "a", "question": f"q {concept}", "options": ["a", "b", "c"], "correct": 0,
+            "explanation": "e", "quote": "", "concept": concept, "area": "Frontend",
+            "technology": "React", "difficulty": level}
 
 
 class Model:
-    """Answers both requests: the profile, and a question for each line wanted."""
+    """A question for each line wanted."""
 
     def __init__(self):
         self.prompts = []
 
     def __call__(self, prompt, model):
         self.prompts.append(prompt)
-        if "<wanted>" not in prompt:
-            return json.dumps(CREATED)
         wanted = re.findall(r"^(\d+)\. (.+), (\w+)$", prompt.split("<wanted>\n")[1], re.M)
         return json.dumps({"questions": [
             {"line": int(n), "question": f"{name} {level} {len(self.prompts)}.{n}?",
@@ -56,38 +61,61 @@ class ProfileTest(unittest.TestCase):
     def write(self, text):
         profile.path(self.data).write_text(text, encoding="utf-8")
 
-    def test_one_profile_then_one_request_for_several_questions(self):
+    def test_one_request_for_several_questions_and_none_for_the_profile(self):
         model, material = Model(), self.material()
         cards = [quiz.make_choice(self.db, material, "m", model)[1]() for _ in range(3)]
-        self.assertEqual(len(model.prompts), 2)  # the profile, one batch
+        self.assertEqual(len(model.prompts), 1)
         self.assertEqual(len({card["question"] for card in cards}), 3)
         self.assertEqual({card["file"] for card in cards}, {"App.tsx"})
         self.assertNotIn("SECRET_CODE", "".join(model.prompts))  # no code is sent
-        # The model's guess is never above medium, and names it made up are dropped.
-        self.assertEqual(self.levels(), {"React": "medium", "TypeScript": "easy"})
-        self.assertIn("knows hooks", model.prompts[1])
+        self.assertEqual(self.levels(), {"React": "easy", "TypeScript": "easy"})
 
     def test_answers_move_the_level_and_the_next_questions_follow(self):
         model, material = Model(), self.material()
-        for expected in ("medium", "medium", "hard"):
+        for expected in ("easy", "easy", "medium"):
             with patch("projectale.technologies.pick",
                        lambda names: "React" if "React" in names else (names or [""])[0]):
-                card = quiz.make_choice(self.db, material, "m", model)[1]()
-            self.assertEqual((card["technology"], card["difficulty"]), ("React", expected))
-            review.record(self.db, self.root, card, card["correct"], sure=True)
-        self.assertEqual(self.levels()["React"], "hard")
-        self.assertEqual(len(model.prompts), 2)  # the hard one was made ahead
+                made = quiz.make_choice(self.db, material, "m", model)[1]()
+            self.assertEqual((made["technology"], made["difficulty"]), ("React", expected))
+            review.record(self.db, self.root, made, made["correct"], sure=True)
+        self.assertEqual(self.levels()["React"], "medium")
+        self.assertEqual(len(model.prompts), 1)  # the medium one was made ahead
+
+    def react(self):
+        return profile.load(self.data)["technologies"]["React"]
 
     def test_a_repeat_does_not_move_the_level(self):
-        profile.save(self.data, {"technologies": {"React": {"level": "medium", "note": ""}}})
-        card = {"file": "a", "question": "q", "options": ["a", "b", "c"], "correct": 0,
-                "explanation": "e", "quote": "", "concept": "state", "area": "Frontend",
-                "technology": "React", "difficulty": "medium"}
-        review.record(self.db, self.root, card, 1, sure=True)
-        self.assertEqual(self.levels(), {"React": "easy"})
-        profile.save(self.data, {"technologies": {"React": {"level": "medium", "note": ""}}})
-        review.record(self.db, self.root, {**card, "review": True}, 1, sure=True)
-        self.assertEqual(self.levels(), {"React": "medium"})
+        profile.save(self.data, {"technologies": {"React": entry("medium")}})
+        review.record(self.db, self.root, card(), 1, sure=True)
+        self.assertEqual(self.react(), entry("easy", gaps=["state"]))
+        review.record(self.db, self.root, {**card(), "review": True}, 1, sure=True)
+        self.assertEqual(self.react(), entry("easy", gaps=["state"]))
+        # A guess shows nothing; a sure right answer closes the gap.
+        review.record(self.db, self.root, {**card(), "review": True}, 0, sure=False)
+        self.assertEqual(self.react(), entry("easy", gaps=["state"]))
+        review.record(self.db, self.root, {**card(), "review": True}, 0, sure=True)
+        self.assertEqual(self.react(), entry("easy", knows=["state"]))
+        review.record(self.db, self.root, card(concept="State"), None)  # don't know
+        self.assertEqual(self.react(), entry("easy", gaps=["State"]))
+
+    def test_an_old_profile_keeps_its_levels_and_gets_lists_from_answers(self):
+        for concept, picked, sure in (("hooks", 0, True), ("keys", 1, True), ("refs", 0, False)):
+            review.record(self.db, self.root, card(concept=concept), picked, sure=sure)
+        old = {"technologies": {"React": {"level": "hard", "note": "n"}}, "style": "s", "goal": "g"}
+        profile.save(self.data, old)
+        review.record(self.db, self.root, card(concept="memo"), 0, sure=True)  # before the update
+        model = Model()
+        quiz.make_choice(self.db, self.material(), "m", model)[1]()
+        self.assertEqual(json.loads(profile.path(self.data).read_text(encoding="utf-8")), {
+            "technologies": {"React": entry("hard", ["hooks", "memo"], ["keys"]),
+                             "TypeScript": entry("easy")}})
+        self.assertIn('"keys"', model.prompts[0].split("<profile>\n")[1].split("</profile>")[0])
+
+    def test_lists_keep_the_newest_concepts(self):
+        profile.save(self.data, {"technologies": {"React": entry("easy")}})
+        for number in range(profile.KEPT + 1):
+            profile.answered(self.data, "React", f"c{number}", "good")
+        self.assertEqual(self.react()["knows"], [f"c{n}" for n in range(1, profile.KEPT + 1)])
 
     def test_a_new_technology_joins_at_easy(self):
         profile.save(self.data, {"technologies": {"React": {"level": "hard", "note": ""}}})
@@ -96,28 +124,22 @@ class ProfileTest(unittest.TestCase):
 
     def test_a_broken_file_is_explained_and_never_overwritten(self):
         for text, said in (('{\n"technologies": {}\n"style": ""}', "3"), ("[]", "technologies"),
-                           ('{"technologies": {"React": {"level": "expert"}}}', "React")):
+                           ('{"technologies": {"React": {"level": "expert"}}}', "React"),
+                           ('{"technologies": {"React": {"level": "easy", "gaps": "x"}}}',
+                            "gaps")):
             self.write(text)
             with self.assertRaises(profile.ProfileError) as stop:
                 quiz.make_choice(self.db, self.material(), "m", Model())
             self.assertIn(said, str(stop.exception))
-            profile.answered(self.data, "React", ["good", "good"])  # saving an answer still works
+            # saving an answer still works
+            profile.answered(self.data, "React", "x", "good", ["good"])
             self.assertEqual(profile.path(self.data).read_text(encoding="utf-8"), text)
             self.assertIn("warning", dashboard.profile_form(self.db))
 
-    def test_more_technologies_than_one_request_names(self):
-        model = Model()
-        with patch("projectale.profile.MAX_TECHNOLOGIES", 1):
-            quiz.make_choice(self.db, self.material(), "m", model)[1]()
-        self.assertEqual(self.levels(), {"React": "medium", "TypeScript": "easy"})
-
     def test_a_locked_profile_does_not_lose_the_answer(self):
         profile.save(self.data, {"technologies": {"React": {"level": "hard", "note": ""}}})
-        card = {"file": "a", "question": "q", "options": ["a", "b", "c"], "correct": 0,
-                "explanation": "e", "quote": "", "concept": "state", "area": "Frontend",
-                "technology": "React", "difficulty": "hard"}
         with patch("projectale.profile.os.replace", side_effect=PermissionError):
-            self.assertTrue(review.record(self.db, self.root, card, 1, sure=True))
+            self.assertTrue(review.record(self.db, self.root, card(), 1, sure=True))
         self.assertEqual(len(self.db.due_reviews(str(self.root), "9999")), 1)
         self.assertEqual([p.name for p in self.data.glob("profile*")], ["profile.json"])
 
@@ -129,16 +151,14 @@ class ProfileTest(unittest.TestCase):
 
     def test_change_from_the_page(self):
         self.assertEqual(dashboard.profile_form(self.db), "")
-        profile.save(self.data, {"technologies": {"C++": {"level": "easy", "note": "n"}},
-                                 "style": "<b>", "goal": ""})
-        self.assertIn("&lt;b&gt;", dashboard.profile_form(self.db))
-        good = {"levels": {"C++": "hard"}, "style": "short", "goal": "x" * 999}
-        self.assertTrue(profile.change(self.data, good))
-        saved = profile.load(self.data)
-        self.assertEqual(saved["technologies"], {"C++": {"level": "hard", "note": "n"}})
-        self.assertEqual((saved["style"], len(saved["goal"])), ("short", profile.MAX_TEXT))
-        for bad in ({**good, "levels": {"Go": "easy"}}, {**good, "levels": {"C++": "expert"}},
-                    {**good, "style": 1}, {}):
+        profile.save(self.data, {"technologies": {"C++": entry("easy", ["<b>"], ["RAII"])}})
+        page = dashboard.profile_form(self.db)
+        self.assertIn("&lt;b&gt;", page)
+        self.assertIn("RAII", page)
+        self.assertTrue(profile.change(self.data, {"levels": {"C++": "hard"}}))
+        self.assertEqual(profile.load(self.data)["technologies"],
+                         {"C++": entry("hard", ["<b>"], ["RAII"])})
+        for bad in ({"levels": {"Go": "easy"}}, {"levels": {"C++": "expert"}}, {"levels": 1}, {}):
             self.assertFalse(profile.change(self.data, bad))
 
     def test_plan(self):

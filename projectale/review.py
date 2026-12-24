@@ -82,10 +82,13 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
         db.save_concept(str(root), card["question"], card["file"], card["concept"],
                         card.get("area") or "")
     technology, difficulty = card.get("technology") or "", card.get("difficulty") or ""
-    if technology and not card.get("review"):  # only first tries move the level
-        db.save_technology(str(root), card["question"], technology, difficulty)
-        profile.answered(db.path.parent, technology, [
-            given for name, given in db.technology_answers() if name == technology])
+    if technology:
+        verdicts = None
+        if not card.get("review"):  # only first tries move the level
+            db.save_technology(str(root), card["question"], technology, difficulty)
+            verdicts = [given for name, given in db.technology_answers() if name == technology]
+        profile.answered(db.path.parent, technology, card.get("concept") or "",
+                         verdict(right, sure), verdicts)
     known = right and sure is not False
     memory, wait = _schedule(card, right, sure, now)
     if known and (not card.get("review") or wait > LEARNED):

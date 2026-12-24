@@ -29,7 +29,6 @@ class Material:
     samples: str  # a few of the person's own messages, so the question comes in their language
     used: list = field(default_factory=list)   # files asked about in this run
     asked: list = field(default_factory=list)  # questions of this run, which may not be saved yet
-    history: str = ""  # more of their messages, read once to write the profile
 
 
 def prepare(sessions: list[Session], project: str) -> Material:
@@ -40,11 +39,7 @@ def prepare(sessions: list[Session], project: str) -> Material:
     samples = "\n".join([m.text[:150] for m in recent[0].messages
                          if m.role == "user" and m.kind == "text"
                          and not m.text.startswith(("/", "<"))][-4:])
-    history = "\n".join([m.text[:300] for session in recent for m in session.messages
-                         if m.role == "user" and m.kind == "text"
-                         and not m.text.startswith(("/", "<"))][:30])
-    return Material(Path(project).resolve(), files, exercises.find_links(files), samples,
-                    history=history)
+    return Material(Path(project).resolve(), files, exercises.find_links(files), samples)
 
 
 def next_material(db: Storage, material: Material):
@@ -102,6 +97,10 @@ class Background:
             self.done.set()
 
 
+def _profile(db: Storage, names: list[str]) -> dict:
+    return profile.update(db.path.parent, names, db.technology_answers(), db.technology_concepts())
+
+
 def _ready(db: Storage, mine: dict, names: list[str], russian: bool) -> dict | None:
     """A waiting question on one of these technologies, on the person's level in it."""
     waiting = db.count_ready(russian)
@@ -126,20 +125,15 @@ def make_choice(db: Storage, material: Material, model: str, ask=ask_claude):
     used = {f.relative_to(root).as_posix(): technologies.used_in(f, root) for f in files}
     here = used[name]
     names = list(dict.fromkeys(tech for found in used.values() for tech in found))
-    mine = profile.load(db.path.parent)
-    if mine:
-        profile.add(db.path.parent, mine, names)
-        for file, found in used.items():
-            card = _ready(db, mine, found, russian)
-            if card:
-                return file, lambda: {**card, "file": file}
+    mine = _profile(db, names)
+    for file, found in used.items():
+        card = _ready(db, mine, found, russian)
+        if card:
+            return file, lambda: {**card, "file": file}
 
     def work():
         with Storage(db.path) as own:  # another thread: SQLite wants its own connection
-            person = profile.load(own.path.parent) or profile.create(
-                own.path.parent, names, own.technology_answers(),
-                material.history or material.samples, model, ask)
-            profile.add(own.path.parent, person, names)  # more than one request names
+            person = _profile(own, names)  # answers given since may have changed it
             wanted = profile.plan(person, here, names, own.count_ready(russian))
             about = list(dict.fromkeys(tech for tech, _ in wanted))
             asked = own.technology_questions(about)

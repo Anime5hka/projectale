@@ -213,14 +213,12 @@ const profileForm = document.getElementById("profile");
 profileForm?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const status = profileForm.querySelector("[role='status']");
-  // form.style would be the CSS of the form
-  const field = (name) => profileForm.elements.namedItem(name).value;
   const levels = {};
   for (const select of profileForm.querySelectorAll("select")) {
     levels[select.dataset.technology] = select.value;
   }
   try {
-    await post("/profile", { levels, style: field("style"), goal: field("goal") });
+    await post("/profile", { levels });
     status.textContent = text.saved;
   } catch {
     status.textContent = text.failed;

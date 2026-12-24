@@ -42,7 +42,7 @@ projectale/
   sessions.py      — finds sessions and which ones are new
   assumptions.py   — sorts what plan blocks assume ("I'm assuming:") into kinds, for the progress page
   exercises.py     — questions about your code and feedback on answers
-  profile.py       — profile.json: your levels, style and goal, which questions are made from
+  profile.py       — profile.json: your levels, what you know and your gaps, which questions are made from
   technologies.py  — what a file is built with and how hard the next question is
   quiz.py          — picks the file to ask about, makes the next question ahead
   review.py        — asks missed questions again; FSRS picks the day

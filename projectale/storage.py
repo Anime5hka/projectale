@@ -133,6 +133,17 @@ CREATE INDEX IF NOT EXISTS tips_by_report ON tips(report_id);
 CREATE INDEX IF NOT EXISTS alternatives_by_report ON alternatives(report_id);
 """
 
+# Every answer with its score: first tries, then questions asked again
+SCORED = """
+SELECT project, question, created_at AS at, CASE verdict WHEN 'good' THEN 1.0
+  WHEN 'partial' THEN 0.5 WHEN 'guessed' THEN 0.5 ELSE 0.0 END AS score FROM exercises
+UNION ALL
+SELECT r.project, r.question, r.created_at,
+  CASE WHEN r.correct = 1 AND g.sure = 0 THEN 0.5 ELSE CAST(r.correct AS REAL) END
+FROM repeats r LEFT JOIN confidence g  -- the same answer's confidence, saved at the same moment
+  ON g.project = r.project AND g.question = r.question AND g.created_at = r.created_at
+"""
+
 
 def _private(db_path: Path):
     """Only the person may read what is stored: it holds their sessions, as Claude Code's own logs
@@ -379,17 +390,8 @@ class Storage:
         (concept, area, project, file, answered_at, score). First tries score good 1, partial and
         guessed 0.5, missed 0; a question asked again scores 1, or 0.5 if right by a guess, or 0."""
         return self.conn.execute(
-            "SELECT c.concept, c.area, c.project, c.file, e.created_at,"
-            " CASE e.verdict WHEN 'good' THEN 1.0 WHEN 'partial' THEN 0.5 WHEN 'guessed' THEN 0.5"
-            " ELSE 0.0 END"
-            " FROM concepts c JOIN exercises e ON e.project = c.project AND e.question = c.question"
-            " UNION ALL"
-            " SELECT c.concept, c.area, c.project, c.file, r.created_at,"
-            " CASE WHEN r.correct = 1 AND g.sure = 0 THEN 0.5 ELSE CAST(r.correct AS REAL) END"
-            " FROM concepts c JOIN repeats r ON r.project = c.project AND r.question = c.question"
-            # the same answer's confidence, saved at the same moment
-            " LEFT JOIN confidence g ON g.project = r.project AND g.question = r.question"
-            " AND g.created_at = r.created_at"
+            "SELECT c.concept, c.area, c.project, c.file, a.at, a.score FROM concepts c"
+            f" JOIN ({SCORED}) a ON a.project = c.project AND a.question = c.question"
             " ORDER BY 5").fetchall()
 
     # --- technologies: what a question was about and how hard it was ---
@@ -404,6 +406,14 @@ class Storage:
         return self.conn.execute(
             "SELECT t.technology, e.verdict FROM technologies t JOIN exercises e"
             " ON e.project = t.project AND e.question = t.question ORDER BY e.rowid").fetchall()
+
+    def technology_concepts(self) -> list[tuple[str, str, float]]:
+        """(technology, concept, score) of every answer, in all projects, oldest first."""
+        return self.conn.execute(
+            "SELECT t.technology, c.concept, a.score FROM technologies t"
+            " JOIN concepts c ON c.project = t.project AND c.question = t.question"
+            f" JOIN ({SCORED}) a ON a.project = t.project AND a.question = t.question"
+            " ORDER BY a.at").fetchall()
 
     def technology_questions(self, names: list[str], limit: int = 40) -> list[str]:
         """Questions asked or waiting about these technologies, newest first."""

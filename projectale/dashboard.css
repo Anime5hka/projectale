@@ -115,7 +115,7 @@ td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; }
 .quote { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--sunken); border-radius: 8px; padding: 0.75rem 1rem; margin: 0.25rem 0; }
 /* The suggested prompt: one click selects it all, ready to copy. */
 .quote.better { background: var(--accent-soft); user-select: all; font: 0.9375rem/1.65 var(--mono); padding: 1rem 1.25rem; }
-code { background: var(--sunken); border-radius: 4px; padding: 0.1rem 0.35rem; }
+code { background: var(--sunken); border-radius: 4px; padding: 0.1rem 0.35rem; overflow-wrap: anywhere; }
 
 button { font: inherit; cursor: pointer; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); }
 button:hover { background: var(--sunken); }
@@ -246,6 +246,7 @@ table.concepts td { font-size: 0.9375rem; }
 table.concepts .level, table.concepts time { white-space: nowrap; }
 table.concepts .files { color: var(--muted); font: 0.8125rem/1.6 var(--mono); }
 table.concepts tr:target td { background: var(--accent-soft); }
+table.technologies select { min-width: 8.5rem; }
 .weak-concepts { margin-top: 1rem; }
 .sure-wrong { border-color: var(--decomposition); }
 .sure-wrong h2 { margin: 0 0 0.25rem; font-size: 0.9375rem; color: var(--text); }

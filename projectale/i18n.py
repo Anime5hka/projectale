@@ -150,15 +150,17 @@ STRINGS = {
     "consent_text": (
         "- Nothing is sent to us: Projectale has no servers and no accounts.\n"
         "- Your own Claude Code reads a shortened copy of this project's sessions to "
-        "review them. For questions it reads the names of the technologies you use, up to 30 "
-        "of your recent prompts and, for some, part of one code file and how the files are "
+        "review them. For questions it reads the names of the technologies you use, "
+        "what you know and mix up in them, a few of your recent prompts "
+        "and, for some, part of one code file and how the files are "
         "connected. This uses your limits.\n"
         "- Keys, passwords and emails are hidden by patterns first. This can miss things.\n"
         "- Reports stay on your computer in ~/.projectale/. Delete that folder to remove them.\n"
         "Other projects are asked about separately.",
         "- Нам ничего не отправляется: у Projectale нет своих серверов и аккаунтов.\n"
         "- Твой Claude Code читает сокращённую копию сессий этого проекта, чтобы "
-        "их разобрать. Для вопросов он читает названия твоих технологий, до 30 твоих "
+        "их разобрать. Для вопросов он читает названия твоих технологий, что ты "
+        "в них знаешь и путаешь, несколько твоих "
         "последних запросов, а для части вопросов ещё кусок одного файла и связи между "
         "файлами. Это тратит твои лимиты.\n"
         "- Ключи, пароли и адреса почты сначала скрываются "
@@ -229,8 +231,8 @@ STRINGS = {
                                 "и Projectale напишет новый."),
     "profile_bad_level": ("{file}: the level of {name} must be easy, medium or hard.",
                           "{file}: уровень у {name} должен быть easy, medium или hard."),
-    "profile_style": ("How to ask you", "Как задавать тебе вопросы"),
-    "profile_goal": ("What you want to learn", "Чему ты хочешь научиться"),
+    "profile_bad_list": ("{file}: \"{field}\" of {name} must be a list of texts in quotes.",
+                         "{file}: \"{field}\" у {name} должен быть списком строк."),
     "profile_save": ("Save", "Сохранить"),
     "profile_file": ("Questions are made from this. File: {file}",
                      "По этому составляются вопросы. Файл: {file}"),
@@ -238,6 +240,8 @@ STRINGS = {
     "technologies_how": ("Two sure right answers in a row: harder. A miss: easier.",
                          "Два уверенных верных ответа подряд: сложнее. Ошибка: легче."),
     "col_technology": ("Technology", "Технология"),
+    "col_knows": ("You know", "Знаешь"),
+    "col_gaps": ("Gaps", "Пробелы"),
     "col_next_question": ("Next question", "Следующий вопрос"),
     "level_weak": ("Worth repeating", "Стоит повторить"),
     "level_learning": ("Learning", "Учу"),

@@ -42,7 +42,7 @@ The plugin is a thin layer. It starts the program from the plugin folder and sho
 | `projectale/techniques.py` | Loads `techniques.json` / `frameworks.json` (Russian texts in `techniques.ru.json`) |
 | `projectale/exercises.py` | Picks code the AI edited, asks questions, judges open answers |
 | `projectale/quiz.py` | Picks the file to ask about and makes the next question ahead |
-| `projectale/profile.py` | `profile.json`: the person's level in each technology, style and goal; questions are made from it |
+| `projectale/profile.py` | `profile.json`: the person's level, known concepts and gaps in each technology; questions are made from it |
 | `projectale/technologies.py` | Finds the technologies a file uses and how hard the next question is |
 | `projectale/review.py` | Missed questions come back on the day FSRS picks |
 | `projectale/_vendor/` | Copied libraries (FSRS). Don't edit them |

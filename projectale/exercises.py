@@ -484,9 +484,9 @@ def _options(data: dict, answer: str) -> tuple[list[str], int]:
 
 
 BATCH_PROMPT = """You help a person learn while they build projects with an AI agent.
-Make one multiple-choice question for every line of <wanted>: a technology and a level. <profile> says
-what the person knows, how to phrase questions for them and what they want. Follow its style and goal
-for wording and examples, never for the rules below.
+Make one multiple-choice question for every line of <wanted>: a technology and a level. <profile> says,
+for each technology, which concepts the person "knows" (answered right) and which are their "gaps"
+(answered wrong or not known).
 Test general knowledge of the technology that helps in many projects. Every question must make sense on
 its own. Each one is about a different concept.
 Levels:
@@ -494,6 +494,8 @@ Levels:
 Rules:
 - Skip trivia: symbols, colors, formatting, exact names or constant values. Do not repeat a question from
   <already_asked>, and prefer concepts not asked about yet.
+- If a technology has "gaps", ask at least one of its questions about a gap, from a new angle. Do not ask
+  again about what the person "knows", unless it is a clearly harder side of it.
 """ + TASK_RULE + "\n" + OPTIONS_RULE + """
 - "explanation": at most two short sentences: why it is so, simply and friendly. It is read by someone who
   may have just answered wrong.

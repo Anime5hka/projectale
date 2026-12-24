@@ -283,7 +283,7 @@ def cmd_quiz(args):
                     db.save_concept(str(root), question, job.name, concept, area)
                 if technology:
                     db.save_technology(str(root), question, technology, difficulty)
-                    profile.answered(db.path.parent, technology, [
+                    profile.answered(db.path.parent, technology, concept, result[2], [
                         given for name, given in db.technology_answers() if name == technology])
             else:
                 result = show_choice(card["file"], card,
