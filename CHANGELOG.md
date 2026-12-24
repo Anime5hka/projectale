@@ -9,6 +9,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0 and v0.10.0 went out as GitHub releases. The othe
 ### Changed
 
 - Far fewer words in the README and on the dashboard pages.
+- Questions about technologies are now small problems with a concrete situation or a line of code, like tiny LeetCode tasks. Wrong answers are written to sound as good as the right one.
 
 ### Fixed
 

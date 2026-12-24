@@ -7,11 +7,15 @@ from unittest import mock
 from projectale.dashboard import exercise_section
 from projectale.exercises import (
     ARCHITECTURE,
+    BATCH_PROMPT,
     MAX_CODE,
+    OPTIONS_RULE,
+    TASK_RULE,
     Exercise,
     ask_choice,
     ask_question,
     check_answer,
+    choice_prompt,
     edited_files,
     find_links,
     find_quote,
@@ -372,6 +376,18 @@ class ExercisesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PromptRulesTest(unittest.TestCase):
+    def test_technology_questions_are_small_tasks_with_convincing_wrong_options(self):
+        for prompt in (BATCH_PROMPT, choice_prompt(False),
+                       choice_prompt(False, technology="React")):
+            self.assertIn(TASK_RULE, prompt)
+            self.assertIn(OPTIONS_RULE, prompt)
+
+    def test_architecture_questions_keep_their_form(self):
+        self.assertNotIn(TASK_RULE, choice_prompt(True))
+        self.assertIn(OPTIONS_RULE, choice_prompt(True))
 
 
 class SmallFixesTest(unittest.TestCase):

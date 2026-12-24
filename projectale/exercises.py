@@ -99,8 +99,9 @@ asked about yet.
 "{technology}". If it is the same concept as a name in <known_concepts>, copy that name exactly.
 "area": its broad field, one of: """ + ", ".join(AREAS) + "."  # noqa: E501
 DIFFICULTY_RULES = {
-    "easy": "easy. Pick one of the first things people learn about {technology} and ask what it is "
-            "or what it is for. The person may be new to {technology}. Still skip "
+    "easy": "easy. Pick one of the first things people learn about {technology} and show it doing "
+            "its main job in the simplest situation. The person may be new to "
+            "{technology}. Still skip "
             "what every programmer learns first in any language: variables, loops, functions, "
             "lists, dictionaries, strings, conditions.",
     "medium": "medium. The person knows what the basic parts are for, so do not ask that. Describe "
@@ -108,6 +109,20 @@ DIFFICULTY_RULES = {
     "hard": "hard. Ask about a trade-off, a typical bug, or what breaks and why. The person "
             "already uses it and knows how it normally works.",
 }
+
+
+# Shared by one question and a batch of them.
+TASK_RULE = """- Make it a small problem to solve, like a tiny LeetCode task, not a definition to recall: give a concrete
+  situation or one short line of code with real values, then ask what it returns, what happens, what breaks
+  or which fix works. It must be solvable in the head in under a minute. No long algorithms or tricky math.
+- Plain everyday words, no jargon without need. One idea only. A question is at most 30 words, code included,
+  all on one line."""  # noqa: E501
+OPTIONS_RULE = """- Exactly 3 options, each at most 12 words. Exactly one is right. The other two must sound just as right to
+  someone who does not know the answer: each is a common misconception or a real behavior of something
+  similar. Never silly, never obviously wrong, no hints such as "always" or "never" only in the wrong ones.
+  Same length, tone and level of detail for all three, so the right one does not stand out.
+- Before answering, check each wrong option: if it could be true in some common case or version, change it or
+  make the question more exact. An expert must see only one right answer."""  # noqa: E501
 
 
 def _about(architecture: bool, technology: str, difficulty: str) -> str:
@@ -145,13 +160,12 @@ def choice_prompt(architecture: bool, russian: bool = False, technology: str = "
     else:
         where = "The question must make sense on its own, without the project's code."
         explain = "Explain the concept simply, then how it shows up in the file of <code>."
+    style = ("- Plain everyday words, no jargon without need. One idea only. "
+             "The question is at most 20 words." if architecture else TASK_RULE)
     return ("You help a person learn while they build a project with an AI agent.\n"
             "Make ONE multiple-choice question.\n"
-            + _about(architecture, technology, difficulty) + """
-- Plain everyday words, no jargon without need. One idea only. The question is at most 20 words.
-- """ + where + """
-- Exactly 3 options, each at most 12 words. One is right. The other two are mistakes a person could
-  really believe, not silly ones. Similar length for all three.
+            + _about(architecture, technology, difficulty) + "\n" + style + """
+- """ + where + "\n" + OPTIONS_RULE + """
 - "explanation": at most two short sentences. """ + explain + """
   Friendly and simple: it is read by someone who may have just answered wrong.
 - "quote": 1 to 4 consecutive lines copied exactly from <code> that show it. "" if no lines do.
@@ -480,9 +494,7 @@ Levels:
 Rules:
 - Skip trivia: symbols, colors, formatting, exact names or constant values. Do not repeat a question from
   <already_asked>, and prefer concepts not asked about yet.
-- Plain everyday words, no jargon without need. One idea only. A question is at most 20 words.
-- Exactly 3 options, each at most 12 words. One is right. The other two are mistakes a person could
-  really believe, not silly ones. Similar length for all three.
+""" + TASK_RULE + "\n" + OPTIONS_RULE + """
 - "explanation": at most two short sentences: why it is so, simply and friendly. It is read by someone who
   may have just answered wrong.
 - "concept": its short common name, as in a textbook index (e.g. "async/await"), not just the technology.

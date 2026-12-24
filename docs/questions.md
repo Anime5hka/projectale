@@ -10,8 +10,10 @@ Questions are about the technologies your project uses (React, FastAPI, SQLite a
 
 Projectale reads the imports in the file, plus `package.json`, `requirements.txt` and `pyproject.toml`, to see what your project is built with. Above the question you see what it's about, like **React · medium**.
 
-- **Easy**: what a thing is and what it's for. "What is `useState` for?"
-- **Medium**: what happens, or which way to use. "When does `useEffect` run again?"
+Questions are small problems, a bit like tiny LeetCode tasks: a situation or a line of code, and you say what happens. There are three answers and only one is right, but the other two are meant to sound just as good.
+
+- **Easy**: the main job of a thing, in the simplest case. "What does `[x * 2 for x in [1, 2, 3]]` return?"
+- **Medium**: what happens, or which way to use. "`count` is 0 and one click runs `setCount(count + 1)` twice. What's on the screen?"
 - **Hard**: trade-offs and typical bugs. "Why does the counter stop at 1?"
 
 Every technology starts at easy and moves on its own, so you can be on hard Python and easy React. Two sure right answers in a row take you one step up. A miss or "don't know" takes you one step down, and a guess changes nothing. 
