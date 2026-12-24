@@ -56,7 +56,7 @@
   {
     "id": "explain-it-back",
     "name": "Explain it back",
-    "how": "Explain in your own words how the part works and ask the AI to correct you.",
+    "how": "Explain in your own words how the part works and ask the AI to correct you. Or let it quiz you on the changes before you open a pull request.",
     "use_when": "The person accepts code or a design they may not understand."
   }
 ]

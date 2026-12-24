@@ -380,8 +380,8 @@
     "summary": "Before leaving it alone, define done, how it checks, what it may touch, what stops it and who approves.",
     "signs": "The person leaves for a long time with an open-ended instruction and returns to wrong work.",
     "source": "https://code.claude.com/docs/en/best-practices#let-claude-run-without-you",
-    "details": "While watching you correct mistakes quickly; unattended, a wrong assumption lasts for hours.",
-    "example": "'Done means tests pass. Don't push. Stop if you need a password.'",
+    "details": "While watching you correct mistakes quickly; unattended, a wrong assumption lasts for hours. In Claude Code, /goal keeps the work going until a condition holds; name a result its own output can show and a limit on turns.",
+    "example": "'/goal all tests in test/auth pass and no other test file is modified, or stop after 20 turns'. Or in words: 'Done means tests pass. Don't push. Stop if you need a password.'",
     "not_a_problem_when": "The person is watching the session."
   },
   {
@@ -581,6 +581,17 @@
     "details": "Mixing tasks splits attention and makes changes harder to review. A parked idea is not lost, and the current task stays focused.",
     "example": "'Note for later, don't do it now: the settings page loads slowly. Finish the export feature first.'",
     "not_a_problem_when": "The new information changes the current task itself; then steering it right away is correct."
+  },
+  {
+    "id": "ask-side-questions-separately",
+    "skill": "decomposition",
+    "name": "Ask side questions outside the conversation",
+    "summary": "Ask a quick question about the current work in a way that doesn't add to the conversation, such as /btw in Claude Code.",
+    "signs": "During a long task the person sends several short questions that don't change it ('what was that config file called?'), and each one stays in the history.",
+    "source": "https://code.claude.com/docs/en/interactive-mode#side-questions-with-%2Fbtw",
+    "details": "/btw sees the conversation, answers once and leaves no trace in the history, even while the AI is working. It has no tools, so it answers only from what the session already holds.",
+    "example": "'/btw why did we pick SQLite here?'",
+    "not_a_problem_when": "The question changes the task, needs the AI to read files or run something, or the tool has no such command. One or two short questions are fine."
   },
   {
     "id": "best-of-n",
@@ -812,6 +823,17 @@
     "details": "The AI cannot see who it is talking to and picks a default level, usually short and technical. Your level lets it explain what you need and skip what you know.",
     "example": "'I'm new to databases. Explain in simple words what you change in the storage and why, before you do it.'",
     "not_a_problem_when": "The person only wants the change made and does not need explanations."
+  },
+  {
+    "id": "write-the-key-part-yourself",
+    "skill": "task_setting",
+    "name": "Write the key part yourself",
+    "summary": "When you want to learn from the task, let the AI do the routine and leave you the few lines where a real decision is made.",
+    "signs": "The person says they want to learn or understand the topic, yet asks the AI for the whole solution, including the one decision the task was about.",
+    "source": "https://code.claude.com/docs/en/output-styles#learning",
+    "details": "Routine code teaches little; choosing how to handle an error or which data structure to use teaches a lot. In Claude Code the Learning output style does this: it marks the spot with TODO(human), says what to weigh and waits for your code.",
+    "example": "'Build the upload form, but leave validateFile() to me: put TODO(human) there, tell me what to weigh, and review what I write.'",
+    "not_a_problem_when": "The person only needs the result, the work is routine, or they never said they want to learn. Letting the AI write all the code is fine by itself."
   },
   {
     "id": "point-at-the-screenshot-detail",

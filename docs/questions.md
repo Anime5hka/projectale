@@ -59,4 +59,4 @@ A session that's already been reviewed isn't sent again. You just get its saved 
 
 Short messages are judged in context. A quick "fix it" right after the AI showed the error is fine, since everything it needs is already there. A gap only becomes a finding when it actually cost something in that session, like a redo or a wrong guess.
 
-Every finding comes with a practice from the documentation of Anthropic, OpenAI or Google. There are 82 of them in `projectale/techniques.json`, each with a link to its source.
+Every finding comes with a practice from the documentation of Anthropic, OpenAI or Google. There are 84 of them in `projectale/techniques.json`, each with a link to its source.

@@ -34,7 +34,7 @@ Projectale is a Claude Code plugin that teaches you from your own work. It asks 
 - **Plan.** With `/projectale plan on`, Claude first tells you how it understood the task.
 - **Repeat.** Missed questions come back later, timed by [FSRS](https://github.com/open-spaced-repetition), the algorithm built into Anki.
 
-Reviews rely on [82 practices](projectale/techniques.json) from the Anthropic, OpenAI and Google docs, each with a link to its source.
+Reviews rely on [84 practices](projectale/techniques.json) from the Anthropic, OpenAI and Google docs, each with a link to its source.
 
 `/projectale` opens the dashboard with your progress and what you know:
 

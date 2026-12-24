@@ -6,6 +6,10 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0 and v0.10.0 went out as GitHub releases. The othe
 
 ## [Unreleased]
 
+### Added
+
+- Two practices, 84 in total: write the key part yourself when you want to learn, and ask side questions outside the conversation. Two older entries now mention `/goal` and letting the AI quiz you before a pull request.
+
 ### Changed
 
 - Far fewer words in the README and on the dashboard pages.

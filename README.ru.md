@@ -34,7 +34,7 @@ Projectale — плагин для Claude Code, который учит на т�
 - **План.** После `/projectale plan on` Claude сначала пишет, как понял задачу.
 - **Повторение.** Вопросы с ошибкой возвращаются позже, время выбирает [FSRS](https://github.com/open-spaced-repetition), алгоритм из Anki.
 
-Разбор опирается на [82 практики](projectale/techniques.json) из документации Anthropic, OpenAI и Google, у каждой есть ссылка на источник.
+Разбор опирается на [84 практики](projectale/techniques.json) из документации Anthropic, OpenAI и Google, у каждой есть ссылка на источник.
 
 `/projectale` открывает дашборд с прогрессом и знаниями:
 
