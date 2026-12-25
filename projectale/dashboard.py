@@ -133,8 +133,17 @@ def session_link(session: Session) -> str:
     return f"/session?id={quote(session.id)}"
 
 
-def skill_key(skill: str) -> str:
-    return f"<span class='swatch {escape(skill)}'></span>"
+SHOWN = 5  # rows of a list on the progress page; the rest is one click away
+
+
+def rows(items: list[str]) -> str:
+    """A list of rows, the first ones open. One hidden row isn't worth a click, so it is shown."""
+    shown = len(items) if len(items) <= SHOWN + 1 else SHOWN
+    first, rest = ("".join(f"<li>{x}</li>" for x in part)
+                   for part in (items[:shown], items[shown:]))
+    return f"<ul class='rows'>{first}</ul>" + (
+        f"<details class='rest'><summary>{t('show_rest', count=len(items) - shown)}</summary>"
+        f"<ul class='rows'>{rest}</ul></details>" if rest else "")
 
 
 def next_step(pairs: list[tuple[Session, Report]]) -> str:
@@ -143,35 +152,31 @@ def next_step(pairs: list[tuple[Session, Report]]) -> str:
         if report.findings:
             finding = report.findings[0]
             x = techniques_by_id().get(finding.technique_id)
-            return (f"<section class='panel focus'><div><h2>{t('try_next')}</h2>"
+            return (f"<section class='focus'><h2>{t('try_next')}</h2>"
                     f"<h3>{escape(x.name if x else finding.technique_id)}</h3>"
                     f"<p>{escape(x.summary if x else '')}</p>"
+                    f"<div class='quote better' dir='auto'>{escape(finding.advice)}</div>"
                     f"<p class='from'>{t('from')} <a dir='auto' href='{session_link(session)}'>"
-                    f"{escape(session_name(session))}</a></p></div>"
-                    f"<div>{quoted(t('next_time'), finding.advice, 'better')}</div></section>")
+                    f"{escape(session_name(session))}</a></p></section>")
     return ""
 
 
 def session_list(pairs: list[tuple[Session, Report]], chart: str = "") -> str:
-    """Newest first. One mark per finding, colored by skill, so sessions can be compared."""
+    """Newest first."""
     totals = {s: sum(f.skill == s for _, r in pairs for f in r.findings) for s in SKILLS}
-    legend = "".join(f"<li>{skill_key(s)}{skill_name(s)} <b>{totals[s]}</b></li>" for s in SKILLS)
-    rows = []
-    for session, report in reversed(pairs):
-        marks = "".join(
-            f"<i class='{escape(f.skill)}' title='{skill_name(f.skill)}'></i>"
-            for f in sorted(report.findings, key=lambda f: f.skill))
-        rows.append(
-            f"<li><a href='{session_link(session)}'>"
-            f"<span class='name' dir='auto'>{escape(session_name(session))}</span>"
-            f"<time>{escape(session.started_at[:10])}</time>"
-            f"<span class='marks' aria-hidden='true'>{marks}</span>"
-            f"<span class='count'>{count(len(report.findings), 'finding')}</span></a></li>")
-    return f"<ul class='legend'>{legend}</ul>{chart}<ul class='sessions panel'>{''.join(rows)}</ul>"
+    # The squares are the key to the columns, so without them they would mean nothing.
+    legend = "".join((f"<li><span class='swatch {s}'></span>" if chart else "<li>")
+                     + f"{skill_name(s)} <b>{totals[s]}</b></li>" for s in SKILLS)
+    return f"<ul class='legend'>{legend}</ul>{chart}" + rows([
+        f"<a class='row' href='{session_link(session)}'>"
+        f"<span class='name' dir='auto'>{escape(session_name(session))}</span>"
+        f"<time>{escape(session.started_at[:10])}</time>"
+        f"<span class='count'>{count(len(report.findings), 'finding')}</span></a>"
+        for session, report in reversed(pairs)])
 
 
 CHART_SESSIONS = 20  # the latest ones: more would make the columns too thin to read
-CHART_HEIGHT, BAR, GAP, LEFT, TOP, BOTTOM, PLOT = 140, 20, 2, 28, 8, 22, 760
+CHART_HEIGHT, BAR, GAP, LEFT, TOP, BOTTOM, PLOT = 140, 20, 2, 28, 8, 26, 760
 
 
 def findings_chart(pairs: list[tuple[Session, Report]]) -> str:
@@ -204,8 +209,10 @@ def findings_chart(pairs: list[tuple[Session, Report]]) -> str:
                 y -= n * unit
                 segments.append(f"<rect class='seg {skill}' x='{x:.1f}' y='{y:.1f}'"
                                 f" width='{BAR}' height='{height:.1f}'/>")
-        label = (f"{session_name(session)} · {session.started_at[:10]}"
-                 f" · {count(sum(column), 'finding')}")
+        # Read out in full: the colors say nothing to a screen reader.
+        label = (f"{session_name(session)}, {session.started_at[:10]}: "
+                 + (", ".join(f"{skill_name(s)} {n}" for s, n in zip(SKILLS, column) if n)
+                    or count(0, "finding")))
         parts.append(
             f"<a class='bar' href='{session_link(session)}'"
             f" data-title='{escape(session_name(session))}'"
@@ -216,9 +223,9 @@ def findings_chart(pairs: list[tuple[Session, Report]]) -> str:
             f" height='{CHART_HEIGHT}'/>"
             + "".join(segments) + "</a>")
     first, last = pairs[0][0].started_at[:10], pairs[-1][0].started_at[:10]
-    parts.append(f"<text class='tick' x='{LEFT}' y='{base + 16}'>{escape(first)}</text>")
+    parts.append(f"<text class='tick' x='{LEFT}' y='{base + 20}'>{escape(first)}</text>")
     if last != first:  # sessions of one day: one date is enough
-        parts.append(f"<text class='tick' x='{width}' y='{base + 16}' text-anchor='end'>"
+        parts.append(f"<text class='tick' x='{width}' y='{base + 20}' text-anchor='end'>"
                      f"{escape(last)}</text>")
     names = "|".join(skill_name(s) for s in SKILLS)
     return (f"<figure class='chart' data-skills='{names}' data-skill-keys='{'|'.join(SKILLS)}'>"
@@ -232,21 +239,19 @@ def since_text(sessions: int) -> str:
     return t("sessions_ago", count=count(sessions, "session_ago"))
 
 
-def technique_table(pairs: list[tuple[Session, Report]]) -> str:
+def technique_list(pairs: list[tuple[Session, Report]]) -> str:
     status = technique_status(pairs)
     if not status:
         return f"<p class='muted'>{t('none_flagged')}</p>"
     techniques = techniques_by_id()
-    rows = "".join(
-        f"<tr><td>{escape(techniques[i].name if i in techniques else i)}</td>"
-        f"<td class='number'>{times}</td><td class='number'>{since_text(since)}</td></tr>"
+    return rows([
+        f"<a class='row' href='/techniques#{technique_anchor(i)}'>"
+        f"<span class='name'>{escape(techniques[i].name if i in techniques else i)}</span>"
+        f"<span class='when'>{since_text(since)}</span>"
+        f"<span class='count'>{t('flagged_times', count=times)}</span></a>"
         # Most recent first, then most frequent.
-        for i, (times, since) in sorted(status.items(), key=lambda item: (item[1][1], -item[1][0])))
-    return ("<section class='panel'><div class='scroll'><table>"
-            f"<tr><th scope='col'>{t('col_technique')}</th>"
-            f"<th class='number' scope='col'>{t('col_times')}</th>"
-            f"<th class='number' scope='col'>{t('col_last')}</th></tr>"
-            f"{rows}</table></div></section>")
+        for i, (times, since) in sorted(status.items(),
+                                        key=lambda item: (item[1][1], -item[1][0]))])
 
 
 def exercise_section(db: Storage, project: str | None = None) -> str:
@@ -255,20 +260,19 @@ def exercise_section(db: Storage, project: str | None = None) -> str:
         return (f"<h2>{t('exercises')}</h2><p class='muted'>"
                 + t("exercises_empty", link=f"<a href='/quiz'>{t('nav_quiz')}</a>") + "</p>")
     good = sum(e.verdict == "good" for e in done)
-    cards = "".join(
-        "<details><summary>"
+    cards = rows([
+        f"<details><summary class='row'><span class='name' dir='auto'>{escape(e.question)}</span>"
+        f"<span class='file'>{escape(e.file)}</span><span class='count'>"
         + (t('verdict_' + e.verdict) if e.verdict in ('good', 'partial', 'guessed', 'missed')
            else escape(e.verdict))
-        + f" · {escape(e.file)} · <span dir='auto'>{escape(e.question)}</span></summary>"
-          f"{quoted(t('your_answer_label'), e.answer)}"
+        + f"</span></summary>{quoted(t('your_answer_label'), e.answer)}"
           f"<p dir='auto'>{escape(e.feedback)}</p></details>"
-        for e in done[:20])
+        for e in done[:20]])
     again_right, again = db.repeat_score(project)
     score = t("ex_score", good=good, count=len(done))
     if again:
         score += t("ex_repeat", right=again_right, count=again)
-    return (f"<h2>{t('exercises')}</h2><section class='panel'>"
-            f"<p class='label' style='margin-top:0'>{score}</p>{cards}</section>")
+    return f"<h2>{t('exercises')}</h2><p class='muted'>{score}</p>{cards}"
 
 
 def technique_anchor(technique_id: str) -> str:
@@ -284,17 +288,18 @@ def techniques_page(db: Storage) -> str:
         items = []
         for x in (x for x in techniques if x.skill == skill):
             times = status.get(x.id, (0, 0))[0]
-            flagged = (f"<span class='chip'>{t('flagged_times', count=times)}</span>"
+            flagged = (f"<span class='count'>{t('flagged_times', count=times)}</span>"
                        if times else "")
             items.append(
                 f"<details id='{technique_anchor(x.id)}'>"
-                f"<summary>{escape(x.name)} {flagged}</summary>"
+                f"<summary class='row'><span class='name'>{escape(x.name)}</span>"
+                f"{flagged}</summary>"
                 f"<p>{escape(x.summary)}</p>"
                 f"<p class='label'>{escape(x.details)}</p>{quoted(t('example'), x.example)}"
                 f"<p><a href='{escape(x.source)}' target='_blank' rel='noreferrer'>"
                 f"{t('read_source')}</a></p></details>")
         sections.append(f"<div data-skill='{skill}' data-name='{skill_name(skill)}'>"
-                        f"<h2>{skill_key(skill)}{skill_name(skill)}</h2>"
+                        f"<h2>{skill_name(skill)}</h2>"
                         f"<section class='panel library'>{''.join(items)}</section></div>")
     return page(t("nav_techniques"), "".join(sections), "/techniques",
                 t("practices_count", count=count(len(techniques), "practice")))
@@ -345,16 +350,15 @@ def unsaid_section(sessions: list[Session]) -> str:
     ranked = sorted(counts, key=lambda kind: (kind == "other", -counts[kind], order.index(kind)))
     shown = ranked[:UNSAID_SHOWN]
     techniques = techniques_by_id()
-    rows = []
+    items = []
     for kind in shown:
         tid = assumptions.BUCKETS[kind][0]
         name = techniques[tid].name if tid in techniques else tid
-        rows.append(f"<li><b class='number'>{counts[kind]}</b> {t('unsaid_' + kind)}"
-                    f" <span class='muted'>·</span>"
-                    f" <a href='/techniques#{technique_anchor(tid)}'>{escape(name)}</a></li>")
+        items.append(f"<li><b class='number'>{counts[kind]}</b> {t('unsaid_' + kind)}"
+                     f" <a href='/techniques#{technique_anchor(tid)}'>{escape(name)}</a></li>")
     return (f"<section class='panel unsaid'><h2>{t('unsaid_title')}</h2>"
             f"<p class='muted'>{t('unsaid_how', count=blocks)}</p>"
-            f"<ul>{''.join(rows)}</ul></section>")
+            f"<ul>{''.join(items)}</ul></section>")
 
 
 def index_page(db: Storage, project: str | None = None, start: str | None = None, read=None) -> str:
@@ -374,14 +378,13 @@ def index_page(db: Storage, project: str | None = None, start: str | None = None
     ratings = {key: value for key, value in db.get_ratings().items() if key[0] in ids}
     if ratings:
         totals[t("confirmed")] = f"{sum(ratings.values())}/{len(ratings)}"
-    stats = "".join(f"<div><dt>{name}</dt><dd>{value}</dd></div>"
-                    for name, value in totals.items() if value)
-    body = (f"{project_filter(every, project)}<dl class='totals'>{stats}</dl>{NEW_SESSIONS}"
+    stats = ", ".join(f"{value} {name}" for name, value in totals.items() if value)
+    body = (f"{project_filter(every, project)}{NEW_SESSIONS}"
             f"{next_step(pairs)}<div class='pair'>{unsaid}{weak_concepts(db)}</div>"
             f"<h2>{t('sessions')}</h2>{session_list(pairs, findings_chart(pairs))}"
-            f"<h2>{t('techniques')}</h2>{technique_table(pairs)}"
+            f"<h2>{t('techniques')}</h2>{technique_list(pairs)}"
             f"{exercise_section(db, project)}")
-    return page(t("your_progress"), body, "/")
+    return page(t("your_progress"), body, "/", stats)
 
 
 def concept_id(number: int) -> str:
@@ -467,7 +470,8 @@ def knowledge_graph(items: list) -> str:
                      f"{text}{escape(name)}</text></a>")
     left, top = min(xs) - 190, min(ys) - 40
     width, height = max(xs) - min(xs) + 380, max(ys) - min(ys) + 90
-    legend = "".join(f"<li>{level_key(level)}{t('level_' + level)}</li>"
+    legend = "".join(f"<li>{level_key(level)}{t('level_' + level)}"
+                     f" <b>{sum(c.level == level for c in items)}</b></li>"
                      for level in knowledge.LEVELS)
     return (f"<ul class='legend'>{legend}<li>{t('graph_size')}</li>"
             f"<li><i class='dash' aria-hidden='true'></i>{t('graph_same_file')}</li></ul>"
@@ -513,10 +517,7 @@ def knowledge_page(db: Storage) -> str:
         return page(t("nav_knowledge"), sure_but_wrong(db) + "<p class='muted'>"
                     + t("knowledge_empty", link=f"<a href='/quiz'>{t('nav_quiz')}</a>") + "</p>",
                     "/knowledge")
-    totals = "".join(f"<div><dt>{t('level_' + level)}</dt>"
-                     f"<dd>{sum(c.level == level for c in items)}</dd></div>"
-                     for level in knowledge.LEVELS)
-    body = (f"<dl class='totals'>{totals}</dl>{sure_but_wrong(db)}{knowledge_graph(items)}"
+    body = (f"{sure_but_wrong(db)}{knowledge_graph(items)}"
             f"<h2>{t('concepts_weak_first')}</h2><p class='muted'>{t('knowledge_how')}</p>"
             f"{concept_table(items)}{profile_form(db)}")
     return page(t("nav_knowledge"), body, "/knowledge", t("knowledge_subtitle"))
@@ -564,7 +565,7 @@ def sure_but_wrong(db: Storage) -> str:
     if not rows:
         return ""
     items = "".join(f"<li><span dir='auto'>{escape(question)}</span>"
-                    f" <span class='muted'>{escape(file)}</span></li>"
+                    f" <span class='file'>{escape(file)}</span></li>"
                     for question, file, _ in rows)
     return (f"<section class='panel sure-wrong'><h2>{t('sure_wrong_title')}</h2>"
             f"<p class='muted'>{t('sure_wrong_how')}</p><ul>{items}</ul></section>")
@@ -601,7 +602,7 @@ def finding_card(session: Session, finding, techniques: dict, rating: bool | Non
                  choice: int) -> str:
     x = techniques.get(finding.technique_id)
     title = escape(x.name if x else finding.technique_id)
-    source = (f" · <a href='{escape(x.source)}' target='_blank' rel='noreferrer'>{t('source')}</a>"
+    source = (f" <a href='{escape(x.source)}' target='_blank' rel='noreferrer'>{t('source')}</a>"
               if x else "")
     # The script adds rating buttons from these.
     rate = (f" data-session='{escape(session.id)}' data-index='{finding.message_index}'"
@@ -609,7 +610,7 @@ def finding_card(session: Session, finding, techniques: dict, rating: bool | Non
             f" data-correct='{'' if rating is None else 'yes' if rating else 'no'}'"
             f" data-choice='{choice}' data-versions='{2 if finding.alternative else 1}'")
     return (f"<article class='panel finding'{rate}><h3>{title}</h3>"
-            f"<p class='meta'>{skill_key(finding.skill)}{skill_name(finding.skill)}{source}</p>"
+            f"<p class='meta'>{skill_name(finding.skill)}{source}</p>"
             f"{quoted(t('you_wrote_label'), prompt_at(session, finding.message_index))}"
             f"<p dir='auto'>{escape(finding.problem)}</p>"
             + quoted(t('next_time_v1') if finding.alternative else t('next_time'), finding.advice,
@@ -653,7 +654,7 @@ def quiz_page(projects: list[str], chosen: str | None) -> str:
     if not projects:
         return page(t("quiz_title"), f"<p class='muted'>{t('quiz_no_projects')}</p>", "/quiz")
     options = "".join(f"<option value='{escape(p)}'{' selected' if p == chosen else ''}>"
-                      f"{escape(Path(p).name or p)} · {escape(p)}</option>" for p in projects)
+                      f"{escape(Path(p).name or p)} ({escape(p)})</option>" for p in projects)
     body = ("<section class='panel quiz-start'>"
             f"<label class='label' for='project'>{t('quiz_project')}</label>"
             f"<select id='project'>{options}</select>"

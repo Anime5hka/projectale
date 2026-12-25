@@ -54,7 +54,7 @@ projectale/
   llm.py           — вызывает `claude -p`
   storage.py       — локальное хранилище SQLite
   dashboard.py     — локальный сайт (dashboard.css, dashboard.js, logo.svg)
-  fonts/           — Source Sans 3, JetBrains Mono и цифры Besley (OFL) для локального сайта
+  fonts/           — Source Sans 3 и JetBrains Mono (OFL) для локального сайта
   browser_analysis.py — разбирает сессии из дашборда в фоне
   i18n.py          — тексты на английском и русском
   knowledge.py     — уровень знания по каждому понятию и раскладка графа знаний

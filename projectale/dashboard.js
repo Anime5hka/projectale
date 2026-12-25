@@ -285,6 +285,11 @@ if (area && token) {
   const TOTAL = 3;
   const select = document.getElementById("project");
   const start = element("button", "primary", area.dataset.start);
+  // During a round the page is only the question: its number stands where the subtitle was.
+  const setup = document.querySelector(".quiz-start");
+  const subtitle = document.querySelector(".subtitle");
+  const intro = subtitle.textContent;
+  subtitle.setAttribute("role", "status");
   let number = 0;
   let right = 0;
   let onKey = null;
@@ -299,7 +304,14 @@ if (area && token) {
 
   const show = (...nodes) => {
     onKey = null;
+    setup.hidden = true;
+    subtitle.textContent = text.questionOf(number, TOTAL);
     area.replaceChildren(...nodes);
+  };
+  const showWithSetup = (...nodes) => {
+    show(...nodes);
+    setup.hidden = false;
+    subtitle.textContent = intro;
   };
 
   const failure = (message) => {
@@ -308,14 +320,14 @@ if (area && token) {
     again.addEventListener("click", ask);
     const panel = element("section", "panel", null);
     panel.append(element("p", "error-text", message), again);
-    show(panel);
+    showWithSetup(panel);
     again.focus();
   };
 
   async function ask() {
     const waiting = element("section", "panel quiz-card", null);
     const status = element("p", "muted", text.making + "…");
-    waiting.append(header(null), status);
+    waiting.append(status);
     show(waiting);
     const begun = Date.now();
     const clock = setInterval(() => {
@@ -329,7 +341,7 @@ if (area && token) {
         clearInterval(clock);
         const yes = await askConsent(select.value, reply, (panel) => show(panel));
         if (yes === null) return failure(text.lost);
-        return yes ? ask() : area.replaceChildren(start);
+        return yes ? ask() : showWithSetup(start);
       }
       while (reply.status === "working") {
         await new Promise((done) => setTimeout(done, 1500));
@@ -344,22 +356,14 @@ if (area && token) {
     }
   }
 
-  // The round's place on top: QUESTION 2 OF 3, a bar of steps, the file asked about.
-  function header(card) {
-    const head = element("div", "quiz-head", null);
-    head.append(element("span", "step", text.questionOf(number, TOTAL)));
-    const bar = element("div", "steps", null);
-    bar.setAttribute("aria-hidden", "true");
-    for (let n = 1; n <= TOTAL; n += 1) bar.append(element("i", n <= number ? "done" : "", null));
-    head.append(bar);
-    if (card) {
-      head.append(element("span", "file", card.file));
-      if (card.technology) {
-        head.append(element("span", "chip", `${card.technology} · ${text.difficulty[card.difficulty]}`));
-      }
-      if (card.review) head.append(element("span", "chip", text.again));
-    }
-    return head;
+  // What the question is about, under its words.
+  function about(card) {
+    const line = element("p", "about", null);
+    line.append(element("span", "file", card.file));
+    const more = card.technology ? [card.technology, text.difficulty[card.difficulty]] : [];
+    if (card.review) more.push(text.again);
+    if (more.length) line.append(element("span", "", more.join(", ")));
+    return line;
   }
 
   function showCard(id, card) {
@@ -386,13 +390,13 @@ if (area && token) {
       const words = withCode("p", "hint", `${text.hint}: ${card.hint}`);
       words.dir = "auto";
       words.setAttribute("role", "status");
-      question.after(words);
+      list.before(words);
       const focused = document.activeElement === more;
       more.remove();
       if (focused) buttons[0].focus();
     };
     more.addEventListener("click", openHint);
-    panel.append(header(card), question, list, ...(card.hint ? [more] : []),
+    panel.append(question, about(card), list, ...(card.hint ? [more] : []),
       element("p", "muted keys", text.keys(buttons.length, card.hint)));
     show(panel);
     onKey = (key) => {
@@ -477,9 +481,10 @@ if (area && token) {
     const more = element("button", "primary", text.more);
     more.type = "button";
     more.addEventListener("click", begin);
-    panel.append(title, element("p", "score", text.score(right, TOTAL)), list,
+    panel.append(title, list,
       element("p", "muted", back ? text.comeBack(back) : allGood ? text.allKnown : ""), more);
     show(panel);
+    subtitle.textContent = text.score(right, TOTAL);
     more.focus();
   }
 
@@ -554,10 +559,10 @@ if (newArea && token) {
       const about = element("div", "", null);
       const name = element("strong", "", item.name);
       name.dir = "auto";
-      const titles = element("p", "muted", item.titles.join(" · "));
+      const titles = element("p", "muted", item.titles.join(", "));
       titles.dir = "auto";
-      about.append(name, " · ", text.newCount(item.count), titles);
-      const button = element("button", "primary", text.review);
+      about.append(name, element("span", "count", text.newCount(item.count)), titles);
+      const button = element("button", "", text.review);
       button.type = "button";
       button.addEventListener("click", () => review(item.project, row));
       row.append(about, button);

@@ -15,7 +15,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0 and v0.10.0 went out as GitHub releases. The othe
 
 ### Changed
 
-- The dashboard looks like the [site](https://anime5hka.github.io/projectale/) now: the same type, thin lines instead of cards, three colors. The fonts come with the program, so the pages still work offline.
+- The dashboard looks like the [site](https://anime5hka.github.io/projectale/) now: the same type and three colors, space instead of cards. Long lists show five rows and open on a click, and during a round the page holds only the question. The fonts come with the program, so the pages still work offline.
 - The dashboard is dark by default and no longer follows the system. The button at the bottom switches to light, and it's remembered.
 - Ten similar practices were folded into others, like "trace one flow" into "understand unfamiliar code before changing it", so the base holds 84 as before. What they looked for moved along, and so do your old findings. Ten entries got a line more, for example on asking for several possible causes of a bug.
 - Far fewer words in the README and on the dashboard pages. The docs are rewritten to say what happens and where the limits are, and they now list every key.

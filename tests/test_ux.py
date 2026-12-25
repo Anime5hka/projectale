@@ -19,6 +19,7 @@ from projectale.dashboard import (
     index_page,
     knowledge_page,
     make_server,
+    rows,
     session_page,
     techniques_page,
 )
@@ -50,9 +51,16 @@ class LanguageTest(unittest.TestCase):
                                   [Tip(0, "x", "why", "example")]))
             html = index_page(db)
             db.close()
-        for pair in ("<dt>сессия разобрана</dt><dd>1</dd>", "<dt>замечание</dt><dd>1</dd>",
-                     "<dt>идея</dt><dd>1</dd>"):
-            self.assertIn(pair, html)
+        self.assertIn("<p class='subtitle'>1 сессия разобрана, 1 замечание, 1 идея</p>", html)
+
+    def test_long_lists_show_five_rows_and_keep_the_rest(self):
+        with mock.patch.object(i18n, "LANG", "ru"):
+            html = rows([str(n) for n in range(12)])
+            self.assertEqual(rows(["a"] * 6).count("<li>a</li>"), 6)  # one more is not hidden
+            self.assertNotIn("<details", rows(["a"] * 6))
+        shown, rest = html.split("<details class='rest'>")
+        self.assertEqual((shown.count("<li>"), rest.count("<li>")), (5, 7))
+        self.assertIn("<summary>Ещё 7</summary>", rest)
 
     def test_every_string_has_both_languages(self):
         for key, pair in i18n.STRINGS.items():
@@ -101,7 +109,7 @@ class LanguageTest(unittest.TestCase):
     def test_header_keeps_room_when_the_nav_wraps(self):
         # on a phone the nav wraps to two lines and the brand touched the top of the screen
         css = Path(i18n.__file__).with_name("dashboard.css").read_text(encoding="utf-8")
-        self.assertRegex(css, r"\.top \{[^}]*padding-block: 0\.5rem;")
+        self.assertRegex(css, r"\.top \{[^}]*padding-block: 1\.25rem;")
 
     def test_dark_unless_light_was_chosen(self):
         css = Path(i18n.__file__).with_name("dashboard.css").read_text(encoding="utf-8")
@@ -133,7 +141,8 @@ class LanguageTest(unittest.TestCase):
                 for font in fonts:
                     self.assertTrue(font.startswith("/fonts/"), font)
                     self.assertEqual(urlopen(base + font).read(4), b"wOF2")
-                for other in ("/fonts/", "/fonts/besley-LICENSE.txt", "/fonts/../storage.py"):
+                for other in ("/fonts/", "/fonts/jetbrains-mono-LICENSE.txt",
+                              "/fonts/../storage.py"):
                     with self.assertRaises(HTTPError) as error:
                         urlopen(base + other)
                     self.assertEqual(error.exception.code, 404)
@@ -145,7 +154,8 @@ class LanguageTest(unittest.TestCase):
     def test_worth_repeating_does_not_touch_the_copy_button(self):
         # with no reports yet the panel came right under the "Copy prompt" button
         css = Path(i18n.__file__).with_name("dashboard.css").read_text(encoding="utf-8")
-        self.assertRegex(css, r"\.weak-concepts \{[^}]*margin-top: 1rem;")
+        self.assertRegex(css, r"\nh2 \{ margin: 4rem 0")
+        self.assertNotIn(".weak-concepts h2", css)
 
 
 class NewSessionTest(unittest.TestCase):

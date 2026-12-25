@@ -172,7 +172,7 @@ class KnowledgePageTest(unittest.TestCase):
     def test_names_of_a_small_area_stay_level(self):
         for n in range(3):
             answer(self.db, "/p", "a.py", f"concept {n}", "Python", "good", 1 + n)
-        self.assertNotIn("rotate(", knowledge_page(self.db))
+        self.assertNotIn("<text transform='rotate(", knowledge_page(self.db))
 
     def test_area_name_is_on_the_side_away_from_its_concepts(self):
         # under the hub it sat on the line to a concept below it
