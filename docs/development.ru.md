@@ -54,10 +54,11 @@ projectale/
   llm.py           — вызывает `claude -p`
   storage.py       — локальное хранилище SQLite
   dashboard.py     — локальный сайт (dashboard.css, dashboard.js, logo.svg)
-  fonts/           — Source Sans 3 и JetBrains Mono (OFL) для локального сайта
+  graph.js         — рисует карту знаний на холсте (canvas) по строкам таблицы под ней
+  fonts/           — Geologica и JetBrains Mono (OFL) для локального сайта
   browser_analysis.py — разбирает сессии из дашборда в фоне
   i18n.py          — тексты на английском и русском
-  knowledge.py     — уровень знания по каждому понятию и раскладка графа знаний
+  knowledge.py     — уровень знания по каждому понятию и какие понятия связаны на карте
   __main__.py      — команды
 .claude-plugin/    — манифест плагина и маркетплейс, где он опубликован
 hooks/             — хуки плагина: вопросы над строкой ввода, команды /projectale, режим плана

@@ -157,6 +157,15 @@ class LanguageTest(unittest.TestCase):
                 server.shutdown()
                 server.server_close()
 
+    def test_every_file_of_the_pages_is_in_the_package(self):
+        # graph.js was missing there: installed with pip, the Knowledge page had no map
+        root = Path(i18n.__file__).parent
+        listed = re.search(r"^projectale = \[(.*?)\]", (root.parent / "pyproject.toml").read_text(
+            encoding="utf-8"), re.M | re.S)[1]
+        for path in root.iterdir():
+            if path.is_file() and path.suffix not in (".py", ".pyc"):
+                self.assertIn(f'"{path.name}"', listed)
+
     def test_fonts_come_from_this_computer(self):
         # the pages work with no internet, and nobody learns that they were opened
         css = Path(i18n.__file__).with_name("dashboard.css").read_text(encoding="utf-8")

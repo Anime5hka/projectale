@@ -44,11 +44,12 @@ The plugin is a thin layer. It starts the program from the plugin folder and sho
 | `projectale/quiz.py` | Picks the file to ask about and makes the next question ahead |
 | `projectale/profile.py` | `profile.json`: the person's level, known concepts and gaps in each technology; questions are made from it |
 | `projectale/technologies.py` | Finds the technologies a file uses and how hard the next question is |
+| `projectale/knowledge.py` | Level of every concept from the answers, and which concepts are connected on the map |
 | `projectale/review.py` | Missed questions come back on the day FSRS picks |
 | `projectale/_vendor/` | Copied libraries (FSRS). Don't edit them |
 | `projectale/llm.py` | Runs `claude -p` and turns its failures into plain messages |
 | `projectale/storage.py` | SQLite storage; `config.py` says where it lives |
-| `projectale/dashboard.py` | Local website (`dashboard.css`, `dashboard.js`, `logo.svg`, `fonts/`), in the look of the promo site; `browser_analysis.py` reviews from it |
+| `projectale/dashboard.py` | Local website (`dashboard.css`, `dashboard.js`, `logo.svg`, `fonts/`; `graph.js` draws the knowledge map), in the look of the promo site; `browser_analysis.py` reviews from it |
 | `projectale/i18n.py` | English and Russian texts of the program |
 | `hooks/register.tsx` | The Claude Code plugin: questions above the prompt, `/projectale` commands |
 | `.claude-plugin/plugin.json` | Plugin manifest; `marketplace.json` next to it lists the plugin |

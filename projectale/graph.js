@@ -1,0 +1,541 @@
+// The map on /knowledge. It reads the concepts from the table under it, which stays its text version.
+// Every concept is a point of light: what is known well lights up the ground around it, a gap stays
+// dark. A line leads to the concept of the same area that was asked about earlier.
+
+const map = document.querySelector(".map");
+const canvas = map.querySelector("canvas");
+const ctx = canvas.getContext("2d");
+const card = map.querySelector(".map-card");
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const LIGHT = { weak: 0, learning: 0.05, strong: 0.105 }; // of one concept
+const GLOW = 190; // how far the light reaches
+const LINE = 74; // length of a line at rest
+const NAME = 12.5; // px on the screen, whatever the zoom
+const CLOSE = 0.8; // the zoom from which every concept may show its name
+const NEAREST = 5;
+const SLOP = 4; // px the pointer may move and still click
+
+const nodes = [...document.querySelectorAll("tr[data-level]")].map((row) => ({
+  row,
+  id: row.id,
+  name: row.cells[0].textContent,
+  level: row.dataset.level,
+  area: row.dataset.area,
+  r: 1.7 + 0.55 * Math.sqrt(Math.min(Number(row.dataset.answers), 9)),
+  near: new Set(),
+  x: 0, y: 0, vx: 0, vy: 0,
+  lit: 1, // 0.25 when something else is looked at
+  shown: 0, // of its name
+  first: row.dataset.first,
+}));
+const byId = new Map(nodes.map((n) => [n.id, n]));
+const links = []; // from the earlier concept to the later one
+for (const b of nodes) {
+  const a = byId.get(b.row.dataset.after);
+  if (a) links.push([a, b]);
+  for (const id of b.row.dataset.links.split(" ").filter(Boolean)) {
+    b.near.add(byId.get(id));
+    byId.get(id).near.add(b);
+  }
+}
+// In the order they were first asked about: the lights come on in it.
+[...nodes].sort((a, b) => (a.first < b.first ? -1 : 1))
+  .forEach((n, i) => { n.turn = i / nodes.length; });
+const areas = [...new Set(nodes.map((n) => n.area))].map((name) => {
+  const own = nodes.filter((n) => n.area === name);
+  return { name, title: own[0].row.dataset.areaName, nodes: own };
+}).sort((a, b) => b.nodes.length - a.nodes.length || (a.name < b.name ? -1 : 1));
+
+// --- Places. No randomness: the same answers always give the same map on the same screen.
+
+const shape = Math.min(2.4, Math.max(0.6, canvas.clientWidth / (canvas.clientHeight || 1)));
+
+const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+areas.forEach((area, i) => {
+  const far = 150 * Math.sqrt(i);
+  area.x = far * shape * Math.cos(i * GOLDEN);
+  area.y = far * Math.sin(i * GOLDEN);
+  area.nodes.forEach((n, k) => {
+    n.x = area.x + 30 * Math.sqrt(k) * Math.cos(k * GOLDEN + i);
+    n.y = area.y + 30 * Math.sqrt(k) * Math.sin(k * GOLDEN + i);
+  });
+});
+
+function step(heat) {
+  for (const area of areas) {
+    area.x = area.nodes.reduce((sum, n) => sum + n.x, 0) / area.nodes.length;
+    area.y = area.nodes.reduce((sum, n) => sum + n.y, 0) / area.nodes.length;
+    for (const n of area.nodes) {
+      n.vx += ((area.x - n.x) * 0.012 - n.x * 0.013 / shape) * heat;
+      n.vy += ((area.y - n.y) * 0.012 - n.y * 0.013 * shape) * heat;
+    }
+  }
+  for (const [a, b] of links) {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const far = Math.hypot(dx, dy) || 1;
+    const pull = (far - LINE) / far * 0.22 * heat;
+    a.vx += dx * pull; a.vy += dy * pull;
+    b.vx -= dx * pull; b.vy -= dy * pull;
+  }
+  for (let i = 0; i < nodes.length; i++) {
+    const a = nodes[i];
+    for (let j = i + 1; j < nodes.length; j++) {
+      const b = nodes[j];
+      const dx = b.x - a.x || 0.1, dy = b.y - a.y;
+      const far = Math.max(100, dx * dx + dy * dy);
+      if (far > 78000) continue;
+      const push = (a.area === b.area ? 250 : 400) / far * heat;
+      a.vx -= dx * push; a.vy -= dy * push;
+      b.vx += dx * push; b.vy += dy * push;
+    }
+  }
+  for (const n of nodes) {
+    if (n === held) { n.vx = n.vy = 0; continue; }
+    n.x += n.vx; n.y += n.vy;
+    n.vx *= 0.6; n.vy *= 0.6;
+  }
+}
+
+let held = null; // the concept under the finger
+let heat = 0;
+for (let i = 0; i < 500; i++) step(Math.max(0.03, 1 - i / 400));
+
+let grown = calm ? 1 : 0; // the lights come on once, when the page opens
+/** How far the light of one concept has come on, 0 to 1. */
+const risen = (n) => Math.min(1, Math.max(0, (grown - n.turn * 0.7) / 0.3));
+
+// --- The camera and the names.
+
+let width = 0, height = 0;
+const camera = { x: 0, y: 0, zoom: 1 };
+const goal = { x: 0, y: 0, zoom: 1 };
+let look = {};
+let over = null, picked = null, wanted = "", level = "";
+
+const screenX = (x) => (x - camera.x) * camera.zoom + width / 2;
+const screenY = (y) => (y - camera.y) * camera.zoom + height / 2;
+const worldX = (x) => (x - width / 2) / camera.zoom + camera.x;
+const worldY = (y) => (y - height / 2) / camera.zoom + camera.y;
+
+function fit(now) {
+  const left = Math.min(...nodes.map((n) => n.x)), right = Math.max(...nodes.map((n) => n.x));
+  const top = Math.min(...nodes.map((n) => n.y)), bottom = Math.max(...nodes.map((n) => n.y));
+  goal.zoom = Math.min(1.7, (width - 2 * side()) / (right - left || 1),
+    (height - Math.min(150, height * 0.28)) / (bottom - top || 1));
+  goal.x = (left + right) / 2;
+  goal.y = (top + bottom) / 2 - 10 / goal.zoom;
+  if (now || calm) Object.assign(camera, goal);
+  wake();
+}
+
+function zoomAt(factor, x = width / 2, y = height / 2) {
+  const zoom = Math.min(5, Math.max(0.15, goal.zoom * factor));
+  // The point under the cursor stays under it.
+  const wx = (x - width / 2) / goal.zoom + goal.x, wy = (y - height / 2) / goal.zoom + goal.y;
+  goal.x = wx - (x - width / 2) / zoom;
+  goal.y = wy - (y - height / 2) / zoom;
+  goal.zoom = zoom;
+  wake();
+}
+
+function readLook() {
+  const css = getComputedStyle(map);
+  const v = (name) => css.getPropertyValue(name).trim();
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  look = {
+    page: v("--page"), text: v("--text"), muted: v("--muted"), known: v("--accent"), gap: v("--gap"),
+    font: css.fontFamily,
+  };
+  look.dark = rgb(look.page);
+  look.lit = rgb(look.known);
+}
+
+const NAME_SIZE = () => `400 ${NAME}px ${look.font}`;
+const AREA_SIZE = () => `400 ${width < 600 ? 12 : 13.5}px ${look.font}`;
+
+/** Which names fit: the areas first, then what's worth repeating, then what has more answers.
+ *  From afar only the areas are named. */
+let placedFor = "";
+function placeNames() {
+  const z = camera.zoom;
+  const key = `${z.toFixed(3)} ${width} ${heat > 0} ${over?.id} ${picked?.id} ${level} ${wanted}`;
+  if (key === placedFor && !held) return;
+  placedFor = key;
+  const taken = nodes.map((n) => {
+    const r = n.r * mark() + 3;
+    return [n.x * z - r, n.y * z - r, n.x * z + r, n.y * z + r, n];
+  });
+  const free = (b, own) => taken.every((t) => (own && t[4] === own)
+    || b[2] < t[0] || b[0] > t[2] || b[3] < t[1] || b[1] > t[3]);
+  ctx.font = AREA_SIZE();
+  for (const area of areas) {
+    const half = (area.wide ??= ctx.measureText(area.title).width) / 2 + 6;
+    const x = area.nodes.reduce((sum, n) => sum + n.x, 0) / area.nodes.length * z;
+    const top = Math.min(...area.nodes.map((n) => n.y)) * z - 14 - 12 * Math.min(1, z);
+    const under = Math.max(...area.nodes.map((n) => n.y)) * z + 26;
+    const line = [0, 7, 14, 21, 28].flatMap((far) => [top - far, under + far])
+      .find((y) => free([x - half, y - 13, x + half, y + 6]));
+    area.at = line === undefined ? null : [x / z, line / z];
+    if (area.at) taken.push([x - half, line - 13, x + half, line + 6]);
+  }
+  ctx.font = NAME_SIZE();
+  const center = over ?? picked;
+  const rank = { weak: 0, learning: 1, strong: 2 };
+  const first = (n) => (n === over || n === picked ? -2 : center?.near.has(n) ? -1 : 0);
+  // A name never reaches past the edge of the whole map.
+  const wall = side() - 6;
+  const left = Math.min(...nodes.map((n) => n.x)) * z - wall;
+  const right = Math.max(...nodes.map((n) => n.x)) * z + wall;
+  const inTurn = (a, b) => first(a) - first(b) || rank[a.level] - rank[b.level] || b.r - a.r;
+  for (const n of [...nodes].sort(inTurn)) {
+    const wide = (n.wide ??= ctx.measureText(n.name).width);
+    const r = n.r * mark() + (n === over || n === picked ? 11 : 7);
+    const x = n.x * z, y = n.y * z;
+    const asked = first(n) || ((level || wanted) && matches(n));
+    const sides = z >= CLOSE || asked
+      ? [[x - wide / 2, y + r + 9], [x + r, y + 4], [x - r - wide, y + 4], [x - wide / 2, y - r]] : [];
+    const side = sides.findIndex(([l, b]) => l > left && l + wide < right
+      && free([l - 7, b - 13, l + wide + 7, b + 6], n));
+    const found = sides[side] ?? (first(n) === -2 ? sides[0] : null);
+    if (n.side !== side) n.shown = Math.min(n.shown, 0.2);
+    n.side = side;
+    n.label = found && [found[0] - x, found[1] - y];
+    if (found) taken.push([found[0] - 7, found[1] - 13, found[0] + wide + 7, found[1] + 6]);
+  }
+}
+
+/** Marks grow slower than the map. */
+const mark = () => Math.min(2, Math.max(0.75, camera.zoom ** 0.5));
+/** Names keep their size on the screen, so the space for them at the sides does too. */
+const side = () => Math.min(140, width * 0.16);
+
+// --- Drawing. One loop, asleep while nothing moves.
+
+/** A ring: worth repeating. A dot: learning. A bigger dot in its light: known well. */
+function drawMark(n) {
+  const r = n.r * mark() * (n.level === "strong" ? 1.15 : 1), x = screenX(n.x), y = screenY(n.y);
+  ctx.globalAlpha = n.lit * risen(n);
+  ctx.beginPath();
+  if (n.level === "weak") {
+    ctx.fillStyle = look.page; // the line ends at the ring
+    ctx.arc(x, y, r + 0.9, 0, 7); ctx.fill();
+    ctx.strokeStyle = look.gap;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = n.level === "strong" ? look.text : look.known;
+    ctx.arc(x, y, r, 0, 7); ctx.fill();
+  }
+  if (n === picked || n === over) {
+    ctx.strokeStyle = look.text;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(x, y, r + 6, 0, 7); ctx.stroke();
+  }
+}
+
+const matches = (n) => (!level || n.level === level)
+  && (!wanted || `${n.name} ${n.row.dataset.areaName}`.toLowerCase().includes(wanted));
+
+// The light has no sharp edges, so it is counted for cells of CELL pixels and stretched. Counted,
+// not painted: many almost transparent layers on top of each other leave stains.
+const CELL = 8;
+const ground = document.createElement("canvas");
+function drawGround() {
+  const w = Math.ceil(width / CELL) + 1, h = Math.ceil(height / CELL) + 1;
+  if (ground.width !== w || ground.height !== h) { ground.width = w; ground.height = h; }
+  const light = new Float32Array(w * h);
+  const reach = GLOW * camera.zoom;
+  /** How strong the light is in every cell along one side. */
+  const fall = (cells, at) => Float32Array.from({ length: cells },
+    (_, i) => Math.exp(-4.2 * (((i + 0.5) * CELL - at) / reach) ** 2));
+  for (const n of nodes) {
+    const x = screenX(n.x), y = screenY(n.y);
+    const power = LIGHT[n.level] * risen(n) * (0.35 + 0.65 * n.lit);
+    if (!power || x < -reach || y < -reach || x > width + reach || y > height + reach) continue;
+    const across = fall(w, x), down = fall(h, y);
+    for (let row = 0, i = 0; row < h; row++) {
+      const strong = power * down[row];
+      for (let column = 0; column < w; column++) light[i++] += strong * across[column];
+    }
+  }
+  const pen = ground.getContext("2d");
+  const cells = pen.createImageData(w, h);
+  for (let i = 0; i < light.length; i++) {
+    const part = 1 - Math.exp(-light[i]);
+    for (let c = 0; c < 3; c++) {
+      cells.data[i * 4 + c] = look.dark[c] + (look.lit[c] - look.dark[c]) * part + 0.5;
+    }
+    cells.data[i * 4 + 3] = 255;
+  }
+  pen.putImageData(cells, 0, 0);
+}
+
+function draw() {
+  const dpr = devicePixelRatio || 1;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawGround();
+  ctx.globalAlpha = 1;
+  ctx.drawImage(ground, 0, 0, ground.width * CELL, ground.height * CELL);
+  const center = over ?? picked;
+  const line = (a, b, seen, ink, part = 1) => {
+    ctx.globalAlpha = seen;
+    ctx.strokeStyle = ink;
+    ctx.beginPath();
+    ctx.moveTo(screenX(a.x), screenY(a.y));
+    ctx.lineTo(screenX(a.x + (b.x - a.x) * part), screenY(a.y + (b.y - a.y) * part));
+    ctx.stroke();
+  };
+  ctx.lineWidth = 0.75;
+  for (const [a, b] of links) line(a, b, 0.55 * Math.min(a.lit, b.lit), look.muted, risen(b));
+  // What was asked about in the same file shows only for the concept being looked at.
+  if (center) for (const n of center.near) line(center, n, 0.8 * n.lit, look.text);
+  nodes.forEach(drawMark);
+  ctx.textAlign = "left";
+  ctx.lineJoin = "round";
+  const write = (text, x, y, ink, seen) => {
+    ctx.globalAlpha = seen;
+    ctx.fillStyle = ink;
+    ctx.fillText(text, x, y);
+  };
+  ctx.font = NAME_SIZE();
+  for (const n of nodes) {
+    if (!n.label || n.shown < 0.02) continue;
+    write(n.name, screenX(n.x) + n.label[0], screenY(n.y) + n.label[1],
+      n === over || n === picked ? look.text : look.muted, n.shown * n.lit * risen(n));
+  }
+  ctx.font = AREA_SIZE();
+  for (const area of areas) {
+    if (!area.at) continue;
+    const lit = Math.max(...area.nodes.map((n) => n.lit));
+    // Close up, the name of an area waits at the edge until its last concept leaves.
+    const y = Math.max(26, screenY(area.at[1]));
+    const lowest = Math.max(...area.nodes.map((n) => screenY(n.y)));
+    if (lowest < 40) continue;
+    write(area.title, screenX(area.at[0]) - area.wide / 2, y, look.muted, lit * grown);
+  }
+  ctx.globalAlpha = 1;
+}
+
+let awake = false, before = 0;
+function wake() {
+  if (awake || !width) return;
+  awake = true;
+  before = performance.now();
+  requestAnimationFrame(tick);
+}
+
+function tick(now) {
+  const passed = Math.min(50, now - before);
+  before = now;
+  let moving = false;
+  const ease = (from, to, ms, close) => {
+    if (Math.abs(to - from) < close || calm) return to;
+    moving = true;
+    return from + (to - from) * (1 - Math.exp(-passed / ms));
+  };
+  if (grown < 1) {
+    grown = Math.min(1, grown + passed / 1400);
+    moving = true;
+  }
+  if (held || heat > 0.02) {
+    heat = held ? 0.35 : heat * 0.94;
+    step(heat);
+    moving = true;
+  } else {
+    heat = 0;
+  }
+  camera.zoom = ease(camera.zoom, goal.zoom, 60, 0.0005);
+  camera.x = ease(camera.x, goal.x, 60, 0.05);
+  camera.y = ease(camera.y, goal.y, 60, 0.05);
+  placeNames();
+  const center = over ?? picked;
+  for (const n of nodes) {
+    const lit = (center ? n === center || center.near.has(n) : matches(n)) ? 1 : 0.25;
+    n.lit = ease(n.lit, lit, 70, 0.01);
+    n.shown = ease(n.shown, n.label ? 1 : 0, 80, 0.01);
+  }
+  draw();
+  awake = moving;
+  if (moving) requestAnimationFrame(tick);
+}
+
+// --- The card of one concept: its row of the table, and what stood in the same file.
+
+function make(tag, text = "", name = "") {
+  const it = document.createElement(tag);
+  it.textContent = text;
+  if (name) it.className = name;
+  return it;
+}
+
+function pick(node, fly = false) {
+  picked = node;
+  card.hidden = !node;
+  if (node) {
+    const { cells } = node.row;
+    const heads = node.row.closest("table").rows[0].cells;
+    const list = make("dl");
+    for (const i of [5, 2, 3, 4, 6]) {
+      const value = make("dd");
+      value.append(...[...cells[i].childNodes].map((c) => c.cloneNode(true)));
+      list.append(make("dt", heads[i].textContent), value);
+    }
+    const mark = make("p", "", "level");
+    mark.append(...[...cells[1].childNodes].map((c) => c.cloneNode(true)));
+    const close = make("button", "", "map-close");
+    close.type = "button";
+    close.setAttribute("aria-label", map.dataset.close);
+    close.addEventListener("click", () => { pick(null); canvas.focus(); });
+    card.replaceChildren(close, make("h3", node.name), mark, list);
+    if (node.near.size) {
+      const near = make("p", "", "map-near");
+      for (const other of [...node.near].slice(0, NEAREST)) {
+        const go = make("button", other.name);
+        go.type = "button";
+        go.addEventListener("click", () => pick(other, true));
+        near.append(go);
+      }
+      card.append(make("p", map.dataset.near, "label"), near);
+    }
+    if (fly) {
+      goal.zoom = Math.max(goal.zoom, 1.5);
+      // Beside the card, on a phone above it.
+      goal.x = node.x + (width < 600 ? 0 : 90 / goal.zoom);
+      goal.y = node.y + (width < 600 ? height * 0.27 / goal.zoom : 0);
+    }
+  }
+  wake();
+}
+
+// --- The pointer, the wheel and the keys.
+
+function under(x, y) {
+  let best = null, nearest = Infinity;
+  for (const n of nodes) {
+    const far = Math.hypot(screenX(n.x) - x, screenY(n.y) - y);
+    if (far < n.r * mark() + 10 && far < nearest) [best, nearest] = [n, far];
+  }
+  return best;
+}
+
+const fingers = new Map();
+let pressed = null, moved = 0;
+canvas.addEventListener("pointerdown", (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  fingers.set(e.pointerId, [e.offsetX, e.offsetY]);
+  if (fingers.size > 1) { held = pressed = null; moved = SLOP; return; }
+  pressed = under(e.offsetX, e.offsetY);
+  moved = 0;
+});
+canvas.addEventListener("pointermove", (e) => {
+  const from = fingers.get(e.pointerId);
+  if (!from) {
+    const found = under(e.offsetX, e.offsetY);
+    if (found !== over) { over = found; canvas.style.cursor = found ? "pointer" : ""; wake(); }
+    return;
+  }
+  const dx = e.offsetX - from[0], dy = e.offsetY - from[1];
+  if (fingers.size === 2) {
+    const other = [...fingers].find(([id]) => id !== e.pointerId)[1];
+    const was = Math.hypot(from[0] - other[0], from[1] - other[1]);
+    zoomAt(Math.hypot(e.offsetX - other[0], e.offsetY - other[1]) / (was || 1), ...other);
+  } else {
+    moved += Math.hypot(dx, dy);
+    if (moved < SLOP) return;
+    canvas.style.cursor = "grabbing";
+    if (pressed) {
+      held = pressed;
+      held.x = worldX(e.offsetX);
+      held.y = worldY(e.offsetY);
+    } else {
+      goal.x = camera.x -= dx / camera.zoom;
+      goal.y = camera.y -= dy / camera.zoom;
+    }
+  }
+  fingers.set(e.pointerId, [e.offsetX, e.offsetY]);
+  wake();
+});
+for (const name of ["pointerup", "pointercancel"]) {
+  canvas.addEventListener(name, (e) => {
+    fingers.delete(e.pointerId);
+    if (name === "pointerup" && moved < SLOP) pick(pressed);
+    held = pressed = null;
+    canvas.style.cursor = "";
+    wake();
+  });
+}
+canvas.addEventListener("pointerleave", () => { over = null; wake(); });
+// The page scrolls past the map; after a click into it, or with Ctrl, the wheel zooms.
+canvas.addEventListener("wheel", (e) => {
+  if (!e.ctrlKey && document.activeElement !== canvas) return;
+  e.preventDefault();
+  zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)), e.offsetX, e.offsetY);
+}, { passive: false });
+canvas.addEventListener("dblclick", (e) => zoomAt(1.8, e.offsetX, e.offsetY));
+canvas.addEventListener("keydown", (e) => {
+  const far = 70 / camera.zoom;
+  const act = {
+    ArrowLeft: () => { goal.x -= far; }, ArrowRight: () => { goal.x += far; },
+    ArrowUp: () => { goal.y -= far; }, ArrowDown: () => { goal.y += far; },
+    "+": () => zoomAt(1.4), "=": () => zoomAt(1.4), "-": () => zoomAt(1 / 1.4), 0: () => fit(),
+  }[e.key];
+  if (!act || e.ctrlKey || e.metaKey) return;
+  e.preventDefault();
+  act();
+  wake();
+});
+addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (picked) pick(null);
+  else if (map.classList.contains("full")) full.click();
+});
+
+const full = map.querySelector("[data-act=full]");
+map.querySelector(".map-tools").addEventListener("click", (e) => {
+  const act = e.target.closest("button")?.dataset.act;
+  if (act === "in") zoomAt(1.4);
+  if (act === "out") zoomAt(1 / 1.4);
+  if (act === "fit") fit();
+  if (act === "full") {
+    full.setAttribute("aria-pressed", String(map.classList.toggle("full")));
+    document.documentElement.classList.toggle("map-open", map.classList.contains("full"));
+  }
+});
+for (const button of map.querySelectorAll("[data-only]")) {
+  button.addEventListener("click", () => {
+    level = level === button.dataset.only ? "" : button.dataset.only;
+    for (const b of map.querySelectorAll("[data-only]")) {
+      b.setAttribute("aria-pressed", String(b.dataset.only === level));
+    }
+    wake();
+  });
+}
+const search = map.querySelector("input");
+search.addEventListener("input", () => { wanted = search.value.trim().toLowerCase(); wake(); });
+search.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  const found = wanted && nodes.find(matches);
+  if (found) pick(found, true);
+});
+
+new ResizeObserver(() => {
+  const box = canvas.getBoundingClientRect();
+  const first = !width;
+  width = box.width;
+  height = box.height;
+  canvas.width = Math.round(width * devicePixelRatio);
+  canvas.height = Math.round(height * devicePixelRatio);
+  if (first) readLook();
+  placedFor = "";
+  fit(true);
+  placeNames();
+  draw(); // a resized canvas is empty until the next frame
+}).observe(canvas);
+new MutationObserver(() => { readLook(); wake(); })
+  .observe(document.documentElement, { attributeFilter: ["data-theme"] });
+document.fonts.ready.then(() => {
+  for (const it of [...nodes, ...areas]) delete it.wide;
+  placedFor = "";
+  wake();
+});

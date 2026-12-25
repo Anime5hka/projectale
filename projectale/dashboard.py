@@ -1,6 +1,5 @@
 """A local website with reports and progress. Listens on this computer only."""
 import json
-import math
 import secrets
 from collections import Counter
 from datetime import datetime, timezone
@@ -26,12 +25,13 @@ from projectale.storage import Storage
 from projectale.techniques import load_frameworks, load_techniques
 
 STYLE_PATH = Path(__file__).with_name("dashboard.css")
-SCRIPT_PATH = Path(__file__).with_name("dashboard.js")
+SCRIPTS = {"/app.js": Path(__file__).with_name("dashboard.js"),
+           "/graph.js": Path(__file__).with_name("graph.js")}
 LOGO = Path(__file__).with_name("logo.svg").read_text(encoding="utf-8")
 FONTS = {f"/fonts/{p.name}": p for p in Path(__file__).with_name("fonts").glob("*.woff2")}
 # The text fonts load with the page, so the words don't jump when they arrive.
 PRELOAD = {lang: "".join(f"<link rel='preload' as='font' type='font/woff2' crossorigin"
-                         f" href='/fonts/source-sans-3-{part}.woff2'>" for part in parts)
+                         f" href='/fonts/geologica-{part}.woff2'>" for part in parts)
            for lang, parts in (("en", ("latin",)), ("ru", ("latin", "cyrillic")))}
 # Only our own script may run, it may talk only to this server, and nothing is loaded from
 # other sites. No other page may show it in a frame: an invisible one would let a site click
@@ -51,9 +51,7 @@ def techniques_by_id() -> dict:
     return {x.id: x for x in load_techniques(lang=i18n.LANG)}
 
 
-def page(title: str, body: str, current: str = "", subtitle: str = "",
-         own_name: bool = False) -> str:
-    """own_name: the title is the person's text, so it isn't set in capitals."""
+def page(title: str, body: str, current: str = "", subtitle: str = "") -> str:
     style = STYLE_PATH.read_text(encoding="utf-8")
     nav = (("/", t("nav_progress")), ("/quiz", t("nav_quiz")), ("/knowledge", t("nav_knowledge")),
            ("/techniques", t("nav_techniques")))
@@ -61,12 +59,14 @@ def page(title: str, body: str, current: str = "", subtitle: str = "",
             "<meta name='viewport' content='width=device-width, initial-scale=1'>"
             f"<meta name='projectale-token' content='{TOKEN_SLOT}'>"
             f"<title>{escape(title)}</title>{PRELOAD[i18n.LANG]}<style>{style}</style>"
-            "<script src='/app.js' defer></script></head><body>"
+            "<script src='/app.js' defer></script>"
+            + ("<script src='/graph.js' type='module'></script>" if "class='map'" in body else "")
+            + "</head><body>"
             "<header><div class='top'>"
             f"<a class='brand' href='/'>{LOGO}</a>"
             f"<nav>{''.join(nav_link(url, name, current) for url, name in nav)}</nav>"
             "</div></header>"
-            + f"<main><h1 class='{'name' if own_name else ''}' dir='auto'>{escape(title)}</h1>"
+            + f"<main><h1 dir='auto'>{escape(title)}</h1>"
             + (f"<p class='subtitle'>{escape(subtitle)}</p>" if subtitle else "")
             + f"{body}</main>"
               f"<footer><a href='/feedback'>{t('nav_feedback')}</a></footer></body></html>")
@@ -393,100 +393,54 @@ def concept_id(number: int) -> str:
 
 
 def level_key(level: str) -> str:
-    """The level's mark, the same shape as in the graph: color is not the only sign."""
-    return (f"<svg class='level-key' viewBox='0 0 16 16' aria-hidden='true'>"
-            f"<circle class='node {level}' cx='8' cy='8' r='5.5'/></svg>")
+    """The level's mark, the same as on the map: a ring, a dot, a dot in its light."""
+    marks = {"weak": "<circle class='ring' cx='8' cy='8' r='3.5'/>",
+             "learning": "<circle cx='8' cy='8' r='3'/>",
+             "strong": "<circle class='light' cx='8' cy='8' r='7.5'/>"
+                       "<circle cx='8' cy='8' r='3.5'/>"}
+    return (f"<svg class='level-key {level}' viewBox='0 0 16 16' aria-hidden='true'>"
+            f"{marks[level]}</svg>")
 
 
-def short(text: str, size: int = 22) -> str:
-    return text if len(text) <= size else text[:size - 1] + "…"
+def icon(path: str) -> str:
+    return f"<svg viewBox='0 0 16 16' aria-hidden='true'><path d='{path}'/></svg>"
+
+
+ICONS = {
+    "in": icon("M8 3v10M3 8h10"),
+    "out": icon("M3 8h10"),
+    "fit": icon("M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M8 1v2.5M8 12.5V15M1 8h2.5M12.5 8H15"),
+    "full": icon("M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"),
+}
 
 
 def area_name(area: str) -> str:
     return escape(i18n.area(area)) if area else t("area_other")
 
 
-def knowledge_graph(items: list) -> str:
-    """Areas are hubs, concepts sit around their area, concepts of one area asked about in the same
-    file are linked (links between areas would cross the whole graph and hide it), one after another
-    around the area: every pair would make a gray disc of a big area.
-    Every concept node links to its row in the table below, which is the graph's text version."""
-    groups = knowledge.areas(items)
-    hubs = knowledge.layout(groups)
-    ids = {id(c): concept_id(n) for n, c in enumerate(items)}
-    linked = {}
-    for group in groups.values():
-        by_file = {}
-        for c in group:  # in their order around the area
-            for place in c.files:
-                by_file.setdefault(place, []).append(c)
-        for together in by_file.values():
-            for a, b in zip(together, together[1:]):
-                linked[tuple(sorted((ids[id(a)], ids[id(b)])))] = (a, b)
-    lines = [f"<line class='same-file' x1='{a.x:.1f}' y1='{a.y:.1f}'"
-             f" x2='{b.x:.1f}' y2='{b.y:.1f}'/>"
-             for a, b in linked.values()]
-    hub_marks = []
-    for area, group in groups.items():
-        hx, hy = hubs[area]
-        lines += [f"<line class='to-area' x1='{hx:.1f}' y1='{hy:.1f}'"
-                  f" x2='{c.x:.1f}' y2='{c.y:.1f}'/>" for c in group]
-        # The name goes toward the middle of the graph: the concepts fan out the other way. In a
-        # full circle there is no free side, so it stands under the hub, short enough to fit inside.
-        full = len(group) > knowledge.FAN
-        size = math.hypot(hx, hy)
-        ux, uy = (-hx / size, -hy / size) if size and not full else (0.0, 1.0)
-        name = escape(short(i18n.area(area), 16 if full else 22)) if area else t("area_other")
-        anchor = "start" if ux > 0.3 else "end" if ux < -0.3 else "middle"
-        hub_marks.append(f"<circle class='hub' cx='{hx:.1f}' cy='{hy:.1f}' r='14'/>"
-                         f"<text class='hub-label' x='{hx + ux * 22:.1f}'"
-                         f" y='{hy + uy * 26 + 5:.1f}'"
-                         f" text-anchor='{anchor}'>"
-                         f"{name}</text>")
-    nodes = []
-    xs = [c.x for c in items] + [x for x, _ in hubs.values()]
-    ys = [c.y for c in items] + [y for _, y in hubs.values()]
-    for c in items:
-        hx, hy = hubs[c.area]
-        size = math.hypot(c.x - hx, c.y - hy) or 1
-        dx, dy = (c.x - hx) / size, (c.y - hy) / size  # the label goes outward
-        r = 7 + 3 * math.sqrt(min(len(c.scores), 9))  # bigger when it rests on more answers
-        name = short(i18n.concept(c.name))
-        if len(groups[c.area]) > knowledge.FAN:
-            # A full circle: names would overlap at its top and bottom, so they point outward.
-            lx, ly = c.x + dx * (r + 5), c.y + dy * (r + 5)
-            ys.append(c.y + dy * (r + 5 + 7.8 * len(name)))  # reaches up or down
-            turn = math.degrees(math.atan2(dy, dx)) + (180 if dx < 0 else 0)  # never upside down
-            text = (f"<text transform='rotate({turn:.1f} {lx:.1f} {ly:.1f})'"
-                    f" x='{lx:.1f}' y='{ly:.1f}' dominant-baseline='central'"
-                    f" text-anchor='{'end' if dx < 0 else 'start'}'>")
-        else:
-            anchor = "start" if dx > 0.3 else "end" if dx < -0.3 else "middle"
-            lx, ly = (c.x + dx * (r + 5),
-                      c.y + dy * (r + 5) + 4 + (dy * 8 if anchor == "middle" else 0))
-            text = f"<text x='{lx:.1f}' y='{ly:.1f}' text-anchor='{anchor}'>"
-        label = (f"{i18n.concept(c.name)} · {t('level_' + c.level)}"
-                 f" · {count(len(c.scores), 'answer')}")
-        nodes.append(f"<a class='concept' href='#{ids[id(c)]}' aria-label='{escape(label)}'>"
-                     f"<title>{escape(label)}</title>"
-                     f"<circle class='node {c.level}' cx='{c.x:.1f}' cy='{c.y:.1f}' r='{r:.1f}'/>"
-                     f"{text}{escape(name)}</text></a>")
-    left, top = min(xs) - 190, min(ys) - 40
-    width, height = max(xs) - min(xs) + 380, max(ys) - min(ys) + 90
-    legend = "".join(f"<li>{level_key(level)}{t('level_' + level)}"
-                     f" <b>{sum(c.level == level for c in items)}</b></li>"
-                     for level in knowledge.LEVELS)
-    return (f"<ul class='legend'>{legend}<li>{t('graph_size')}</li>"
-            f"<li><i class='dash' aria-hidden='true'></i>{t('graph_same_file')}</li></ul>"
-            "<figure class='chart graph'>"
-            f"<svg viewBox='{left:.0f} {top:.0f} {width:.0f} {height:.0f}'"
-            f" style='max-width:{width:.0f}px;--min-width:{width * 0.65:.0f}px' role='group'"
-            f" aria-label='{t('graph_label')}'>"
-            + "".join(lines) + "".join(hub_marks) + "".join(nodes) + "</svg></figure>")
+def knowledge_map(items: list) -> str:
+    """The frame of the map; graph.js draws it from the rows of the table below."""
+    filters = "".join(
+        f"<button type='button' data-only='{level}' aria-pressed='false'>{level_key(level)}"
+        f"{t('level_' + level)} <b>{sum(c.level == level for c in items)}</b></button>"
+        for level in knowledge.LEVELS)
+    tools = "".join(f"<button type='button' data-act='{act}' aria-label='{t('map_' + act)}'"
+                    f" title='{t('map_' + act)}'>{drawing}</button>"
+                    for act, drawing in ICONS.items())
+    return (f"<figure class='map' data-close='{t('map_close')}' data-near='{t('map_near')}'>"
+            f"<div class='map-bar'><input type='search' placeholder='{t('map_search')}'"
+            f" aria-label='{t('map_search')}'><div class='map-levels'>{filters}</div></div>"
+            f"<div class='map-view'><canvas tabindex='0' role='img' aria-label='{t('map_label')}'>"
+            f"</canvas><div class='map-tools'>{tools}</div>"
+            "<aside class='map-card' aria-live='polite' hidden></aside></div></figure>")
 
 
 def concept_table(items: list) -> str:
     rows = []
+    linked = {n: [] for n in range(len(items))}
+    for a, b in knowledge.links(items):
+        linked[a].append(concept_id(b))
+    after = knowledge.path(items)
     for number, c in enumerate(items):
         places = list(reversed(c.files))  # latest first
         names = [file for _, file in places]
@@ -498,12 +452,18 @@ def concept_table(items: list) -> str:
         if len(places) > 4:
             files += f" +{len(places) - 4}"
         rows.append(
-            f"<tr id='{concept_id(number)}'><td dir='auto'>{escape(i18n.concept(c.name))}</td>"
+            f"<tr id='{concept_id(number)}' data-level='{c.level}' data-area='{escape(c.area)}'"
+            f" data-area-name='{area_name(c.area)}'"
+            f" data-first='{escape(c.times[0])}'"
+            f" data-after='{concept_id(after[number]) if number in after else ''}'"
+            f" data-answers='{len(c.scores)}' data-links='{' '.join(linked[number])}'>"
+            f"<td dir='auto'>{escape(i18n.concept(c.name))}</td>"
             f"<td class='level'>{level_key(c.level)}{t('level_' + c.level)}</td>"
             f"<td class='number'>{len(c.scores)}</td>"
             f"<td class='number'>{round(c.value * 100)}%</td>"
             f"<td><time>{escape(c.last[:10])}</time></td>"
-            f"<td dir='auto'>{area_name(c.area)}</td><td class='files'>{files}</td></tr>")
+            f"<td dir='auto'>{area_name(c.area)}</td>"
+            f"<td class='files'>{files}</td></tr>")
     head = "".join(f"<th scope='col' class='number'>{t(key)}</th>"
                    if key in ("col_answers", "col_recent")
                    else f"<th scope='col'>{t(key)}</th>"
@@ -520,7 +480,7 @@ def knowledge_page(db: Storage) -> str:
         return page(t("nav_knowledge"), sure_but_wrong(db) + "<p class='muted'>"
                     + t("knowledge_empty", link=f"<a href='/quiz'>{t('nav_quiz')}</a>") + "</p>",
                     "/knowledge")
-    body = (f"{sure_but_wrong(db)}{knowledge_graph(items)}"
+    body = (f"{knowledge_map(items)}{sure_but_wrong(db)}"
             f"<h2>{t('concepts_weak_first')}</h2><p class='muted'>{t('knowledge_how')}</p>"
             f"{concept_table(items)}{profile_form(db)}")
     return page(t("nav_knowledge"), body, "/knowledge", t("knowledge_subtitle"))
@@ -649,7 +609,7 @@ def session_page(db: Storage, session_id: str) -> str | None:
     if report.tips:
         body += (f"<h2>{t('ideas_next')}</h2>"
                  + "".join(tip_card(session, x, frameworks) for x in report.tips))
-    return page(session_name(session), body, subtitle=session.started_at[:10], own_name=True)
+    return page(session_name(session), body, subtitle=session.started_at[:10])
 
 
 def quiz_page(projects: list[str], chosen: str | None) -> str:
@@ -783,8 +743,8 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
             if not self.local_host():
                 return self.send_error(403)
             url = urlparse(self.path)
-            if url.path == "/app.js":
-                return self.reply(SCRIPT_PATH.read_bytes(), "text/javascript")
+            if url.path in SCRIPTS:
+                return self.reply(SCRIPTS[url.path].read_bytes(), "text/javascript")
             if url.path in FONTS:
                 return self.reply(FONTS[url.path].read_bytes(), "font/woff2")
             db = Storage(db_path)

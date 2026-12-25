@@ -49,7 +49,7 @@ packages = ["projectale", "projectale.adapters", "projectale._vendor", "projecta
 
 [tool.setuptools.package-data]
 projectale = ["techniques.json", "techniques.ru.json", "frameworks.json", "dashboard.css", "dashboard.js",
-              "logo.svg", "fonts/*"]
+              "graph.js", "logo.svg", "fonts/*"]
 "projectale._vendor.fsrs" = ["LICENSE"]
 
 [tool.pytest.ini_options]

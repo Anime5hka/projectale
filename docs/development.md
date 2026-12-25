@@ -54,10 +54,11 @@ projectale/
   llm.py           — calls `claude -p`
   storage.py       — local SQLite storage
   dashboard.py     — local website (dashboard.css, dashboard.js, logo.svg)
-  fonts/           — Source Sans 3 and JetBrains Mono (OFL), for the local website
+  graph.js         — draws the knowledge map on a canvas, from the rows of the table under it
+  fonts/           — Geologica and JetBrains Mono (OFL), for the local website
   browser_analysis.py — reviews sessions from the dashboard in the background
   i18n.py          — English and Russian texts
-  knowledge.py     — mastery per concept and the layout of the knowledge graph
+  knowledge.py     — mastery per concept and which concepts are connected on the map
   __main__.py      — commands
 .claude-plugin/    — the plugin manifest and the marketplace that lists it
 hooks/             — the plugin's hooks: questions above the prompt, /projectale commands, plan mode

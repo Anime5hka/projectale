@@ -1,6 +1,4 @@
-"""What the person knows: mastery per concept from their answers, and a fixed layout for the
-graph."""
-import math
+"""What the person knows: mastery per concept from their answers, and what belongs together."""
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
@@ -20,8 +18,6 @@ class Concept:
     files: dict = field(default_factory=dict)          # (project, file) -> last answered there
     value: float = 0.0
     level: str = "weak"
-    x: float = 0.0
-    y: float = 0.0
 
 
 def _moment(stamp: str) -> datetime:
@@ -64,57 +60,27 @@ def concepts(rows) -> list[Concept]:
     return sorted(found.values(), key=lambda c: (LEVELS.index(c.level), c.value, c.name.casefold()))
 
 
-def areas(items: list[Concept]) -> dict[str, list[Concept]]:
-    """area name -> its concepts, in a fixed order (alphabetical) so the layout does not jump."""
-    groups: dict[str, list[Concept]] = {}
-    for c in sorted(items, key=lambda c: c.name.casefold()):
-        groups.setdefault(c.area.casefold(), []).append(c)
+def links(items: list[Concept]) -> list[tuple[int, int]]:
+    """Pairs of positions in items: concepts asked about in the same file, one after another with
+    those of one area side by side. Every pair would make a gray disc of a big file."""
+    by_file: dict = {}
+    for number in sorted(range(len(items)), key=lambda n: (items[n].area.casefold(),
+                                                           items[n].name.casefold())):
+        for place in items[number].files:
+            by_file.setdefault(place, []).append(number)
+    return sorted({tuple(sorted(pair)) for together in by_file.values()
+                   for pair in zip(together, together[1:])})
+
+
+def path(items: list[Concept]) -> dict[int, int]:
+    """Position -> position of the concept of the same area it follows on the map: the first one
+    asked about in the same file, else the one asked about just before it."""
     result = {}
-    for _, group in sorted(groups.items()):
-        for c in group:  # one spelling per area, so every concept finds its hub
-            c.area = group[0].area
-        result[group[0].area] = group
+    met: dict[str, list[int]] = {}
+    for number in sorted(range(len(items)), key=lambda n: (items[n].times[0], n)):
+        earlier = met.setdefault(items[number].area.casefold(), [])
+        if earlier:
+            result[number] = next((n for n in earlier if items[n].files.keys()
+                                   & items[number].files.keys()), earlier[-1])
+        earlier.append(number)
     return result
-
-
-def ring(count: int) -> float:
-    """Radius of the circle of concepts around their area: room for about 34 px per node."""
-    return max(90.0, count * 34 / (2 * math.pi))
-
-
-FAN = 5      # up to this many concepts fan out away from the middle; more fill the whole circle
-LABEL = 170  # room for a concept's name (about 22 characters) outside a full circle
-
-
-def reach(count: int) -> float:
-    """How far an area's cluster reaches from its hub. A full circle's names point every way,
-    neighbours included; a fan's names point away from the middle."""
-    return ring(count) + (LABEL if count > FAN else 0)
-
-
-def layout(groups: dict[str, list[Concept]]) -> dict[str, tuple[float, float]]:
-    """Areas on a big circle, each area's concepts on a small circle around it, the first one
-    pointing away from the middle. Bigger areas get a bigger share of the big circle.
-    Sets x, y of every concept; returns area -> (x, y)."""
-    names = list(groups)
-    rings = [ring(len(groups[a])) for a in names]
-    reaches = [reach(len(groups[a])) for a in names]
-    shares = [2 * r + 60 for r in reaches]
-    total = sum(shares)
-    angles = [-math.pi / 2 + 2 * math.pi * (sum(shares[:n]) + (shares[n] - shares[0]) / 2) / total
-              for n in range(len(names))]
-    big = 0.0
-    for n in range(len(names) if len(names) > 1 else 0):  # neighbouring clusters must not overlap
-        m = (n + 1) % len(names)
-        apart = 2 * math.pi * (shares[n] + shares[m]) / 2 / total
-        big = max(big, (reaches[n] + reaches[m] + 60) / (2 * math.sin(apart / 2)))
-    hubs = {}
-    for area, r, angle in zip(names, rings, angles):
-        hx, hy = big * math.cos(angle), big * math.sin(angle)
-        hubs[area] = (hx, hy)
-        items = groups[area]
-        step = 2 * math.pi / max(len(items), FAN if big else 1)
-        for index, c in enumerate(items):
-            a = angle + step * (index - (len(items) - 1) / 2)
-            c.x, c.y = hx + r * math.cos(a), hy + r * math.sin(a)
-    return hubs

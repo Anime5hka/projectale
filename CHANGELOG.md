@@ -6,8 +6,13 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0 and v0.11.0 went out as GitHub releases.
 
 ## [Unreleased]
 
+### Added
+
+- A new map on the Knowledge page. What you know well lights up the space around it, a gap is an empty ring, and a line leads to what you were asked about next in the same area. You can zoom, drag, search, keep only one level, open it on the full screen and click a concept to see its answers.
+
 ### Changed
 
+- The dashboard has a new look: a deep teal ground, a lighter type, the menu on the left of a wide screen, and sand color for gaps. The light theme follows it.
 - Reviews and questions use less of your limits. The base of practices is sent once and read from the cache for the next reviews in a row, the steps Claude took between your messages are shortened, and your own effort level no longer applies to Projectale's requests. In our measurements one review costs about half as much, five short ones in a row about six times less, and a question about a quarter less.
 - The README, the plugin description and the terminal menu now say plainly what Projectale does: it teaches software development and how to give tasks to an AI. The word "coach" is gone.
 - The docs say exactly when a question comes back: about 2 days after a right answer with the hint, and never after a right first answer without it.

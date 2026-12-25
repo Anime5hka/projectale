@@ -67,6 +67,8 @@ Questions about how your project is built are dropped when that code changes, be
 
 Wrong answers given without opening the hint are listed on the Knowledge page as **Wrong without a hint**. Start with these gaps: often the answer seemed clear.
 
+The map on this page shows every concept as a point. What you know well lights up the space around it, and a gap is an empty ring. A line connects a concept to one you were asked about later in the same area; it does not mean that one follows from the other. Click a concept to see your answers and what else was asked about in the same file.
+
 ![The Knowledge page with sample data](assets/knowledge.png)
 
 ## Session reviews

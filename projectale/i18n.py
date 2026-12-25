@@ -248,13 +248,17 @@ STRINGS = {
     "level_learning": ("Learning", "Учу"),
     "level_strong": ("Known well", "Знаю хорошо"),
     "area_other": ("Other", "Другое"),
-    "graph_label": ("Concepts around their areas, by how well "
-                    "you know them. The table below has the same.",
-                    "Темы вокруг своих областей, по тому, как "
-                    "хорошо ты их знаешь. То же есть в таблице ниже."),
-    "graph_size": ("bigger: more answers", "крупнее — больше ответов"),
-    "graph_same_file": ("same area, asked about in the same file",
-                        "одна область, спрашивались в одном файле"),
+    "map_label": ("Map of concepts by area and by how well you know them. The table below has the "
+                  "same.",
+                  "Карта тем по областям и по тому, как хорошо ты их знаешь. В таблице ниже то же "
+                  "самое."),
+    "map_search": ("Find a concept", "Найти тему"),
+    "map_in": ("Zoom in", "Приблизить"),
+    "map_out": ("Zoom out", "Отдалить"),
+    "map_fit": ("Show everything", "Показать всё"),
+    "map_full": ("Full screen", "На весь экран"),
+    "map_close": ("Close", "Закрыть"),
+    "map_near": ("Asked about in the same file", "Спрашивались в том же файле"),
     "concepts_weak_first": ("Concepts, weakest first", "Темы, сначала слабые"),
     "col_concept": ("Concept", "Тема"),
     "col_level": ("Level", "Уровень"),

@@ -1,4 +1,3 @@
-import math
 import re
 import tempfile
 import threading
@@ -7,7 +6,7 @@ from pathlib import Path
 from unittest import mock
 from urllib.request import urlopen
 
-from projectale import i18n, knowledge
+from projectale import dashboard, i18n, knowledge
 from projectale.dashboard import index_page, knowledge_page, make_server
 from projectale.exercises import Exercise
 from projectale.storage import Storage
@@ -52,28 +51,22 @@ class MasteryTest(unittest.TestCase):
         self.assertEqual(list(items[2].files), [("/a", "s.js"), ("/b", "t.js")])
         self.assertEqual(items[2].last, "2026-12-05")
 
-    def test_layout_is_fixed_and_apart(self):
-        rows = [(f"c{n}", f"area{n % 3}", "/p", "f.py", "2026-12-01", 1.0) for n in range(9)]
-        first, second = knowledge.concepts(rows), knowledge.concepts(rows)
-        knowledge.layout(knowledge.areas(first))
-        hubs = knowledge.layout(knowledge.areas(second))
-        self.assertEqual([(c.x, c.y) for c in first], [(c.x, c.y) for c in second])
-        self.assertEqual(len(hubs), 3)
-        spots = ({(round(c.x), round(c.y)) for c in first}
-                 | {(round(x), round(y)) for x, y in hubs.values()})
-        self.assertEqual(len(spots), 12)
+    def test_every_concept_follows_an_earlier_one_of_its_area(self):
+        rows = [("CORS", "Web", "/p", "server.py", "2026-12-01", 1.0),
+                ("SQL", "DB", "/p", "db.py", "2026-12-02", 1.0),
+                ("REST", "Web", "/p", "api.py", "2026-12-03", 1.0),
+                ("cookies", "Web", "/p", "server.py", "2026-12-04", 1.0),
+                ("JWT", "Web", "/p", "auth.py", "2026-12-05", 1.0)]
+        items = knowledge.concepts(rows)
+        names = {items[b].name: items[a].name for b, a in knowledge.path(items).items()}
+        # cookies go to CORS, from the same file; the others to the one asked about just before
+        self.assertEqual(names, {"REST": "CORS", "cookies": "CORS", "JWT": "cookies"})
 
-    def test_a_big_area_leaves_room_for_its_names(self):
-        # neighbours were placed by the circles only, so their names ran into the big area's names
-        rows = [(f"concept {n}", "Python", "/p", "f.py", "2026-12-01", 1.0) for n in range(20)]
-        rows += [(f"thing {n}", f"area {n:02d}", "/p", "f.py", "2026-12-01", 1.0)
-                 for n in range(14)]
-        hubs = knowledge.layout(knowledge.areas(knowledge.concepts(rows)))
-        names = list(hubs)
-        big = names.index("Python")
-        for other in (names[big - 1], names[(big + 1) % len(names)]):
-            apart = math.dist(hubs["Python"], hubs[other])
-            self.assertGreaterEqual(apart, knowledge.ring(20) + knowledge.LABEL + knowledge.ring(1))
+    def test_many_concepts_of_one_file_are_linked_in_a_chain(self):
+        # every pair linked made 190 lines for 20 concepts: a gray disc
+        rows = [(f"concept {n:02d}", "Python", "/p", "big.py", "2026-12-01", 1.0)
+                for n in range(20)]
+        self.assertEqual(len(knowledge.links(knowledge.concepts(rows))), 19)
 
 
 class KnowledgePageTest(unittest.TestCase):
@@ -90,7 +83,8 @@ class KnowledgePageTest(unittest.TestCase):
         page = knowledge_page(self.db)
         self.assertIn("Empty for now", page)
         self.assertIn("href='/quiz'", page)
-        self.assertNotIn("class='chart graph'", page)
+        self.assertNotIn("class='map'", page)
+        self.assertNotIn("/graph.js", page)
         self.assertNotIn(i18n.t("worth_repeating"), index_page(self.db))
 
     def test_russian_page_names_the_areas_in_russian(self):
@@ -113,7 +107,7 @@ class KnowledgePageTest(unittest.TestCase):
         self.assertIn("Устройство проекта", page)
         self.assertNotIn("Project architecture", page)
 
-    def test_graph_and_table_from_two_projects(self):
+    def test_map_and_table_from_two_projects(self):
         answer(self.db, "/one", "app.py", "async/await", "Python", "missed", 1)
         self.db.save_repeat("2026-12-03T10:00:00", "/one", "async/await?", False)
         answer(self.db, "/one", "app.py", "context managers", "Python", "good", 2)
@@ -122,84 +116,39 @@ class KnowledgePageTest(unittest.TestCase):
         page = knowledge_page(self.db)
 
         self.assertIn("href='/knowledge' aria-current='page'", page)
-        self.assertEqual(page.count("class='hub'"), 2)          # Python and Web
-        self.assertEqual(page.count("class='to-area'"), 3)
-        self.assertEqual(page.count("class='same-file'"), 1)     # both from app.py
-        self.assertEqual(page.count("<a class='concept' href='#concept-"), 3)
-        rows = re.findall(r"<tr id='(concept-\d)'><td dir='auto'>([^<]+)</td>"
+        self.assertIn("<script src='/graph.js' type='module'></script>", page)
+        # graph.js takes everything it draws from the rows of the table
+        drawn = re.findall(r"data-level='(\w+)' data-area='(\w+)' data-area-name='\w+'"
+                           r" data-first='([\d-]+)\S*' data-after='([^']*)' data-answers='(\d)'"
+                           r" data-links='([^']*)'", page)
+        self.assertEqual(drawn, [("weak", "Python", "2026-12-01", "", "2", "concept-2"),
+                                 ("learning", "Python", "2026-12-02", "concept-1", "1", ""),
+                                 ("strong", "Web", "2026-12-04", "", "2", "")])
+        for level in knowledge.LEVELS:
+            self.assertRegex(page, f"data-only='{level}'.*?<b>1</b>")
+        rows = re.findall(r"<tr id='(concept-\d)'[^>]*><td dir='auto'>([^<]+)</td>"
                           r"<td class='level'>.*?</svg>([^<]+)</td>"
                           r"<td class='number'>(\d+)</td>.*?<time>([^<]+)</time>", page)
         self.assertEqual(rows, [("concept-1", "async/await", "Worth repeating", "2", "2026-12-03"),
                                 ("concept-2", "context managers", "Learning", "1", "2026-12-02"),
                                 ("concept-3", "CORS", "Known well", "2", "2026-12-08")])
         self.assertIn("server.js", page)
-        self.assertIn("class='node weak'", page)
 
         progress = index_page(self.db)
         self.assertIn("href='/knowledge#concept-1'>async/await</a>", progress)
         self.assertNotIn("CORS</a>", progress)
 
-    def test_same_file_links_stay_inside_an_area(self):
-        # lines between areas ran across the whole graph and hid it
-        answer(self.db, "/p", "server.py", "CORS", "Web", "good", 1)
-        answer(self.db, "/p", "server.py", "cookies", "Web", "good", 2)
-        answer(self.db, "/p", "server.py", "architecture", "Architecture", "good", 3)
-        answer(self.db, "/p", "server.py", "SQL injection", "Security", "good", 4)
+    def test_the_map_script_reads_only_what_the_page_gives(self):
+        # a renamed attribute would leave the map empty without any error on the server
+        answer(self.db, "/p", "app.py", "CORS", "Web", "good", 1)
         page = knowledge_page(self.db)
-        self.assertEqual(page.count("class='same-file'"), 1)  # CORS and cookies only
-
-    def test_many_concepts_of_one_file_are_linked_in_a_chain(self):
-        # every pair linked made 190 lines for 20 concepts: a gray disc
-        for n in range(20):
-            answer(self.db, "/p", "big.py", f"concept {n:02d}", "Python", "good", 1 + n)
-        page = knowledge_page(self.db)
-        self.assertEqual(page.count("class='same-file'"), 19)
-        # names on a full circle point outward, so neighbours at its top and bottom do not overlap
-        self.assertEqual(page.count("<text transform='rotate("), 20)
-
-    def test_a_wide_graph_scrolls_instead_of_shrinking_its_text(self):
-        # fifteen areas squeezed into the page made 14 px names about 5 px
-        for n in range(15):
-            answer(self.db, "/p", "a.py", f"concept {n}", f"area {n}", "good", 1 + n)
-        page = knowledge_page(self.db)
-        width = float(re.search(r"<svg viewBox='\S+ \S+ (\S+) \S+'",
-                                page[page.index("chart graph"):])[1])
-        self.assertIn(f"--min-width:{width * 0.65:.0f}px", page)
-        css = Path(__file__).parent.parent.joinpath("projectale", "dashboard.css").read_text()
-        wide = css.rsplit("@media (max-width: 36rem)", 1)[0]
-        self.assertIn(".graph {\n  overflow-x: auto;", wide)
-
-    def test_names_of_a_small_area_stay_level(self):
-        for n in range(3):
-            answer(self.db, "/p", "a.py", f"concept {n}", "Python", "good", 1 + n)
-        self.assertNotIn("<text transform='rotate(", knowledge_page(self.db))
-
-    def test_area_name_is_on_the_side_away_from_its_concepts(self):
-        # under the hub it sat on the line to a concept below it
-        answer(self.db, "/p", "a.py", "one", "A", "missed", 1)
-        answer(self.db, "/p", "a.py", "two", "B", "missed", 2)
-        page = knowledge_page(self.db)
-        hubs = [float(y) for y in re.findall(r"class='hub' cx='[^']+' cy='([^']+)'", page)]
-        labels = [float(y) for y in re.findall(r"class='hub-label' x='[^']+' y='([^']+)'", page)]
-        concepts = [float(y)
-                    for y in re.findall(r"class='node weak' cx='[^']+' cy='([^']+)' r='1", page)]
-        for hub, label, concept in zip(hubs, labels, concepts):
-            self.assertEqual(label < hub, concept > hub)
-
-    def test_dots_of_a_full_circle_do_not_cover_the_area_name(self):
-        for area in ("A very long name of an area", "Python"):
-            for n in range(9):
-                answer(self.db, "/p", "a.py", f"{area} {n}", area, "good", 1 + n)
-        page = knowledge_page(self.db)
-        dots = [(float(x), float(y)) for x, y in re.findall(
-            r"class='node \w+' cx='([^']+)' cy='([^']+)' r='1", page)]
-        names = re.findall(r"class='hub-label' x='([^']+)' y='([^']+)' text-anchor='middle'>"
-                           r"([^<]+)<", page)
-        self.assertEqual(len(names), 2)
-        for x, y, name in names:
-            half = len(name) * 8.5 / 2 + 10  # half of the name and a dot's radius
-            for dot_x, dot_y in dots:
-                self.assertFalse(abs(dot_x - float(x)) < half and -22 < dot_y - float(y) < 10, name)
+        script = Path(dashboard.__file__).with_name("graph.js").read_text(encoding="utf-8")
+        for name in set(re.findall(r"dataset\.(\w+)", script)) - {"theme"}:
+            attribute = "data-" + re.sub("[A-Z]", lambda m: "-" + m[0].lower(), name)
+            self.assertIn(f"{attribute}='", page, name)
+        css = Path(dashboard.__file__).with_name("dashboard.css").read_text(encoding="utf-8")
+        for name in re.findall(r'v\("(--[\w-]+)"\)', script):
+            self.assertEqual(css.count(f"  {name}: "), 2, name)  # in the dark and the light theme
 
     def test_names_from_the_model_are_escaped(self):
         answer(self.db, "/p", "<b>.py", "<script>alert(1)</script>", "<i>x</i>' onmouseover='y",
@@ -226,26 +175,21 @@ class KnowledgePageTest(unittest.TestCase):
         thread = threading.Thread(target=server.serve_forever)
         thread.start()
         try:
-            page = urlopen(f"http://127.0.0.1:{server.server_address[1]}/knowledge").read().decode()
+            base = f"http://127.0.0.1:{server.server_address[1]}"
+            page = urlopen(base + "/knowledge").read().decode()
+            with urlopen(base + "/graph.js") as script:
+                self.assertIn("javascript", script.headers["Content-Type"])
+                self.assertIn(b"canvas", script.read())
         finally:
             server.shutdown()
             server.server_close()
             thread.join()
         self.assertIn("SQL", page)
-        self.assertNotIn("<script>", page)  # only /app.js, by src
+        self.assertNotIn("<script>", page)  # only /app.js and /graph.js, by src
 
 
 if __name__ == "__main__":
     unittest.main()
-
-
-class ScriptTest(unittest.TestCase):
-    def test_chart_tooltips_skip_the_knowledge_graph(self):
-        # The graph is a .chart too, without the findings
-        # chart's data: a bare ".chart" broke the page's script.
-        script = (Path(__file__).parent.parent / "projectale" / "dashboard.js").read_text(
-            encoding="utf-8")
-        self.assertNotIn('querySelectorAll(".chart")', script)
 
 
 class SameNameTest(unittest.TestCase):
