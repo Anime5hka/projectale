@@ -25,6 +25,12 @@ class OldHookTest(unittest.TestCase):
         self.assertEqual(json.loads(self.path.read_text(encoding="utf-8")),
                          {"model": "x", "hooks": {"UserPromptSubmit": [other]}})
 
+    def test_a_file_without_our_hook_stays_as_written(self):
+        written = '{"model":"x","hooks":{}}'
+        self.path.write_text(written, encoding="utf-8")
+        hook.remove(self.tmp.name)
+        self.assertEqual(self.path.read_text(encoding="utf-8"), written)
+
     def test_a_broken_settings_file_is_not_overwritten(self):
         self.path.write_text("{broken", encoding="utf-8")
         with self.assertRaises(ValueError):

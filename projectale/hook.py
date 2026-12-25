@@ -27,7 +27,10 @@ def remove(project: str):
         return
     settings = json.loads(path.read_text(encoding="utf-8"))
     hooks = settings.get("hooks", {})
-    entries = [e for e in hooks.get("UserPromptSubmit", []) if not _is_ours(e)]
+    before = hooks.get("UserPromptSubmit", [])
+    entries = [e for e in before if not _is_ours(e)]
+    if len(entries) == len(before):
+        return  # nothing of ours: leave the person's file as they wrote it
     if entries:
         hooks["UserPromptSubmit"] = entries
     else:

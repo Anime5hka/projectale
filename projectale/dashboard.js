@@ -87,6 +87,11 @@ function element(tag, className, content) {
   return node;
 }
 
+// Enter held a moment too long would answer a question and at once leave its explanation.
+document.addEventListener("keydown", (event) => {
+  if (event.repeat && event.key === "Enter" && event.target.closest("button")) event.preventDefault();
+});
+
 // The model marks names from the code with `backticks`: show them as code, as text nodes, never as HTML.
 function withCode(tag, className, content) {
   const node = element(tag, className, null);
@@ -294,7 +299,7 @@ if (area && token) {
   document.querySelector(".needs-js")?.remove();
   start.type = "button";
   document.addEventListener("keydown", (event) => {
-    if (onKey && !event.ctrlKey && !event.metaKey && !event.altKey) onKey(event.key);
+    if (onKey && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) onKey(event.key);
   });
 
   const show = (...nodes) => {
