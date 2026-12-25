@@ -71,11 +71,18 @@ COMMAND_PASSWORD = [re.compile(r"((?:\s-u|--user)\s+[^\s:]+:)\S+"),
 # The name of a secret, then what separates it from its value: PASSWORD=, "api_key": , 'pass' => ,
 # define('DB_PASSWORD', ...
 # It starts at the word itself: trying every letter before it as a start made this the slowest part.
-KEY = (r"""(?i)((?:password|passwd|(?<![a-z])pass(?![a-z])|secret|token"""
+NAME = (r"""(?i)((?:password|passwd|(?<![a-z])pass(?![a-z])|secret|token"""
        r"""|(?:api|access|account|auth|encryption|signing|master|private)[_\-]?key|credential"""
        # not the shell's own PWD=/a/folder
        r"""|(?<![a-z])pwd(?=["']?\s*[:=]\s*["']?[^/~$\s"']))"""
-       r"""[A-Z0-9_\-]{0,40}["']?\s*(?:[:=]|=>|(?<=["'])\s*,)\s*(?:[|>][+-]?\s*\n\s*)?""")
+        r"""[A-Z0-9_\-]{0,40}""")
+# also os.environ["TOKEN"] = , password := , password: string =
+KEY = NAME + (r"""["']?\]?\s*(?::\s*(?:str|string)\s*=|:=|[:=]|=>|(?<=["'])\s*,)\s*"""
+              r"""(?:[|>][+-]?\s*\n\s*)?""")
+# A default for a missing setting: SECRET = process.env.SECRET || "...", get("KEY", "...")
+DEFAULT = re.compile(NAME + r"""["']?\s*[:=][^\n"']{1,80}(?:["'][^"'\n]{1,60}["'][)\]]*\s*)?"""
+                     r"""(?:,|\|\||\?\?|\bor\b)\s*(["']))[^"'\n]{6,}(?=\2)""")
+TAG = re.compile(NAME + r"""(?:\s[^<>\n]{0,80})?>)(?!\{)[^<>\s]{6,}(?=</)""")
 # A quoted value may have spaces: hide all of it.
 QUOTED_ASSIGNMENT = re.compile(KEY + r"""(["']))[^"'\n]{6,}(?=\2)""")
 ASSIGNMENT = re.compile(KEY + r"""["']?)[^\s"',;]{6,}""")
@@ -83,7 +90,8 @@ ASSIGNMENT = re.compile(KEY + r"""["']?)[^\s"',;]{6,}""")
 SAID_PASSWORD = re.compile(r"(?i)(\b(?:password|пароль)\s*(?:\sis|\sэто|:)\s*)[^\s\"',;]{6,}")
 # "password for the db: ...", "пароль - ...", "my password ...": here only letters with digits,
 # since ordinary words follow too ("пароль - минимум восемь знаков")
-SAID_LOOSELY = re.compile(r"(?i)(\b(?:password|пароль)(?:\s+[^\W\d_]{1,15}){0,3}\s*[:=—–-]?\s+)"
+SAID_LOOSELY = re.compile(r"(?i)(\b(?:password|passwd|пароль|токен)(?:\s+[^\W\d_]{1,15}){0,3}"
+                          r"\s*[:=—–-]?\s+)"
                           r"(?=[^\s\"',;]*\d)(?=[^\s\"',;]*[^\W\d_])[^\s\"',;]{8,}")
 
 
@@ -103,6 +111,8 @@ def redact(text: str) -> str:
         text = pattern.sub(HIDDEN, text)
     for pattern in COMMAND_PASSWORD:
         text = pattern.sub(rf"\1{HIDDEN}", text)
+    text = DEFAULT.sub(rf"\1{HIDDEN}", text)
+    text = TAG.sub(rf"\1{HIDDEN}", text)
     text = QUOTED_ASSIGNMENT.sub(rf"\1{HIDDEN}", text)
     text = ASSIGNMENT.sub(rf"\1{HIDDEN}", text)
     text = SAID_PASSWORD.sub(rf"\1{HIDDEN}", text)

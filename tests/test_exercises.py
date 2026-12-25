@@ -220,6 +220,17 @@ class ExercisesTest(unittest.TestCase):
         self.assertEqual({pick_file([empty, real], {"a.py"}, self.root) for _ in range(20)}, {real})
         self.assertEqual(pick_file([empty], set(), self.root), empty)
 
+    def test_a_batch_names_the_known_concepts_without_the_architecture(self):
+        seen = []
+
+        def fake(prompt, **rest):
+            seen.append(prompt)
+            return '{"questions": []}'
+        with self.assertRaises(LLMError):  # no questions in the answer
+            ask_batch([("Python", "easy")], {}, "hi", ask=fake, known=["closures", ARCHITECTURE])
+        known = seen[0].split("<known_concepts>\n")[-1].split("\n</known_concepts>")[0]
+        self.assertEqual(known, "closures")
+
     def test_code_is_redacted_and_limited(self):
         path = self.write(self.root / "a.py", "TOKEN = 'abcdef123456'\n" + "y = 2\n" * 10)
         self.assertNotIn("abcdef123456", read_code(path))

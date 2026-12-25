@@ -196,6 +196,19 @@ class AnalyzerTest(unittest.TestCase):
                      'git commit -m "pass tests"', "the token, which expires"):
             self.assertEqual(redact(text), text)
 
+    def test_passwords_in_the_ways_code_sets_them_are_hidden(self):
+        for text in ('password := "S3cr3tPw"', 'password: str = "S3cr3tPw"',
+                     'const password: string = "S3cr3tPw"', "os.environ['TOKEN'] = 'S3cr3tPw'",
+                     'config["password"] = "S3cr3tPw"', "<password>S3cr3tPw</password>",
+                     '<Token type="x">S3cr3tPw</Token>', "токен бота S3cr3tPw", "passwd S3cr3tPw",
+                     "const secret = process.env.JWT || 'S3cr3tPw'",
+                     "SECRET_KEY = os.environ.get('K', 'S3cr3tPw')",
+                     "token = os.getenv('A') or 'S3cr3tPw'"):
+            self.assertNotIn("S3cr3t", redact(text), text)
+        for text in ("def f(password: str, name: str):", "<Token type='x'>{person.name}</Token>",
+                     "токен бота лежит в настройках", "if (password === '') return"):
+            self.assertEqual(redact(text), text)
+
     def test_keys_of_popular_services_are_hidden(self):
         # Joined here, so that secret scanners do not take these made-up keys for real ones.
         body, hexes = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU1vW3xY5z", "0a1b2c3d4e5f6071" * 4
