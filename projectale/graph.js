@@ -20,6 +20,7 @@ const nodes = [...document.querySelectorAll("tr[data-level]")].map((row) => ({
   row,
   id: row.id,
   name: row.cells[0].textContent,
+  short: row.cells[0].textContent.replace(/^(.{36}).{4,}$/s, "$1…"), // on the map; the card has it all
   level: row.dataset.level,
   area: row.dataset.area,
   r: 1.7 + 0.55 * Math.sqrt(Math.min(Number(row.dataset.answers), 9)),
@@ -154,6 +155,18 @@ function readLook() {
 const NAME_SIZE = () => `400 ${NAME}px ${look.font}`;
 const AREA_SIZE = () => `400 ${width < 600 ? 12 : 13.5}px ${look.font}`;
 
+/** Does the line from a to b pass through the box? Cut by each side in turn (Liang and Barsky). */
+function crosses(ax, ay, bx, by, [left, top, right, bottom]) {
+  let from = 0, to = 1;
+  for (const [way, room] of [[ax - bx, ax - left], [bx - ax, right - ax],
+    [ay - by, ay - top], [by - ay, bottom - ay]]) {
+    if (way === 0 && room < 0) return false;
+    if (way < 0) from = Math.max(from, room / way);
+    if (way > 0) to = Math.min(to, room / way);
+  }
+  return from <= to;
+}
+
 /** Which names fit: the areas first, then what's worth repeating, then what has more answers.
  *  From afar only the areas are named. */
 let placedFor = "";
@@ -181,6 +194,7 @@ function placeNames() {
   }
   ctx.font = NAME_SIZE();
   const center = over ?? picked;
+  const lines = center ? [...links, ...[...center.near].map((n) => [center, n])] : links;
   const rank = { weak: 0, learning: 1, strong: 2 };
   const first = (n) => (n === over || n === picked ? -2 : center?.near.has(n) ? -1 : 0);
   // A name never reaches past the edge of the whole map.
@@ -189,14 +203,18 @@ function placeNames() {
   const right = Math.max(...nodes.map((n) => n.x)) * z + wall;
   const inTurn = (a, b) => first(a) - first(b) || rank[a.level] - rank[b.level] || b.r - a.r;
   for (const n of [...nodes].sort(inTurn)) {
-    const wide = (n.wide ??= ctx.measureText(n.name).width);
+    const wide = (n.wide ??= ctx.measureText(n.short).width);
     const r = n.r * mark() + (n === over || n === picked ? 11 : 7);
     const x = n.x * z, y = n.y * z;
     const asked = first(n) || ((level || wanted) && matches(n));
     const sides = z >= CLOSE || asked
       ? [[x - wide / 2, y + r + 9], [x + r, y + 4], [x - r - wide, y + 4], [x - wide / 2, y - r]] : [];
-    const side = sides.findIndex(([l, b]) => l > left && l + wide < right
+    const fits = sides.map(([l, b]) => l > left && l + wide < right
       && free([l - 7, b - 13, l + wide + 7, b + 6], n));
+    // Better where no line goes through it
+    const clear = sides.findIndex(([l, b], i) => fits[i]
+      && !lines.some(([p, q]) => crosses(p.x * z, p.y * z, q.x * z, q.y * z, [l, b - 10, l + wide, b + 3])));
+    const side = clear < 0 ? fits.indexOf(true) : clear;
     const found = sides[side] ?? (first(n) === -2 ? sides[0] : null);
     if (n.side !== side) n.shown = Math.min(n.shown, 0.2);
     n.side = side;
@@ -301,7 +319,7 @@ function draw() {
   ctx.font = NAME_SIZE();
   for (const n of nodes) {
     if (!n.label || n.shown < 0.02) continue;
-    write(n.name, screenX(n.x) + n.label[0], screenY(n.y) + n.label[1],
+    write(n.short, screenX(n.x) + n.label[0], screenY(n.y) + n.label[1],
       n === over || n === picked ? look.text : look.muted, n.shown * n.lit * risen(n));
   }
   ctx.font = AREA_SIZE();
@@ -399,10 +417,16 @@ function pick(node, fly = false) {
       card.append(make("p", map.dataset.near, "label"), near);
     }
     if (fly) {
-      goal.zoom = Math.max(goal.zoom, 1.5);
-      // Beside the card, on a phone above it.
-      goal.x = node.x + (width < 600 ? 0 : 90 / goal.zoom);
-      goal.y = node.y + (width < 600 ? height * 0.27 / goal.zoom : 0);
+      const z = goal.zoom = Math.max(goal.zoom, 1.5);
+      // In the middle of the room beside the card, on a phone above it. A concept from the edge of
+      // the map stands off the middle, so that its area fills the view and not the emptiness.
+      const phone = width < 600;
+      const right = phone ? 0 : width - card.offsetLeft, below = phone ? height - card.offsetTop : 0;
+      const around = nodes.filter((n) => n.area === node.area || node.near.has(n));
+      const middle = (key) => around.reduce((sum, n) => sum + n[key], 0) / around.length;
+      const lean = (key, room) => Math.max(-room, Math.min(room, (middle(key) - node[key]) * z));
+      goal.x = node.x + (lean("x", (width - right) * 0.2) + right / 2) / z;
+      goal.y = node.y + (lean("y", (height - below) * 0.2) + below / 2) / z;
     }
   }
   wake();

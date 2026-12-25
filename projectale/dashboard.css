@@ -123,7 +123,7 @@ details[open] > summary::before { transform: translateY(-65%) rotate(45deg); }
 .pair:has(> .unsaid-off) { display: flex; flex-direction: column; }
 .unsaid-off { order: 1; margin-top: 1.5rem; }
 .unsaid ul, .weak-concepts ul, .sure-wrong ul { margin-top: 0.5rem; }
-.unsaid li, .weak-concepts li, .sure-wrong li { padding: 0.3125rem 0; }
+.unsaid li, .weak-concepts li, .sure-wrong li { padding: 0.3125rem 0; overflow-wrap: anywhere; }
 /* The number hangs on the left, the practice goes under the words. */
 .unsaid li { position: relative; padding-left: 1.75rem; line-height: 1.45; }
 .unsaid li b { position: absolute; left: 0; }
