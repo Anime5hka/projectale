@@ -35,7 +35,7 @@ def finding(index=0, technique="give-a-check"):
 
 class AnalyzerTest(unittest.TestCase):
     def run_with(self, answer):
-        return analyze(make_session(), ask=lambda prompt, model: answer)
+        return analyze(make_session(), ask=lambda prompt, model, system: answer)
 
     def test_valid_finding_gets_skill_from_base(self):
         report = self.run_with("```json\n" + json.dumps({"findings": [finding()]}) + "\n```")
@@ -50,8 +50,8 @@ class AnalyzerTest(unittest.TestCase):
     def test_review_prompt_judges_short_messages_in_context_and_skips_gender(self):
         prompts = []
 
-        def ask(prompt, model):
-            prompts.append(prompt)
+        def ask(prompt, model, system):
+            prompts.append(system)
             return json.dumps({"findings": []})
         analyze(make_session(), ask=ask)
         russian = make_session()
@@ -101,6 +101,54 @@ class AnalyzerTest(unittest.TestCase):
         session = make_session()
         session.messages = [Message("user", "text", "x" * 3000)] * 500
         self.assertLessEqual(len(build_transcript(session)), MAX_TRANSCRIPT + 100)
+
+    def test_a_long_session_loses_details_before_it_loses_messages_of_the_person(self):
+        session = make_session()
+        session.messages = []
+        for i in range(60):
+            session.messages += [Message("user", "text", f"task {i} " + "y" * 200)] + [
+                Message("assistant", "text", "z" * 900),
+                Message("assistant", "tool_use", f"f{i}.py", tool_name="Edit")] * 20
+        text = build_transcript(session)
+        self.assertLessEqual(len(text), MAX_TRANSCRIPT)
+        for i in range(60):
+            self.assertIn(f"USER: task {i} ", text)
+
+    def test_transcript_keeps_what_the_person_answered_and_shortens_the_steps(self):
+        session = make_session()
+        edit = Message("assistant", "tool_use", "C:/demo/app.py", tool_name="Edit")
+        run = Message("assistant", "tool_use", "pytest -q", tool_name="Bash")
+        session.messages = [Message("user", "text", "fix it"),
+                            Message("assistant", "text", "step " + "s" * 400), edit, edit, run,
+                            Message("user", "tool_result", "ERROR: 1 failed"), edit,
+                            Message("assistant", "text", "last " + "w" * 400),
+                            Message("user", "text", "thanks")]
+        lines = build_transcript(session).split("\n")
+        self.assertEqual([line[:30] for line in lines], [
+            "[0] USER: fix it", "AI: step " + "s" * 21, "AI used Edit: app.py; Bash: py",
+            "tool: ERROR: 1 failed", "AI used Edit: app.py", "AI: last " + "w" * 21,
+            "[8] USER: thanks"])
+        self.assertLess(len(lines[1]), 200)      # said on the way
+        self.assertGreater(len(lines[5]), 400)   # what "thanks" answers
+
+    def test_every_review_starts_with_the_same_cached_rules(self):
+        asked = []
+
+        def ask(prompt, model, system):
+            asked.append((system, prompt))
+            return '{"findings": []}'
+        analyze(make_session(), ask=ask)
+        other = make_session()
+        other.messages[0] = Message("user", "text", "add a login page")
+        analyze(other, ask=ask)
+        (rules, first), (same, second) = asked
+        self.assertEqual(rules, same)  # else the next review would pay for the base again
+        self.assertNotIn("make it work", rules)
+        self.assertIn("make it work", first)
+        self.assertIn("add a login page", second)
+        for technique in load_techniques():
+            self.assertIn(f"\n{technique.id}: {technique.summary}", rules)
+            self.assertIn(technique.not_a_problem_when, rules)
 
     def test_secrets_are_hidden(self):
         secrets = ["sk-ant-abcdefghij1234567890", "ghp_abcdefghijklmnopqrstuvwxyz123456",

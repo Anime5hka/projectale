@@ -8,6 +8,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0 and v0.11.0 went out as GitHub releases.
 
 ### Changed
 
+- Reviews and questions use less of your limits. The base of practices is sent once and read from the cache for the next reviews in a row, the steps Claude took between your messages are shortened, and your own effort level no longer applies to Projectale's requests. In our measurements one review costs about half as much, five short ones in a row about six times less, and a question about a quarter less.
 - The README, the plugin description and the terminal menu now say plainly what Projectale does: it teaches software development and how to give tasks to an AI. The word "coach" is gone.
 - The docs say exactly when a question comes back: about 2 days after a right answer with the hint, and never after a right first answer without it.
 

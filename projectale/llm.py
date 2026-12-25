@@ -90,8 +90,10 @@ def find_program(name: str) -> str | None:
     return None
 
 
-def ask_claude(prompt: str, model: str = "sonnet", timeout: int = 300) -> str:
-    return _call_claude(prompt, model, timeout)
+def ask_claude(prompt: str, model: str = "sonnet", timeout: int = 300, system: str = "") -> str:
+    """system: the part that is the same in several requests in a row. It is kept in the prompt
+    cache for five minutes, so the next request reads it at a tenth of the price."""
+    return _call_claude(prompt, model, timeout, system)
 
 
 # Claude Code may reach the model some other way; then a direct check would be wrong.
@@ -138,7 +140,19 @@ def offline(host: str = "api.anthropic.com", wait: float = 3) -> bool:
     return found.get("ok") is False
 
 
-def _call_claude(prompt: str, model: str, timeout: int) -> str:
+# In place of Claude Code's own instructions, which are about working in a project.
+SYSTEM = "You answer one request with JSON only."
+
+
+def _environment(cached: bool) -> dict:
+    """What Claude Code gets from ours. Its cache is written at a higher price, so it is on only
+    when something will read it, and for five minutes, not for an hour at twice the price. The
+    person's own effort level, which may be the highest, is for their work, not for our requests."""
+    env = {k: v for k, v in os.environ.items() if k.upper() != "CLAUDE_CODE_EFFORT_LEVEL"}
+    return {**env, "FORCE_PROMPT_CACHING_5M" if cached else "DISABLE_PROMPT_CACHING": "1"}
+
+
+def _call_claude(prompt: str, model: str, timeout: int, system: str = "") -> str:
     claude = find_program("claude")
     if not claude:
         raise LLMError("The 'claude' command was not found. Install Claude Code and log in first.")
@@ -152,12 +166,18 @@ def _call_claude(prompt: str, model: str, timeout: int) -> str:
         "--strict-mcp-config",       # no connected servers
         "--safe-mode",               # no user hooks, plugins or CLAUDE.md
         "--no-session-persistence",  # keep our own calls out of the session logs
+        "--effort", "medium",
     ]
-    # An empty folder, so no project files are picked up.
+    # A folder with nothing of the project, so none of its files are picked up.
     with tempfile.TemporaryDirectory() as folder:
+        # In a file: Windows allows only 32 000 characters in a command, and 8 000 for claude.cmd.
+        rules = Path(folder, "system.txt")
+        rules.write_text(system or SYSTEM, encoding="utf-8")
+        command += ["--system-prompt-file", str(rules)]
         try:
             done = subprocess.run(command, input=prompt, capture_output=True, encoding="utf-8",
-                                  errors="replace", cwd=folder, timeout=timeout)
+                                  errors="replace", cwd=folder, timeout=timeout,
+                                  env=_environment(cached=bool(system)))
         except subprocess.TimeoutExpired:
             raise LLMError(f"The model did not answer within {timeout} seconds.")
     try:

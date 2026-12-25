@@ -292,7 +292,7 @@ class BrowserQuizTest(unittest.TestCase):
                            Message("assistant", "tool_use", str(code), tool_name="Write")])
         self.asked = []
 
-        def ask(prompt, model="sonnet"):
+        def ask(prompt, model="sonnet", system=""):
             self.asked.append(prompt)
             return json.dumps(self.CARD)
 
@@ -452,7 +452,7 @@ class BrowserAnalysisTest(unittest.TestCase):
                                "Demo", [Message("user", "text", "build it")])
         self.answer = '{"findings": []}'
 
-        def ask(prompt, model="sonnet"):
+        def ask(prompt, model="sonnet", system=""):
             if isinstance(self.answer, Exception):
                 raise self.answer
             return self.answer
@@ -516,7 +516,7 @@ class OneReviewAtATimeTest(unittest.TestCase):
         from projectale.browser_analysis import BrowserAnalysis
         release = threading.Event()
 
-        def ask(prompt, model="sonnet"):
+        def ask(prompt, model="sonnet", system=""):
             release.wait(5)
             return '{"findings": []}'
         with tempfile.TemporaryDirectory() as tmp:

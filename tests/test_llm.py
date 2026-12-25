@@ -91,21 +91,24 @@ if __name__ == "__main__":
 class CallClaudeTest(unittest.TestCase):
     """The real call, with a fake claude that records how it was run."""
 
-    def call(self, reply: str, code: int = 0):
+    def call(self, reply: str, code: int = 0, **options):
         from projectale import llm
         with tempfile.TemporaryDirectory() as tmp:
             fake = Path(tmp) / "claude"
             fake.write_text(f"#!/bin/sh\necho \"$@\" > {tmp}/args\npwd > {tmp}/cwd\n"
+                            f"env > {tmp}/env\ncat system.txt > {tmp}/system\n"
                             f"cat > {tmp}/stdin\ncat <<'EOF'\n{reply}\nEOF\nexit {code}\n")
             fake.chmod(0o755)
             with patch.object(llm.os, "get_exec_path", return_value=[tmp]), \
                     patch.object(llm, "offline", return_value=False):
                 try:
-                    return (llm.ask_claude("the prompt", model="sonnet"),
+                    return (llm.ask_claude("the prompt", model="sonnet", **options),
                             (Path(tmp) / "args").read_text(), (Path(tmp) / "stdin").read_text(),
                             (Path(tmp) / "cwd").read_text().strip())
                 finally:
                     self.ran_in = tmp
+                    self.env = (Path(tmp) / "env").read_text().splitlines()
+                    self.system = (Path(tmp) / "system").read_text()
 
     def test_runs_without_tools_or_plugins_in_an_empty_folder_and_returns_the_result(self):
         result, args, stdin, cwd = self.call('{"result": "hello", "is_error": false}')
@@ -114,6 +117,23 @@ class CallClaudeTest(unittest.TestCase):
                      "--no-session-persistence"):
             self.assertIn(flag, args)
         self.assertNotEqual(cwd, self.ran_in)  # a fresh empty folder, not where claude lives
+
+    def test_a_request_is_cached_only_when_something_will_read_it_again(self):
+        reply = '{"result": "x", "is_error": false}'
+        self.call(reply)
+        self.assertIn("DISABLE_PROMPT_CACHING=1", self.env)
+        self.assertIn("JSON", self.system)  # in place of Claude Code's long instructions
+        self.call(reply, system="the rules")
+        self.assertEqual(self.system, "the rules")
+        self.assertIn("FORCE_PROMPT_CACHING_5M=1", self.env)
+        self.assertNotIn("DISABLE_PROMPT_CACHING=1", self.env)
+
+    def test_the_persons_own_effort_level_is_not_used(self):
+        # with "max" in the settings a short question cost several times more
+        with patch.dict(os.environ, {"CLAUDE_CODE_EFFORT_LEVEL": "max"}):
+            args = self.call('{"result": "x", "is_error": false}')[1]
+        self.assertIn("--effort medium", args)
+        self.assertFalse([line for line in self.env if line.startswith("CLAUDE_CODE_EFFORT")])
 
     def test_failures_become_llm_errors(self):
         from projectale.llm import LLMError

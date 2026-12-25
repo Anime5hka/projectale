@@ -1,5 +1,4 @@
 """The core: turn a Session into a Report using the technique base and a model."""
-import json
 import re
 from datetime import datetime, timezone
 
@@ -11,14 +10,14 @@ from projectale.techniques import Framework, Technique, load_frameworks, load_te
 
 MAX_FINDINGS = 5
 MAX_TIPS = 2
-MAX_TRANSCRIPT = 80_000  # characters sent to the model
+MAX_TRANSCRIPT = 32_000  # characters sent to the model
 
 # Prompt text is kept exactly as the model gets it, so its long lines stay.
 INSTRUCTIONS = """You are a coach for people who build software with an AI coding agent.
 Review the session below and find the moments where the PERSON (not the AI) could have worked better.
 
 Rules:
-- Use only techniques from <techniques>. Respect "not_a_problem_when": if it applies, say nothing.
+- Use only techniques from <techniques>. Each starts with its id. If "Fine when" applies, say nothing.
 - Report only clear cases you can point to. No finding is better than a nitpick.
 - Judge a short message in its place in the session. If what it leaves out is already there (an earlier
   message, the error just shown, a file the AI has open, the AI's own proposal it answers), it is fine.
@@ -50,62 +49,100 @@ Answer with JSON only:
  "tips": [{{"message_index": 0, "framework_id": "...", "why": "...", "example": "..."}}]}}"""  # noqa: E501
 
 
-def _line(index: int, m: Message, limits: dict) -> str:
+USED = "AI used "
+
+
+def _line(index: int, m: Message, limits: dict, last_word: bool, project: str) -> str:
+    """One message as one line. Only the person's own carry a number: findings point at them."""
+    text = m.text
     if m.role == "user" and m.kind == "text":
-        label, text = "USER", m.text
+        label, limit = f"[{index}] USER", limits["prompt"]
     elif m.kind == "text":
-        label, text = "AI", m.text
+        label, limit = "AI", limits["text" if last_word else "step"]
     elif m.kind == "tool_use":
-        label, text = f"AI used {m.tool_name}", m.text
+        label, limit = USED + m.tool_name, limits["tool_use"]
+        if text.startswith((project + "/", project + "\\")):
+            text = text[len(project) + 1:]
     else:
         # Only failures matter: successful output is mostly noise.
-        if not m.text.startswith("ERROR"):
+        if not text.startswith("ERROR"):
             return ""
-        label, text = "tool", m.text
-    limit = limits[m.kind if m.role == "assistant" or m.kind != "text" else "prompt"]
+        label, limit = "tool", limits["tool_result"]
     if limit == 0:
         return ""
     # Redact before cutting, so a cut cannot leave half of a secret unrecognised.
     text = redact_start(text, limit, lambda part: " ".join(part.split()))
     if len(text) > limit:
         text = text[:limit] + "…"
-    return f"[{index}] {label}: {text}"
+    return f"{label}: {text}"
 
 
-# Generous limits first, then less detail until the session fits.
+# Generous limits first, then less detail until the session fits. "text" is what the AI said last
+# before the person wrote again, the thing they answer; "step" is what it said on the way.
 LIMITS = (
-    {"prompt": 2000, "text": 600, "tool_use": 150, "tool_result": 200},
-    {"prompt": 1000, "text": 250, "tool_use": 80, "tool_result": 120},
-    {"prompt": 500, "text": 100, "tool_use": 0, "tool_result": 80},
+    {"prompt": 2000, "text": 600, "step": 150, "tool_use": 100, "tool_result": 200},
+    {"prompt": 1000, "text": 300, "step": 80, "tool_use": 60, "tool_result": 120},
+    {"prompt": 500, "text": 150, "step": 0, "tool_use": 0, "tool_result": 80},
 )
 
 
-def _lines_until(numbered, limits: dict, size: int) -> list[str]:
-    """Lines in the given order until they are longer than size: redacting is the slow part,
-    so a session of 100 000 messages is not redacted whole three times over."""
-    lines, total = [], -1
+def _last_words(messages: list[Message]) -> set[int]:
+    """The AI's texts right before the person's messages, and the one that ends the session."""
+    found, waiting = set(), True
+    for i in range(len(messages) - 1, -1, -1):
+        if messages[i].kind != "text":
+            continue
+        if messages[i].role == "user":
+            waiting = True
+        elif waiting:
+            found.add(i)
+            waiting = False
+    return found
+
+
+def _lines_until(numbered, limits: dict, size: int, last: set[int],
+                 project: str) -> tuple[list[str], bool]:
+    """(lines in the given order, whether all of them fit in size). It stops once they do not:
+    redacting is the slow part, so a session of 100 000 messages is not redacted whole three times
+    over."""
+    lines, total, run = [], -1, set()
     for i, m in numbered:
-        line = _line(i, m, limits)
-        if line:
-            lines.append(line)
-            total += len(line) + 1
-            if total > size:
-                break
-    return lines
+        line = _line(i, m, limits, i in last, project)
+        if not line or line in run:
+            continue
+        # The same tool on the same thing again, before anything else happened, says nothing new.
+        run = run | {line} if line.startswith(USED) else set()
+        lines.append(line)
+        total += len(line) + 1
+        if total > size:
+            return lines, False
+    return lines, True
+
+
+def _joined(lines: list[str]) -> str:
+    """Tools used in a row go on one line."""
+    out = []
+    for line in lines:
+        if line.startswith(USED) and out and out[-1].startswith(USED):
+            out[-1] += "; " + line[len(USED):]
+        else:
+            out.append(line)
+    return "\n".join(out)
 
 
 def build_transcript(session: Session) -> str:
     """A compact, redacted view of the session. Indexes match session.messages."""
     numbered = list(enumerate(session.messages))
+    about = _last_words(session.messages), session.project
     for limits in LIMITS:
-        transcript = "\n".join(_lines_until(numbered, limits, MAX_TRANSCRIPT))
-        if len(transcript) <= MAX_TRANSCRIPT:
-            return transcript
+        lines, whole = _lines_until(numbered, limits, MAX_TRANSCRIPT, *about)
+        if whole:
+            return _joined(lines)
     # Still too long: keep the beginning (the last pass already built it) and the end.
     half = MAX_TRANSCRIPT // 2
-    head = transcript
-    tail = "\n".join(reversed(_lines_until(reversed(numbered), limits, half)))
-    return head[:half] + "\n… (middle of the session omitted) …\n" + tail[-half:]
+    tail = _lines_until(reversed(numbered), limits, half, *about)[0][::-1]
+    return (_joined(lines)[:half] + "\n… (middle of the session omitted) …\n"
+            + _joined(tail)[-half:])
 
 
 def _language(session: Session) -> str:
@@ -117,18 +154,24 @@ def _language(session: Session) -> str:
     return 'Write "problem" and "advice" in the same language as the person\'s USER messages.'
 
 
-def build_prompt(session: Session, techniques: list[Technique],
-                 frameworks: list[Framework]) -> str:
-    base = [{"id": t.id, "skill": t.skill, "summary": t.summary, "signs": t.signs,
-             "not_a_problem_when": t.not_a_problem_when, "example": t.example}
-            for t in techniques]
+def build_rules(session: Session, techniques: list[Technique],
+                frameworks: list[Framework]) -> str:
+    """What every review starts with: the same for all sessions in one language."""
+    # Plain lines, not JSON: the base is most of a review, and the key names alone were a sixth.
+    # The examples stay: without them reviews missed more of the prompts that were corrected later.
+    base = "\n".join(f"{t.id}: {t.summary} Signs: {t.signs} Fine when: {t.not_a_problem_when}"
+                     f" Example: {t.example}" for t in techniques)
+    ways = "\n".join(f"{f.id}: {f.how} Use when: {f.use_when}" for f in frameworks)
     return "\n\n".join([
         INSTRUCTIONS.format(max_findings=MAX_FINDINGS, max_tips=MAX_TIPS,
                             language=_language(session)),
-        f"<techniques>\n{json.dumps(base, ensure_ascii=False)}\n</techniques>",
-        f"<frameworks>\n{json.dumps([vars(f) for f in frameworks])}\n</frameworks>",
-        f"<session>\n{build_transcript(session)}\n</session>",
+        f"<techniques>\n{base}\n</techniques>",
+        f"<frameworks>\n{ways}\n</frameworks>",
     ])
+
+
+def build_prompt(session: Session) -> str:
+    return f"<session>\n{build_transcript(session)}\n</session>"
 
 
 def _is_prompt(session: Session, index) -> bool:
@@ -189,7 +232,8 @@ def parse_answer(answer: str, session: Session, techniques: list[Technique],
 def analyze(session: Session, model: str = "sonnet", ask=ask_claude) -> Report:
     """`ask` can be replaced, which lets tests run without a real model."""
     techniques, frameworks = load_techniques(), load_frameworks()
-    answer = ask(build_prompt(session, techniques, frameworks), model=model)
+    answer = ask(build_prompt(session), model=model,
+                 system=build_rules(session, techniques, frameworks))
     findings, tips = parse_answer(answer, session, techniques, frameworks)
     return Report(
         session_id=session.id,
