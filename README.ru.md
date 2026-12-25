@@ -2,7 +2,7 @@
   <img src="docs/assets/banner.png" alt="Projectale" width="560">
 </p>
 
-<p align="center"><strong>Код пишет Claude, но решаешь всё равно ты.</strong></p>
+<p align="center"><strong>Код пишет Claude,<br>но решаешь всё равно ты.</strong></p>
 
 <p align="center">
   <a href="LICENSE"><img src="docs/assets/badge-license.svg" alt="Лицензия MIT"></a>
