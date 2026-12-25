@@ -21,7 +21,7 @@ export type Card =
   | { status: 'hint' } // the last session here can be analyzed
   | { status: 'failed'; message: string } // the person has to act: log in, wait for limits
   | { status: 'loading' }
-  | { status: 'asked'; question: Question; hinted?: boolean; returned?: boolean } // hinted: the hint is open; returned: closed unanswered once and asked again
+  | { status: 'asked'; question: Question; hinted?: boolean; returned?: boolean; answers?: boolean } // hinted: the hint is open; returned: closed unanswered once and asked again; answers: in a low window, the answers are shown in place of the question
   | { status: 'answered'; question: Question; picked: number; hinted?: boolean; back?: boolean; simpler?: boolean } // back: it comes back later; simpler: the simpler words are open
 
 // The review of past sessions offered once after /projectale on, so the dashboard has findings on day one.

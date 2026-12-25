@@ -12,6 +12,7 @@ Every question has four answers, and one is right. Press the key in an **empty**
 |---|---|---|
 | `1` `2` `3` `4` | Pick an answer | `1`: **Explain it more simply** |
 | `5` | Open the hint | |
+| `9` | In a low window: switch between the question and its answers | |
 | `0` | Close | Close |
 
 The hint is there only before you answer. After your pick you see the right answer and how the thing works, sometimes with lines from your own code. [Questions and levels](questions.md) has the details.

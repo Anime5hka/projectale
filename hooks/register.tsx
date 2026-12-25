@@ -136,14 +136,30 @@ const isTask = (text: string) => !text.trim().startsWith('/') && text.trim().spl
 const LABELS = {
   en: {
     again: 'Again: ', difficulty: { easy: 'easy', medium: 'medium', hard: 'hard' }, close: 'Close', right: 'Right.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
-    comesBack: ' It comes back soon to make it stick.', hint: 'Hint', rightHint: 'Right, with the hint.', simpler: 'Explain it more simply',
+    comesBack: ' It comes back soon to make it stick.', hint: 'Hint', answers: 'Answers', back: 'Question', rightHint: 'Right, with the hint.', simpler: 'Explain it more simply',
   },
   ru: {
     again: 'Повтор: ', difficulty: { easy: 'лёгкий', medium: 'средний', hard: 'сложный' }, close: 'Закрыть', right: 'Верно.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
-    comesBack: ' Вопрос скоро вернётся, чтобы закрепить.', hint: 'Подсказка', rightHint: 'Верно, с подсказкой.', simpler: 'Объясни проще',
+    comesBack: ' Вопрос скоро вернётся, чтобы закрепить.', hint: 'Подсказка', answers: 'Ответы', back: 'Вопрос', rightHint: 'Верно, с подсказкой.', simpler: 'Объясни проще',
   },
 }
 const labelsFor = (question: Question) => (/[а-яё]/i.test(question.question) ? LABELS.ru : LABELS.en)
+
+// How many rows a text takes when it wraps at words.
+function rowsOf(text: string, columns: number) {
+  let rows = 1
+  let used = 0
+  for (const word of text.split(/\s+/)) {
+    if (used > 0 && used + 1 + word.length > columns) {
+      rows += 1
+      used = 0
+    }
+    used += (used > 0 ? 1 : 0) + word.length
+    rows += Math.max(0, Math.ceil(used / columns) - 1) // a word longer than a row
+    if (used > columns) used %= columns
+  }
+  return rows
+}
 
 // Never start programs from the project folder: it may hold its own python.exe.
 async function homeFolder($: EngineInterface) {
@@ -600,51 +616,78 @@ export const register: Register = on => {
       const label = labelsFor(question)
       if (current.status === 'asked') {
         const hinted = current.hinted === true
+        const asked = `${question.review ? label.again : ''}${question.question}`
+        const about = question.technology && question.difficulty ? 1 : 0
+        // The engine shows as many rows as there is room for, and a digit works only for a button
+        // in sight. In a low window (80x24 is one) the last answers would be neither: the first
+        // line goes, and if that is not enough, the question and its answers take turns.
+        const rows = [asked, ...(hinted ? [`${label.hint}: ${question.hint}`] : []), ...question.options.map(option => `1: ${option}`)]
+          .reduce((sum, text) => sum + rowsOf(text, e.props.bodyColumns), 1)
+        const turns = rows > e.props.maxRows
+        const onlyAnswers = turns && current.answers === true
+        const turn = (answers: boolean) => update($, card, now => (now?.status === 'asked' ? { ...now, answers } : now))
+        const shown = onlyAnswers ? question.options.map(option => `1: ${option}`) : [asked, ...(hinted ? [`${label.hint}: ${question.hint}`] : [])]
+        const tight = turns && shown.reduce((sum, text) => sum + rowsOf(text, e.props.bodyColumns), 1) > e.props.maxRows
+        const controls = (
+          <Box>
+            {turns ? <Button key="turn" plain hotkey="9" label={onlyAnswers ? label.back : label.answers} onPress={() => turn(!onlyAnswers)} /> : null}
+            {turns ? <Text>   </Text> : null}
+            {question.hint && !hinted ? <Button key="hint" plain hotkey="5" label={label.hint}
+              onPress={() => update($, card, now => (now?.status === 'asked' ? { ...now, hinted: true, answers: false } : now))} /> : null}
+            {question.hint && !hinted ? <Text>   </Text> : null}
+            <Button key="close" plain hotkey="0" label={label.close} onPress={async () => {
+              await close()
+              // Unanswered: it comes back once, at the next question. Closed again, it is dropped.
+              if (!current.returned) await keepClosed($, question)
+            }} />
+          </Box>
+        )
         return (
           <Box flexDirection="column">
-            {question.technology && question.difficulty ? <Text dimColor>{`${question.technology} · ${label.difficulty[question.difficulty]} · ${question.file}`}</Text> : null}
-            <Text bold>{question.review ? label.again : ''}{question.question}</Text>
-            {hinted ? <Text color="warning">{label.hint}: {question.hint}</Text> : null}
-            {question.options.map((option, index) => (
+            {about && rows + about <= e.props.maxRows ? <Text dimColor>{`${question.technology} · ${label.difficulty[question.difficulty]} · ${question.file}`}</Text> : null}
+            {tight ? controls : null}
+            {onlyAnswers ? null : <Text bold>{asked}</Text>}
+            {hinted && !onlyAnswers ? <Text color="warning">{label.hint}: {question.hint}</Text> : null}
+            {(turns && !onlyAnswers ? [] : question.options).map((option, index) => (
               <Button key={`option${index}`} plain hotkey={String(index + 1)} label={option} onPress={() => answer($, question, index, hinted)} />
             ))}
-            <Box>
-              {question.hint && !hinted ? <Button key="hint" plain hotkey="5" label={label.hint}
-                onPress={() => update($, card, now => (now?.status === 'asked' ? { ...now, hinted: true } : now))} /> : null}
-              {question.hint && !hinted ? <Text>   </Text> : null}
-              <Button key="close" plain hotkey="0" label={label.close} onPress={async () => {
-                await close()
-                // Unanswered: it comes back once, at the next question. Closed again, it is dropped.
-                if (!current.returned) await keepClosed($, question)
-              }} />
-            </Box>
+            {tight ? null : controls}
           </Box>
         )
       }
 
       const right = current.picked === question.correct
+      const verdict = right ? (current.hinted ? label.rightHint + (current.back ? label.comesBack : '') : label.right)
+        : label.wrong + question.options[question.correct]
+      const quoted = !right && question.quote !== '' ? question.quote.split('\n') : []
+      // Longer than the room there is: the buttons go first, since a key works only for one in sight.
+      const low = [verdict, question.explanation, ...(current.simpler ? [question.simple ?? ''] : [])]
+        .reduce((sum, text) => sum + rowsOf(text, e.props.bodyColumns), 1 + (quoted.length && quoted.length + 2)) > e.props.maxRows
+      const buttons = (
+        <Box>
+          {question.simple && !current.simpler ? <Button key="simpler" plain hotkey="1" label={label.simpler}
+            onPress={() => update($, card, now => (now?.status === 'answered' ? { ...now, simpler: true } : now))} /> : null}
+          {question.simple && !current.simpler ? <Text>   </Text> : null}
+          <Button key="close" plain hotkey="0" label={label.close} onPress={close} />
+        </Box>
+      )
       return (
         <Box flexDirection="column">
           <Text color={right ? 'success' : 'warning'}>
-            {right ? (current.hinted ? label.rightHint + (current.back ? label.comesBack : '') : label.right)
-              : label.wrong + question.options[question.correct]}
+            {verdict}
           </Text>
+          {low ? buttons : null}
           <Text>{question.explanation}</Text>
           {current.simpler ? <Text>{question.simple}</Text> : null}
-          {!right && question.quote !== '' && (
+          {quoted.length > 0 && (
             <Box flexDirection="column" marginTop={1}>
               <Text dimColor>{label.from}{question.file}</Text>
-              {question.quote.split('\n').map(line => (
+              {quoted.map(line => (
                 <Text color="suggestion" wrap="truncate">  {line}</Text>
               ))}
             </Box>
           )}
-          <Box>
-            {question.simple && !current.simpler ? <Button key="simpler" plain hotkey="1" label={label.simpler}
-              onPress={() => update($, card, now => (now?.status === 'answered' ? { ...now, simpler: true } : now))} /> : null}
-            {question.simple && !current.simpler ? <Text>   </Text> : null}
-            <Button key="close" plain hotkey="0" label={label.close} onPress={close} />
-          </Box>
+          {low ? null : buttons}
         </Box>
       )
     }

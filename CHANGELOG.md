@@ -19,6 +19,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0 and v0.12.0 went out as GitHub 
 - A damaged database, or a folder that can't be written to, gives a message that says what to do.
 - Passwords and keys in code files saved as UTF-16 (Windows PowerShell) were not hidden from the model.
 - More ways of setting a password in code are hidden from the model: `password := "..."`, `os.environ["TOKEN"] = "..."`, a default after `||` or in `get("KEY", "...")`, `<password>` tags.
+- In a low terminal window, 80x24 among them, the last answers were out of sight and their keys did nothing. The question and its answers now take turns there: `9` switches.
 - Two quick `/projectale` commands started two dashboards.
 - While a question or a review is being made, a screen reader no longer reads the text again every second.
 - `analyze --last -1` reviewed almost every session of the project; numbers below 1 are refused now.

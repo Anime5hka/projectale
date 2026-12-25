@@ -982,7 +982,7 @@ test('the offer and its result speak Russian, with the right word forms', async 
 
 // A miss on a question with a hint: a second try, of which nothing is saved.
 const HINTED = { ...QUESTION, hint: 'What survives a restart?', simple: 'Like a diary.' }
-async function hinted($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], stored: Record<string, unknown>) {
+async function hinted($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], stored: Record<string, unknown>, room: { maxRows?: number; bodyColumns?: number } = {}) {
   const saved: string[] = []
   const clock = mock.clock(on)
   on('session.root', () => ({ value: '/p' }))
@@ -1002,7 +1002,7 @@ async function hinted($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], s
   await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
   await clock.advance(5)
   await clock.advance(5)
-  return { saved, ui: await $.ui.mount({ ...BAND, surface: 'terminal' }) }
+  return { saved, ui: await $.ui.mount({ ...BAND, props: { ...BAND.props, ...room }, surface: 'terminal' }) }
 }
 const ALLOWED = () => ({ 'allow:/p': true, 'asked:/p': -1e12, 'firstday:/p': 'no' })
 
@@ -1019,6 +1019,32 @@ test('the hint opens with 5 before the answer; a right answer after it says so a
   expect(await ui.find({ type: 'Text', text: /Right, with the hint. It comes back/ })).toBeDefined()
   expect(saved.length).toBe(1)
   expect(JSON.parse(saved[0] ?? '{}')).toMatchObject({ picked: 0, sure: false, hint: HINTED.hint, simple: HINTED.simple })
+  await ui.unmount()
+})
+
+// The engine arms a digit only for a button in sight, so in a low window the last answers had no key.
+test('in a low window the question and its answers take turns', async ($, on) => {
+  const { saved, ui } = await hinted($, on, ALLOWED(), { maxRows: 5 })
+  expect(await ui.find({ type: 'Text', text: HINTED.question })).toBeDefined()
+  expect(await ui.find({ key: 'option0' })).toBeUndefined()
+  expect((await ui.find({ key: 'turn' }))?.props).toMatchObject({ hotkey: '9', label: 'Answers' })
+  await ui.press({ key: 'turn' })
+  expect(await ui.find({ type: 'Text', text: HINTED.question })).toBeUndefined()
+  expect((await ui.find({ key: 'option3' }))?.props.hotkey).toBe('4')
+  expect((await ui.find({ key: 'turn' }))?.props.label).toBe('Question')
+  await ui.press({ key: 'hint' }) // the hint is by the question
+  expect(await ui.find({ type: 'Text', text: /^Hint: What survives/ })).toBeDefined()
+  expect(await ui.find({ key: 'option0' })).toBeUndefined()
+  await ui.press({ key: 'turn' })
+  await ui.press({ key: 'option0' })
+  expect(saved.length).toBe(1)
+  await ui.unmount()
+})
+
+test('with room for everything nothing takes turns', async ($, on) => {
+  const { ui } = await hinted($, on, ALLOWED(), { maxRows: 6 })
+  expect(await ui.find({ key: 'turn' })).toBeUndefined()
+  expect(await ui.find({ key: 'option3' })).toBeDefined()
   await ui.unmount()
 })
 
