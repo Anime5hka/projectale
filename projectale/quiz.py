@@ -155,7 +155,7 @@ def start_choice(db: Storage, material: Material, model: str, ask=ask_claude) ->
     return Background(*make_choice(db, material, model, ask))
 
 
-PUBLIC = ("file", "question", "options", "review", "technology", "difficulty")
+PUBLIC = ("file", "question", "options", "hint", "review", "technology", "difficulty")
 
 
 class BrowserQuiz:
@@ -227,19 +227,15 @@ class BrowserQuiz:
                 self._prefetch(db, project, left, reviewing=False)
             return reply
 
-    def answer(self, card_id: str, picked: int | None, sure: bool | None = None) -> dict | None:
-        """A miss gets the question's hint, if it has one, and a second try under the same id. Only
-        the first try is saved: what a hint helped to find comes back like any miss."""
+    def answer(self, card_id: str, picked: int, sure: bool | None = None) -> dict | None:
+        """The right option and why. Each card takes one answer."""
         with self.lock:
-            root, card = self.cards.pop(card_id, (None, None))
-            if card is None:
+            root, card = self.cards.get(card_id, (None, None))
+            if card is None or picked >= len(card["options"]):  # saved questions may have three
                 return None
-            right = picked == card["correct"]
-            if "back" not in card:
-                with Storage(self.db_path) as db:
-                    card = {**card, "back": review.record(db, root, card, picked, sure=sure)}
-                if not right and card.get("hint"):
-                    self.cards[card_id] = (root, card)
-                    return {"right": False, "hint": card["hint"]}
-        return {"right": right, "simple": card.get("simple") or "",
-                **{k: card[k] for k in ("correct", "back", "explanation", "quote", "file")}}
+            del self.cards[card_id]
+            with Storage(self.db_path) as db:
+                back = review.record(db, root, card, picked, sure=sure)
+        return {"right": picked == card["correct"], "back": back,
+                "simple": card.get("simple") or "",
+                **{k: card[k] for k in ("correct", "explanation", "quote", "file")}}

@@ -183,17 +183,15 @@ select { width: 100%; font: inherit; margin: 0.25rem 0 0.5rem; padding: 0.5rem 0
 .option { display: flex; gap: 0.875rem; align-items: center; text-align: left; padding: 0.875rem 1rem; border-width: 1.5px; border-radius: 12px; }
 .option:hover:not(:disabled) { border-color: var(--accent); background: var(--surface); }
 .option b { flex: none; display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; border: 1.5px solid var(--line); border-radius: 50%; font: 600 0.8125rem var(--mono); color: var(--accent); }
-.guess { margin-top: 0.75rem; padding: 0.375rem 0.875rem; border-radius: 999px; font-size: 0.875rem; color: var(--muted); }
-.guess[aria-pressed="true"] { border-color: var(--architecture); background: color-mix(in srgb, var(--architecture) 18%, var(--surface)); color: var(--text); font-weight: 600; }
+.pill { margin-top: 0.75rem; padding: 0.375rem 0.875rem; border-radius: 999px; font-size: 0.875rem; color: var(--muted); }
 .summary h2 { margin-top: 0; }
 .summary ul { list-style: none; margin: 1rem 0; padding: 0; }
 /* The mark's color is on the edge only: orange text would be too faint to read. */
 .summary li { margin-top: 0.5rem; padding: 0.5rem 0 0.5rem 0.875rem; border-left: 4px solid var(--decomposition); }
 .summary li.good { border-color: var(--verification); }
-.summary li.guessed { border-color: var(--architecture); }
+.summary li.hinted { border-color: var(--architecture); }
 .summary li p { margin: 0.25rem 0 0; }
 .summary .mark { font: 600 0.8125rem var(--mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
-.option.quiet { color: var(--muted); }
 .option:disabled { cursor: default; opacity: 0.6; }
 .option:disabled:hover { background: var(--surface); }
 .option.correct { opacity: 1; border-color: var(--verification); background: color-mix(in srgb, var(--verification) 14%, var(--surface)); }

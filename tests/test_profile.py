@@ -17,7 +17,7 @@ def entry(level, knows=(), gaps=()):
 
 
 def card(level="medium", concept="state"):
-    return {"file": "a", "question": f"q {concept}", "options": ["a", "b", "c"], "correct": 0,
+    return {"file": "a", "question": f"q {concept}", "options": ["a", "b", "c", "d"], "correct": 0,
             "explanation": "e", "quote": "", "concept": concept, "area": "Frontend",
             "technology": "React", "difficulty": level}
 
@@ -34,7 +34,7 @@ class Model:
                             prompt.split("<wanted>\n")[1], re.M)
         return json.dumps({"questions": [
             {"line": int(n), "question": f"{name} {level} {len(self.prompts)}.{n}?",
-             "options": ["right", "b", "c"], "explanation": "e", "concept": f"{name} {n}",
+             "options": ["right", "b", "c", "d"], "explanation": "e", "concept": f"{name} {n}",
              "area": "Frontend"} for n, name, level in wanted]})
 
 
@@ -171,9 +171,9 @@ class ProfileTest(unittest.TestCase):
                          [("React", "easy")] + [("Python", "hard")] * 2 + [("Vue", "easy")] * 2)
 
     def test_a_bad_question_is_left_out(self):
-        good = {"line": 1, "question": "q", "options": ["a", "b", "c"], "explanation": "e",
+        good = {"line": 1, "question": "q", "options": ["a", "b", "c", "d"], "explanation": "e",
                 "concept": "c", "area": "Tools"}
-        bad = [{**good, "options": ["a", "a", "b"]}, {**good, "line": 9}, {**good, "question": ""},
+        bad = [{**good, "options": ["a", "b", "c"]}, {**good, "line": 9}, {**good, "question": ""},
                {"line": 1}, "text", None]
         found = ask_batch([("Go", "easy")], "{}", "hi",
                           ask=lambda prompt, model: json.dumps({"questions": [*bad, good]}))

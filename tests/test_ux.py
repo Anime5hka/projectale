@@ -7,12 +7,13 @@ import threading
 import unittest
 from contextlib import redirect_stdout
 from dataclasses import replace
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from projectale import i18n
+from projectale import i18n, review
 from projectale.__main__ import is_new, suggestion
 from projectale.dashboard import (
     index_page,
@@ -189,7 +190,8 @@ if __name__ == "__main__":
 
 
 class BrowserQuizTest(unittest.TestCase):
-    CARD = {"question": "Where is data saved?", "options": ["In a file", "In memory", "Nowhere"],
+    CARD = {"question": "Where is data saved?",
+            "options": ["In a file", "In memory", "Nowhere", "In a cache"],
             "explanation": "app.py writes a file.", "quote": "path.write_text(data)",
             "concept": "file I/O", "area": "Python"}
 
@@ -274,34 +276,36 @@ class BrowserQuizTest(unittest.TestCase):
         self.assertEqual(len(self.asked), 3)  # the second was made while the first was answered
         self.assertIn("<known_concepts>\nfile I/O\n</known_concepts>", self.asked[-1])
 
-    def test_a_miss_gets_a_hint_and_a_second_try_and_still_comes_back(self):
-        hint = "What is left after a restart?"
-        self.CARD = {**self.CARD, "hint": hint, "simple": "Like a diary."}
-        for picks in ((1, 0), (None, 1), (None, None)):
-            reply = self.card(left=0)
-            self.assertNotIn("hint", reply["card"])
-            order = [reply["card"]["options"].index(o) for o in self.CARD["options"]]
-            first, second = (None if pick is None else order[pick] for pick in picks)
-            # The page does not learn the answer before the second try.
-            self.assertEqual(self.post("/quiz/answer", {"id": reply["id"], "picked": first}),
-                             {"right": False, "hint": hint})
-            result = self.post("/quiz/answer", {"id": reply["id"], "picked": second})
-            self.assertEqual((result["right"], result["correct"]), (picks[1] == 0, order[0]))
-            self.assertEqual((result["back"], result["simple"]), (True, "Like a diary."))
-            self.assertEqual(self.post("/quiz/answer", {"id": reply["id"], "picked": 0}), 400)
-            with Storage(self.db_path) as db:  # one answer, the first
-                self.assertEqual([e.verdict for e in db.list_exercises()], ["missed"])
-                self.assertEqual(len(db.due_reviews(str(self.root), "2100-01-01")), 1)
-                db.conn.execute("DELETE FROM exercises")
-                db.conn.commit()
-
-    def test_a_right_answer_needs_no_hint(self):
-        self.CARD = {**self.CARD, "hint": "What is left after a restart?"}
+    def test_the_hint_comes_with_the_question_and_an_answer_after_it_comes_back(self):
+        self.CARD = {**self.CARD, "hint": "What survives a restart?", "simple": "Like a diary."}
         reply = self.card(left=0)
+        self.assertEqual(reply["card"]["hint"], self.CARD["hint"])
+        self.assertNotIn("simple", reply["card"])
         right = reply["card"]["options"].index("In a file")
-        result = self.post("/quiz/answer", {"id": reply["id"], "picked": right, "sure": True})
-        self.assertEqual((result["right"], result["back"]), (True, False))
-        self.assertNotIn("hint", result)
+        # The page sends sure: false once the hint was opened.
+        result = self.post("/quiz/answer", {"id": reply["id"], "picked": right, "sure": False})
+        self.assertEqual((result["right"], result["back"]), (True, True))
+        self.assertEqual(result["simple"], "Like a diary.")
+        with Storage(self.db_path) as db:
+            self.assertEqual(db.list_exercises()[0].verdict, "guessed")
+
+    def test_four_answers_and_a_saved_question_with_three_still_works(self):
+        reply = self.card(left=0)
+        self.assertEqual(len(reply["card"]["options"]), 4)
+        for bad in (4, -1, None):  # "don't know" is no answer any more
+            self.assertEqual(self.post("/quiz/answer", {"id": reply["id"], "picked": bad}), 400)
+        self.assertIn("right", self.post("/quiz/answer", {"id": reply["id"], "picked": 3}))
+        with Storage(self.db_path) as db:
+            db.conn.execute("DELETE FROM reviews")
+            db.conn.commit()
+            old = {"file": "app.py", "question": "Old?", "options": ["a", "b", "c"], "correct": 0,
+                   "explanation": "E.", "quote": "", "concept": "c", "area": "Python"}
+            review.record(db, self.root, old, 1, now=datetime(2026, 1, 1, tzinfo=timezone.utc))
+        reply = self.card(left=0)
+        self.assertEqual(sorted(reply["card"]["options"]), ["a", "b", "c"])
+        self.assertEqual(self.post("/quiz/answer", {"id": reply["id"], "picked": 3}), 400)
+        right = reply["card"]["options"].index("a")
+        self.assertTrue(self.post("/quiz/answer", {"id": reply["id"], "picked": right})["right"])
 
     def test_a_failed_question_says_why_and_the_next_try_works(self):
         card = self.CARD
@@ -312,7 +316,7 @@ class BrowserQuizTest(unittest.TestCase):
         self.CARD = card
         self.assertEqual(self.card(left=1)["card"]["question"], "Where is data saved?")
 
-    def test_a_sure_wrong_answer_is_listed_and_a_right_guess_comes_back(self):
+    def test_a_wrong_answer_without_the_hint_is_listed_and_a_right_one_with_it_comes_back(self):
         reply = self.card(left=1)
         wrong = next(i for i, o in enumerate(reply["card"]["options"]) if o != "In a file")
         self.assertEqual(self.post("/quiz/answer",
@@ -321,7 +325,7 @@ class BrowserQuizTest(unittest.TestCase):
         self.assertEqual((answered["right"], answered["back"]), (False, True))
         with Storage(self.db_path) as db:
             self.assertEqual([row[0] for row in db.sure_but_wrong()], ["Where is data saved?"])
-            self.assertIn("Sure, but wrong", knowledge_page(db))
+            self.assertIn("Wrong without a hint", knowledge_page(db))
             db.drop_review(str(self.root), "Where is data saved?")
         again = self.card(left=0)
         right = again["card"]["options"].index("In a file")
@@ -329,7 +333,7 @@ class BrowserQuizTest(unittest.TestCase):
                                   {"id": again["id"], "picked": right, "sure": False})["right"])
         with Storage(self.db_path) as db:
             self.assertEqual(db.sure_but_wrong(), [])  # the latest answer was right
-            # A guess is not known yet
+            # An answer after the hint is not known yet
             self.assertEqual(len(db.due_reviews(str(self.root), "2100-01-01")), 1)
 
     def test_asks_once_before_sending_anything(self):
@@ -613,7 +617,8 @@ class StaleFilesTest(unittest.TestCase):
 
             known = [[session(old)]]
             asked = []
-            card = json.dumps({"question": "q", "options": ["a", "b", "c"], "explanation": "e"})
+            card = json.dumps({"question": "q", "options": ["a", "b", "c", "d"],
+                               "explanation": "e"})
             quiz = BrowserQuiz(Path(tmp) / "t.db", lambda: known[0],
                                ask=lambda prompt, model: asked.append(prompt) or card)
             self.assertEqual(quiz.next(str(root), 0)["status"], "working")
@@ -694,8 +699,9 @@ class OpenQuizTest(unittest.TestCase):
                 self.assertEqual(stop.exception.code, i18n.t("no_ai_code"))
 
 
-class TerminalGuessTest(unittest.TestCase):
-    CARD = {"question": "Where is data saved?", "options": ["In a file", "In memory", "Nowhere"],
+class TerminalQuestionTest(unittest.TestCase):
+    CARD = {"question": "Where is data saved?",
+            "options": ["In a file", "In memory", "Nowhere", "In a cache"],
             "correct": 0, "explanation": "It writes a file.", "quote": ""}
 
     def pick(self, *replies, back=True):
@@ -712,29 +718,29 @@ class TerminalGuessTest(unittest.TestCase):
             cli.show_choice("app.py", self.CARD, save)
         return (saved or [None])[0], out.getvalue()
 
-    def test_a_trailing_g_marks_a_guess_in_either_layout(self):
-        self.assertEqual(self.pick("1g")[0], (0, False))
-        self.assertEqual(self.pick("2П")[0], (1, False))
-        self.assertEqual(self.pick("x", "4g", "1")[0], (0, True))
-        self.assertEqual(self.pick("?")[0], (None, None))
+    def test_one_of_four_answers(self):
+        self.assertEqual(self.pick("4")[0], (3, True))
+        self.assertEqual(self.pick("x", "5", "0", "1")[0], (0, True))  # no hint here, so no key 5
         self.assertIsNone(self.pick("q")[0])
         with mock.patch.object(i18n, "LANG", "en"):
-            self.assertIn("though a guess", self.pick("1g")[1])
-            self.assertNotIn("though a guess", self.pick("1g", back=False)[1])  # nothing comes back
+            self.assertIn("again soon", self.pick("2")[1])
             self.assertNotIn("again soon", self.pick("2", back=False)[1])
 
-    def test_a_miss_gets_a_hint_and_only_the_first_try_is_saved(self):
+    def test_the_hint_only_before_the_answer_and_then_the_answer_is_not_sure(self):
         self.CARD = {**self.CARD, "hint": "What survives a restart?", "simple": "Like a diary."}
         with mock.patch.object(i18n, "LANG", "en"):
-            saved, out = self.pick("2", "5", "1", "")
-            self.assertEqual(saved, (1, True))
-            self.assertLess(out.index("What survives"), out.index("on the second try"))
+            saved, out = self.pick("5", "5", "1", "")
+            self.assertEqual(saved, (0, False))
+            self.assertEqual(out.count("What survives"), 1)
+            self.assertIn("with the hint", out)
             self.assertNotIn("diary", out)
-            saved, out = self.pick("?", "?", "s")
-            self.assertEqual(saved, (None, None))
+            self.assertNotIn("with the hint", self.pick("5", "1", "", back=False)[1])
+            saved, out = self.pick("2", "s")  # a miss shows the answer at once, without the hint
+            self.assertEqual(saved, (1, True))
+            self.assertNotIn("What survives", out)
             self.assertLess(out.index("It is 1"), out.index("Like a diary."))
-            self.assertNotIn("It is 1", self.pick("2", "q")[1])
-            self.assertNotIn("What survives", self.pick("1")[1])  # right at once: no extra key
+            self.assertIsNone(self.pick("5", "q")[0])
+            self.assertEqual(self.pick("1")[0], (0, True))  # right at once: no extra key
 
     def test_the_terminal_quiz_saves_answers(self):
         from projectale import __main__ as cli
@@ -742,16 +748,16 @@ class TerminalGuessTest(unittest.TestCase):
                 mock.patch.object(cli.config, "DB_PATH", Path(folder) / "db"):
             root = Path(folder).resolve()
             (root / "app.py").write_text("path.write_text(data)\n")
-            card = {**self.CARD, "file": "app.py"}
+            card = {**self.CARD, "file": "app.py", "hint": "What survives?"}
             material = mock.Mock(root=root, asked=[])
             job = mock.Mock(name="job")
             job.name = "app.py"
-            for reply, sure in (("1", 1), ("1g", 0)):
+            for replies, sure in ((["1"], 1), (["5", "1"], 0)):
                 with mock.patch.object(cli, "prepare_quiz", return_value=material), \
                         mock.patch.object(cli, "allowed", return_value=True), \
                         mock.patch.object(cli.quiz, "start_choice", return_value=job), \
                         mock.patch.object(cli, "wait", return_value=card), \
-                        mock.patch.object(cli.ui, "ask", side_effect=[reply]), \
+                        mock.patch.object(cli.ui, "ask", side_effect=replies), \
                         redirect_stdout(io.StringIO()):
                     cli.cmd_quiz(mock.Mock(project=folder, count=1, open=False, model="sonnet",
                                            allow=True))
@@ -760,7 +766,7 @@ class TerminalGuessTest(unittest.TestCase):
                         "SELECT sure, correct FROM confidence ORDER BY rowid").fetchall()
                 self.assertEqual(rows[-1], (sure, 1))
 
-    def test_the_plugin_answer_keeps_its_guess(self):
+    def test_the_plugin_answer_after_a_hint_comes_back(self):
         from projectale import __main__ as cli
         with tempfile.TemporaryDirectory() as folder, \
                 mock.patch.object(cli.config, "DB_PATH", Path(folder) / "db"):

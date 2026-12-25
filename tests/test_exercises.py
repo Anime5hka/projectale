@@ -269,9 +269,9 @@ class ExercisesTest(unittest.TestCase):
             reply = json.dumps({"question": "Q?", "options": options, "explanation": "Because."})
             return lambda prompt, model: reply
         for _ in range(10):
-            choice = ask_choice("a.py", "x", "hi", ask=answers(["right", "no", "nope"]))
+            choice = ask_choice("a.py", "x", "hi", ask=answers(["right", "no", "nope", "never"]))
             self.assertEqual(choice.options[choice.correct], "right")
-        for bad in (["a", "b"], ["a", "a", "b"], "abc", ["a", "b", ""]):
+        for bad in (["a", "b", "c"], ["a", "a", "b", "c"], "abcd", ["a", "b", "c", ""]):
             with self.assertRaises(LLMError):
                 ask_choice("a.py", "x", "hi", ask=answers(bad))
 
@@ -280,7 +280,8 @@ class ExercisesTest(unittest.TestCase):
 
         def ask(prompt, model):
             prompts.append(prompt)
-            return json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.",
+            return json.dumps({"question": "Q?", "options": ["a", "b", "c", "d"],
+                               "explanation": "E.",
                                "concept": "SQL JOIN", "area": "Databases"})
         choice = ask_choice("a.py", "x", "hi", ask=ask,
                             context="<project_map>\nmap\n</project_map>",
@@ -307,7 +308,8 @@ class ExercisesTest(unittest.TestCase):
 
         def ask(prompt, model):
             prompts.append(prompt)
-            return json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.",
+            return json.dumps({"question": "Q?", "options": ["a", "b", "c", "d"],
+                               "explanation": "E.",
                                "verdict": "good", "feedback": "f"})
         for samples, russian in (("add an export command", False),
                                  ("добавь экспорт в habits.py", True)):
@@ -322,7 +324,8 @@ class ExercisesTest(unittest.TestCase):
 
     def test_a_missing_concept_is_left_empty(self):
         for extra in ({}, {"concept": 5, "area": "Python"}, {"concept": " ", "area": "Python"}):
-            reply = json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.",
+            reply = json.dumps({"question": "Q?", "options": ["a", "b", "c", "d"],
+                                "explanation": "E.",
                                 **extra})
             choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply,
                                 architecture=False)
@@ -335,7 +338,8 @@ class ExercisesTest(unittest.TestCase):
         # something else must not scatter them in the graph.
         for extra in ({"concept": "Data flow", "area": "Python"},
                       {"concept": "project architecture", "area": ""}):
-            reply = json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.",
+            reply = json.dumps({"question": "Q?", "options": ["a", "b", "c", "d"],
+                                "explanation": "E.",
                                 **extra})
             choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply,
                                 architecture=True)
@@ -347,7 +351,8 @@ class ExercisesTest(unittest.TestCase):
         # Another spelling, or a translated name in a Russian session, must not make a second hub.
         for area, expected in (("databases", "Databases"), (" Web & HTTP ", "Web & HTTP"),
                                ("Базы данных", ""), ("DevOps", "")):
-            reply = json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.",
+            reply = json.dumps({"question": "Q?", "options": ["a", "b", "c", "d"],
+                                "explanation": "E.",
                                 "concept": "SQL JOIN", "area": area})
             choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply,
                                 architecture=False)
@@ -356,7 +361,8 @@ class ExercisesTest(unittest.TestCase):
     def test_a_known_concept_keeps_its_spelling(self):
         for name, expected in (("sql  join ", "SQL JOIN"), ("CORS", "CORS"),
                                ("async /\tawait", "async / await")):
-            reply = json.dumps({"question": "Q?", "options": ["a", "b", "c"], "explanation": "E.",
+            reply = json.dumps({"question": "Q?", "options": ["a", "b", "c", "d"],
+                                "explanation": "E.",
                                 "concept": name, "area": "Databases"})
             choice = ask_choice("a.py", "x", "hi", ask=lambda prompt, model: reply,
                                 known=["SQL JOIN", "CORS"], architecture=False)
@@ -393,7 +399,7 @@ class PromptRulesTest(unittest.TestCase):
         def ask(prompt, model):
             sent.append(prompt)
             return ('{"question": "q", "concept": "c", "area": "Tools", "questions": [{"line": 1, '
-                    '"question": "q", "options": ["a", "b", "c"], "explanation": "e"}]}')
+                    '"question": "q", "options": ["a", "b", "c", "d"], "explanation": "e"}]}')
 
         for roll, expected in ((0.0, True), (0.99, False)):
             with mock.patch("projectale.exercises.random.random", lambda roll=roll: roll):
@@ -408,7 +414,8 @@ class PromptRulesTest(unittest.TestCase):
 
     def test_the_hint_and_the_simpler_words_are_kept_but_a_hint_that_tells_the_answer_is_not(self):
         def card(**extra):
-            return {"line": 1, "question": "q", "options": ["In a file", "In memory", "Nowhere"],
+            return {"line": 1, "question": "q",
+                    "options": ["In a file", "In memory", "Nowhere", "In a cache"],
                     "explanation": "e", "concept": "c", "area": "Python", **extra}
 
         for extra, kept in (
@@ -442,7 +449,7 @@ class SmallFixesTest(unittest.TestCase):
 
         def fake(prompt, model):
             prompts.append(prompt)
-            return ('{"question": "q?", "options": ["a", "b", "c"], "explanation": "e", '
+            return ('{"question": "q?", "options": ["a", "b", "c", "d"], "explanation": "e", '
                     '"quote": "", "concept": "CORS", "area": "Web & HTTP"}')
         ask_choice("a.py", "x = 1", "hi", ask=fake, known=[ARCHITECTURE, "CORS"],
                    architecture=False)

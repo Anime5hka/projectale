@@ -9,7 +9,7 @@ const BAND = {
 } as const
 
 const QUESTION = {
-  file: 'app.py', question: 'Where is data saved?', options: ['In a file', 'In memory', 'Nowhere'],
+  file: 'app.py', question: 'Where is data saved?', options: ['In a file', 'In memory', 'Nowhere', 'In a cache'],
   correct: 0, explanation: 'It writes a file.', quote: 'path.write_text(data)',
 }
 
@@ -381,8 +381,8 @@ test('the answer sends the whole card back, concept and area included', async ($
   await clock.advance(5)
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect(await ui.find({ type: 'Text', text: /FastAPI · medium/ })).toBeDefined()
-  await ui.press({ key: 'unknown' })
-  expect(JSON.parse(saved[0] ?? '{}')).toEqual({ ...card, picked: null })
+  await ui.press({ key: 'option1' })
+  expect(JSON.parse(saved[0] ?? '{}')).toEqual({ ...card, picked: 1, sure: true })
   await ui.unmount()
 })
 
@@ -426,32 +426,6 @@ test('on Windows the program ends its lines with \\r\\n: the message keeps none 
   await clock.advance(5)
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect((await ui.find({ type: 'Text', text: /Log in/ }))?.text).toBe('Projectale: Log in to Claude Code.')
-  await ui.unmount()
-})
-
-test('a question answered as a guess says so and is saved as not sure', async ($, on) => {
-  const saved: string[] = []
-  const clock = mock.clock(on)
-  on('session.cwd', () => ({ value: '/p' }))
-  on('session.id', () => ({ value: 'now' }))
-  on('env.get', () => ({ value: '/home/me' }))
-  on('store.get', (_, e) => ({ value: e.key.startsWith('allow:') ? true : -1e12 }))
-  on('store.set', () => ({ value: undefined }))
-  on('process.run', (_, e) => {
-    if (e.argv.includes('--save')) saved.push(e.init?.stdin ?? '')
-    return { value: { ...RAN, exitCode: 0, stdout: e.argv.includes('--save') ? '{"back": true}' : JSON.stringify(QUESTION) } }
-  })
-  on('prompt.submit', (_, e) => ({ text: e.text }))
-
-  await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
-  await clock.advance(5)
-  await clock.advance(5)
-  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  await ui.press({ key: 'guess' })
-  expect((await ui.find({ key: 'guess' }))?.props.label).toBe('✓ Guessing')
-  await ui.press({ key: 'option0' })
-  expect(await ui.find({ type: 'Text', text: /though a guess. It comes back/ })).toBeDefined()
-  expect(JSON.parse(saved[0] ?? '{}')).toMatchObject({ picked: 0, sure: false })
   await ui.unmount()
 })
 
@@ -651,8 +625,7 @@ test('a question closed without an answer comes back once, as it was, and no new
   for (const [index, option] of QUESTION.options.entries()) {
     expect((await ui.find({ key: `option${index}` }))?.props.label).toBe(option)
   }
-  await ui.press({ key: 'guess' })
-  expect((await ui.find({ key: 'guess' }))?.props.label).toBe('✓ Guessing')
+  expect(await ui.find({ key: 'hint' })).toBeUndefined() // this question has none
   // closed again: it is dropped, not asked a third time
   await ui.press({ key: 'close' })
   expect(stored['closed:/p']).toBeUndefined()
@@ -683,13 +656,13 @@ test('a question that came back and is answered goes on as usual', async ($, on)
   await ui.unmount()
 })
 
-test('"don\'t know" is an answer: that question does not come back as a closed one', async ($, on) => {
+test('an answered question does not come back as a closed one', async ($, on) => {
   const stored: Record<string, unknown> = {}
   const { clock, asks, saved } = closing(on, stored, { code: CODE })
 
   let ui = await nextQuestion($, clock, true)
-  await ui.press({ key: 'unknown' })
-  expect(JSON.parse(saved[0] ?? '{}').picked).toBe(null)
+  await ui.press({ key: 'option2' })
+  expect(JSON.parse(saved[0] ?? '{}').picked).toBe(2)
   await ui.press({ key: 'close' })
   expect(stored['closed:/p']).toBeUndefined()
   await ui.unmount()
@@ -712,7 +685,7 @@ test('a closed question about code that has changed or gone is not asked again',
     file.code = changed
     const next = await nextQuestion($, clock)
     expect(stored['closed:/p']).toBeUndefined()
-    await next.press({ key: 'unknown' }) // the new question, answered
+    await next.press({ key: 'option0' }) // the new question, answered
     await next.unmount()
   }
   expect(asks.length).toBe(4) // each time a new question was made
@@ -966,41 +939,43 @@ async function hinted($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], s
 }
 const ALLOWED = () => ({ 'allow:/p': true, 'asked:/p': -1e12, 'firstday:/p': 'no' })
 
-test('a miss shows the hint and not the answer; a second try is right but still comes back', async ($, on) => {
+test('the hint opens with 5 before the answer; a right answer after it says so and comes back', async ($, on) => {
   const { saved, ui } = await hinted($, on, ALLOWED())
-  await ui.press({ key: 'option1' })
-  expect(await ui.find({ type: 'Text', text: /Not quite. Hint: What survives/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /It writes a file/ })).toBeUndefined()
-  expect(await ui.find({ type: 'Button', key: 'option1' })).toBeUndefined() // tried: only text now
-  expect(await ui.find({ type: 'Text', text: /2: In memory/ })).toBeDefined()
-  expect(await ui.find({ key: 'guess' })).toBeUndefined()
+  expect((await ui.find({ key: 'option3' }))?.props.hotkey).toBe('4')
+  expect((await ui.find({ key: 'hint' }))?.props.hotkey).toBe('5')
+  expect(await ui.find({ type: 'Text', text: /What survives/ })).toBeUndefined()
+  await ui.press({ key: 'hint' })
+  expect(await ui.find({ type: 'Text', text: /^Hint: What survives/ })).toBeDefined()
+  expect(await ui.find({ key: 'hint' })).toBeUndefined()
+  expect(saved.length).toBe(0)
   await ui.press({ key: 'option0' })
-  expect(await ui.find({ type: 'Text', text: /on the second try. It comes back/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Right, with the hint. It comes back/ })).toBeDefined()
   expect(saved.length).toBe(1)
-  expect(JSON.parse(saved[0] ?? '{}')).toMatchObject({ picked: 1, sure: true, hint: HINTED.hint, simple: HINTED.simple })
+  expect(JSON.parse(saved[0] ?? '{}')).toMatchObject({ picked: 0, sure: false, hint: HINTED.hint, simple: HINTED.simple })
   await ui.unmount()
 })
 
-test('"don\'t know" shows the hint, then the answer on request, then simpler words', async ($, on) => {
+test('a miss shows the answer at once, no hint and no second try, then simpler words', async ($, on) => {
   const { saved, ui } = await hinted($, on, ALLOWED())
-  await ui.press({ key: 'unknown' })
-  expect(await ui.find({ type: 'Text', text: /^Hint: What survives/ })).toBeDefined()
-  expect((await ui.find({ key: 'unknown' }))?.props.label).toBe('Show the answer')
-  await ui.press({ key: 'unknown' })
+  await ui.press({ key: 'option1' })
   expect(await ui.find({ type: 'Text', text: /It is: In a file/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /What survives/ })).toBeUndefined()
+  expect(await ui.find({ key: 'hint' })).toBeUndefined()
+  expect(await ui.find({ key: 'option0' })).toBeUndefined()
   expect(await ui.find({ type: 'Text', text: /diary/ })).toBeUndefined()
   await ui.press({ key: 'simpler' })
   expect(await ui.find({ type: 'Text', text: /diary/ })).toBeDefined()
   expect(await ui.find({ key: 'simpler' })).toBeUndefined()
-  expect(saved.length).toBe(1)
+  expect(JSON.parse(saved[0] ?? '{}')).toMatchObject({ picked: 1, sure: true })
   await ui.unmount()
 })
 
-test('a question closed at its hint was answered: it does not come back as a closed one', async ($, on) => {
+test('a question closed at its hint was not answered: it comes back once', async ($, on) => {
   const stored: Record<string, unknown> = ALLOWED()
-  const { ui } = await hinted($, on, stored)
-  await ui.press({ key: 'option1' })
+  const { saved, ui } = await hinted($, on, stored)
+  await ui.press({ key: 'hint' })
   await ui.press({ key: 'close' })
-  expect(stored['closed:/p']).toBeUndefined()
+  expect(stored['closed:/p']).toBeDefined()
+  expect(saved.length).toBe(0)
   await ui.unmount()
 })

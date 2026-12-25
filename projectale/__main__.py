@@ -123,9 +123,9 @@ def cmd_analyze(args):
 
 
 def show_choice(name: str, card: dict, save) -> bool:
-    """Show a 3-option question and save the answer with save(picked, sure), which says whether the
-    question comes back. After a miss, the hint and a second try, which is not saved. Returns
-    whether to go on."""
+    """Show a question with its options and save the answer with save(picked, sure), which says
+    whether the question comes back. The hint is there only before the answer, and an answer after
+    it is not a sure one. Returns whether to go on."""
     about = ([(f"{card['technology']} · {t('difficulty_' + card['difficulty'])}", ui.DIM)]
              if card.get("technology") else [])
     print("\n" + ui.box([*about, (card["question"], ui.BOLD)]) + "\n")
@@ -133,41 +133,32 @@ def show_choice(name: str, card: dict, save) -> bool:
         # Wrap first, then color the number, so color codes do not count as width.
         line = ui.wrap(option, "     ", f"  {number}. ")
         print(line.replace(f"{number}.", ui.color(f"{number}.", ui.ACCENT), 1))
-    hint = t("choice_hint")
+    last, hint, hinted = len(card["options"]), card.get("hint"), False
     while True:
-        reply = ui.ask(hint).lower().replace(" ", "")
-        # A trailing g (or the Russian key in its place) marks a guess.
-        guess = len(reply) == 2 and reply[1] in "gп"
-        if reply in ("1", "2", "3", "?", "q") or guess and reply[0] in "123":
-            break
-        hint = t("choice_retry")
-    if reply == "q":
-        return False
-    picked = None if reply == "?" else int(reply[0]) - 1
-    missed = picked != card["correct"]
-    back = save(picked, None if picked is None else not guess)
-    said = "right_guess" if guess and back else "right"
-    if missed and card.get("hint"):
-        print("\n" + ui.under(card["hint"] if picked is None
-                              else t("hint_wrong", hint=card["hint"]), ui.YELLOW))
-        while (reply := ui.ask(t("second_try")).lower()) not in ("1", "2", "3", "?", "q"):
-            pass
+        reply = ui.ask(t("choice_hint" if hint and not hinted else "choice", last=last)).lower()
         if reply == "q":
             return False
-        picked, said = None if reply == "?" else int(reply) - 1, "right_second"
+        if reply == "5" and hint and not hinted:
+            hinted = True
+            print("\n" + ui.under(t("hint", hint=hint), ui.YELLOW))
+        elif reply in [str(number) for number in range(1, last + 1)]:
+            break
+    picked = int(reply) - 1
     right = picked == card["correct"]
-    print("\n" + (ui.success(t(said)) if right
+    back = save(picked, not hinted)
+    print("\n" + (ui.success(t("right_hint" if hinted and back else "right")) if right
                   else ui.color("  " + t("not_quite", number=card["correct"] + 1), ui.YELLOW)))
     print(ui.under(card["explanation"]))
-    if missed:
+    if not right:
         if card["quote"]:
             print("\n" + ui.color("    " + t("from_file", file=name), ui.DIM))
             print(ui.code(card["quote"]))
         if back:
             print(ui.under(t("see_again"), ui.DIM))
-        # Only after a miss: a right answer needs no extra key to go on. s or п, in either layout.
-        if card.get("simple") and ui.ask(t("simpler")).lower() in ("s", "ы", "п", "g"):
-            print("\n" + ui.under(card["simple"]))
+    # Not after a sure right answer: it needs no extra key to go on. s or п, in either layout.
+    if (hinted or not right) and card.get("simple") and ui.ask(t("simpler")).lower() in (
+            "s", "ы", "п", "g"):
+        print("\n" + ui.under(card["simple"]))
     return True
 
 
@@ -214,7 +205,7 @@ def cmd_ask(args):
     try:
         if args.save:
             data = json.loads(sys.stdin.buffer.read().decode("utf-8"))
-            sure = data.get("sure")  # True, False for a guess; absent from older plugins
+            sure = data.get("sure")  # False after the hint; absent from older plugins
             back = review.record(db, Path(args.project).resolve(), data, data["picked"],
                                  sure=sure if isinstance(sure, bool) else None)
             print(json.dumps({"back": back}))
@@ -302,7 +293,7 @@ def cmd_quiz(args):
                         given for name, given in db.technology_answers() if name == technology])
             else:
                 def save(picked, sure, card=card):
-                    nonlocal answered, right  # the first try counts, whatever follows it
+                    nonlocal answered, right
                     answered += 1
                     right += picked == card["correct"]
                     return review.record(db, root, card, picked, sure=sure)

@@ -10,17 +10,15 @@ const TEXT = {
     failed: "Not saved. Is the dashboard still running in the terminal?",
     questionOf: (n, total) => `Question ${n} of ${total}`, again: "asked again",
     difficulty: { easy: "easy", medium: "medium", hard: "hard" },
-    making: "Making a question, usually under a minute", unknown: "Don't know",
+    making: "Making a question, usually under a minute",
     right: "Right", notQuite: (n) => `Not quite. It is ${n}.`, from: "From",
     seeAgain: "This one comes back soon.", next: "Next question",
     score: (r, total) => `Right: ${r} of ${total}`, more: "3 more questions", retry: "Try again",
     lost: "No answer from the dashboard. Is it still running in the terminal?",
-    keys: "Keys: 1-4 to answer, G to mark a guess.",
-    guessing: "Not sure, guessing", luckyGuess: "Right, though a guess. It comes back soon.",
-    hint: "Hint", hintWrong: "Not quite. Hint", show: "Show the answer", simpler: "Explain it more simply",
-    second: "Right, on the second try",
+    keys: (last, hint) => `Keys: 1-${last} to answer${hint ? ", 5 for a hint" : ""}.`,
+    hint: "Hint", simpler: "Explain it more simply", rightHint: "Right, with the hint. It comes back soon.",
     finish: "See how it went", summaryTitle: "This round",
-    marks: { good: "Right", guessed: "Right, a guess", second: "Second try", missed: "Missed", unknown: "Didn't know" },
+    marks: { good: "Right", hinted: "Right, with a hint", missed: "Missed" },
     comeBack: (n) => (n === 1 ? "1 question comes back soon." : `${n} questions come back soon.`),
     allKnown: "Nothing to repeat.",
     newTitle: "Not reviewed yet", review: "Review",
@@ -39,17 +37,15 @@ const TEXT = {
     failed: "Не сохранилось. Дашборд ещё запущен в терминале?",
     questionOf: (n, total) => `Вопрос ${n} из ${total}`, again: "повтор",
     difficulty: { easy: "лёгкий", medium: "средний", hard: "сложный" },
-    making: "Готовлю вопрос, обычно меньше минуты", unknown: "Не знаю",
+    making: "Готовлю вопрос, обычно меньше минуты",
     right: "Верно", notQuite: (n) => `Не совсем. Правильно: ${n}.`, from: "Из",
     seeAgain: "Этот вопрос скоро вернётся.", next: "Следующий вопрос",
     score: (r, total) => `Верно: ${r} из ${total}`, more: "Ещё 3 вопроса", retry: "Попробовать снова",
     lost: "Дашборд не отвечает. Он ещё запущен в терминале?",
-    keys: "Клавиши: 1–4 — ответ, G или П — «угадываю».",
-    guessing: "Не уверен, угадываю", luckyGuess: "Верно, хоть и наугад. Вопрос скоро вернётся.",
-    hint: "Подсказка", hintWrong: "Не совсем. Подсказка", show: "Показать ответ", simpler: "Объясни проще",
-    second: "Верно, со второй попытки",
+    keys: (last, hint) => `Клавиши: 1–${last} — ответ${hint ? ", 5 — подсказка" : ""}.`,
+    hint: "Подсказка", simpler: "Объясни проще", rightHint: "Верно, с подсказкой. Вопрос скоро вернётся.",
     finish: "Посмотреть итог", summaryTitle: "Итог занятия",
-    marks: { good: "Верно", guessed: "Верно, наугад", second: "Со второй попытки", missed: "Ошибка", unknown: "Не знаю" },
+    marks: { good: "Верно", hinted: "Верно, с подсказкой", missed: "Ошибка" },
     comeBack: (n) => `${n} ${["вопрос скоро вернётся", "вопроса скоро вернутся", "вопросов скоро вернутся"][ruForm(n)]}.`,
     allKnown: "Повторять нечего.",
     newTitle: "Ещё не разобраны", review: "Разобрать",
@@ -278,8 +274,7 @@ if (area && token) {
   let right = 0;
   let onKey = null;
   let results = []; // this round: { question, explanation, mark }
-  let sure = true;
-  let missed; // the first try of this question, once its hint is on show
+  let hinted = false; // the hint of this question was opened
 
   document.querySelector(".needs-js")?.remove();
   start.type = "button";
@@ -353,8 +348,7 @@ if (area && token) {
   }
 
   function showCard(id, card) {
-    sure = true;
-    missed = undefined;
+    hinted = false;
     const panel = element("section", "panel quiz-card", null);
     const question = withCode("h2", "", card.question);
     question.dir = "auto";
@@ -367,76 +361,56 @@ if (area && token) {
       button.addEventListener("click", () => answer(id, card, index, buttons, panel));
       return button;
     });
-    const unknown = element("button", "option quiet", null);
-    unknown.type = "button";
-    unknown.append(element("b", "", "4"), element("span", "", text.unknown));
-    unknown.addEventListener("click", () => answer(id, card, null, buttons, panel));
-    list.append(...buttons, unknown);
-    // Pressed before answering: a right guess is not counted as known.
-    const guess = element("button", "guess", text.guessing);
-    guess.type = "button";
-    guess.setAttribute("aria-pressed", "false");
-    const toggle = () => {
-      sure = !sure;
-      guess.setAttribute("aria-pressed", String(!sure));
+    list.append(...buttons);
+    // Only before the answer: a right answer after the hint is not counted as known.
+    const more = element("button", "pill", null);
+    more.type = "button";
+    more.append(element("b", "", "5"), ` ${text.hint}`);
+    const openHint = () => {
+      hinted = true;
+      const words = withCode("p", "hint", `${text.hint}: ${card.hint}`);
+      words.dir = "auto";
+      words.setAttribute("role", "status");
+      question.after(words);
+      const focused = document.activeElement === more;
+      more.remove();
+      if (focused) buttons[0].focus();
     };
-    guess.addEventListener("click", toggle);
-    panel.append(header(card), question, list, guess, element("p", "muted keys", text.keys));
+    more.addEventListener("click", openHint);
+    panel.append(header(card), question, list, ...(card.hint ? [more] : []),
+      element("p", "muted keys", text.keys(buttons.length, card.hint)));
     show(panel);
     onKey = (key) => {
-      const picked = ["1", "2", "3"].indexOf(key);
-      if (picked >= 0 && !buttons[picked].disabled) answer(id, card, picked, buttons, panel);
-      if (key === "4") answer(id, card, null, buttons, panel);
-      if (["g", "G", "п", "П"].includes(key)) toggle();
+      if (key === "5" && card.hint && !hinted) return openHint();
+      buttons[["1", "2", "3", "4"].indexOf(key)]?.click();
     };
     buttons[0].focus();
   }
 
   async function answer(id, card, picked, buttons, panel) {
-    const keys = onKey;
     onKey = null;
     for (const button of panel.querySelectorAll("button")) button.disabled = true;
     let result;
     try {
-      result = await post("/quiz/answer", { id, picked, sure: picked === null ? null : sure });
+      result = await post("/quiz/answer", { id, picked, sure: !hinted });
     } catch {
       return failure(text.lost);
     }
-    panel.querySelector(".guess")?.remove();
-    panel.querySelector(".keys")?.remove();
-    if (result.hint) { // a second try: the same options without this one, and the hint
-      missed = picked;
-      const hint = withCode("p", "hint", `${picked === null ? text.hint : text.hintWrong}: ${result.hint}`);
-      hint.dir = "auto";
-      hint.setAttribute("role", "status");
-      panel.querySelector("h2").after(hint);
-      for (const button of panel.querySelectorAll("button")) button.disabled = false;
-      if (picked !== null) {
-        buttons[picked].disabled = true;
-        buttons[picked].classList.add("wrong");
-      }
-      panel.querySelector(".option.quiet span").textContent = text.show;
-      onKey = keys;
-      buttons[picked === 0 ? 1 : 0].focus();
-      return undefined;
-    }
-    const second = missed !== undefined;
-    const guessed = result.right && !sure && !second;
-    if (result.right && !second) right += 1;
+    panel.querySelector(".pill")?.remove();
+    panel.querySelector(".keys").remove();
+    if (result.right) right += 1;
     results.push({ question: card.question, explanation: result.explanation, back: result.back,
-      mark: result.right ? (second ? "second" : guessed ? "guessed" : "good")
-        : (second ? missed : picked) === null ? "unknown" : "missed" });
+      mark: !result.right ? "missed" : hinted ? "hinted" : "good" });
     buttons[result.correct].classList.add("correct");
-    if (picked !== null && !result.right) buttons[picked].classList.add("wrong");
+    if (!result.right) buttons[picked].classList.add("wrong");
 
     const verdict = element("p", result.right ? "verdict good" : "verdict", result.right
-      ? (second ? text.second : guessed && result.back ? text.luckyGuess : text.right)
-      : text.notQuite(result.correct + 1));
+      ? (hinted && result.back ? text.rightHint : text.right) : text.notQuite(result.correct + 1));
     const explanation = withCode("p", "", result.explanation);
     explanation.dir = "auto";
     panel.append(verdict, explanation);
     if (result.simple) {
-      const simpler = element("button", "guess", text.simpler);
+      const simpler = element("button", "pill", text.simpler);
       simpler.type = "button";
       simpler.addEventListener("click", () => {
         const words = withCode("p", "", result.simple);
@@ -446,8 +420,8 @@ if (area && token) {
       });
       panel.append(simpler);
     }
-    if (!result.right || second) {
-      if (result.quote && !result.right) {
+    if (!result.right) {
+      if (result.quote) {
         panel.append(element("p", "label", `${text.from} ${result.file}`), element("pre", "quote code", result.quote));
       }
       if (result.back) panel.append(element("p", "muted", text.seeAgain));
@@ -482,7 +456,7 @@ if (area && token) {
       }
       list.append(row);
     }
-    // Only misses and guesses come back soon; a right, sure repeat waits longer.
+    // Only misses and answers after a hint come back soon; a right repeat waits longer.
     const back = results.filter((item) => item.back && item.mark !== "good").length;
     const allGood = results.every((item) => item.mark === "good");
     const more = element("button", "primary", text.more);

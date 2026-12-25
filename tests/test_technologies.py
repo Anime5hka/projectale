@@ -9,7 +9,8 @@ from projectale.exercises import ask_choice
 from projectale.storage import Storage
 from projectale.technologies import difficulties, pick, used_in
 
-REPLY = json.dumps({"question": "What is useState for?", "options": ["state", "styles", "routes"],
+REPLY = json.dumps({"question": "What is useState for?",
+                    "options": ["state", "styles", "routes", "tests"],
                     "explanation": "It keeps a value.", "quote": "", "concept": "useState",
                     "area": "Frontend"})
 
@@ -107,7 +108,7 @@ class TechnologiesTest(unittest.TestCase):
                 details = quiz.next_material(db, material)[2]
                 self.assertEqual((details["technology"], details["difficulty"]), ("React", "easy"))
                 review.record(db, self.root, {
-                    "file": "App.tsx", "question": f"q{number}", "options": ["a", "b", "c"],
+                    "file": "App.tsx", "question": f"q{number}", "options": ["a", "b", "c", "d"],
                     "correct": 0, "explanation": "e", "quote": "", "concept": "useState",
                     "area": "Frontend", "technology": "React", "difficulty": "easy"}, 0, sure=True)
             self.assertEqual(quiz.next_material(db, material)[2]["difficulty"], "medium")

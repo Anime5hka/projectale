@@ -66,8 +66,9 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
     """Save an answer.
     card: file, question, options, correct, explanation, quote, concept, area, technology,
     difficulty, hint, simple, review.
-    sure: True if the person was sure, False if guessing, None if not asked. A right guess still
-    comes back later, like a miss: it was not known. Returns whether the question comes back."""
+    sure: False if the person opened the hint first, True if not, None if not known. A right answer
+    after the hint still comes back later, like a miss: it was not known. Returns whether the
+    question comes back."""
     now = now or datetime.now(timezone.utc)
     right = picked == card["correct"]
     if sure is not None and picked is not None:

@@ -559,7 +559,7 @@ def profile_form(db: Storage) -> str:
 
 
 def sure_but_wrong(db: Storage) -> str:
-    """Questions answered wrong while sure: the gaps a person does not see, so they come first."""
+    """Questions answered wrong without the hint: gaps a person may not see, so they come first."""
     rows = db.sure_but_wrong()
     if not rows:
         return ""
@@ -765,8 +765,7 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
             return questions.poll(str(data.get("job", "")), left)
         if path == "/quiz/answer":
             picked, sure = data.get("picked"), data.get("sure")
-            if (picked is not None and not small_int(picked, 0, 2)
-                    or not (sure is None or isinstance(sure, bool))):
+            if not small_int(picked, 0, 3) or not (sure is None or isinstance(sure, bool)):
                 return None
             return questions.answer(str(data.get("id", "")), picked, sure)
         return None

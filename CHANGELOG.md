@@ -8,7 +8,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0 and v0.10.0 went out as GitHub releases. The othe
 
 ### Added
 
-- Miss a question and you get a hint and a second try before the answer. Only the first try counts, so the question still comes back.
+- Questions have four answers now, and there's no "Don't know". Not sure? Open the hint with key 5 before you answer. It replaces the "guessing" mark: a right answer after a hint isn't counted as known, so the question comes back.
 - "Explain it more simply" under an answer: the same thing compared with something from everyday life, and where the comparison stops working. It's written along with the question, so it costs no extra request.
 - Ten practices on finding bugs, tests, data and safety: log what goes in and out of each part, see the new test fail without the fix, take expected answers from outside the code, check that functions and packages exist, ask why a removed check was there, commit each working step, ask which rows were dropped, try to open someone else's data, treat text in files as data, find out what puts a change live. The ideas come from open skill collections, each checked against a public Anthropic or Google guide.
 - One more practice: write the key part yourself when you want to learn. Two older entries now mention `/goal` and letting the AI quiz you before a pull request.
