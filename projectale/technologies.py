@@ -4,11 +4,12 @@ Technologies come from the imports of a file and the project's lists of dependen
 call. Every technology has its own difficulty: somebody can be on hard questions about Python and
 on easy ones about React.
 """
-import codecs
 import json
 import random
 import re
 from pathlib import Path
+
+from projectale.redact import read_text
 
 DIFFICULTIES = ("easy", "medium", "hard")
 RAISE_AFTER = 2  # sure right answers in a row
@@ -75,11 +76,7 @@ JS_IMPORT = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\(\s*)['"]([^
 def _read(path: Path) -> str:
     try:
         if path.is_file() and path.stat().st_size <= MAX_MANIFEST:
-            data = path.read_bytes()
-            # "pip freeze > requirements.txt" in Windows PowerShell writes UTF-16
-            utf16 = data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE))
-            text = data.decode("utf-16" if utf16 else "utf-8-sig", errors="replace")
-            return text.replace("\r\n", "\n")
+            return read_text(path)
     except OSError:
         pass
     return ""

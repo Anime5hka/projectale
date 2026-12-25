@@ -226,6 +226,15 @@ class ExercisesTest(unittest.TestCase):
         self.write(path, "line\n" * 5000)
         self.assertEqual(len(read_code(path)), MAX_CODE)
 
+    def test_a_secret_in_a_utf16_file_is_hidden(self):
+        # PowerShell's "> app.py" writes UTF-16, with a mark at the start; some tools leave it out
+        path, other = self.root / "a.py", self.write(self.root / "b.py", "import a")
+        for encoding in ("utf-16", "utf-16-le"):
+            path.write_bytes("def f(password='hunter22222'): pass\r\n".encode(encoding))
+            shown = read_code(path) + project_context(other, {other: [path]}, self.root)
+            self.assertIn("def f(", shown)
+            self.assertNotIn("hunter22222", shown.replace("\0", ""))
+
     def test_a_big_file_shows_a_redacted_window(self):
         import random
 

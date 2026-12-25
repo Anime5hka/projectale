@@ -15,7 +15,7 @@ from pathlib import Path
 from projectale import profile
 from projectale._vendor.fsrs import Card, Rating, Scheduler
 from projectale.exercises import ARCHITECTURE, Exercise, find_quote
-from projectale.redact import redact
+from projectale.redact import read_text, redact
 from projectale.storage import Storage
 
 LEARNED = timedelta(days=21)  # what Anki calls a mature card
@@ -32,7 +32,7 @@ def _stamp(moment: datetime) -> str:
 
 def _read(root: Path, name: str) -> str | None:
     try:
-        return redact((root / name).read_text(encoding="utf-8", errors="replace"))
+        return redact(read_text(root / name))
     except OSError:
         return None
 

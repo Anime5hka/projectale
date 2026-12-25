@@ -18,7 +18,14 @@ from pathlib import Path
 from projectale.i18n import RU_NO_GENDER, writes_russian
 from projectale.llm import LLMError, ask_claude, json_object
 from projectale.models import Session
-from projectale.redact import MARGIN, has_private_key, redact, redact_start, redact_window
+from projectale.redact import (
+    MARGIN,
+    has_private_key,
+    read_text,
+    redact,
+    redact_start,
+    redact_window,
+)
 
 MAX_CODE = 6000  # characters of one file sent to the model
 MAX_FILE_BYTES = 2_000_000
@@ -316,7 +323,7 @@ def changed_during(sessions: list[Session], root: Path) -> list[Path]:
 
 def _text(path: Path) -> str:
     try:
-        return path.read_text(encoding="utf-8", errors="replace")
+        return read_text(path)
     except OSError:  # deleted or locked since it was listed
         return ""
 
@@ -373,7 +380,7 @@ def project_context(path: Path, links: dict[Path, list[Path]], root: Path) -> st
 
 def read_code(path: Path) -> str:
     """The start of the file, or a random window of a long one, with secrets hidden."""
-    code = path.read_text(encoding="utf-8", errors="replace")
+    code = read_text(path)
     if len(code) > MAX_CODE + 2 * MARGIN and not has_private_key(code):
         # Only the window is redacted: redacting a file of megabytes takes seconds. Starting at
         # least a margin before the end, it stays full length after secrets in it shrink.

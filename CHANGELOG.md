@@ -16,6 +16,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0 and v0.12.0 went out as GitHub 
 - Files saved by PowerShell or Notepad (UTF-16, BOM) are read, so their libraries are found.
 - Levels can be saved with many technologies, and two folders of one name can be told apart on the Progress page.
 - A damaged database, or a folder that can't be written to, gives a message that says what to do.
+- Passwords and keys in code files saved as UTF-16 (Windows PowerShell) were not hidden from the model.
 - With every file asked about once, the next question could be about a nearly empty one.
 - Addresses of practices whose pages moved.
 

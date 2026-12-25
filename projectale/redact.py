@@ -2,7 +2,9 @@
 
 This is a safety net based on patterns, not a guarantee.
 """
+import codecs
 import re
+from pathlib import Path
 
 HIDDEN = "[HIDDEN]"
 
@@ -83,6 +85,15 @@ SAID_PASSWORD = re.compile(r"(?i)(\b(?:password|пароль)\s*(?:\sis|\sэто
 # since ordinary words follow too ("пароль - минимум восемь знаков")
 SAID_LOOSELY = re.compile(r"(?i)(\b(?:password|пароль)(?:\s+[^\W\d_]{1,15}){0,3}\s*[:=—–-]?\s+)"
                           r"(?=[^\s\"',;]*\d)(?=[^\s\"',;]*[^\W\d_])[^\s\"',;]{8,}")
+
+
+def read_text(path: Path) -> str:
+    """A file as plain text. Windows PowerShell writes UTF-16: read as UTF-8 it has a zero byte
+    after every letter, and no rule below would find a password in it."""
+    data = path.read_bytes()
+    utf16 = data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE))
+    text = data.decode("utf-16" if utf16 else "utf-8-sig", errors="replace")
+    return text.replace("\0", "").replace("\r\n", "\n").replace("\r", "\n")
 
 
 def redact(text: str) -> str:
