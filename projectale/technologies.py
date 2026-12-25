@@ -83,6 +83,8 @@ PY_IMPORT = re.compile(r"^[ \t]*(?:from[ \t]+(\w[\w.]*)[ \t]+import\b|import[ \t
 # Written right in a page. A <script src="..."> has nothing inside; JSON in a script is data.
 INLINE = {"JavaScript": re.compile(r"<script\b(?![^>]{0,300}json)[^>]{0,300}>\s{0,99}[^\s<]", re.I),
           "CSS": re.compile(r"<style\b[^>]{0,300}>\s{0,99}[^\s<]", re.I)}
+JSX = re.compile(r"(?:\breturn\b|=>|\()\s{0,99}<[A-Za-z>]")
+NEXT_FILES = {"page", "layout", "route", "loading", "error", "not-found", "template"}
 JS_IMPORT = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\(\s*)['"]([^'"\n]+)['"]""")
 
 
@@ -154,7 +156,14 @@ def _scripts(path: Path, root: Path, code: str) -> list[str]:
             found.append("Node.js")
         elif package in listed:
             found.append(package)
-    # Never imported in the code that uses it
+    # Never imported in the code that uses it. React needs no import for its tags since version 17,
+    # and Next.js knows its files by name and folder.
+    if "react" in listed and path.suffix.lower() in (".jsx", ".tsx", ".js") and (
+            JSX.search(code) and re.search("</|/>", code)):
+        found.append("React")
+    if "next" in listed and (path.stem in NEXT_FILES and "app" in path.relative_to(root).parts
+                             or "pages" in path.relative_to(root).parts[:-1]):
+        found.append("Next.js")
     if "tailwindcss" in listed and re.search(r"\bclass(Name)?=", code):
         found.append("Tailwind CSS")
     return found

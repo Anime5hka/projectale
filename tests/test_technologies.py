@@ -62,6 +62,22 @@ class TechnologiesTest(unittest.TestCase):
                           '<script type="application/ld+json">{"a": 1}</script><p>Hi</p>')
         self.assertEqual(used_in(page, self.root), ["HTML"])
 
+    def test_react_and_next_without_an_import(self):
+        # Such a component was only "JavaScript", so there was no question about React.
+        card = "export default function Card({ t }) {\n  return (\n    <div>{t}</div>\n  )\n}\n"
+        self.assertEqual(used_in(self.write("Card.jsx", card), self.root), ["JavaScript"])
+        self.write("package.json", json.dumps({"dependencies": {"react": "19", "next": "16"}}))
+        self.assertEqual(used_in(self.write("Card.jsx", card), self.root), ["React", "JavaScript"])
+        self.assertEqual(used_in(self.write("src/app/page.tsx", card), self.root),
+                         ["React", "Next.js", "TypeScript"])
+        route = self.write("app/api/users/route.ts", "export async function GET() {}\n")
+        self.assertEqual(used_in(route, self.root), ["Next.js", "TypeScript"])
+        self.assertEqual(used_in(self.write("pages/about.jsx", card), self.root),
+                         ["React", "Next.js", "JavaScript"])
+        # a template string and a comparison are not tags
+        plain = self.write("lib/page.tsx", "const a = (b < c) ? `<p></p>` : f<string>(1 / 2)\n")
+        self.assertEqual(used_in(plain, self.root), ["TypeScript"])
+
     def test_a_strange_page_takes_no_time(self):
         for text in ("function setup() {" * 9000, "$(" * 99000, "<script " * 30000,
                      "<style>" * 30000,
