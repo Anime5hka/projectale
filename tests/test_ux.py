@@ -58,8 +58,15 @@ class LanguageTest(unittest.TestCase):
     def test_enter_after_an_answer_leaves_focused_controls_alone(self):
         # Enter on "Explain it more simply" went on to the next question instead.
         script = (Path(__file__).parent.parent / "projectale" / "dashboard.js").read_text("utf-8")
-        enter = next(x for x in script.splitlines() if 'key === "Enter"' in x)
+        enter = next(x for x in script.splitlines() if 'key === "Enter"' in x and "go.click" in x)
         self.assertIn('!document.activeElement.closest("button, a, select")', enter)
+
+    def test_a_held_enter_does_not_leave_the_explanation(self):
+        # The first press answered, the repeats pressed "Next question" at once.
+        script = (Path(__file__).parent.parent / "projectale" / "dashboard.js").read_text("utf-8")
+        self.assertIn('event.repeat && event.key === "Enter" && event.target.closest("button")',
+                      script)
+        self.assertIn("if (onKey && !event.repeat", script)
 
     def test_a_long_word_does_not_widen_the_page(self):
         css = (Path(__file__).parent.parent / "projectale" / "dashboard.css").read_text("utf-8")
