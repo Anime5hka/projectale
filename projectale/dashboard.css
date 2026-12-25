@@ -208,7 +208,7 @@ article.panel .meta { margin-top: 0; color: var(--muted); }
 .option { display: flex; gap: 0.875rem; align-items: baseline; padding: 0.9375rem 1.125rem; font-size: 1rem; line-height: 1.45; text-align: left; }
 .option:hover:not(:disabled) { border-color: var(--accent); }
 .option span { min-width: 0; }
-.option b { flex: none; color: var(--muted); font-weight: 400; }
+.option b { flex: none; width: 0.75rem; color: var(--muted); font-weight: 400; }
 .option:disabled { opacity: 1; border-color: var(--line); color: var(--muted); }
 .option.correct { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .option.correct b { color: inherit; }
