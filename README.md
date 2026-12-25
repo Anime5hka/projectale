@@ -19,7 +19,11 @@
   <a href="README.ru.md">Русский</a>
 </p>
 
-Projectale is a Claude Code plugin that teaches software development and how to give tasks to an AI, on your own project. It asks short questions about the technologies in the code the AI just wrote. It also shows where you could have described the task better, checked the result or split the work into steps.
+Projectale is a Claude Code plugin that teaches software development and how to give tasks to an AI, on your own project.
+
+Claude writes the code, but the decisions are still yours. If the task is vague, Claude guesses. If you don't understand the code, you can't tell that it guessed wrong.
+
+While Claude works, Projectale asks short questions about the technologies in your code. After a session, it can show how to get better at setting tasks, splitting them into steps, planning the architecture and checking the result.
 
 The more you know about technologies, the more specific the tasks you give an AI, and the better your project turns out.
 
@@ -29,11 +33,11 @@ The more you know about technologies, the more specific the tasks you give an AI
 
 - **Ask.** A question with four answers appears while Claude works. One answer is right.
 - **Hint.** If you are not sure, open a hint before you answer. If the explanation is unclear, ask for a simpler one.
-- **Review.** `/projectale analyze` goes through a session, finds these places and shows a better way to ask.
+- **Review.** `/projectale analyze` goes through a session and shows what was missing and a better way to ask.
 - **Plan.** With `/projectale plan on`, Claude first writes how it understood the task.
 - **Repeat.** Missed questions come back later, on the day picked by [FSRS](https://github.com/open-spaced-repetition), the algorithm built into Anki.
 
-Reviews rely on [84 practices](projectale/techniques.json) from the Anthropic, OpenAI and Google docs, each with a link to its source.
+Reviews rely on [84 practices](projectale/techniques.json) in four topics, taken from the Anthropic, OpenAI and Google docs, each with a link to its source.
 
 `/projectale` opens the dashboard with your progress and what you know:
 
