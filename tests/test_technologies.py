@@ -1,5 +1,6 @@
 import json
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -47,6 +48,35 @@ class TechnologiesTest(unittest.TestCase):
     def test_the_projects_own_module_is_not_a_library(self):
         self.write("redis.py", "x = 1\n")
         self.assertEqual(used_in(self.write("app.py", "import redis\n"), self.root), ["Python"])
+
+    def test_a_page_with_everything_in_it(self):
+        # It was only "HTML", so a game of 500 lines of JavaScript got questions about tags.
+        page = self.write("game.html", '<style>\nbody { margin: 0 }</style>\n'
+                          '<script src="https://cdnjs.cloudflare.com/x/three.min.js"></script>\n'
+                          '<script>\nconst scene = new THREE.Scene()\n</script>')
+        self.assertEqual(used_in(page, self.root), ["Three.js", "JavaScript", "CSS", "HTML"])
+        page = self.write("map.html", '<script type="importmap">{"imports": {}}</script>'
+                          '<script type="module">import * as T from "three"</script>')
+        self.assertEqual(used_in(page, self.root), ["Three.js", "JavaScript", "HTML"])
+        page = self.write("plain.html", '<script src="app.js"></script><style></style>'
+                          '<script type="application/ld+json">{"a": 1}</script><p>Hi</p>')
+        self.assertEqual(used_in(page, self.root), ["HTML"])
+
+    def test_a_strange_page_takes_no_time(self):
+        for text in ("function setup() {" * 9000, "$(" * 99000, "<script " * 30000,
+                     "<style>" * 30000,
+                     "<script>" + " " * 200000, "$(" + "a" * 200000):
+            page, start = self.write("a.html", text), time.perf_counter()
+            used_in(page, self.root)
+            self.assertLess(time.perf_counter() - start, 3, text[:20])
+
+    def test_a_script_that_uses_a_library_from_the_page(self):
+        app = self.write("app.js", 'new Chart(ctx, {})\n$("#go").on("click", go)\n')
+        self.assertEqual(used_in(app, self.root), ["Chart.js", "jQuery", "JavaScript"])
+        app = self.write("own.js", 'const $ = s => document.querySelector(s)\n'
+                         '$("#go").addEventListener("click", go)\n$("#go").textContent = 1\n'
+                         'new ChartBox()\nmyd3.x()\ncreateCanvas(1, 2)\n')
+        self.assertEqual(used_in(app, self.root), ["JavaScript"])
 
     def test_scripts_with_a_package_json_above_them(self):
         self.write("web/package.json", json.dumps({"dependencies": {

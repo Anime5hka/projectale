@@ -26,7 +26,7 @@ The hint and the simpler explanation are written together with the question, so 
 
 ## Easy, medium, hard
 
-Projectale reads the imports in the file, plus `package.json`, `requirements.txt` and `pyproject.toml`, to see what your project is built with. The line above the question names the technology and the level, like **React · medium**.
+Projectale reads the imports in the file, plus `package.json`, `requirements.txt` and `pyproject.toml`, to see what your project is built with. In an `.html` page it also looks for scripts, styles and libraries used right there. The line above the question names the technology and the level, like **React · medium**.
 
 - **Easy**: the main job of a thing, in the simplest case. "What does `[x * 2 for x in [1, 2, 3]]` return?"
 - **Medium**: what happens, or which way to use. "`count` is 0 and one click runs `setCount(count + 1)` twice. What is on the screen?"

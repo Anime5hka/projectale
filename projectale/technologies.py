@@ -66,10 +66,23 @@ OTHERS = {
     (".dart",): {r"package:flutter/": "Flutter"},
     (".html",): {r"cdn\.tailwindcss\.com": "Tailwind CSS", r"bootstrap[\w.@/-]*\.css": "Bootstrap",
                  r"\bhx-(get|post|target)=": "htmx"},
+    # Loaded with a <script> tag, a library is never imported: its global name says it is used.
+    (".html", ".js"): {
+        r"\bTHREE\.\w": "Three.js", r"\bnew Chart\(": "Chart.js", r"\bd3\.\w+\(": "D3",
+        r"\bPhaser\.\w": "Phaser", r"\bL\.(map|tileLayer|marker)\(": "Leaflet",
+        r"\bgsap\.\w+\(": "GSAP",
+        # Not any $("..."): people name their own short querySelector so.
+        r"\$\(document\)|\bjQuery\(|\$\.ajax\(|"
+        r"\$\([^()\n]{1,200}\)\.(on|html|text|val|css|addClass|hide|show)\(": "jQuery",
+        r"\bReactDOM\.\w": "React", r"\bVue\.createApp\b": "Vue",
+        r"\bfunction setup\(\)\s?\{[^}]{0,300}\bcreateCanvas\(": "p5.js"},
     (".css",): {r"@tailwind |@import ['\"]tailwindcss": "Tailwind CSS"}}
 
 PY_IMPORT = re.compile(r"^[ \t]*(?:from[ \t]+(\w[\w.]*)[ \t]+import\b|import[ \t]+(\w[^\n#;]*))",
                        re.M)
+# Written right in a page. A <script src="..."> has nothing inside; JSON in a script is data.
+INLINE = {"JavaScript": re.compile(r"<script\b(?![^>]{0,300}json)[^>]{0,300}>\s{0,99}[^\s<]", re.I),
+          "CSS": re.compile(r"<style\b[^>]{0,300}>\s{0,99}[^\s<]", re.I)}
 JS_IMPORT = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\(\s*)['"]([^'"\n]+)['"]""")
 
 
@@ -153,11 +166,13 @@ def used_in(path: Path, root: Path) -> list[str]:
     found = []
     if suffix == ".py":
         found = _python(path, root, code)
-    elif suffix in SCRIPTS:
+    elif suffix in SCRIPTS or suffix == ".html":
         found = _scripts(path, root, code)
     for suffixes, patterns in OTHERS.items():
         if suffix in suffixes:
             found += [name for pattern, name in patterns.items() if re.search(pattern, code)]
+    if suffix == ".html":  # a whole app is often one page
+        found += [name for name, pattern in INLINE.items() if pattern.search(code)]
     return list(dict.fromkeys([*found, *filter(None, [LANGUAGES.get(suffix)])]))
 
 
