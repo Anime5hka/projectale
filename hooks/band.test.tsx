@@ -13,7 +13,7 @@ const QUESTION = {
   correct: 0, explanation: 'It writes a file.', quote: 'path.write_text(data)',
 }
 
-test('a wrong answer shows the explanation and the quote, and is saved', async ($, on) => {
+for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) test(`a wrong answer shows the explanation and the quote, and is saved (${surface})`, async ($, on) => {
   const saved: string[] = []
   const clock = mock.clock(on)
   on('session.root', () => ({ value: '/p' }))
@@ -33,7 +33,7 @@ test('a wrong answer shows the explanation and the quote, and is saved', async (
   await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
   await clock.advance(5)
   await clock.advance(5)
-  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  const ui = await $.ui.mount({ ...BAND, surface })
   expect((await ui.find({ type: 'Text', text: /Where is data/ }))?.text).toBe('Where is data saved?')
 
   await ui.press({ key: 'option1' })
