@@ -2,7 +2,8 @@
   <img src="docs/assets/banner.png" alt="Projectale" width="560">
 </p>
 
-<p align="center"><strong>Claude writes the code. The decisions are still yours.</strong></p>
+<p align="center"><strong>Claude writes the code. 
+The decisions are still yours.</strong></p>
 
 <p align="center">
   <a href="LICENSE"><img src="docs/assets/badge-license.svg" alt="License: MIT"></a>
