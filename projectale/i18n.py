@@ -19,8 +19,8 @@ LANG = detect()
 # key: (English, Russian)
 STRINGS = {
     # menu
-    "tagline": ("A coach for building software with AI",
-                "Тренер для тех, кто делает программы с ИИ"),
+    "tagline": ("Understand the code AI writes, give it clearer tasks",
+                "Учит понимать код от ИИ и лучше ставить ему задачи"),
     "folder": ("Folder: {name}", "Папка: {name}"),
     "no_sessions_here": ("This folder has no Claude Code sessions.",
                          "В этой папке нет сессий Claude Code."),

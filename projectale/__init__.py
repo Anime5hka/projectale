@@ -1,1 +1,1 @@
-"""Projectale: a coach for building software with AI."""
+"""Projectale: learn to understand the code AI writes and to give it clearer tasks."""

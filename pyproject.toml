@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "projectale"
 version = "0.11.0"
-description = "A coach for building software with AI: reviews your Claude Code sessions and asks about the code the AI wrote"
+description = "Teaches software development and how to give tasks to an AI: asks about the code Claude Code just wrote and reviews your prompts"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

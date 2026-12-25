@@ -4,6 +4,12 @@ Notable changes to Projectale, newest first. The format is based on [Keep a Chan
 
 v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0 and v0.11.0 went out as GitHub releases. The other versions are dated by their commits.
 
+## [Unreleased]
+
+### Changed
+
+- The README, the plugin description and the terminal menu now say plainly what Projectale does: it teaches software development and how to give tasks to an AI. The word "coach" is gone.
+
 ## [0.11.0] - 2026-12-25
 
 ### Added

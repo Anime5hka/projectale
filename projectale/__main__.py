@@ -538,8 +538,9 @@ def cmd_menu(parser: argparse.ArgumentParser):
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="projectale",
-                                     description="A coach for building software with AI.")
+    parser = argparse.ArgumentParser(
+        prog="projectale",
+        description="Learn to understand the code AI writes and to give it clearer tasks.")
     parser.add_argument("--version", action="version",
                         version=f"projectale {feedback.release_version()}")
     commands = parser.add_subparsers(metavar="command")

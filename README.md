@@ -2,7 +2,7 @@
   <img src="docs/assets/banner.png" alt="Projectale" width="560">
 </p>
 
-<p align="center"><strong>A coach for building software with AI.</strong></p>
+<p align="center"><strong>Claude writes the code. Projectale teaches you to understand it and to give clearer tasks.</strong></p>
 
 <p align="center">
   <a href="LICENSE"><img src="docs/assets/badge-license.svg" alt="License: MIT"></a>
@@ -19,7 +19,7 @@
   <a href="README.ru.md">Русский</a>
 </p>
 
-Projectale is a Claude Code plugin that teaches you from your own work. It asks short questions about the technologies in the code the AI just wrote. It also shows where you could have described the task better, checked the result or split the work into steps.
+Projectale is a Claude Code plugin that teaches software development and how to give tasks to an AI, on your own project. It asks short questions about the technologies in the code the AI just wrote. It also shows where you could have described the task better, checked the result or split the work into steps.
 
 ![A Projectale question above the prompt in Claude Code](docs/assets/claude-code.png)
 

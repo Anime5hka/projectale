@@ -5,7 +5,7 @@ description: Install, set up, use and troubleshoot Projectale, a Claude Code plu
 
 # Projectale
 
-Projectale is an early version of a Claude Code plugin that teaches the user from their own work. It reviews their sessions, points to prompts that could have been better, and asks short questions about concepts in the code the AI just edited. The program is Python (standard library only) and runs inside the plugin.
+Projectale is an early version of a Claude Code plugin that teaches software development and how to give tasks to an AI, on the user's own project. It reviews their sessions, points to prompts that could have been better, and asks short questions about concepts in the code the AI just edited. The program is Python (standard library only) and runs inside the plugin.
 
 The docs are the source of truth. If a command here disagrees with them, follow the docs.
 

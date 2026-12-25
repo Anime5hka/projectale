@@ -1,7 +1,7 @@
 {
   "name": "projectale",
   "version": "0.11.0",
-  "description": "Projectale: reviews your Claude Code sessions and asks about your own code while Claude works",
+  "description": "Teaches software development and how to give tasks to an AI, on your own project: asks about the code Claude just wrote and reviews your prompts",
   "author": {
     "name": "Anime5hka",
     "url": "https://github.com/Anime5hka"
