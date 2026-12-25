@@ -5,7 +5,7 @@ import re
 import tempfile
 import threading
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -81,6 +81,14 @@ class LanguageTest(unittest.TestCase):
             cmd_projects(None)  # it printed "Choose a project" over an empty list
         self.assertIn(i18n.t("no_projects")[:30], printed.getvalue())
         self.assertNotIn(i18n.t("pick_folder"), printed.getvalue())
+
+    def test_a_number_below_one_is_refused(self):
+        from projectale.__main__ import build_parser
+        for wrong in (["analyze", "--last", "-1"], ["quiz", "--count", "0"]):
+            with redirect_stderr(io.StringIO()) as printed, self.assertRaises(SystemExit):
+                build_parser().parse_args(wrong)
+            self.assertIn("must be 1 or more", printed.getvalue())
+        self.assertEqual(build_parser().parse_args(["analyze", "--last", "3"]).last, 3)
 
     def test_version_can_be_asked(self):
         from projectale.__main__ import build_parser

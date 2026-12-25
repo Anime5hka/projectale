@@ -539,6 +539,13 @@ def cmd_menu(parser: argparse.ArgumentParser):
 
 
 
+def at_least_one(text: str) -> int:
+    """--last -1 would mean "all but one" to a list, and use up the person's limits."""
+    if int(text) < 1:
+        raise argparse.ArgumentTypeError("must be 1 or more")
+    return int(text)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="projectale",
@@ -552,7 +559,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = commands.add_parser("analyze", help="analyze recent sessions of one project")
     p.add_argument("--project", default=os.getcwd(), help="project folder (default: current)")
-    p.add_argument("--last", type=int, default=1, help="how many sessions (default: 1)")
+    p.add_argument("--last", type=at_least_one, default=1, help="how many sessions (default: 1)")
     p.add_argument("--again", action="store_true",
                    help="analyze again sessions that were already analyzed")
     p.add_argument("--allow", action="store_true",
@@ -566,7 +573,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = commands.add_parser("quiz", help="answer short questions about the code the AI wrote")
     p.add_argument("--project", default=os.getcwd(), help="project folder (default: current)")
-    p.add_argument("--count", type=int, default=3, help="how many questions (default: 3)")
+    p.add_argument("--count", type=at_least_one, default=3, help="how many questions (default: 3)")
     p.add_argument("--model", default="sonnet", help="Claude model (default: sonnet)")
     p.add_argument("--open", action="store_true", help="answer in your own words instead of 1-4")
     p.add_argument("--allow", action="store_true",
