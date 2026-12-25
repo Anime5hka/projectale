@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from projectale import feedback
+from projectale.exercises import Exercise
 from projectale.models import Finding, Message, Report, Session
 from projectale.storage import Storage
 
@@ -22,6 +23,12 @@ class FeedbackTest(unittest.TestCase):
     def tearDown(self):
         self.db.close()
         self.tmp.cleanup()
+
+    def test_counts_the_understood_answers(self):
+        for number, verdict in enumerate(("good", "good", "missed")):
+            self.db.save_exercise(Exercise("2026-12-01T10:00:00+00:00", "/p", "a.py", f"q{number}",
+                                           "a", verdict, "f"))
+        self.assertIn("Quiz answers understood: 2 of 3", feedback.build(self.db, "", False))
 
     def test_the_dashboard_shows_everything_before_github(self):
         from projectale.dashboard import feedback_page

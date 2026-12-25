@@ -57,6 +57,12 @@ class TechnologiesTest(unittest.TestCase):
         self.assertEqual(used_in(app, self.root),
                          ["React", "Node.js", "nanoid", "Tailwind CSS", "TypeScript"])
 
+    def test_tailwind_is_named_only_where_it_is_installed(self):
+        self.write("web/package.json", json.dumps({"dependencies": {"react": "19"}}))
+        app = self.write("web/App.jsx", 'import { useState } from "react"\n'
+                         'const a = <div className="card" />\n')
+        self.assertNotIn("Tailwind CSS", used_in(app, self.root))
+
     def test_a_broken_package_json_is_no_problem(self):
         self.write("package.json", "{oops")
         app = self.write("a.js", "const e = require('express')\n")

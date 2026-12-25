@@ -42,6 +42,22 @@ class AnalyzerTest(unittest.TestCase):
         self.assertEqual([(f.skill, f.message_index) for f in report.findings],
                          [("verification", 0)])
 
+    def test_the_second_version_is_kept(self):
+        answer = json.dumps({"findings": [{**finding(), "alternative": "b"}]})
+        self.assertEqual(self.run_with(answer).findings[0].alternative, "b")
+
+    def test_the_language_is_the_one_the_person_writes_in(self):
+        # Not the AI's, and not that of files and commands
+        def rules(person, ai):
+            seen = []
+            analyze(Session("s", "claude_code", "/x", messages=[
+                Message("user", "text", person), Message("assistant", "text", ai),
+                Message("user", "tool_result", ai)]),
+                ask=lambda prompt, model, system: seen.append(system) or '{"findings": []}')
+            return seen[0]
+        self.assertNotIn("in Russian", rules("make the page", "Готово, страница сделана " * 5))
+        self.assertIn("in Russian", rules("сделай страницу", "The page is done " * 5))
+
     def test_invented_findings_are_dropped(self):
         bad = [finding(index=99), finding(index=1), finding(technique="made-up"),
                finding(index="0"), "text"]
