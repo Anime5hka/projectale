@@ -1,11 +1,25 @@
 import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from projectale.exercises import Exercise
-from projectale.models import Finding, Message, Report, Session
+from projectale.models import Finding, Message, Report, Session, local_day
 from projectale.storage import Storage
+
+
+class DatesTest(unittest.TestCase):
+    @unittest.skipUnless(hasattr(time, "tzset"), "Windows has no way to change the zone")
+    def test_a_date_is_the_one_where_the_person_is(self):
+        self.addCleanup(time.tzset)
+        for zone, day in (("XXX-5", "2026-12-26"), ("XXX8", "2026-12-25"), ("UTC0", "2026-12-25")):
+            with mock.patch.dict(os.environ, {"TZ": zone}):
+                time.tzset()
+                self.assertEqual(local_day("2026-12-25T22:10:00.123Z"), day, zone)
+                self.assertEqual(local_day("2026-12-25"), "2026-12-25")  # no zone: as it is
+                self.assertEqual(local_day("someday"), "someday")
 
 
 class StorageTest(unittest.TestCase):

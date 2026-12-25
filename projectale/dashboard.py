@@ -13,7 +13,7 @@ from projectale import assumptions, consent, feedback, i18n, knowledge, profile,
 from projectale.browser_analysis import BrowserAnalysis
 from projectale.i18n import count, t, word
 from projectale.llm import ask_claude
-from projectale.models import SKILLS, Report, Session, folder_key
+from projectale.models import SKILLS, Report, Session, folder_key, local_day
 from projectale.quiz import BrowserQuiz, NoMaterial
 from projectale.sessions import (
     folder_sessions,
@@ -178,7 +178,7 @@ def session_list(pairs: list[tuple[Session, Report]], chart: str = "") -> str:
     return f"<ul class='legend'>{legend}</ul>{chart}" + rows([
         f"<a class='row' href='{session_link(session)}'>"
         f"<span class='name' dir='auto'>{escape(session_name(session))}</span>"
-        f"<time>{escape(session.started_at[:10])}</time>"
+        f"<time>{escape(local_day(session.started_at))}</time>"
         f"<span class='count'>{count(len(report.findings), 'finding')}</span></a>"
         for session, report in reversed(pairs)])
 
@@ -218,19 +218,19 @@ def findings_chart(pairs: list[tuple[Session, Report]]) -> str:
                 segments.append(f"<rect class='seg {skill}' x='{x:.1f}' y='{y:.1f}'"
                                 f" width='{BAR}' height='{height:.1f}'/>")
         # Read out in full: the colors say nothing to a screen reader.
-        label = (f"{session_name(session)}, {session.started_at[:10]}: "
+        label = (f"{session_name(session)}, {local_day(session.started_at)}: "
                  + (", ".join(f"{skill_name(s)} {n}" for s, n in zip(SKILLS, column) if n)
                     or count(0, "finding")))
         parts.append(
             f"<a class='bar' href='{session_link(session)}'"
             f" data-title='{escape(session_name(session))}'"
-            f" data-date='{escape(session.started_at[:10])}'"
+            f" data-date='{escape(local_day(session.started_at))}'"
             f" data-counts='{','.join(map(str, column))}'"
             f" aria-label='{escape(label)}'><title>{escape(label)}</title>"
             f"<rect class='hit' x='{LEFT + number * slot:.1f}' y='{TOP}' width='{slot:.1f}'"
             f" height='{CHART_HEIGHT}'/>"
             + "".join(segments) + "</a>")
-    first, last = pairs[0][0].started_at[:10], pairs[-1][0].started_at[:10]
+    first, last = local_day(pairs[0][0].started_at), local_day(pairs[-1][0].started_at)
     parts.append(f"<text class='tick' x='{LEFT}' y='{base + 20}'>{escape(first)}</text>")
     if last != first:  # sessions of one day: one date is enough
         parts.append(f"<text class='tick' x='{width}' y='{base + 20}' text-anchor='end'>"
@@ -475,7 +475,7 @@ def concept_table(items: list) -> str:
             f"<td class='level'>{level_key(c.level)}{t('level_' + c.level)}</td>"
             f"<td class='number'>{len(c.scores)}</td>"
             f"<td class='number'>{round(c.value * 100)}%</td>"
-            f"<td><time>{escape(c.last[:10])}</time></td>"
+            f"<td><time>{escape(local_day(c.last))}</time></td>"
             f"<td dir='auto'>{area_name(c.area)}</td>"
             f"<td class='files'>{files}</td></tr>")
     head = "".join(f"<th scope='col' class='number'>{t(key)}</th>"
@@ -623,7 +623,7 @@ def session_page(db: Storage, session_id: str) -> str | None:
     if report.tips:
         body += (f"<h2>{t('ideas_next')}</h2>"
                  + "".join(tip_card(session, x, frameworks) for x in report.tips))
-    return page(session_name(session), body, subtitle=session.started_at[:10])
+    return page(session_name(session), body, subtitle=local_day(session.started_at))
 
 
 def quiz_page(projects: list[str], chosen: str | None) -> str:

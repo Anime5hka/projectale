@@ -7,9 +7,19 @@ import ntpath
 import os
 import re
 from dataclasses import dataclass, field
+from datetime import datetime
 
 # The skills Projectale trains. Every finding belongs to one of them.
 SKILLS = ("task_setting", "decomposition", "verification", "architecture")
+
+
+def local_day(stamp: str) -> str:
+    """The date of a moment where the person is. Logs keep UTC, which is another day at night."""
+    try:  # Python 3.10 does not read a final "Z"
+        moment = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+        return (moment.astimezone() if moment.tzinfo else moment).date().isoformat()
+    except (ValueError, OverflowError, OSError):
+        return stamp[:10]
 
 
 def folder_key(path: str) -> str:

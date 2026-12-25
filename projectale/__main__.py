@@ -14,7 +14,7 @@ from projectale.analyzer import analyze
 from projectale.dashboard import make_server
 from projectale.i18n import LANG, count, t
 from projectale.llm import NEEDS_ACTION, LLMError, cause, friendly
-from projectale.models import SKILLS, Report, Session
+from projectale.models import SKILLS, Report, Session, local_day
 from projectale.sessions import MAX_NEW, is_new, pick_sessions, project_list, read_sessions
 from projectale.storage import Storage
 from projectale.techniques import load_frameworks, load_techniques
@@ -103,12 +103,12 @@ def cmd_analyze(args):
         if not todo:
             session = db.get_session(sessions[0].id)
             print("\n" + ui.box([(ui.short(session.title or session.id[:8], 70), ui.BOLD),
-                                 (session.started_at[:10], ui.DIM)]))
+                                 (local_day(session.started_at), ui.DIM)]))
             print(ui.under(t("already_analyzed"), ui.DIM))
             print_report(session, db.get_latest_report(session.id))
         for number, session in enumerate(todo, 1):
             lines = [(ui.short(session.title or session.id[:8], 70), ui.BOLD),
-                     (session.started_at[:10], ui.DIM)]
+                     (local_day(session.started_at), ui.DIM)]
             if len(todo) > 1:
                 lines.insert(0, (t("session_of", number=number, count=len(todo)), ui.ACCENT))
             print("\n" + ui.box(lines))

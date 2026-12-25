@@ -26,6 +26,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0 and v0.12.0 went out as GitHub 
 - With every file asked about once, the next question could be about a nearly empty one.
 - A page with its scripts and styles inside was seen as HTML alone, so an app of one `.html` file got no questions about its JavaScript, CSS or libraries. Libraries loaded with a `<script>` tag (Three.js, Chart.js, jQuery and others) are found too.
 - A React component or a Next.js page that doesn't import React or Next.js, as most don't now, was seen as JavaScript or TypeScript alone.
+- Dates were those of UTC, so a session at night could be shown a day early or late.
 - Addresses of practices whose pages moved.
 
 ## [0.12.0] - 2026-12-25
