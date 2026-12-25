@@ -790,6 +790,32 @@ class RatingAfterNewReviewTest(unittest.TestCase):
             db.close()
 
 
+class DamagedDatabaseTest(unittest.TestCase):
+    def test_commands_say_which_file_to_look_at(self):
+        # It was a Python traceback, and in the plugin its last line.
+        from projectale import __main__ as cli
+        from projectale import config
+
+        class Stream(io.StringIO):
+            def reconfigure(self, **_):
+                pass
+
+        with tempfile.TemporaryDirectory() as tmp:
+            damaged = Path(tmp) / "projectale.db"
+            damaged.write_text("not a database, " * 10, encoding="utf-8")
+            for command in (["ask", "--project", tmp], ["rate"], ["dashboard"]):
+                said = Stream()
+                with mock.patch.object(config, "DB_PATH", damaged), \
+                        mock.patch.object(cli.sys, "argv", ["projectale", *command]), \
+                        mock.patch.object(cli.sys, "stderr", said), \
+                        mock.patch.object(cli.sys, "stdout", Stream()), \
+                        self.assertRaises(SystemExit) as end:
+                    cli.main()
+                self.assertEqual(end.exception.code, 3)
+                self.assertIn(str(damaged), said.getvalue())
+                self.assertEqual(said.getvalue().count("\n"), 1)
+
+
 class OpenQuizTest(unittest.TestCase):
     def test_an_open_answer_saves_its_concept(self):
         from argparse import Namespace

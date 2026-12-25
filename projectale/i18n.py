@@ -41,6 +41,12 @@ STRINGS = {
     "menu_folder": ("Another project folder", "Другая папка проекта"),
     "menu_hint_enter": ("Enter, or choose a number (q = quit)", "Enter или номер (q — выход)"),
     "menu_wrong": ("Type a number from 1 to {count}, or q.", "Введи номер от 1 до {count} или q."),
+    "database_failed": ("Projectale can't use its database {path} ({error}). Check that you may "
+                        "write to this folder. If the file is damaged, rename it, and Projectale "
+                        "will start a new one.",
+                        "Projectale не может открыть свою базу {path} ({error}). Проверь, что в "
+                        "эту папку можно писать. Если файл повреждён, переименуй его, и Projectale "
+                        "создаст новый."),
     # analyze
     "no_sessions_for": ("No Claude Code sessions for {project} "
                         "yet. Work on it with Claude Code first.\n"

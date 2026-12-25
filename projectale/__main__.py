@@ -3,6 +3,7 @@ menu."""
 import argparse
 import json
 import os
+import sqlite3
 import sys
 import webbrowser
 from datetime import datetime, timezone
@@ -413,6 +414,7 @@ def cmd_feedback(args):
 
 
 def cmd_dashboard(args):
+    Storage(config.DB_PATH).close()  # a damaged database is told about here, not on every page
     server = None
     for port in range(args.port, args.port + 10):  # another dashboard may hold the port
         try:
@@ -610,7 +612,11 @@ def main():
     # No command: the dashboard, the one place to work. Commands stay for those who want them.
     args = parser.parse_args(sys.argv[1:] or ["dashboard"])
     if hasattr(args, "run"):
-        args.run(args)
+        try:
+            args.run(args)
+        except sqlite3.Error as error:  # in one line: the plugin shows the first one
+            print(t("database_failed", path=config.DB_PATH, error=error), file=sys.stderr)
+            sys.exit(3)
     else:  # only options, such as --help handled above: nothing to run
         parser.print_help()
 
