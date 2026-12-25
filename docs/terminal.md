@@ -21,7 +21,7 @@ python -m projectale menu         # all of the above as a menu
 python -m projectale projects     # folders that have sessions
 ```
 
-In `quiz`, type `1`, `2` or `3` to answer, `2g` to answer 2 as a guess, `?` for "don't know" and `q` to quit. After a miss you get a hint and a second try, then `s` explains the answer more simply.
+In `quiz`, type `1` to `4` to answer, `5` to open the hint first and `q` to quit. After a miss or a hint, `s` explains the answer more simply.
 
 The interface follows your system language, English or Russian. Set `PROJECTALE_LANG=en` or `ru` to choose yourself.
 

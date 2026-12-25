@@ -23,15 +23,15 @@
   <a href="README.ru.md">Русский</a>
 </p>
 
-Projectale is a Claude Code plugin that teaches you from your own work. It asks short questions about the technologies in the code the AI just wrote, and it shows where your prompts left the AI guessing.
+Projectale is a Claude Code plugin that teaches you from your own work. It asks short questions about the technologies in the code the AI just wrote. It also shows where you could have described the task better, checked the result or split the work into steps.
 
 ![A Projectale question above the prompt in Claude Code](docs/assets/claude-code.png)
 
 ## How it works
 
-- **Ask.** A question appears while Claude works. It has four choices: three answers and "Don't know".
-- **Hint.** After a miss you get a hint and a second try before the answer. If the answer is unclear, ask for a simpler explanation.
-- **Review.** `/projectale analyze` finds weak prompts in a session and shows a clearer way to ask.
+- **Ask.** A question with four answers appears while Claude works. One answer is right.
+- **Hint.** If you are not sure, open a hint before you answer. If the explanation is unclear, ask for a simpler one.
+- **Review.** `/projectale analyze` goes through a session, finds these places and shows a better way to ask.
 - **Plan.** With `/projectale plan on`, Claude first writes how it understood the task.
 - **Repeat.** Missed questions come back later, on the day picked by [FSRS](https://github.com/open-spaced-repetition), the algorithm built into Anki.
 

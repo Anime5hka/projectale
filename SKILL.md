@@ -65,7 +65,7 @@ In Claude Code:
 | `/projectale analyze` | Reviews the latest session here that has the user's own messages. Takes a few minutes and uses the user's limits. |
 | `/plugin disable projectale@projectale` | Turns Projectale off everywhere. |
 
-A question has four choices: three answers and "Don't know". The user presses `1`, `2`, `3` or `4` ("Don't know") in an **empty** prompt, without Enter. `5` first marks a guess, `0` closes. After a miss a hint appears: the same keys try again, and `4` shows the answer. Then `1` explains it more simply. With Enter, the key goes to Claude as a message.
+A question has four answers, one of them right. The user presses `1` to `4` in an **empty** prompt, without Enter. `5` opens a hint, only before the answer, and `0` closes. Once the answer is shown, `1` explains it more simply. With Enter, the key goes to Claude as a message.
 
 In a terminal (pip install), from the project folder:
 

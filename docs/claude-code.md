@@ -6,16 +6,15 @@
 
 Type `/projectale on` in a project to start. Until then nothing is sent anywhere. `/projectale off` stops the questions in that project, and `/plugin disable projectale@projectale` turns Projectale off everywhere.
 
-Every question has four choices: three answers and **Don't know**. Press the key in an **empty** prompt, **without Enter**: with Enter the digit goes to Claude as a message.
+Every question has four answers, and one is right. Press the key in an **empty** prompt, **without Enter**: with Enter the digit goes to Claude as a message.
 
-| Key | Before you answer | After a miss | When the answer is shown |
-|---|---|---|---|
-| `1` `2` `3` | Pick an answer | Try again; the answer you picked is off | `1`: **Explain it more simply** |
-| `4` | **Don't know** | **Show the answer** | |
-| `5` | Mark a guess, then pick | | |
-| `0` | Close | Close | Close |
+| Key | Before you answer | When the answer is shown |
+|---|---|---|
+| `1` `2` `3` `4` | Pick an answer | `1`: **Explain it more simply** |
+| `5` | Open the hint | |
+| `0` | Close | Close |
 
-After a miss you see a hint first, not the answer. The answer explains how the thing works, sometimes with lines from your own code. [Questions and levels](questions.md) has the details.
+The hint is there only before you answer. After your pick you see the right answer and how the thing works, sometimes with lines from your own code. [Questions and levels](questions.md) has the details.
 
 A question closed with `0` before any answer comes back once, in place of the next one, so no limits go on a new question. It does not come back if you have changed the code it was about and the question no longer holds.
 
@@ -61,7 +60,7 @@ The **Progress** page counts those "I'm assuming" lines and shows what your task
 Type `/projectale` and open the address it shows. Only your computer can reach it.
 
 1. **Progress.** Press **Review** for new sessions. Each finding shows what you wrote, what was missing and a better prompt to copy. With plan mode on, the page also shows what you usually leave unsaid.
-2. **Questions.** Three questions at a time, with the same four choices, hint and second try. Keys `1` to `4` answer, and G marks a guess. The round ends with a short summary.
-3. **Knowledge.** What you know well, what you are still learning, and the answers you were sure of but got wrong.
+2. **Questions.** Three questions at a time, with the same four answers. Keys `1` to `4` answer, and `5` opens the hint. The round ends with a short summary.
+3. **Knowledge.** What you know well, what you are still learning, and what you got wrong without a hint.
 
 ![The Progress page with sample data](assets/dashboard.png)
