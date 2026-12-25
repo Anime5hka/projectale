@@ -23,7 +23,7 @@ The AI work is done by your Claude Code (`claude -p`), like any request you send
 
 ## Feedback
 
-`feedback` and the link at the bottom of the dashboard open a GitHub issue page with the text filled in (your ratings and comments, the version and your system, never session text). Nothing leaves until you press Submit there. The issue is public.
+`feedback` and the link at the bottom of the dashboard open a GitHub issue page with the text filled in (your ratings and comments, the version and your system). The texts of the findings you rated can quote your prompts, so they are added only if you ask for it. You see the whole text first. Nothing leaves until you press Submit there. The issue is public.
 
 ## Uninstall
 
