@@ -21,6 +21,8 @@
 
 Projectale is a Claude Code plugin that teaches software development and how to give tasks to an AI, on your own project. It asks short questions about the technologies in the code the AI just wrote. It also shows where you could have described the task better, checked the result or split the work into steps.
 
+The more you know about technologies, the more specific the tasks you give an AI, and the better your project turns out.
+
 ![A Projectale question above the prompt in Claude Code](docs/assets/claude-code.png)
 
 ## How it works
