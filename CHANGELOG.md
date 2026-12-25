@@ -28,6 +28,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0 and v0.12.0 went out as GitHub 
 - A React component or a Next.js page that doesn't import React or Next.js, as most don't now, was seen as JavaScript or TypeScript alone.
 - Dates were those of UTC, so a session at night could be shown a day early or late.
 - Closing a dashboard page while it waited printed a Python error in the terminal.
+- `--project .`, `--project ../app` and a linked folder found no sessions.
 - Addresses of practices whose pages moved.
 
 ## [0.12.0] - 2026-12-25

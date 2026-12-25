@@ -815,6 +815,26 @@ class ClosedPageTest(unittest.TestCase):
             self.assertEqual(bool(said.getvalue()), printed, error)
 
 
+class ProjectFolderTest(unittest.TestCase):
+    def test_a_short_form_is_the_same_folder(self):
+        from projectale.__main__ import folder
+        with tempfile.TemporaryDirectory() as tmp:
+            real = os.path.realpath(tmp)
+            os.mkdir(os.path.join(real, "app"))
+            before = os.getcwd()
+            os.chdir(os.path.join(real, "app"))
+            try:
+                self.assertEqual(folder("."), os.path.join(real, "app"))
+                self.assertEqual(folder("../app/"), os.path.join(real, "app"))
+                if os.name != "nt":
+                    os.symlink("app", os.path.join(real, "link"))
+                    self.assertEqual(folder("../link"), os.path.join(real, "app"))
+            finally:
+                os.chdir(before)
+        for gone in ("C:\\work\\shop", os.path.join(real, "app")):
+            self.assertEqual(folder(gone), gone)
+
+
 class DamagedDatabaseTest(unittest.TestCase):
     def test_commands_say_which_file_to_look_at(self):
         # It was a Python traceback, and in the plugin its last line.

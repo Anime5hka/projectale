@@ -539,6 +539,16 @@ def cmd_menu(parser: argparse.ArgumentParser):
 
 
 
+def folder(path: str) -> str:
+    """A folder in the full form that Claude Code's logs have: "." and "../app" match nothing there.
+    One that is gone, or is from another computer, stays as typed: it can still have sessions."""
+    full = os.path.expanduser(path)
+    if not os.path.isdir(full):
+        return path
+    # Windows: resolving would turn a mapped drive into a network path, which the logs don't have.
+    return os.path.abspath(full) if os.name == "nt" else os.path.realpath(full)
+
+
 def at_least_one(text: str) -> int:
     """--last -1 would mean "all but one" to a list, and use up the person's limits."""
     if int(text) < 1:
@@ -558,7 +568,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(run=cmd_projects)
 
     p = commands.add_parser("analyze", help="analyze recent sessions of one project")
-    p.add_argument("--project", default=os.getcwd(), help="project folder (default: current)")
+    p.add_argument("--project", type=folder, default=".", help="project folder (default: current)")
     p.add_argument("--last", type=at_least_one, default=1, help="how many sessions (default: 1)")
     p.add_argument("--again", action="store_true",
                    help="analyze again sessions that were already analyzed")
@@ -572,7 +582,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(run=cmd_analyze)
 
     p = commands.add_parser("quiz", help="answer short questions about the code the AI wrote")
-    p.add_argument("--project", default=os.getcwd(), help="project folder (default: current)")
+    p.add_argument("--project", type=folder, default=".", help="project folder (default: current)")
     p.add_argument("--count", type=at_least_one, default=3, help="how many questions (default: 3)")
     p.add_argument("--model", default="sonnet", help="Claude model (default: sonnet)")
     p.add_argument("--open", action="store_true", help="answer in your own words instead of 1-4")
@@ -581,14 +591,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(run=cmd_quiz)
 
     p = commands.add_parser("ask")  # used by the Claude Code mod, not listed in the help
-    p.add_argument("--project", default=os.getcwd())
+    p.add_argument("--project", type=folder, default=".")
     p.add_argument("--model", default="sonnet")
     p.add_argument("--save", action="store_true")
     p.set_defaults(run=cmd_ask)
 
     p = commands.add_parser("hook")  # only to switch off what version 0.2 installed
     p.add_argument("action", choices=("off", "run"))
-    p.add_argument("--project", default=os.getcwd(), help="project folder (default: current)")
+    p.add_argument("--project", type=folder, default=".", help="project folder (default: current)")
     p.set_defaults(run=cmd_hook)
 
     p = commands.add_parser("rate", help="mark findings as right or wrong (measures accuracy)")
@@ -600,7 +610,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = commands.add_parser("dashboard", help="open the local website with reports (the default)")
     p.add_argument("--port", type=int, default=8765)
-    p.add_argument("--project", default=os.getcwd(),
+    p.add_argument("--project", type=folder, default=".",
                    help="project folder shown first (default: current)")
     p.set_defaults(run=cmd_dashboard)
 
