@@ -356,7 +356,7 @@ async function offerFirstDay($: EngineInterface) {
     const ran = await projectale($, [...(await firstDayArgs($, cwd)), '--count'])
     const count = ran.exitCode === 0 ? Number(ran.stdout.trim()) : 0
     if (!(count > 0) || (await $.store.get(`allow:${cwd}`)) !== true) return
-    await update($, firstDay, current => current ?? { status: 'offer', count })
+    await update($, firstDay, (current): FirstDay | null => current ?? { status: 'offer', count })
   } catch (error) {
     // No Python or an older program: there is simply no offer.
     $.ui.log(`no first-day review (${error instanceof Error ? error.message : error})`)
