@@ -660,7 +660,8 @@ export const register: Register = on => {
       const verdict = right ? (current.hinted ? label.rightHint + (current.back ? label.comesBack : '') : label.right)
         : label.wrong + question.options[question.correct]
       const quoted = !right && question.quote !== '' ? question.quote.split('\n') : []
-      // Longer than the room there is: the buttons go first, since a key works only for one in sight.
+      // Longer than the room there is: the buttons go first, since a key works only for one in sight,
+      // and the simpler words take the place of the explanation.
       const low = [verdict, question.explanation, ...(current.simpler ? [question.simple ?? ''] : [])]
         .reduce((sum, text) => sum + rowsOf(text, e.props.bodyColumns), 1 + (quoted.length && quoted.length + 2)) > e.props.maxRows
       const buttons = (
@@ -677,7 +678,7 @@ export const register: Register = on => {
             {verdict}
           </Text>
           {low ? buttons : null}
-          <Text>{question.explanation}</Text>
+          {low && current.simpler ? null : <Text>{question.explanation}</Text>}
           {current.simpler ? <Text>{question.simple}</Text> : null}
           {quoted.length > 0 && (
             <Box flexDirection="column" marginTop={1}>

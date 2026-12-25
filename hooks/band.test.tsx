@@ -1041,6 +1041,17 @@ test('in a low window the question and its answers take turns', async ($, on) =>
   await ui.unmount()
 })
 
+test('in a low window the simpler words take the place of the explanation', async ($, on) => {
+  const { ui } = await hinted($, on, ALLOWED(), { maxRows: 3 })
+  await ui.press({ key: 'turn' })
+  await ui.press({ key: 'option1' })
+  expect(await ui.find({ type: 'Text', text: HINTED.explanation })).toBeDefined()
+  await ui.press({ key: 'simpler' })
+  expect(await ui.find({ type: 'Text', text: HINTED.simple })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: HINTED.explanation })).toBeUndefined()
+  await ui.unmount()
+})
+
 test('with room for everything nothing takes turns', async ($, on) => {
   const { ui } = await hinted($, on, ALLOWED(), { maxRows: 6 })
   expect(await ui.find({ key: 'turn' })).toBeUndefined()
