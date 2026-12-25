@@ -53,7 +53,8 @@ projectale/
   ui.py            — terminal formatting
   llm.py           — calls `claude -p`
   storage.py       — local SQLite storage
-  dashboard.py     — local website (dashboard.css, dashboard.js)
+  dashboard.py     — local website (dashboard.css, dashboard.js, logo.svg)
+  fonts/           — Source Sans 3, JetBrains Mono and the digits of Besley (OFL), for the local website
   browser_analysis.py — reviews sessions from the dashboard in the background
   i18n.py          — English and Russian texts
   knowledge.py     — mastery per concept and the layout of the knowledge graph

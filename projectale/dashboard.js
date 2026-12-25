@@ -135,7 +135,7 @@ for (const chart of document.querySelectorAll(".chart[data-skills]")) {
       const rows = bar.dataset.counts.split(",").map((value, index) => {
         const row = element("p", "row", null);
         const key = element("i", "", null);
-        key.style.setProperty("--key", `var(--${keys[index]})`);
+        key.className = keys[index];
         row.append(key, element("b", "", value), names[index]);
         return row;
       });

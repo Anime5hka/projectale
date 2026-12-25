@@ -120,6 +120,28 @@ class LanguageTest(unittest.TestCase):
                 server.shutdown()
                 server.server_close()
 
+    def test_fonts_come_from_this_computer(self):
+        # the pages work with no internet, and nobody learns that they were opened
+        css = Path(i18n.__file__).with_name("dashboard.css").read_text(encoding="utf-8")
+        fonts = re.findall(r'url\("([^"]+)"\)', css)
+        self.assertTrue(fonts)
+        with tempfile.TemporaryDirectory() as folder:
+            server = make_server(Path(folder) / "t.db", 0, sessions=lambda: [])
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            base = f"http://127.0.0.1:{server.server_address[1]}"
+            try:
+                for font in fonts:
+                    self.assertTrue(font.startswith("/fonts/"), font)
+                    self.assertEqual(urlopen(base + font).read(4), b"wOF2")
+                for other in ("/fonts/", "/fonts/besley-LICENSE.txt", "/fonts/../storage.py"):
+                    with self.assertRaises(HTTPError) as error:
+                        urlopen(base + other)
+                    self.assertEqual(error.exception.code, 404)
+                    error.exception.close()
+            finally:
+                server.shutdown()
+                server.server_close()
+
     def test_worth_repeating_does_not_touch_the_copy_button(self):
         # with no reports yet the panel came right under the "Copy prompt" button
         css = Path(i18n.__file__).with_name("dashboard.css").read_text(encoding="utf-8")

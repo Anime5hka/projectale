@@ -48,7 +48,7 @@ The plugin is a thin layer. It starts the program from the plugin folder and sho
 | `projectale/_vendor/` | Copied libraries (FSRS). Don't edit them |
 | `projectale/llm.py` | Runs `claude -p` and turns its failures into plain messages |
 | `projectale/storage.py` | SQLite storage; `config.py` says where it lives |
-| `projectale/dashboard.py` | Local website (`dashboard.css`, `dashboard.js`); `browser_analysis.py` reviews from it |
+| `projectale/dashboard.py` | Local website (`dashboard.css`, `dashboard.js`, `logo.svg`, `fonts/`), in the look of the promo site; `browser_analysis.py` reviews from it |
 | `projectale/i18n.py` | English and Russian texts of the program |
 | `hooks/register.tsx` | The Claude Code plugin: questions above the prompt, `/projectale` commands |
 | `.claude-plugin/plugin.json` | Plugin manifest; `marketplace.json` next to it lists the plugin |

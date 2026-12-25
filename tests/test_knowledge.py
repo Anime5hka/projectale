@@ -90,7 +90,7 @@ class KnowledgePageTest(unittest.TestCase):
         page = knowledge_page(self.db)
         self.assertIn("Empty for now", page)
         self.assertIn("href='/quiz'", page)
-        self.assertNotIn("<svg", page)
+        self.assertNotIn("class='chart graph'", page)
         self.assertNotIn(i18n.t("worth_repeating"), index_page(self.db))
 
     def test_russian_page_names_the_areas_in_russian(self):

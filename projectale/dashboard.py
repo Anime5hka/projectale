@@ -27,11 +27,17 @@ from projectale.techniques import load_frameworks, load_techniques
 
 STYLE_PATH = Path(__file__).with_name("dashboard.css")
 SCRIPT_PATH = Path(__file__).with_name("dashboard.js")
+LOGO = Path(__file__).with_name("logo.svg").read_text(encoding="utf-8")
+FONTS = {f"/fonts/{p.name}": p for p in Path(__file__).with_name("fonts").glob("*.woff2")}
+# The text fonts load with the page, so the words don't jump when they arrive.
+PRELOAD = {lang: "".join(f"<link rel='preload' as='font' type='font/woff2' crossorigin"
+                         f" href='/fonts/source-sans-3-{part}.woff2'>" for part in parts)
+           for lang, parts in (("en", ("latin",)), ("ru", ("latin", "cyrillic")))}
 # Only our own script may run, it may talk only to this server, and nothing is loaded from
 # other sites. No other page may show it in a frame: an invisible one would let a site click
 # "Allow" for the person.
 CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; "
-       "frame-ancestors 'none'")
+       "font-src 'self'; frame-ancestors 'none'")
 # Replaced by the server with a secret per run, so other sites cannot send ratings.
 TOKEN_SLOT = "%projectale-token%"
 MAX_BODY = 2048
@@ -45,20 +51,22 @@ def techniques_by_id() -> dict:
     return {x.id: x for x in load_techniques(lang=i18n.LANG)}
 
 
-def page(title: str, body: str, current: str = "", subtitle: str = "") -> str:
+def page(title: str, body: str, current: str = "", subtitle: str = "",
+         own_name: bool = False) -> str:
+    """own_name: the title is the person's text, so it isn't set in capitals."""
     style = STYLE_PATH.read_text(encoding="utf-8")
     nav = (("/", t("nav_progress")), ("/quiz", t("nav_quiz")), ("/knowledge", t("nav_knowledge")),
            ("/techniques", t("nav_techniques")))
     return (f"<!doctype html><html lang='{i18n.LANG}'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width, initial-scale=1'>"
             f"<meta name='projectale-token' content='{TOKEN_SLOT}'>"
-            f"<title>{escape(title)}</title><style>{style}</style>"
+            f"<title>{escape(title)}</title>{PRELOAD[i18n.LANG]}<style>{style}</style>"
             "<script src='/app.js' defer></script></head><body>"
             "<header><div class='top'>"
-            "<a class='brand' href='/'>projectale<span aria-hidden='true'></span></a>"
+            f"<a class='brand' href='/'>{LOGO}</a>"
             f"<nav>{''.join(nav_link(url, name, current) for url, name in nav)}</nav>"
             "</div></header>"
-            + f"<main><h1 dir='auto'>{escape(title)}</h1>"
+            + f"<main><h1 class='{'name' if own_name else ''}' dir='auto'>{escape(title)}</h1>"
             + (f"<p class='subtitle'>{escape(subtitle)}</p>" if subtitle else "")
             + f"{body}</main>"
               f"<footer><a href='/feedback'>{t('nav_feedback')}</a></footer></body></html>")
@@ -126,7 +134,7 @@ def session_link(session: Session) -> str:
 
 
 def skill_key(skill: str) -> str:
-    return f"<span class='swatch' style='--key:var(--{escape(skill)})'></span>"
+    return f"<span class='swatch {escape(skill)}'></span>"
 
 
 def next_step(pairs: list[tuple[Session, Report]]) -> str:
@@ -135,12 +143,12 @@ def next_step(pairs: list[tuple[Session, Report]]) -> str:
         if report.findings:
             finding = report.findings[0]
             x = techniques_by_id().get(finding.technique_id)
-            return (f"<section class='panel focus'><h2>{t('try_next')}</h2>"
+            return (f"<section class='panel focus'><div><h2>{t('try_next')}</h2>"
                     f"<h3>{escape(x.name if x else finding.technique_id)}</h3>"
                     f"<p>{escape(x.summary if x else '')}</p>"
-                    f"{quoted(t('next_time'), finding.advice, 'better')}"
                     f"<p class='from'>{t('from')} <a dir='auto' href='{session_link(session)}'>"
-                    f"{escape(session_name(session))}</a></p></section>")
+                    f"{escape(session_name(session))}</a></p></div>"
+                    f"<div>{quoted(t('next_time'), finding.advice, 'better')}</div></section>")
     return ""
 
 
@@ -151,7 +159,7 @@ def session_list(pairs: list[tuple[Session, Report]], chart: str = "") -> str:
     rows = []
     for session, report in reversed(pairs):
         marks = "".join(
-            f"<i style='--key:var(--{escape(f.skill)})' title='{skill_name(f.skill)}'></i>"
+            f"<i class='{escape(f.skill)}' title='{skill_name(f.skill)}'></i>"
             for f in sorted(report.findings, key=lambda f: f.skill))
         rows.append(
             f"<li><a href='{session_link(session)}'>"
@@ -189,19 +197,12 @@ def findings_chart(pairs: list[tuple[Session, Report]]) -> str:
     for number, ((session, report), column) in enumerate(zip(pairs, counts)):
         x = LEFT + number * slot + (slot - BAR) / 2
         y = base
-        shown = [(skill, n) for skill, n in zip(SKILLS, column) if n]
         segments = []
-        for index, (skill, n) in enumerate(shown):
-            height = n * unit - (GAP if index else 0)  # the surface gap sits between segments
-            y -= n * unit
-            if index == len(shown) - 1:  # the data end is rounded, the baseline stays square
-                r = min(4, height)
-                segments.append(
-                    f"<path fill='var(--{skill})' d='M{x:.1f},{y + height:.1f}"
-                    f"V{y + r:.1f}Q{x:.1f},{y:.1f} {x + r:.1f},{y:.1f}H{x + BAR - r:.1f}"
-                    f"Q{x + BAR:.1f},{y:.1f} {x + BAR:.1f},{y + r:.1f}V{y + height:.1f}Z'/>")
-            else:
-                segments.append(f"<rect fill='var(--{skill})' x='{x:.1f}' y='{y:.1f}'"
+        for skill, n in zip(SKILLS, column):
+            if n:
+                height = n * unit - (GAP if segments else 0)  # the gap sits between segments
+                y -= n * unit
+                segments.append(f"<rect class='seg {skill}' x='{x:.1f}' y='{y:.1f}'"
                                 f" width='{BAR}' height='{height:.1f}'/>")
         label = (f"{session_name(session)} · {session.started_at[:10]}"
                  f" · {count(sum(column), 'finding')}")
@@ -293,8 +294,7 @@ def techniques_page(db: Storage) -> str:
                 f"<p><a href='{escape(x.source)}' target='_blank' rel='noreferrer'>"
                 f"{t('read_source')}</a></p></details>")
         sections.append(f"<div data-skill='{skill}' data-name='{skill_name(skill)}'>"
-                        f"<h2><span class='swatch' style='--key:var(--{skill})'></span>"
-                        f"{skill_name(skill)}</h2>"
+                        f"<h2>{skill_key(skill)}{skill_name(skill)}</h2>"
                         f"<section class='panel library'>{''.join(items)}</section></div>")
     return page(t("nav_techniques"), "".join(sections), "/techniques",
                 t("practices_count", count=count(len(techniques), "practice")))
@@ -377,7 +377,7 @@ def index_page(db: Storage, project: str | None = None, start: str | None = None
     stats = "".join(f"<div><dt>{name}</dt><dd>{value}</dd></div>"
                     for name, value in totals.items() if value)
     body = (f"{project_filter(every, project)}<dl class='totals'>{stats}</dl>{NEW_SESSIONS}"
-            f"{next_step(pairs)}{unsaid}{weak_concepts(db)}"
+            f"{next_step(pairs)}<div class='pair'>{unsaid}{weak_concepts(db)}</div>"
             f"<h2>{t('sessions')}</h2>{session_list(pairs, findings_chart(pairs))}"
             f"<h2>{t('techniques')}</h2>{technique_table(pairs)}"
             f"{exercise_section(db, project)}")
@@ -449,7 +449,7 @@ def knowledge_graph(items: list) -> str:
         if len(groups[c.area]) > knowledge.FAN:
             # A full circle: names would overlap at its top and bottom, so they point outward.
             lx, ly = c.x + dx * (r + 5), c.y + dy * (r + 5)
-            ys.append(c.y + dy * (r + 5 + 7.5 * len(name)))  # reaches up or down
+            ys.append(c.y + dy * (r + 5 + 7.8 * len(name)))  # reaches up or down
             turn = math.degrees(math.atan2(dy, dx)) + (180 if dx < 0 else 0)  # never upside down
             text = (f"<text transform='rotate({turn:.1f} {lx:.1f} {ly:.1f})'"
                     f" x='{lx:.1f}' y='{ly:.1f}' dominant-baseline='central'"
@@ -465,8 +465,8 @@ def knowledge_graph(items: list) -> str:
                      f"<title>{escape(label)}</title>"
                      f"<circle class='node {c.level}' cx='{c.x:.1f}' cy='{c.y:.1f}' r='{r:.1f}'/>"
                      f"{text}{escape(name)}</text></a>")
-    left, top = min(xs) - 170, min(ys) - 40
-    width, height = max(xs) - min(xs) + 340, max(ys) - min(ys) + 90
+    left, top = min(xs) - 190, min(ys) - 40
+    width, height = max(xs) - min(xs) + 380, max(ys) - min(ys) + 90
     legend = "".join(f"<li>{level_key(level)}{t('level_' + level)}</li>"
                      for level in knowledge.LEVELS)
     return (f"<ul class='legend'>{legend}<li>{t('graph_size')}</li>"
@@ -645,7 +645,7 @@ def session_page(db: Storage, session_id: str) -> str | None:
     if report.tips:
         body += (f"<h2>{t('ideas_next')}</h2>"
                  + "".join(tip_card(session, x, frameworks) for x in report.tips))
-    return page(session_name(session), body, subtitle=session.started_at[:10])
+    return page(session_name(session), body, subtitle=session.started_at[:10], own_name=True)
 
 
 def quiz_page(projects: list[str], chosen: str | None) -> str:
@@ -781,6 +781,8 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
             url = urlparse(self.path)
             if url.path == "/app.js":
                 return self.reply(SCRIPT_PATH.read_bytes(), "text/javascript")
+            if url.path in FONTS:
+                return self.reply(FONTS[url.path].read_bytes(), "font/woff2")
             db = Storage(db_path)
             try:
                 if url.path == "/":
