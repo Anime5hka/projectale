@@ -416,7 +416,7 @@ def cmd_feedback(args):
 def cmd_dashboard(args):
     Storage(config.DB_PATH).close()  # a damaged database is told about here, not on every page
     server = None
-    for port in range(args.port, args.port + 10):  # another dashboard may hold the port
+    for port in range(args.port, min(args.port + 10, 65536)):  # another may hold the port
         try:
             server = make_server(config.DB_PATH, port, project=args.project)
             break
@@ -551,8 +551,14 @@ def folder(path: str) -> str:
 
 def at_least_one(text: str) -> int:
     """--last -1 would mean "all but one" to a list, and use up the person's limits."""
-    if int(text) < 1:
-        raise argparse.ArgumentTypeError("must be 1 or more")
+    if not text.isdecimal() or int(text) < 1:
+        raise argparse.ArgumentTypeError("must be a whole number, 1 or more")
+    return int(text)
+
+
+def port_number(text: str) -> int:
+    if not text.isdecimal() or int(text) > 65535:
+        raise argparse.ArgumentTypeError("must be a number from 0 to 65535")
     return int(text)
 
 
@@ -609,7 +615,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(run=cmd_feedback)
 
     p = commands.add_parser("dashboard", help="open the local website with reports (the default)")
-    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--port", type=port_number, default=8765)
     p.add_argument("--project", type=folder, default=".",
                    help="project folder shown first (default: current)")
     p.set_defaults(run=cmd_dashboard)

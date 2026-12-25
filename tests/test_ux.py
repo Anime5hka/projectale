@@ -82,12 +82,13 @@ class LanguageTest(unittest.TestCase):
         self.assertIn(i18n.t("no_projects")[:30], printed.getvalue())
         self.assertNotIn(i18n.t("pick_folder"), printed.getvalue())
 
-    def test_a_number_below_one_is_refused(self):
+    def test_a_wrong_number_is_refused(self):
         from projectale.__main__ import build_parser
-        for wrong in (["analyze", "--last", "-1"], ["quiz", "--count", "0"]):
+        for wrong in (["analyze", "--last", "-1"], ["quiz", "--count", "0"],
+                      ["analyze", "--last", "two"], ["dashboard", "--port", "99999"]):
             with redirect_stderr(io.StringIO()) as printed, self.assertRaises(SystemExit):
                 build_parser().parse_args(wrong)
-            self.assertIn("must be 1 or more", printed.getvalue())
+            self.assertRegex(printed.getvalue(), "must be a (whole )?number")
         self.assertEqual(build_parser().parse_args(["analyze", "--last", "3"]).last, 3)
 
     def test_version_can_be_asked(self):
