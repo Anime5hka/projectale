@@ -18,6 +18,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0 and v0.12.0 went out as GitHub 
 - A damaged database, or a folder that can't be written to, gives a message that says what to do.
 - Passwords and keys in code files saved as UTF-16 (Windows PowerShell) were not hidden from the model.
 - More ways of setting a password in code are hidden from the model: `password := "..."`, `os.environ["TOKEN"] = "..."`, a default after `||` or in `get("KEY", "...")`, `<password>` tags.
+- Two quick `/projectale` commands started two dashboards.
 - With every file asked about once, the next question could be about a nearly empty one.
 - Addresses of practices whose pages moved.
 

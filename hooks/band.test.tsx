@@ -281,8 +281,10 @@ test('/projectale dashboard starts the server once and gives its address', async
     return { value: { code: 0, signal: null } }
   })
 
-  const first = await $.command.run({ command: 'projectale', args: 'dashboard' } as never)
-  expect(first.text).toContain('http://127.0.0.1:8765')
+  const [first, quick] = await Promise.all(['dashboard', ''].map((args) =>
+    $.command.run({ command: 'projectale', args } as never)))
+  expect(first!.text).toContain('http://127.0.0.1:8765')
+  expect(quick!.text).toContain('http://127.0.0.1:8765')
   const again = await $.command.run({ command: 'projectale', args: '' } as never) // the command alone
   expect(again.text).toContain('http://127.0.0.1:8765')
   expect(started.length).toBe(1)

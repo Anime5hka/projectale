@@ -419,7 +419,15 @@ async function analyzeLatest($: EngineInterface) {
 // The dashboard is a local web server: it runs while this session is open.
 let dashboardUrl: string | undefined
 
-async function openDashboard($: EngineInterface) {
+// Asked again before the first one is up: the same answer, not a second server.
+let opening: Promise<string> | undefined
+
+function openDashboard($: EngineInterface) {
+  opening ??= startDashboard($).finally(() => { opening = undefined })
+  return opening
+}
+
+async function startDashboard($: EngineInterface) {
   const words = TEXTS[await langOf($)]
   if (dashboardUrl) return words.running + dashboardUrl
   const argv = ['dashboard', '--project', await $.session.cwd()]

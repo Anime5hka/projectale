@@ -214,6 +214,20 @@ class ExercisesTest(unittest.TestCase):
         self.assertEqual(pick_file([a, b], {"a.py"}, self.root), b)
         self.assertEqual(pick_file([a], {"a.py"}, self.root), a)
 
+    def test_tests_are_asked_about_last(self):
+        real, *tests = [self.write(self.root / name, "y = 2\n" * 50)
+                        for name in ("a.py", "test_a.py", "b.test.ts", "c.spec.ts")]
+        self.assertEqual({pick_file([*tests, real], set(), self.root) for _ in range(20)}, {real})
+        for test in tests:
+            self.assertEqual(pick_file([test, real], {"a.py"}, self.root), test)
+
+    def test_the_context_shows_the_files_that_use_this_one_and_no_others(self):
+        a, b, c = [self.write(self.root / f"{name}.py", f"def in_{name}(): pass\n")
+                   for name in "abc"]
+        shown = project_context(a, {a: [], b: [a], c: []}, self.root)
+        self.assertIn("in_b", shown)
+        self.assertNotIn("in_c", shown)
+
     def test_a_nearly_empty_file_is_asked_about_only_when_there_is_no_other(self):
         real = self.write(self.root / "a.py", "y = 2\n" * 50)
         empty = self.write(self.root / "__init__.py", "")
