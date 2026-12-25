@@ -30,11 +30,14 @@ def folder_logs(logs_dir: Path, project: str) -> list[Path]:
     """The logs of one project folder: Claude Code names the folder of its logs after the project's
     path with every other character than a letter or digit made "-". [] when there is no such folder
     (or the name was shortened), so the caller reads them all."""
-    # As typed, then resolved
-    for path in dict.fromkeys((str(project), str(Path(project).resolve()))):
-        found = sorted((logs_dir / re.sub(r"[^A-Za-z0-9]", "-", path)).glob("*.jsonl"))
-        if found:
-            return found
+    try:
+        # As typed, then resolved
+        for path in dict.fromkeys((str(project), str(Path(project).resolve()))):
+            found = sorted((logs_dir / re.sub(r"[^A-Za-z0-9]", "-", path)).glob("*.jsonl"))
+            if found:
+                return found
+    except (OSError, ValueError):  # not a path at all, or one too long: a link typed by hand
+        pass
     return []
 
 

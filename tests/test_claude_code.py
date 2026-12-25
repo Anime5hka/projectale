@@ -99,6 +99,8 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
         (logs / "-other" / "b.jsonl").write_text("{}")
         self.assertEqual([p.name for p in folder_logs(logs, str(project))], ["a.jsonl"])
         self.assertEqual(folder_logs(logs, str(self.root / "unknown")), [])  # then all are read
+        for odd in ("\0", "a" * 5000):  # the dashboard passes on what stands in its address
+            self.assertEqual(folder_logs(logs, odd), [])
 
     def test_generated_user_records_are_skipped(self):
         s = self.parse(
