@@ -230,9 +230,11 @@ function findQuote(quote: string, code: string) {
   return ''
 }
 
+// The project is $.session.root(), where the session started. cwd() moves when Claude runs "cd web",
+// and the project would look like another one, not allowed yet.
 async function readCode($: EngineInterface, file: string): Promise<string | null> {
   try {
-    return String(await $.fs.read(`${await $.session.cwd()}/${file}`))
+    return String(await $.fs.read(`${await $.session.root()}/${file}`))
   } catch {
     return null // the file is gone
   }
@@ -241,12 +243,12 @@ async function readCode($: EngineInterface, file: string): Promise<string | null
 async function keepClosed($: EngineInterface, question: Question) {
   const code = await readCode($, question.file)
   const closed: Closed = { question, digest: code === null ? '' : digest(code) }
-  await $.store.set(`closed:${await $.session.cwd()}`, closed)
+  await $.store.set(`closed:${await $.session.root()}`, closed)
 }
 
 // The question closed unanswered here, taken once, if its answer still holds (next_due in review.py).
 async function takeClosed($: EngineInterface): Promise<Question | null> {
-  const key = `closed:${await $.session.cwd()}`
+  const key = `closed:${await $.session.root()}`
   const closed = (await $.store.get(key)) as Closed | undefined
   if (!closed?.question) return null
   await $.store.delete(key)
@@ -272,7 +274,7 @@ async function fetchQuestion($: EngineInterface) {
       if (!isShown) await keepClosed($, back) // switched off meanwhile: it waits for the next time
       return
     }
-    const ran = await projectale($, ['ask', '--project', await $.session.cwd()])
+    const ran = await projectale($, ['ask', '--project', await $.session.root()])
     if (ran.exitCode === NEEDS_ACTION) throw new NeedsAction(ran.stderr.trim().split(/\r?\n/)[0])
     if (ran.exitCode === NO_MATERIAL) throw new NoMaterial(ran.stderr.trim().split(/\r?\n/)[0])
     if (ran.exitCode !== 0) throw new Error(failure(ran))
@@ -282,7 +284,7 @@ async function fetchQuestion($: EngineInterface) {
   } catch (error) {
     // No question is not worth interrupting the person; a missing program or a step for them is.
     $.ui.log(`${TEXTS[await langOf($)].noQuestion} (${error instanceof Error ? error.message : error})`)
-    if (error instanceof NoMaterial) await $.store.delete(`asked:${await $.session.cwd()}`)
+    if (error instanceof NoMaterial) await $.store.delete(`asked:${await $.session.root()}`)
     await update($, card, (current): Card | null => {
       if (current?.status !== 'loading') return current
       if (error instanceof NotInstalled) return { status: 'missing' }
@@ -304,7 +306,7 @@ async function answer($: EngineInterface, question: Question, picked: number, hi
   // Whether it comes back: a question about a file that is gone does not.
   let back = false
   try {
-    const ran = await projectale($, ['ask', '--project', await $.session.cwd(), '--save'], JSON.stringify({ ...question, picked, sure: !hinted }))
+    const ran = await projectale($, ['ask', '--project', await $.session.root(), '--save'], JSON.stringify({ ...question, picked, sure: !hinted }))
     if (ran.exitCode !== 0) throw new Error(failure(ran))
     back = JSON.parse(ran.stdout).back === true
   } catch (error) {
@@ -317,7 +319,7 @@ async function answer($: EngineInterface, question: Question, picked: number, hi
 
 // Each question uses the person's Claude limits, so at most one per PAUSE in a project.
 async function startQuestion($: EngineInterface) {
-  const key = `asked:${await $.session.cwd()}`
+  const key = `asked:${await $.session.root()}`
   const now = await $.clock.now()
   if (now - Number((await $.store.get(key)) ?? 0) < PAUSE) return
   await $.store.set(key, now)
@@ -329,7 +331,7 @@ async function startQuestion($: EngineInterface) {
 // Only a typed command allows a project. A digit would not do: someone starting a message
 // with "1." would agree to sending code without meaning to.
 async function setAllowed($: EngineInterface, isAllowed: boolean) {
-  await $.store.set(`allow:${await $.session.cwd()}`, isAllowed)
+  await $.store.set(`allow:${await $.session.root()}`, isAllowed)
   // Typed again while a question is open or on its way: it stays, and no other is made.
   const current = await read($, card)
   const isBusy = isAllowed && current !== null && ['loading', 'asked', 'answered'].includes(current.status)
@@ -355,7 +357,7 @@ const firstDayArgs = async ($: EngineInterface, cwd: string) =>
 
 // Counting reads the logs on this computer and sends nothing.
 async function offerFirstDay($: EngineInterface) {
-  const cwd = await $.session.cwd()
+  const cwd = await $.session.root()
   if ((await $.store.get(`firstday:${cwd}`)) !== undefined) return // said yes or no once
   try {
     const ran = await projectale($, [...(await firstDayArgs($, cwd)), '--count'])
@@ -378,13 +380,13 @@ async function startReview($: EngineInterface) {
     return { status: 'running', count }
   })
   if (count === 0) return
-  await $.store.set(`firstday:${await $.session.cwd()}`, 'yes')
+  await $.store.set(`firstday:${await $.session.root()}`, 'yes')
   // Not awaited: the review takes minutes.
   $.clock.after(1, () => reviewPast($))
 }
 
 async function reviewPast($: EngineInterface) {
-  const cwd = await $.session.cwd()
+  const cwd = await $.session.root()
   let done: FirstDay
   try {
     const ran = await projectaleToTheEnd($, [...(await firstDayArgs($, cwd)), '--summary', ...(await consent($, cwd))])
@@ -404,7 +406,7 @@ async function reviewPast($: EngineInterface) {
 
 // The person asked for it, so it may use their limits. Up to ten minutes: the most a program may run.
 async function analyzeLatest($: EngineInterface) {
-  const cwd = await $.session.cwd()
+  const cwd = await $.session.root()
   await update($, card, current => (current?.status === 'hint' ? null : current))
   try {
     const ran = await projectale($, ['analyze', '--project', cwd, ...(await consent($, cwd))], undefined, 10 * 60 * 1000)
@@ -430,7 +432,7 @@ function openDashboard($: EngineInterface) {
 async function startDashboard($: EngineInterface) {
   const words = TEXTS[await langOf($)]
   if (dashboardUrl) return words.running + dashboardUrl
-  const argv = ['dashboard', '--project', await $.session.cwd()]
+  const argv = ['dashboard', '--project', await $.session.root()]
   let home: string
   try {
     home = await homeFolder($)
@@ -477,7 +479,7 @@ export const register: Register = on => {
       argumentHint: '[on | off | plan on | plan off | analyze]',
     })
     // Since the last session here there was work to look at: say so once, never analyze by itself.
-    const cwd = await $.session.cwd()
+    const cwd = await $.session.root()
     const worked = await $.store.get(`worked:${cwd}`)
     const id = await $.session.id()
     if (typeof worked === 'string' && worked !== id && (await $.store.get(`allow:${cwd}`)) === true) {
@@ -494,7 +496,7 @@ export const register: Register = on => {
     if (word === '' || word === 'dashboard') return { text: await openDashboard($) }
     const words = TEXTS[await langOf($)]
     if (word === 'plan on' || word === 'plan off') {
-      await $.store.set(`plan:${await $.session.cwd()}`, word === 'plan on')
+      await $.store.set(`plan:${await $.session.root()}`, word === 'plan on')
       return { text: word === 'plan on' ? words.planOn : words.planOff }
     }
     if (word !== 'on' && word !== 'off') return { text: words.usage }
@@ -504,7 +506,7 @@ export const register: Register = on => {
 
   on('prompt.submit', async ($, e, next) => {
     const plan = !e.command && PLAN_FROM.includes(e.origin.kind) && isTask(e.text)
-      && (await $.store.get(`plan:${await $.session.cwd()}`)) === true
+      && (await $.store.get(`plan:${await $.session.root()}`)) === true
     const result = await next(plan ? { ...e, context: [...(e.context ?? []), PLAN_NOTE] } : e)
     if (e.command || NOT_THE_PERSON.includes(e.origin.kind)) return result
     // The result of the first-day review has been read by now.
@@ -521,7 +523,7 @@ export const register: Register = on => {
     if (current?.status === 'asked') return result
     if (current && current.status !== 'loading') await update($, card, () => null)
 
-    const cwd = await $.session.cwd()
+    const cwd = await $.session.root()
     const isAllowed = await $.store.get(`allow:${cwd}`)
     if (isAllowed === true) {
       await $.store.set(`worked:${cwd}`, await $.session.id())
@@ -554,7 +556,7 @@ export const register: Register = on => {
             <Text dimColor>{words.consentCost}</Text>
             <Text>{words.consentHow}</Text>
             <Button key="close" plain hotkey="0" label={words.later} onPress={async () => {
-              await $.store.set(`later:${await $.session.cwd()}`, await $.session.id())
+              await $.store.set(`later:${await $.session.root()}`, await $.session.id())
               await close()
             }} />
           </Box>
@@ -657,7 +659,7 @@ export const register: Register = on => {
             <Button key="review" plain hotkey="1" label={words.offerYes} onPress={() => startReview($)} />
             <Text>   </Text>
             <Button key="noReview" plain hotkey="0" label={words.offerNo} onPress={async () => {
-              await $.store.set(`firstday:${await $.session.cwd()}`, 'no')
+              await $.store.set(`firstday:${await $.session.root()}`, 'no')
               await update($, firstDay, () => null)
             }} />
           </Box>

@@ -16,7 +16,8 @@ const QUESTION = {
 test('a wrong answer shows the explanation and the quote, and is saved', async ($, on) => {
   const saved: string[] = []
   const clock = mock.clock(on)
-  on('session.cwd', () => ({ value: '/p' }))
+  on('session.root', () => ({ value: '/p' }))
+  on('session.cwd', () => ({ value: '/p/web' })) // after a "cd web"
   on('session.id', () => ({ value: 'now' }))
   on('env.get', () => ({ value: '/home/me' }))
   // allowed in this project, and asked long ago: the mock clock starts at 0
@@ -46,7 +47,8 @@ test('nothing runs before the person allows the project', async ($, on) => {
   const ran: string[] = []
   const stored: Record<string, unknown> = {}
   mock.clock(on)
-  on('session.cwd', () => ({ value: '/p' }))
+  on('session.root', () => ({ value: '/p' }))
+  on('session.cwd', () => ({ value: '/p/web' })) // after a "cd web"
   on('session.id', () => ({ value: 'now' }))
   on('env.get', () => ({ value: '/home/me' }))
   on('store.get', (_, e) => ({ value: stored[e.key] as never }))
@@ -80,7 +82,8 @@ test('a message nobody typed starts no question and keeps the language', async (
   const ran: string[] = []
   const stored: Record<string, unknown> = { 'allow:/p': true, lang: 'ru' }
   const clock = mock.clock(on)
-  on('session.cwd', () => ({ value: '/p' }))
+  on('session.root', () => ({ value: '/p' }))
+  on('session.cwd', () => ({ value: '/p/web' })) // after a "cd web"
   on('session.id', () => ({ value: 'now' }))
   on('env.get', () => ({ value: '/home/me' }))
   // asked long ago: the mock clock starts at 0
@@ -108,7 +111,8 @@ test('a message nobody typed starts no question and keeps the language', async (
 test('a failure the person must fix is shown; other failures stay quiet', async ($, on) => {
   const clock = mock.clock(on)
   let exitCode = 3
-  on('session.cwd', () => ({ value: '/p' }))
+  on('session.root', () => ({ value: '/p' }))
+  on('session.cwd', () => ({ value: '/p/web' })) // after a "cd web"
   on('session.id', () => ({ value: 'now' }))
   on('env.get', () => ({ value: '/home/me' }))
   on('store.get', (_, e) => ({ value: e.key.startsWith('allow:') ? true : -1e12 }))
@@ -142,7 +146,8 @@ const RAN = { stderr: '', isStdoutTruncated: false, isStderrTruncated: false }
 function engine(on: Parameters<TestBody>[1], stored: Record<string, unknown>, now = () => 0, id = () => 'now',
   env: Record<string, string> = {}) {
   on('clock.now', () => ({ value: now() }))
-  on('session.cwd', () => ({ value: '/p' }))
+  on('session.root', () => ({ value: '/p' }))
+  on('session.cwd', () => ({ value: '/p/web' })) // after a "cd web"
   on('session.id', () => ({ value: id() }))
   on('env.get', (_, e) => ({ value: env[e.name] ?? '/home/me' }))
   on('store.get', (_, e) => ({ value: stored[e.key] as never }))
@@ -375,7 +380,8 @@ test('a program that runs out of time is not taken for a missing one, and is not
 test('a question may take as long as the program gives the model', async ($, on) => {
   const limits: number[] = []
   const clock = mock.clock(on)
-  on('session.cwd', () => ({ value: '/p' }))
+  on('session.root', () => ({ value: '/p' }))
+  on('session.cwd', () => ({ value: '/p/web' })) // after a "cd web"
   on('session.id', () => ({ value: 'now' }))
   on('env.get', () => ({ value: '/home/me' }))
   on('store.get', (_, e) => ({ value: e.key.startsWith('allow:') ? true : -1e12 }))
@@ -396,7 +402,8 @@ test('the answer sends the whole card back, concept and area included', async ($
   const card = { ...QUESTION, concept: 'File I/O', area: 'Python', technology: 'FastAPI', difficulty: 'medium', review: true }
   const saved: string[] = []
   const clock = mock.clock(on)
-  on('session.cwd', () => ({ value: '/p' }))
+  on('session.root', () => ({ value: '/p' }))
+  on('session.cwd', () => ({ value: '/p/web' })) // after a "cd web"
   on('session.id', () => ({ value: 'now' }))
   on('env.get', () => ({ value: '/home/me' }))
   on('store.get', (_, e) => ({ value: e.key.startsWith('allow:') ? true : -1e12 }))
@@ -420,7 +427,8 @@ test('the answer sends the whole card back, concept and area included', async ($
 test('a question that arrives after /projectale off is not shown', async ($, on) => {
   const stored: Record<string, unknown> = { 'allow:/p': true }
   const clock = mock.clock(on)
-  on('session.cwd', () => ({ value: '/p' }))
+  on('session.root', () => ({ value: '/p' }))
+  on('session.cwd', () => ({ value: '/p/web' })) // after a "cd web"
   on('session.id', () => ({ value: 'now' }))
   on('env.get', () => ({ value: '/home/me' }))
   on('store.get', (_, e) => ({ value: (e.key.startsWith('asked:') ? -1e12 : stored[e.key]) as never }))
@@ -442,7 +450,7 @@ test('a question that arrives after /projectale off is not shown', async ($, on)
 
 test('on Windows the program ends its lines with \\r\\n: the message keeps none of it', async ($, on) => {
   const clock = mock.clock(on)
-  on('session.cwd', () => ({ value: 'C:\\p' }))
+  on('session.root', () => ({ value: 'C:\\p' }))
   on('session.id', () => ({ value: 'now' }))
   on('env.get', () => ({ value: 'C:\\Users\\me' }))
   on('store.get', (_, e) => ({ value: e.key.startsWith('allow:') ? true : -1e12 }))
@@ -465,7 +473,8 @@ for (const fail of ['throw', 'exit'] as const) {
   test(`an answer whose save fails (${fail}) still shows the explanation, and the failure is logged`, async ($, on) => {
     const logs: string[] = []
     const clock = mock.clock(on)
-    on('session.cwd', () => ({ value: '/p' }))
+    on('session.root', () => ({ value: '/p' }))
+  on('session.cwd', () => ({ value: '/p/web' })) // after a "cd web"
     on('session.id', () => ({ value: 'now' }))
     on('env.get', () => ({ value: '/home/me' }))
     on('store.get', (_, e) => ({ value: e.key.startsWith('allow:') ? true : -1e12 }))
@@ -497,7 +506,8 @@ for (const fail of ['throw', 'exit'] as const) {
 test('a project with no code from the AI yet does not use up the pause', async ($, on) => {
   const deleted: string[] = []
   const clock = mock.clock(on)
-  on('session.cwd', () => ({ value: '/p' }))
+  on('session.root', () => ({ value: '/p' }))
+  on('session.cwd', () => ({ value: '/p/web' })) // after a "cd web"
   on('session.id', () => ({ value: 'now' }))
   on('env.get', () => ({ value: '/home/me' }))
   on('store.get', (_, e) => ({ value: e.key.startsWith('allow:') ? true : -1e12 }))
@@ -521,7 +531,8 @@ test('a project with no code from the AI yet does not use up the pause', async (
 test('the plugin speaks the language the person writes in', async ($, on) => {
   const stored: Record<string, unknown> = {}
   mock.clock(on)
-  on('session.cwd', () => ({ value: '/p' }))
+  on('session.root', () => ({ value: '/p' }))
+  on('session.cwd', () => ({ value: '/p/web' })) // after a "cd web"
   on('session.id', () => ({ value: 'now' }))
   on('env.get', (_, e) => ({ value: e.name === 'LANG' ? 'en_US.UTF-8' : e.name === 'PROJECTALE_LANG' ? undefined : '/home/me' }))
   on('store.get', (_, e) => ({ value: stored[e.key] as never }))
@@ -551,7 +562,7 @@ test('with plan on, a task gets the "how I understood you" note; short replies a
   const seen: (readonly string[] | undefined)[] = []
   mock.clock(on)
   let cwd = '/p'
-  on('session.cwd', () => ({ value: cwd }))
+  on('session.root', () => ({ value: cwd }))
   on('session.id', () => ({ value: 'now' }))
   on('env.get', () => ({ value: '/home/me' }))
   on('store.get', (_, e) => ({ value: stored[e.key] as never }))
@@ -576,7 +587,8 @@ test('with plan on, a task gets the "how I understood you" note; short replies a
 
 test('/projectale plan on and off are kept per project', async ($, on) => {
   const stored: Record<string, unknown> = {}
-  on('session.cwd', () => ({ value: '/p' }))
+  on('session.root', () => ({ value: '/p' }))
+  on('session.cwd', () => ({ value: '/p/web' })) // after a "cd web"
   on('env.get', () => ({ value: '/home/me' }))
   on('store.get', (_, e) => ({ value: stored[e.key] as never }))
   on('store.set', (_, e) => {
@@ -601,7 +613,8 @@ function closing(on: Parameters<TestBody>[1], stored: Record<string, unknown>, f
   const saved: string[] = []
   stored['allow:/p'] = true
   stored['asked:/p'] = -1e12
-  on('session.cwd', () => ({ value: '/p' }))
+  on('session.root', () => ({ value: '/p' }))
+  on('session.cwd', () => ({ value: '/p/web' })) // after a "cd web"
   on('session.id', () => ({ value: 'now' }))
   on('env.get', () => ({ value: '/home/me' }))
   on('store.get', (_, e) => ({ value: stored[e.key] as never }))
@@ -790,7 +803,8 @@ function firstDay(on: Parameters<TestBody>[1], stored: Record<string, unknown>, 
   const runs: string[][] = []
   const spawned: string[][] = []
   const review = { code: 0, stdout: 'Fix the streak\n...\n{"sessions": 2, "findings": 3}\n', stderr: '' }
-  on('session.cwd', () => ({ value: '/p' }))
+  on('session.root', () => ({ value: '/p' }))
+  on('session.cwd', () => ({ value: '/p/web' })) // after a "cd web"
   on('session.id', () => ({ value: 'now' }))
   on('env.get', () => ({ value: '/home/me' }))
   on('store.get', (_, e) => ({ value: (e.key.startsWith('asked:') ? -1e12 : stored[e.key]) as never }))
@@ -971,7 +985,8 @@ const HINTED = { ...QUESTION, hint: 'What survives a restart?', simple: 'Like a 
 async function hinted($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], stored: Record<string, unknown>) {
   const saved: string[] = []
   const clock = mock.clock(on)
-  on('session.cwd', () => ({ value: '/p' }))
+  on('session.root', () => ({ value: '/p' }))
+  on('session.cwd', () => ({ value: '/p/web' })) // after a "cd web"
   on('session.id', () => ({ value: 'now' }))
   on('env.get', () => ({ value: '/home/me' }))
   on('store.get', (_, e) => ({ value: stored[e.key] as never }))

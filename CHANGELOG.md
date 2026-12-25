@@ -8,6 +8,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0 and v0.12.0 went out as GitHub 
 
 ### Fixed
 
+- After Claude ran `cd` into a subfolder, questions stopped and the plugin asked for permission again, as in a new project.
 - Pressing an answer twice saved two answers, and holding Enter on the Questions page skipped the explanation.
 - Typing `/projectale on` again erased the open question.
 - Notifications and other messages nobody typed no longer start a question, clear an unread answer or change the language. Commands typed with `!` are not taken for prompts in a review.
