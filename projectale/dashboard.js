@@ -17,8 +17,10 @@ const TEXT = {
     lost: "No answer from the dashboard. Is it still running in the terminal?",
     keys: "Keys: 1-4 to answer, G to mark a guess.",
     guessing: "Not sure, guessing", luckyGuess: "Right, though a guess. It comes back soon.",
+    hint: "Hint", hintWrong: "Not quite. Hint", show: "Show the answer", simpler: "Explain it more simply",
+    second: "Right, on the second try",
     finish: "See how it went", summaryTitle: "This round",
-    marks: { good: "Right", guessed: "Right, a guess", missed: "Missed", unknown: "Didn't know" },
+    marks: { good: "Right", guessed: "Right, a guess", second: "Second try", missed: "Missed", unknown: "Didn't know" },
     comeBack: (n) => (n === 1 ? "1 question comes back soon." : `${n} questions come back soon.`),
     allKnown: "Nothing to repeat.",
     newTitle: "Not reviewed yet", review: "Review",
@@ -44,8 +46,10 @@ const TEXT = {
     lost: "Дашборд не отвечает. Он ещё запущен в терминале?",
     keys: "Клавиши: 1–4 — ответ, G или П — «угадываю».",
     guessing: "Не уверен, угадываю", luckyGuess: "Верно, хоть и наугад. Вопрос скоро вернётся.",
+    hint: "Подсказка", hintWrong: "Не совсем. Подсказка", show: "Показать ответ", simpler: "Объясни проще",
+    second: "Верно, со второй попытки",
     finish: "Посмотреть итог", summaryTitle: "Итог занятия",
-    marks: { good: "Верно", guessed: "Верно, наугад", missed: "Ошибка", unknown: "Не знаю" },
+    marks: { good: "Верно", guessed: "Верно, наугад", second: "Со второй попытки", missed: "Ошибка", unknown: "Не знаю" },
     comeBack: (n) => `${n} ${["вопрос скоро вернётся", "вопроса скоро вернутся", "вопросов скоро вернутся"][ruForm(n)]}.`,
     allKnown: "Повторять нечего.",
     newTitle: "Ещё не разобраны", review: "Разобрать",
@@ -275,6 +279,7 @@ if (area && token) {
   let onKey = null;
   let results = []; // this round: { question, explanation, mark }
   let sure = true;
+  let missed; // the first try of this question, once its hint is on show
 
   document.querySelector(".needs-js")?.remove();
   start.type = "button";
@@ -349,15 +354,16 @@ if (area && token) {
 
   function showCard(id, card) {
     sure = true;
+    missed = undefined;
     const panel = element("section", "panel quiz-card", null);
-    const question = element("h2", "", card.question);
+    const question = withCode("h2", "", card.question);
     question.dir = "auto";
     const list = element("div", "options", null);
     const buttons = card.options.map((option, index) => {
       const button = element("button", "option", null);
       button.type = "button";
       button.dir = "auto";
-      button.append(element("b", "", `${index + 1}`), element("span", "", option));
+      button.append(element("b", "", `${index + 1}`), withCode("span", "", option));
       button.addEventListener("click", () => answer(id, card, index, buttons, panel));
       return button;
     });
@@ -375,10 +381,11 @@ if (area && token) {
       guess.setAttribute("aria-pressed", String(!sure));
     };
     guess.addEventListener("click", toggle);
-    panel.append(header(card), question, list, guess, element("p", "muted hint", text.keys));
+    panel.append(header(card), question, list, guess, element("p", "muted keys", text.keys));
     show(panel);
     onKey = (key) => {
-      if (["1", "2", "3"].includes(key)) answer(id, card, Number(key) - 1, buttons, panel);
+      const picked = ["1", "2", "3"].indexOf(key);
+      if (picked >= 0 && !buttons[picked].disabled) answer(id, card, picked, buttons, panel);
       if (key === "4") answer(id, card, null, buttons, panel);
       if (["g", "G", "п", "П"].includes(key)) toggle();
     };
@@ -386,6 +393,7 @@ if (area && token) {
   }
 
   async function answer(id, card, picked, buttons, panel) {
+    const keys = onKey;
     onKey = null;
     for (const button of panel.querySelectorAll("button")) button.disabled = true;
     let result;
@@ -394,22 +402,52 @@ if (area && token) {
     } catch {
       return failure(text.lost);
     }
-    const guessed = result.right && !sure;
-    if (result.right) right += 1;
+    panel.querySelector(".guess")?.remove();
+    panel.querySelector(".keys")?.remove();
+    if (result.hint) { // a second try: the same options without this one, and the hint
+      missed = picked;
+      const hint = withCode("p", "hint", `${picked === null ? text.hint : text.hintWrong}: ${result.hint}`);
+      hint.dir = "auto";
+      hint.setAttribute("role", "status");
+      panel.querySelector("h2").after(hint);
+      for (const button of panel.querySelectorAll("button")) button.disabled = false;
+      if (picked !== null) {
+        buttons[picked].disabled = true;
+        buttons[picked].classList.add("wrong");
+      }
+      panel.querySelector(".option.quiet span").textContent = text.show;
+      onKey = keys;
+      buttons[picked === 0 ? 1 : 0].focus();
+      return undefined;
+    }
+    const second = missed !== undefined;
+    const guessed = result.right && !sure && !second;
+    if (result.right && !second) right += 1;
     results.push({ question: card.question, explanation: result.explanation, back: result.back,
-      mark: picked === null ? "unknown" : !result.right ? "missed" : guessed ? "guessed" : "good" });
+      mark: result.right ? (second ? "second" : guessed ? "guessed" : "good")
+        : (second ? missed : picked) === null ? "unknown" : "missed" });
     buttons[result.correct].classList.add("correct");
     if (picked !== null && !result.right) buttons[picked].classList.add("wrong");
 
     const verdict = element("p", result.right ? "verdict good" : "verdict", result.right
-      ? (guessed && result.back ? text.luckyGuess : text.right) : text.notQuite(result.correct + 1));
+      ? (second ? text.second : guessed && result.back ? text.luckyGuess : text.right)
+      : text.notQuite(result.correct + 1));
     const explanation = withCode("p", "", result.explanation);
     explanation.dir = "auto";
-    panel.querySelector(".hint")?.remove();
-    panel.querySelector(".guess")?.remove();
     panel.append(verdict, explanation);
-    if (!result.right) {
-      if (result.quote) {
+    if (result.simple) {
+      const simpler = element("button", "guess", text.simpler);
+      simpler.type = "button";
+      simpler.addEventListener("click", () => {
+        const words = withCode("p", "", result.simple);
+        words.dir = "auto";
+        simpler.replaceWith(words);
+        go.focus();
+      });
+      panel.append(simpler);
+    }
+    if (!result.right || second) {
+      if (result.quote && !result.right) {
         panel.append(element("p", "label", `${text.from} ${result.file}`), element("pre", "quote code", result.quote));
       }
       if (result.back) panel.append(element("p", "muted", text.seeAgain));
@@ -434,7 +472,7 @@ if (area && token) {
     const list = element("ul", "", null);
     for (const item of results) {
       const row = element("li", item.mark, null);
-      const question = element("p", "", item.question);
+      const question = withCode("p", "", item.question);
       question.dir = "auto";
       row.append(element("span", "mark", text.marks[item.mark]), question);
       if (item.mark !== "good") {

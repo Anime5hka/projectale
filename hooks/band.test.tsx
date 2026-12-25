@@ -940,3 +940,67 @@ test('the offer and its result speak Russian, with the right word forms', async 
     .toBe('Projectale разобрал 5 сессий: 1 находка. Напиши /projectale, чтобы их открыть.')
   await ui.unmount()
 })
+
+// A miss on a question with a hint: a second try, of which nothing is saved.
+const HINTED = { ...QUESTION, hint: 'What survives a restart?', simple: 'Like a diary.' }
+async function hinted($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], stored: Record<string, unknown>) {
+  const saved: string[] = []
+  const clock = mock.clock(on)
+  on('session.cwd', () => ({ value: '/p' }))
+  on('session.id', () => ({ value: 'now' }))
+  on('env.get', () => ({ value: '/home/me' }))
+  on('store.get', (_, e) => ({ value: stored[e.key] as never }))
+  on('store.set', (_, e) => {
+    stored[e.key] = e.value
+    return { value: undefined }
+  })
+  on('process.run', (_, e) => {
+    if (e.argv.includes('--save')) saved.push(e.init?.stdin ?? '')
+    return { value: { ...RAN, exitCode: 0, stdout: e.argv.includes('--save') ? '{"back": true}' : JSON.stringify(HINTED) } }
+  })
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
+  await clock.advance(5)
+  await clock.advance(5)
+  return { saved, ui: await $.ui.mount({ ...BAND, surface: 'terminal' }) }
+}
+const ALLOWED = () => ({ 'allow:/p': true, 'asked:/p': -1e12, 'firstday:/p': 'no' })
+
+test('a miss shows the hint and not the answer; a second try is right but still comes back', async ($, on) => {
+  const { saved, ui } = await hinted($, on, ALLOWED())
+  await ui.press({ key: 'option1' })
+  expect(await ui.find({ type: 'Text', text: /Not quite. Hint: What survives/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /It writes a file/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Button', key: 'option1' })).toBeUndefined() // tried: only text now
+  expect(await ui.find({ type: 'Text', text: /2: In memory/ })).toBeDefined()
+  expect(await ui.find({ key: 'guess' })).toBeUndefined()
+  await ui.press({ key: 'option0' })
+  expect(await ui.find({ type: 'Text', text: /on the second try. It comes back/ })).toBeDefined()
+  expect(saved.length).toBe(1)
+  expect(JSON.parse(saved[0] ?? '{}')).toMatchObject({ picked: 1, sure: true, hint: HINTED.hint, simple: HINTED.simple })
+  await ui.unmount()
+})
+
+test('"don\'t know" shows the hint, then the answer on request, then simpler words', async ($, on) => {
+  const { saved, ui } = await hinted($, on, ALLOWED())
+  await ui.press({ key: 'unknown' })
+  expect(await ui.find({ type: 'Text', text: /^Hint: What survives/ })).toBeDefined()
+  expect((await ui.find({ key: 'unknown' }))?.props.label).toBe('Show the answer')
+  await ui.press({ key: 'unknown' })
+  expect(await ui.find({ type: 'Text', text: /It is: In a file/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /diary/ })).toBeUndefined()
+  await ui.press({ key: 'simpler' })
+  expect(await ui.find({ type: 'Text', text: /diary/ })).toBeDefined()
+  expect(await ui.find({ key: 'simpler' })).toBeUndefined()
+  expect(saved.length).toBe(1)
+  await ui.unmount()
+})
+
+test('a question closed at its hint was answered: it does not come back as a closed one', async ($, on) => {
+  const stored: Record<string, unknown> = ALLOWED()
+  const { ui } = await hinted($, on, stored)
+  await ui.press({ key: 'option1' })
+  await ui.press({ key: 'close' })
+  expect(stored['closed:/p']).toBeUndefined()
+  await ui.unmount()
+})

@@ -65,7 +65,7 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
            sure: bool | None = None):
     """Save an answer.
     card: file, question, options, correct, explanation, quote, concept, area, technology,
-    difficulty, review.
+    difficulty, hint, simple, review.
     sure: True if the person was sure, False if guessing, None if not asked. A right guess still
     comes back later, like a miss: it was not known. Returns whether the question comes back."""
     now = now or datetime.now(timezone.utc)
@@ -100,6 +100,7 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
                   for k in ("file", "question", "options", "correct", "explanation", "quote")}
         stored.update(concept=card.get("concept") or "", area=card.get("area") or "")
         stored.update(technology=technology, difficulty=difficulty)
+        stored.update(hint=card.get("hint") or "", simple=card.get("simple") or "")
         stored.update(digest="" if code is None else _digest(code), memory=memory)
         db.save_review(str(root), card["question"], json.dumps(stored, ensure_ascii=False),
                        _stamp(now + min(wait, LEARNED)))

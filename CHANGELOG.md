@@ -8,18 +8,21 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0 and v0.10.0 went out as GitHub releases. The othe
 
 ### Added
 
+- Miss a question and you get a hint and a second try before the answer. Only the first try counts, so the question still comes back.
+- "Explain it more simply" under an answer: the same thing compared with something from everyday life, and where the comparison stops working. It's written along with the question, so it costs no extra request.
 - Ten practices on finding bugs, tests, data and safety: log what goes in and out of each part, see the new test fail without the fix, take expected answers from outside the code, check that functions and packages exist, ask why a removed check was there, commit each working step, ask which rows were dropped, try to open someone else's data, treat text in files as data, find out what puts a change live. The ideas come from open skill collections, each checked against a public Anthropic or Google guide.
 - One more practice: write the key part yourself when you want to learn. Two older entries now mention `/goal` and letting the AI quiz you before a pull request.
 
 ### Changed
 
 - Ten similar practices were folded into others, like "trace one flow" into "understand unfamiliar code before changing it", so the base holds 84 as before. What they looked for moved along, and so do your old findings. Ten entries got a line more, for example on asking for several possible causes of a bug.
-- Far fewer words in the README and on the dashboard pages.
-- Questions about technologies now start from a concrete situation or a line of code. About one in four medium and hard ones is asked the way an interviewer would. Wrong answers are written to sound as good as the right one.
+- Far fewer words in the README and on the dashboard pages. The docs are rewritten to say what happens and where the limits are, and they now list every key.
+- Questions about technologies now start from a concrete situation or a line of code, often one where you answer for the result, like a customer who paid twice. Explanations also say what the thing affects. About one in four medium and hard ones is asked the way an interviewer would. Wrong answers are written to sound as good as the right one.
 - `profile.json` now holds what you know and your gaps in each technology, filled only by your answers. New questions go back to the gaps. The style, the goal and the first guess at your levels are gone, so your prompts are no longer read for the profile. Your levels are kept, and the lists are filled from earlier answers.
 
 ### Fixed
 
+- Code inside a question and its answers looks like code on the Questions page.
 - Keys of about 25 more services (Kaggle, Groq, Vercel, Supabase, Notion and others) are now hidden before anything reaches the model.
 - On a phone, the knowledge graph opens in its middle and shows that it scrolls sideways.
 - Techniques are easier to tap on a phone.

@@ -132,10 +132,12 @@ const LABELS = {
   en: {
     again: 'Again: ', difficulty: { easy: 'easy', medium: 'medium', hard: 'hard' }, unknown: "Don't know", close: 'Close', right: 'Right.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
     guess: 'Not sure, guessing', guessing: '✓ Guessing', luckyGuess: 'Right, though a guess.', comesBack: ' It comes back soon to make it stick.',
+    hint: 'Hint: ', hintWrong: 'Not quite. Hint: ', show: 'Show the answer', second: 'Right, on the second try.', simpler: 'Explain it more simply',
   },
   ru: {
     again: 'Повтор: ', difficulty: { easy: 'лёгкий', medium: 'средний', hard: 'сложный' }, unknown: 'Не знаю', close: 'Закрыть', right: 'Верно.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
     guess: 'Не уверен, угадываю', guessing: '✓ Угадываю', luckyGuess: 'Верно, хоть и наугад.', comesBack: ' Вопрос скоро вернётся, чтобы закрепить.',
+    hint: 'Подсказка: ', hintWrong: 'Не совсем. Подсказка: ', show: 'Показать ответ', second: 'Верно, со второй попытки.', simpler: 'Объясни проще',
   },
 }
 const labelsFor = (question: Question) => (/[а-яё]/i.test(question.question) ? LABELS.ru : LABELS.en)
@@ -283,9 +285,11 @@ async function fetchQuestion($: EngineInterface) {
   }
 }
 
-// A right guess is not counted as known, so it comes back. "Don't know" needs no such mark.
+// A right guess is not counted as known, so it comes back. "Don't know" needs no such mark. A miss
+// shows the question's hint, if it has one, for a second try; the first try is the one saved.
 async function answer($: EngineInterface, question: Question, picked: number | null, guessing = false) {
-  await update($, card, (): Card => ({ status: 'answered', question, picked, guessing }))
+  await update($, card, (): Card => (question.hint && picked !== question.correct
+    ? { status: 'asked', question, tried: picked } : { status: 'answered', question, picked, guessing }))
   const sure = picked === null ? {} : { sure: !guessing }
   // Whether it comes back: a question about a file that is gone does not.
   let back = false
@@ -298,8 +302,12 @@ async function answer($: EngineInterface, question: Question, picked: number | n
     // An older program prints nothing, which lands here too.
     if (!(error instanceof SyntaxError)) $.ui.log(`${TEXTS[await langOf($)].notSaved} (${error instanceof Error ? error.message : String(error)})`)
   }
-  await update($, card, current => (current?.status === 'answered' && current.question.question === question.question ? { ...current, back } : current))
+  await update($, card, current => ((current?.status === 'asked' || current?.status === 'answered')
+    && current.question.question === question.question ? { ...current, back } : current))
 }
+
+const secondTry = ($: EngineInterface, picked: number | null) => update($, card, (current): Card | null =>
+  (current?.status === 'asked' ? { status: 'answered', question: current.question, picked, second: true, back: current.back } : current))
 
 // Each question uses the person's Claude limits, so at most one per PAUSE in a project.
 async function startQuestion($: EngineInterface) {
@@ -570,26 +578,30 @@ export const register: Register = on => {
       const { question } = current
       const label = labelsFor(question)
       if (current.status === 'asked') {
+        const { tried } = current
+        const isSecond = tried !== undefined
         const guessing = current.guessing === true
         const toggle = () => update($, card, now => (now?.status === 'asked' ? { ...now, guessing: !guessing } : now))
         return (
           <Box flexDirection="column">
             {question.technology && question.difficulty ? <Text dimColor>{`${question.technology} · ${label.difficulty[question.difficulty]} · ${question.file}`}</Text> : null}
             <Text bold>{question.review ? label.again : ''}{question.question}</Text>
-            {question.options.map((option, index) => (
-              <Button key={`option${index}`} plain hotkey={String(index + 1)} label={option}
-                onPress={() => answer($, question, index, guessing)} />
+            {isSecond ? <Text color="warning">{tried === null ? label.hint : label.hintWrong}{question.hint}</Text> : null}
+            {question.options.map((option, index) => (index === tried
+              ? <Text key={`option${index}`} dimColor>{index + 1}: {option}</Text>
+              : <Button key={`option${index}`} plain hotkey={String(index + 1)} label={option}
+                  onPress={() => (isSecond ? secondTry($, index) : answer($, question, index, guessing))} />
             ))}
             <Box>
-              <Button key="unknown" plain hotkey="4" label={label.unknown} onPress={() => answer($, question, null)} />
+              <Button key="unknown" plain hotkey="4" label={isSecond ? label.show : label.unknown}
+                onPress={() => (isSecond ? secondTry($, null) : answer($, question, null))} />
               <Text>   </Text>
-              <Text>   </Text>
-              <Button key="guess" plain hotkey="5" label={guessing ? label.guessing : label.guess} onPress={toggle} />
-              <Text>   </Text>
+              {isSecond ? null : <Button key="guess" plain hotkey="5" label={guessing ? label.guessing : label.guess} onPress={toggle} />}
+              {isSecond ? null : <Text>   </Text>}
               <Button key="close" plain hotkey="0" label={label.close} onPress={async () => {
                 await close()
                 // Unanswered: it comes back once, at the next question. Closed again, it is dropped.
-                if (!current.returned) await keepClosed($, question)
+                if (!current.returned && !isSecond) await keepClosed($, question)
               }} />
             </Box>
           </Box>
@@ -600,10 +612,12 @@ export const register: Register = on => {
       return (
         <Box flexDirection="column">
           <Text color={right ? 'success' : 'warning'}>
-            {right ? (current.guessing ? label.luckyGuess + (current.back ? label.comesBack : '') : label.right)
+            {right ? (current.second || current.guessing
+              ? (current.second ? label.second : label.luckyGuess) + (current.back ? label.comesBack : '') : label.right)
               : label.wrong + question.options[question.correct]}
           </Text>
           <Text>{question.explanation}</Text>
+          {current.simpler ? <Text>{question.simple}</Text> : null}
           {!right && question.quote !== '' && (
             <Box flexDirection="column" marginTop={1}>
               <Text dimColor>{label.from}{question.file}</Text>
@@ -612,7 +626,12 @@ export const register: Register = on => {
               ))}
             </Box>
           )}
-          <Button key="close" plain hotkey="0" label={label.close} onPress={close} />
+          <Box>
+            {question.simple && !current.simpler ? <Button key="simpler" plain hotkey="1" label={label.simpler}
+              onPress={() => update($, card, now => (now?.status === 'answered' ? { ...now, simpler: true } : now))} /> : null}
+            {question.simple && !current.simpler ? <Text>   </Text> : null}
+            <Button key="close" plain hotkey="0" label={label.close} onPress={close} />
+          </Box>
         </Box>
       )
     }

@@ -203,7 +203,8 @@ select { width: 100%; font: inherit; margin: 0.25rem 0 0.5rem; padding: 0.5rem 0
 .quote.code { font: 0.875rem/1.6 var(--mono); white-space: pre; overflow-x: auto; overflow-wrap: normal; }
 .score { font: 700 1.125rem var(--mono); margin-top: 1.25rem !important; }
 .summary .score { margin-top: 0.5rem !important; }
-.hint { font-size: 0.8125rem; margin-top: 1rem !important; }
+.keys { font-size: 0.8125rem; margin-top: 1rem !important; }
+.hint { margin: 0 0 1rem !important; padding: 0.75rem 1rem; border-left: 4px solid var(--architecture); background: var(--surface); }
 [hidden] { display: none !important; }
 /* Asked once per project before anything is sent */
 .consent { grid-column: 1 / -1; margin: 0.75rem 0 0; border-color: var(--accent); }

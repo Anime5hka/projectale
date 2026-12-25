@@ -40,6 +40,12 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual([e.verdict for e in self.db.list_exercises()], ["missed"])
         self.assertEqual(self.db.repeat_score(), (1, 1))
 
+    def test_a_repeat_keeps_the_hint_and_the_simpler_words(self):
+        help_words = {"hint": "What survives a restart?", "simple": "Like a diary."}
+        review.record(self.db, self.root, {**CARD, **help_words}, 1, START)
+        again = review.next_due(self.db, self.root, LATER)
+        self.assertEqual({key: again[key] for key in help_words}, help_words)
+
     def test_says_whether_the_question_comes_back(self):
         self.assertTrue(review.record(self.db, self.root, CARD, 1, START))
         self.assertFalse(review.record(self.db, self.root, CARD, 0, START))  # right: done

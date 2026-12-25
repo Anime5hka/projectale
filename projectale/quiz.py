@@ -228,11 +228,18 @@ class BrowserQuiz:
             return reply
 
     def answer(self, card_id: str, picked: int | None, sure: bool | None = None) -> dict | None:
+        """A miss gets the question's hint, if it has one, and a second try under the same id. Only
+        the first try is saved: what a hint helped to find comes back like any miss."""
         with self.lock:
             root, card = self.cards.pop(card_id, (None, None))
             if card is None:
                 return None
-            with Storage(self.db_path) as db:
-                back = review.record(db, root, card, picked, sure=sure)
-        return {"right": picked == card["correct"], "correct": card["correct"], "back": back,
-                "explanation": card["explanation"], "quote": card["quote"], "file": card["file"]}
+            right = picked == card["correct"]
+            if "back" not in card:
+                with Storage(self.db_path) as db:
+                    card = {**card, "back": review.record(db, root, card, picked, sure=sure)}
+                if not right and card.get("hint"):
+                    self.cards[card_id] = (root, card)
+                    return {"right": False, "hint": card["hint"]}
+        return {"right": right, "simple": card.get("simple") or "",
+                **{k: card[k] for k in ("correct", "back", "explanation", "quote", "file")}}

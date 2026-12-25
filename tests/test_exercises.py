@@ -406,6 +406,24 @@ class PromptRulesTest(unittest.TestCase):
                                  technology="Go", difficulty=level)
                     self.assertEqual(INTERVIEW_RULE in sent[-1], expected and level == "hard")
 
+    def test_the_hint_and_the_simpler_words_are_kept_but_a_hint_that_tells_the_answer_is_not(self):
+        def card(**extra):
+            return {"line": 1, "question": "q", "options": ["In a file", "In memory", "Nowhere"],
+                    "explanation": "e", "concept": "c", "area": "Python", **extra}
+
+        for extra, kept in (
+                ({"hint": "What survives a restart?", "simple": "Like a diary."},
+                 ("What survives a restart?", "Like a diary.")),
+                ({"hint": "Is it in a file?", "simple": "Like a diary."}, ("", "Like a diary.")),
+                ({"hint": None, "simple": 5}, ("", "")), ({}, ("", ""))):
+            choice = ask_choice("a.py", "x = 1", "hi", architecture=False,
+                                          ask=lambda *_, **__: json.dumps(card(**extra)))
+            batch = ask_batch(
+                [("Python", "easy")], "{}", "hi",
+                ask=lambda *_, **__: json.dumps({"questions": [card(**extra)]}))
+            for found in (choice, *batch):
+                self.assertEqual((found.hint, found.simple), kept)
+
     def test_architecture_questions_keep_their_form(self):
         self.assertNotIn(TASK_RULE, choice_prompt(True))
         self.assertIn(OPTIONS_RULE, choice_prompt(True))

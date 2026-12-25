@@ -122,9 +122,10 @@ def cmd_analyze(args):
         print(json.dumps({"sessions": len(todo), "findings": findings}))
 
 
-def show_choice(name: str, card: dict, save) -> tuple | None:
+def show_choice(name: str, card: dict, save) -> bool:
     """Show a 3-option question and save the answer with save(picked, sure), which says whether the
-    question comes back. Returns (picked or None for "don't know",), or None to stop."""
+    question comes back. After a miss, the hint and a second try, which is not saved. Returns
+    whether to go on."""
     about = ([(f"{card['technology']} · {t('difficulty_' + card['difficulty'])}", ui.DIM)]
              if card.get("technology") else [])
     print("\n" + ui.box([*about, (card["question"], ui.BOLD)]) + "\n")
@@ -141,20 +142,33 @@ def show_choice(name: str, card: dict, save) -> tuple | None:
             break
         hint = t("choice_retry")
     if reply == "q":
-        return None
+        return False
     picked = None if reply == "?" else int(reply[0]) - 1
-    right = picked == card["correct"]
+    missed = picked != card["correct"]
     back = save(picked, None if picked is None else not guess)
-    print("\n" + (ui.success(t("right_guess" if guess and back else "right")) if right
+    said = "right_guess" if guess and back else "right"
+    if missed and card.get("hint"):
+        print("\n" + ui.under(card["hint"] if picked is None
+                              else t("hint_wrong", hint=card["hint"]), ui.YELLOW))
+        while (reply := ui.ask(t("second_try")).lower()) not in ("1", "2", "3", "?", "q"):
+            pass
+        if reply == "q":
+            return False
+        picked, said = None if reply == "?" else int(reply) - 1, "right_second"
+    right = picked == card["correct"]
+    print("\n" + (ui.success(t(said)) if right
                   else ui.color("  " + t("not_quite", number=card["correct"] + 1), ui.YELLOW)))
     print(ui.under(card["explanation"]))
-    if not right:
+    if missed:
         if card["quote"]:
             print("\n" + ui.color("    " + t("from_file", file=name), ui.DIM))
             print(ui.code(card["quote"]))
         if back:
             print(ui.under(t("see_again"), ui.DIM))
-    return (picked,)
+        # Only after a miss: a right answer needs no extra key to go on. s or п, in either layout.
+        if card.get("simple") and ui.ask(t("simpler")).lower() in ("s", "ы", "п", "g"):
+            print("\n" + ui.under(card["simple"]))
+    return True
 
 
 def run_open(question: str, code: str, model: str) -> tuple | None:
@@ -277,7 +291,8 @@ def cmd_quiz(args):
                 result = run_open(question, code, args.model)
                 if result is None:
                     break
-                good = result[2] == "good"
+                answered += 1
+                right += result[2] == "good"
                 db.save_exercise(exercises.Exercise(quiz.now_stamp(), str(root), job.name, *result))
                 if concept:
                     db.save_concept(str(root), question, job.name, concept, area)
@@ -286,14 +301,14 @@ def cmd_quiz(args):
                     profile.answered(db.path.parent, technology, concept, result[2], [
                         given for name, given in db.technology_answers() if name == technology])
             else:
-                result = show_choice(card["file"], card,
-                                     lambda picked, sure: review.record(db, root, card, picked,
-                                                                        sure=sure))
-                if result is None:
+                def save(picked, sure, card=card):
+                    nonlocal answered, right  # the first try counts, whatever follows it
+                    answered += 1
+                    right += picked == card["correct"]
+                    return review.record(db, root, card, picked, sure=sure)
+
+                if not show_choice(card["file"], card, save):
                     break
-                good = result[0] == card["correct"]
-            answered += 1
-            right += good
     except LLMError as error:
         sys.exit(friendly(error))
     except profile.ProfileError as error:
