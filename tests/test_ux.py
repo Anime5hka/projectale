@@ -549,6 +549,9 @@ class FriendlyErrorTest(unittest.TestCase):
                  "The model did not answer within 300 seconds.": "too long",
                  "claude failed: API Error: 529 overloaded": "busy",
                  "The model did not return the expected JSON: sorry": "unexpected form",
+                 "The model did not return 4 different options: {}": "unexpected form",
+                 "The model did not return a question on the level asked for.":
+                     "unexpected form",
                  "claude failed: something new": "Try again"}
         for message, words in cases.items():
             text = friendly(LLMError(message))

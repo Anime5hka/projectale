@@ -29,7 +29,7 @@ CAUSES = [
                   r"|credit balance|quota"),
     ("err_busy", r"overloaded|\b529\b|\b50[234]\b|try again later"),
     ("err_network", r"network|connection|ENOTFOUND|ECONN|getaddrinfo"),
-    ("err_format", r"expected JSON|empty answer|3 different options|Unknown verdict"),
+    ("err_format", r"did not return|empty answer|Unknown verdict"),
 ]
 
 

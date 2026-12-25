@@ -9,6 +9,11 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0 and v0.11.0 went out as GitHub releases.
 ### Changed
 
 - The README, the plugin description and the terminal menu now say plainly what Projectale does: it teaches software development and how to give tasks to an AI. The word "coach" is gone.
+- The docs say exactly when a question comes back: about 2 days after a right answer with the hint, and never after a right first answer without it.
+
+### Fixed
+
+- When Claude's answer didn't have four different options, the error was called unknown. It now says the answer came in an unexpected form and that trying again usually helps.
 
 ## [0.11.0] - 2026-12-25
 

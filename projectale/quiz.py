@@ -111,7 +111,7 @@ def _ready(db: Storage, mine: dict, names: list[str], russian: bool) -> dict | N
 
 
 def make_choice(db: Storage, material: Material, model: str, ask=ask_claude):
-    """(file, work): work() returns a new 3-option question as a card. Most are about a technology
+    """(file, work): work() returns a new 4-option question as a card. Most are about a technology
     of a file the AI edited lately. They are made from the profile, several in one request, so work
     is often done at once. The others are about how the project is built, from its code."""
     name, code, details = next_material(db, material)

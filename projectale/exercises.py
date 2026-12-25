@@ -1,7 +1,7 @@
 """Micro-exercises: a short question on a concept that code the AI wrote in your project uses,
 or now and then on how the project is built.
 
-Meant to be answered in a second terminal while the AI is still generating.
+Meant to be answered while the AI is still working.
 """
 import bisect
 import json
@@ -460,7 +460,7 @@ class Choice:
     area: str = ""     # its broad field, e.g. "Databases"
     technology: str = ""  # of the project, e.g. "React"; "" for the architecture
     difficulty: str = ""  # one of technologies.DIFFICULTIES
-    hint: str = ""     # a leading question before a second try; "" gives the answer at once
+    hint: str = ""     # a leading question, shown only before the answer; "" if none
     simple: str = ""   # the explanation in everyday words
 
 
