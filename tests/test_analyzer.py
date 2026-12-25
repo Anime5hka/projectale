@@ -6,15 +6,20 @@ from html import escape
 from pathlib import Path
 from urllib.request import urlopen
 
+from projectale import profile
 from projectale.__main__ import pick_sessions
 from projectale.analyzer import MAX_TRANSCRIPT, _plain, analyze, build_transcript
 from projectale.dashboard import (
     index_page,
+    knowledge_page,
     make_server,
     session_page,
+    skill_name,
     technique_status,
     techniques_page,
 )
+from projectale.exercises import Exercise
+from projectale.i18n import t
 from projectale.llm import LLMError
 from projectale.models import Finding, Message, Report, Session
 from projectale.redact import redact
@@ -273,6 +278,30 @@ class DashboardTest(unittest.TestCase):
         pairs = [(None, report("old", "new")), (None, report()), (None, report()),
                  (None, report("new"))]
         self.assertEqual(technique_status(pairs), {"old": (1, 3), "new": (2, 0)})
+
+    def test_the_numbers_on_the_pages(self):
+        with tempfile.TemporaryDirectory() as tmp, Storage(Path(tmp) / "test.db") as db:
+            for day, skills in enumerate((["verification"], ["verification", "task_setting"]), 1):
+                at = f"2026-12-0{day}"
+                db.save_session(Session(f"s{day}", "claude_code", "/p", at, at, f"T{day}",
+                                        [Message("user", "text", "x")]))
+                db.save_report(Report(f"s{day}", "now", "m", [
+                    Finding(skill, 0, "p", "give-a-check", "a") for skill in skills]))
+            for number, verdict in enumerate(("good", "good", "missed")):
+                db.save_exercise(Exercise(f"2026-12-0{number + 1}", "/p", "a.py", f"q{number}",
+                                          "a", verdict, "f"))
+                db.save_technology("/p", f"q{number}", "SQL", "easy")
+                db.save_concept("/p", f"q{number}", "a.py", "JOIN", "SQL")
+            profile.save(Path(tmp), {"technologies": {
+                "SQL": {"level": "hard", "knows": ["JOIN"], "gaps": ["index"]}}})
+            page, levels = index_page(db), knowledge_page(db)
+        self.assertIn(f"{skill_name('verification')} <b>2</b>", page)
+        self.assertIn(f"{skill_name('task_setting')} <b>1</b>", page)
+        self.assertIn(t("ex_score", good=2, count=3), page)
+        self.assertIn("<option value='hard' selected>", levels)
+        self.assertEqual(levels.count(" selected>"), 1)
+        self.assertIn("<td class='number'>3</td><td dir='auto'>JOIN</td>"
+                      "<td dir='auto'>index</td>", levels)
 
     def test_ratings_replace_and_show(self):
         with tempfile.TemporaryDirectory() as tmp:

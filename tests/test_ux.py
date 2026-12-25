@@ -848,6 +848,33 @@ class OpenQuizTest(unittest.TestCase):
                 self.assertEqual(db.list_exercises()[0].question, "Q?")
                 self.assertEqual(db.knowledge()[0][:2], ("CORS", "Web & HTTP"))
 
+    def test_the_quiz_counts_the_right_answers(self):
+        from argparse import Namespace
+
+        from projectale import __main__ as cli
+        from projectale import config, quiz
+        cards = [{**TerminalQuestionTest.CARD, "file": "app.py", "question": f"Q{n}?"}
+                 for n in range(3)]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            (root / "app.py").write_text("x = 1\n" * 50, encoding="utf-8")
+            args = Namespace(project=str(root), count=3, model="m", open=False, allow=True)
+            made = iter(cards)
+            with mock.patch.object(config, "DB_PATH", root / "t.db"), \
+                    mock.patch.object(cli, "prepare_quiz", return_value=quiz.Material(
+                        root, [root / "app.py"], {}, "hi")), \
+                    mock.patch.object(cli, "allowed", return_value=True), \
+                    mock.patch.object(cli.quiz, "start_choice", side_effect=lambda *_: (
+                        quiz.Background("app.py", lambda card=next(made): card))), \
+                    mock.patch.object(cli.ui, "ask", side_effect=["1", "", "2", "", "1", ""]), \
+                    redirect_stdout(io.StringIO()) as printed:
+                cli.cmd_quiz(args)
+            with Storage(root / "t.db") as db:
+                self.assertEqual(sorted((e.question, e.verdict) for e in db.list_exercises()),
+                                 [("Q0?", "good"), ("Q1?", "missed"), ("Q2?", "good")])
+        self.assertIn(i18n.t("right_score", right=2, count=3), printed.getvalue())
+        self.assertEqual(list(made), [])  # none is made that nobody will see
+
     def test_files_deleted_during_a_quiz_end_it_with_a_message(self):
         from argparse import Namespace
 
