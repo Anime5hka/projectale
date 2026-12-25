@@ -62,6 +62,13 @@ class TechnologiesTest(unittest.TestCase):
                           '<script type="application/ld+json">{"a": 1}</script><p>Hi</p>')
         self.assertEqual(used_in(page, self.root), ["HTML"])
 
+    def test_one_technology_has_one_name(self):
+        self.write("package.json", json.dumps({"devDependencies": {"tailwindcss": "4",
+                                                                   "typescript": "5"}}))
+        config = self.write("tailwind.config.ts", 'import type { Config } from "tailwindcss"\n'
+                            'import ts from "typescript"\n')
+        self.assertEqual(used_in(config, self.root), ["Tailwind CSS", "TypeScript"])
+
     def test_react_and_next_without_an_import(self):
         # Such a component was only "JavaScript", so there was no question about React.
         card = "export default function Card({ t }) {\n  return (\n    <div>{t}</div>\n  )\n}\n"

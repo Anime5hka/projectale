@@ -48,7 +48,8 @@ NPM = {
     "pg": "PostgreSQL", "@prisma/client": "Prisma", "drizzle-orm": "Drizzle",
     "@supabase/supabase-js": "Supabase", "firebase": "Firebase", "vite": "Vite",
     "vitest": "Vitest", "jest": "Jest", "@jest/globals": "Jest", "electron": "Electron",
-    "phaser": "Phaser", "telegraf": "Telegraf", "discord.js": "discord.js"}
+    "phaser": "Phaser", "telegraf": "Telegraf", "discord.js": "discord.js",
+    "tailwindcss": "Tailwind CSS", "typescript": "TypeScript"}
 NODE = {"fs", "path", "http", "https", "crypto", "os", "events", "stream", "child_process", "url"}
 # Other languages name a library in the import itself.
 OTHERS = {
