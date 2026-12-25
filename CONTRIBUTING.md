@@ -1,6 +1,6 @@
 # Contributing to Projectale
 
-Thanks for wanting to help! Bug reports and small, focused fixes are the most useful thing right now, and so is simply trying Projectale on your own projects and telling me what happened. It's an early version, and I'm the one steering it.
+Thanks for wanting to help! Bug reports and small, focused fixes are the most useful thing right now, and so is simply trying Projectale on your own projects and telling me what happened. It's in beta, and I'm the one steering it.
 
 ## Project direction
 

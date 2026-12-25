@@ -15,7 +15,7 @@ requires-python = ">=3.10"
 dependencies = []
 keywords = ["claude-code", "claude-code-plugin", "ai-coding", "prompting", "learning", "quiz"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Environment :: Console",
     "Intended Audience :: Developers",
     "Natural Language :: English",
