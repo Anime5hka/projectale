@@ -2,6 +2,7 @@
 import json
 import os
 import secrets
+import sys
 from collections import Counter
 from datetime import datetime, timezone
 from html import escape
@@ -49,6 +50,11 @@ class Server(ThreadingHTTPServer):
     # On Windows this option lets a second dashboard take the port of the first one, and either may
     # answer. Elsewhere it only allows a restart right after a stop.
     allow_reuse_address = os.name != "nt"
+
+    def handle_error(self, request, client_address):
+        # A page closed before its answer came is no error to show in the terminal.
+        if not isinstance(sys.exc_info()[1], ConnectionError):
+            super().handle_error(request, client_address)
 
 
 def skill_name(skill: str) -> str:

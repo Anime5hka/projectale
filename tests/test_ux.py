@@ -798,6 +798,23 @@ class RatingAfterNewReviewTest(unittest.TestCase):
             db.close()
 
 
+class ClosedPageTest(unittest.TestCase):
+    def test_a_page_closed_while_it_waits_prints_nothing(self):
+        from projectale.dashboard import Server
+        server = Server(("127.0.0.1", 0), None)
+        self.addCleanup(server.server_close)
+        for error, printed in ((BrokenPipeError(), False), (ConnectionResetError(), False),
+                               (ValueError("a real one"), True)):
+            said = io.StringIO()
+            with redirect_stderr(said):
+                try:
+                    raise error
+                except Exception:
+                    server.handle_error(None, ("127.0.0.1", 1))
+            self.assertEqual("a real one" in said.getvalue(), printed)
+            self.assertEqual(bool(said.getvalue()), printed, error)
+
+
 class DamagedDatabaseTest(unittest.TestCase):
     def test_commands_say_which_file_to_look_at(self):
         # It was a Python traceback, and in the plugin its last line.
