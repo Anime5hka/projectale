@@ -805,6 +805,9 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
                 db.close()
             if html is None:
                 return self.send_error(404)
+            # Dark unless the person chose light. A cookie, not localStorage: the port changes.
+            if "projectale_theme=light" in (self.headers.get("Cookie") or ""):
+                html = html.replace("<html ", "<html data-theme='light' ", 1)
             # The slot is in <head>, before any text from sessions.
             self.reply(html.replace(TOKEN_SLOT, token, 1).encode("utf-8", errors="replace"),
                        "text/html")

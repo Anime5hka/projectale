@@ -1,9 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-light.png">
-    <img src="docs/assets/banner-light.png" alt="Projectale" width="560">
-  </picture>
+  <img src="docs/assets/banner.png" alt="Projectale" width="560">
 </p>
 
 <p align="center"><strong>Тренер для тех, кто делает программы с ИИ.</strong></p>

@@ -28,6 +28,7 @@ const TEXT = {
       + "Usually 1-2 minutes per session.",
     reviewing: (k, n, title) => `Session ${k} of ${n}: ${title}`, reviewed: "Done. Opening the reports…",
     busy: "Another review is running. Wait for it to finish.",
+    toLight: "Light theme", toDark: "Dark theme",
   },
   ru: {
     copy: "Скопировать запрос", copied: "Скопировано", copyFailed: "Выдели текст и нажми Ctrl+C",
@@ -55,6 +56,7 @@ const TEXT = {
       + "Обычно 1–2 минуты на сессию.",
     reviewing: (k, n, title) => `Сессия ${k} из ${n}: ${title}`, reviewed: "Готово. Открываю отчёты…",
     busy: "Уже идёт другой разбор. Дождись, пока он закончится.",
+    toLight: "Светлая тема", toDark: "Тёмная тема",
   },
 };
 // Russian plural form of n: 1 сессия, 2 сессии, 5 сессий.
@@ -64,6 +66,19 @@ function ruForm(n) {
 }
 
 const text = TEXT[document.documentElement.lang] || TEXT.en;
+
+// Dark by default; the server reads the cookie, so the next page opens in the chosen theme at once.
+const theme = document.createElement("button");
+theme.type = "button";
+const isLight = () => document.documentElement.dataset.theme === "light";
+const nameTheme = () => { theme.textContent = isLight() ? text.toDark : text.toLight; };
+theme.addEventListener("click", () => {
+  document.documentElement.dataset.theme = isLight() ? "dark" : "light";
+  document.cookie = `projectale_theme=${isLight() ? "light" : "dark"}; path=/; max-age=31536000; samesite=strict`;
+  nameTheme();
+});
+nameTheme();
+document.querySelector("footer").append(theme);
 
 function element(tag, className, content) {
   const node = document.createElement(tag);

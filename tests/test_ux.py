@@ -103,6 +103,23 @@ class LanguageTest(unittest.TestCase):
         css = Path(i18n.__file__).with_name("dashboard.css").read_text(encoding="utf-8")
         self.assertRegex(css, r"\.top \{[^}]*padding-block: 0\.5rem;")
 
+    def test_dark_unless_light_was_chosen(self):
+        css = Path(i18n.__file__).with_name("dashboard.css").read_text(encoding="utf-8")
+        self.assertNotIn("prefers-color-scheme", css)  # the system does not decide
+        self.assertRegex(css, r":root \{\s+color-scheme: dark;")
+        with tempfile.TemporaryDirectory() as folder:
+            server = make_server(Path(folder) / "t.db", 0, sessions=lambda: [])
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            try:
+                for cookie, light in (("", False), ("projectale_theme=dark", False),
+                                      ("a=b; projectale_theme=light", True)):
+                    url = f"http://127.0.0.1:{server.server_address[1]}/knowledge"
+                    page = urlopen(Request(url, headers={"Cookie": cookie})).read().decode()
+                    self.assertEqual("<html data-theme='light' " in page, light)
+            finally:
+                server.shutdown()
+                server.server_close()
+
     def test_worth_repeating_does_not_touch_the_copy_button(self):
         # with no reports yet the panel came right under the "Copy prompt" button
         css = Path(i18n.__file__).with_name("dashboard.css").read_text(encoding="utf-8")

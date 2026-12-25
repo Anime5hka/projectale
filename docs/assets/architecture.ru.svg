@@ -2,6 +2,7 @@
 <title id="title">Как Projectale устроен внутри</title>
 <desc id="desc">Логи сессий Claude Code и код, который правил ИИ, попадают в Projectale. Он скрывает ключи, пароли и почту и передаёт дальше только разрешённые проекты. Твой Claude Code (claude -p) разбирает сессии по 84 практикам и пишет вопросы по коду. Результаты хранятся в ~/.projectale на твоём компьютере и видны в Claude Code и в дашборде.</desc>
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#6f7d7a"/></marker></defs>
+<rect width="880" height="410" rx="14" fill="#101413"/>
 <style>.box{fill:#181e1d;stroke:#34403e;stroke-width:1.5}.own{fill:#15302e;stroke:#5fd0c8;stroke-width:2}.t{font:700 18px system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, sans-serif;fill:#e9eeed}.m{font:600 15px ui-monospace, &quot;SF Mono&quot;, Menlo, Consolas, monospace;fill:#5fd0c8}.b{font:400 15px system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, sans-serif;fill:#9aa8a5}.arr{stroke:#6f7d7a;stroke-width:2;fill:none}.sep{stroke:#34403e;stroke-width:1.5}</style>
 <rect x="20" y="20" width="250" height="160" rx="12" class="box"/>
 <text x="42" y="58" class="t">Твои сессии</text>

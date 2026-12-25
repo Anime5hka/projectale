@@ -15,6 +15,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0 and v0.10.0 went out as GitHub releases. The othe
 
 ### Changed
 
+- The dashboard is dark by default and no longer follows the system. The button at the bottom switches to light, and it's remembered.
 - Ten similar practices were folded into others, like "trace one flow" into "understand unfamiliar code before changing it", so the base holds 84 as before. What they looked for moved along, and so do your old findings. Ten entries got a line more, for example on asking for several possible causes of a bug.
 - Far fewer words in the README and on the dashboard pages. The docs are rewritten to say what happens and where the limits are, and they now list every key.
 - Questions about technologies now start from a concrete situation or a line of code, often one where you answer for the result, like a customer who paid twice. Explanations also say what the thing affects. About one in four medium and hard ones is asked the way an interviewer would. Wrong answers are written to sound as good as the right one.

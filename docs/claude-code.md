@@ -57,7 +57,7 @@ The **Progress** page counts those "I'm assuming" lines and shows what your task
 
 ## The dashboard
 
-Type `/projectale` and open the address it shows. Only your computer can reach it.
+Type `/projectale` and open the address it shows. Only your computer can reach it. The pages are dark; the button at the bottom switches to a light theme, and the browser remembers it.
 
 1. **Progress.** Press **Review** for new sessions. Each finding shows what you wrote, what was missing and a better prompt to copy. With plan mode on, the page also shows what you usually leave unsaid.
 2. **Questions.** Three questions at a time, with the same four answers. Keys `1` to `4` answer, and `5` opens the hint. The round ends with a short summary.
