@@ -16,7 +16,7 @@ MERGED = {
     "say-when-you-changed-files": "mention-your-own-edits",
     "save-repeated-corrections": "mistake-to-rule",
     "check-the-setup-loaded": "ask-why-instructions-failed",
-    "try-two-from-one-point": "best-of-n",
+    "try-two-from-one-point": "options-then-apply",
     "record-decisions-in-the-spec": "log-decisions",
     "likely-causes-before-fix": "ask-for-root-cause",
     "define-unclear-terms": "use-numbers-not-adjectives",
@@ -53,6 +53,16 @@ MERGED = {
     "check-loaded-instructions": "ask-why-instructions-failed",
     "say-what-the-mockup-cant-show": "give-design-rules",
     "flag-gaps-not-guess": "say-when-to-ask",
+    "required-vs-nice-to-have": "say-the-scope",
+    "say-what-to-do": "correct-with-a-standard",
+    "trace-the-flow": "overview-first",
+    "document-before-building": "overview-first",
+    "ask-side-questions-separately": "park-side-ideas",
+    "best-of-n": "options-then-apply",
+    "review-again-after-fixes": "findings-with-trigger",
+    "point-at-the-screenshot-detail": "say-what-to-take-from-each",
+    "try-a-few-first": "inventory-before-sweeping-change",
+    "scope-rules-by-area": "keep-project-notes-short",
 }
 
 

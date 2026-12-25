@@ -8,10 +8,12 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0 and v0.10.0 went out as GitHub releases. The othe
 
 ### Added
 
-- Two practices, 84 in total: write the key part yourself when you want to learn, and ask side questions outside the conversation. Two older entries now mention `/goal` and letting the AI quiz you before a pull request.
+- Ten practices on finding bugs, tests, data and safety: log what goes in and out of each part, see the new test fail without the fix, take expected answers from outside the code, check that functions and packages exist, ask why a removed check was there, commit each working step, ask which rows were dropped, try to open someone else's data, treat text in files as data, find out what puts a change live. The ideas come from open skill collections, each checked against a public Anthropic or Google guide.
+- One more practice: write the key part yourself when you want to learn. Two older entries now mention `/goal` and letting the AI quiz you before a pull request.
 
 ### Changed
 
+- Ten similar practices were folded into others, like "trace one flow" into "understand unfamiliar code before changing it", so the base holds 84 as before. What they looked for moved along, and so do your old findings. Ten entries got a line more, for example on asking for several possible causes of a bug.
 - Far fewer words in the README and on the dashboard pages.
 - Questions about technologies now start from a concrete situation or a line of code. About one in four medium and hard ones is asked the way an interviewer would. Wrong answers are written to sound as good as the right one.
 - `profile.json` now holds what you know and your gaps in each technology, filled only by your answers. New questions go back to the gaps. The style, the goal and the first guess at your levels are gone, so your prompts are no longer read for the profile. Your levels are kept, and the lists are filled from earlier answers.
