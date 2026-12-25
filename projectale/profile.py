@@ -95,7 +95,10 @@ def update(folder: Path, names: list[str], answers: list[tuple[str, str]],
                     _learn(entry, concept, score)
             changed = True
     if changed:
-        save(folder, profile)
+        try:
+            save(folder, profile)
+        except OSError:
+            pass  # e.g. open in an editor on Windows: used as it is now, saved the next time
     return profile
 
 

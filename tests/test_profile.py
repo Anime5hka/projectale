@@ -82,6 +82,12 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual(self.levels()["React"], "medium")
         self.assertEqual(len(model.prompts), 1)  # the medium one was made ahead
 
+    def test_a_profile_that_cannot_be_written_now_does_not_stop_the_questions(self):
+        with patch("projectale.profile.os.replace", side_effect=PermissionError):
+            made = quiz.make_choice(self.db, self.material(), "m", Model())[1]()
+        self.assertEqual(made["file"], "App.tsx")
+        self.assertEqual(list(self.data.glob("*.tmp")), [])
+
     def react(self):
         return profile.load(self.data)["technologies"]["React"]
 

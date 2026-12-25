@@ -135,8 +135,9 @@ def _typed_text(text: str) -> str:
         args = re.search(r"<command-args>(.*?)</command-args>", text, re.DOTALL)
         return f"{command.group(1)} {args.group(1) if args else ''}"
     if text.lstrip().startswith(("<local-command", "<task-notification", "<system-reminder",
-                                 "<artifact-content")):
-        return ""
+                                 "<artifact-content", "<bash-input", "<bash-stdout",
+                                 "<bash-stderr", "[Request interrupted by user")):
+        return ""  # with "!" the person runs a command themselves: it is no task for the AI
     return text
 
 

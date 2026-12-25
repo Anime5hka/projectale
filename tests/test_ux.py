@@ -13,17 +13,19 @@ from unittest import mock
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from projectale import i18n, review
+from projectale import i18n, profile, review
 from projectale.__main__ import is_new, suggestion
 from projectale.dashboard import (
     index_page,
     knowledge_page,
     make_server,
+    project_filter,
     rows,
     session_page,
     techniques_page,
 )
 from projectale.models import Finding, Message, Report, Session, Tip
+from projectale.sessions import project_list
 from projectale.storage import Storage
 from projectale.techniques import load_frameworks, load_techniques
 
@@ -213,6 +215,22 @@ class NewSessionTest(unittest.TestCase):
             db.close()
 
 
+class ProjectNamesTest(unittest.TestCase):
+    def pairs(self, *projects):
+        return [(Session(str(n), "claude_code", p, "2026-12-01", "2026-12-01", "",
+                         [Message("user", "text", "hi")]), None) for n, p in enumerate(projects)]
+
+    def test_one_folder_written_in_two_ways_is_one_project(self):
+        pairs = self.pairs("C:\\work\\shop", "c:/work/shop")
+        self.assertEqual(project_filter(pairs, None), "")
+        self.assertEqual(project_list([s for s, _ in pairs]), {"C:\\work\\shop": 2})
+
+    def test_two_folders_of_one_name_are_told_apart(self):
+        html = project_filter(self.pairs("/a/shop", "/b/shop", "/b/site"), None)
+        for name in (">a/shop<", ">b/shop<", ">site<"):
+            self.assertIn(name, html)
+
+
 class RatingTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -262,6 +280,25 @@ class RatingTest(unittest.TestCase):
         self.assertEqual(db.get_notes()[("s1", 0, "give-a-check")], ("", 2))
         self.assertIn("data-correct='no' data-choice='2'", session_page(db, "s1"))
         db.close()
+
+    def test_odd_headers_are_refused_and_many_levels_fit(self):
+        for headers in ({"X-Projectale-Token": "\xe9"}, {"Content-Length": "abc"}):
+            request = Request(self.base + "/rate", b"{}", method="POST", headers={
+                "X-Projectale-Token": self.token(), **headers})
+            with self.assertRaises(HTTPError) as error:
+                urlopen(request)
+            error.exception.close()
+            self.assertIn(error.exception.code, (400, 403))
+        names = {f"library-number-{n}": {"level": "easy"} for n in range(200)}
+        profile.save(self.path.parent, {"technologies": names})
+        body = json.dumps({"levels": {name: "hard" for name in names}}).encode()
+        request = Request(self.base + "/profile", body, method="POST",
+                          headers={"X-Projectale-Token": self.token()})
+        self.assertEqual(json.loads(urlopen(request).read()), {"status": "saved"})
+
+    def token(self):
+        page = urlopen(self.base + "/session?id=s1").read().decode()
+        return re.search(r"name='projectale-token' content='([^']+)'", page).group(1)
 
     def test_other_host_names_are_refused(self):
         request = Request(self.base + "/rate", b"{}", method="POST",

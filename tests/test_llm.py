@@ -135,10 +135,15 @@ class CallClaudeTest(unittest.TestCase):
         self.assertIn("--effort medium", args)
         self.assertFalse([line for line in self.env if line.startswith("CLAUDE_CODE_EFFORT")])
 
+    def test_a_list_of_messages_is_read_too(self):
+        # what Claude Code prints with "verbose" in the person's settings
+        reply = '[{"type": "system"}, {"type": "result", "result": "hello", "is_error": false}]'
+        self.assertEqual(self.call(reply)[0], "hello")
+
     def test_failures_become_llm_errors(self):
         from projectale.llm import LLMError
         for reply, code in (('{"result": "You have hit your limit", "is_error": true}', 1),
-                            ("not json", 1)):
+                            ("not json", 1), ("[]", 0), ("null", 0)):
             with self.assertRaises(LLMError):
                 self.call(reply, code)
 

@@ -509,6 +509,7 @@ test('the plugin speaks the language the person writes in', async ($, on) => {
   // "ok" or a pasted error does not switch it to English; an English request does
   await $.prompt.submit({ text: 'ok', wait: false, origin: { kind: 'composer' } })
   await $.prompt.submit({ text: 'npm ERR! missing script: dev\nat run', wait: false, origin: { kind: 'composer' } })
+  await $.prompt.submit({ text: "TypeError: cannot read properties of undefined (reading 'map')", wait: false, origin: { kind: 'composer' } })
   expect(stored.lang).toBe('ru')
   await $.prompt.submit({ text: 'please add a button that saves the list', wait: false, origin: { kind: 'composer' } })
   expect(stored.lang).toBe('en')
@@ -653,6 +654,26 @@ test('a question that came back and is answered goes on as usual', async ($, on)
 
   ui = await nextQuestion($, clock)
   expect(asks.length).toBe(2)
+  await ui.unmount()
+})
+
+test('two quick presses save one answer: the first', async ($, on) => {
+  const { clock, saved } = closing(on, {}, { code: CODE })
+  const ui = await nextQuestion($, clock, true)
+  await Promise.all([ui.press({ key: 'option1' }), ui.press({ key: 'option0' })])
+  expect(saved.map(text => JSON.parse(text).picked)).toEqual([1])
+  expect(await ui.find({ type: 'Text', text: /Not quite/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('/projectale on typed again keeps the open question', async ($, on) => {
+  const { clock, asks } = closing(on, {}, { code: CODE })
+  const ui = await nextQuestion($, clock, true)
+  await $.command.run({ command: 'projectale', args: 'on' } as never)
+  await clock.advance(5)
+  await clock.advance(5)
+  expect(await ui.find({ type: 'Text', text: /Where is data/ })).toBeDefined()
+  expect(asks.filter(argv => argv.includes(' ask ')).length).toBe(1)
   await ui.unmount()
 })
 

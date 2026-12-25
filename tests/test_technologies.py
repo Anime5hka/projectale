@@ -38,6 +38,12 @@ class TechnologiesTest(unittest.TestCase):
         self.write("pyproject.toml", '[project]\nname = "x"\ndependencies = ["loguru>=0.7"]\n')
         self.assertEqual(used_in(app, self.root), ["loguru", "Python"])
 
+    def test_lists_written_on_windows(self):
+        app = self.write("app.py", "import loguru\n")
+        for encoding in ("utf-16", "utf-8-sig"):  # PowerShell's ">" and Notepad
+            (self.root / "requirements.txt").write_bytes("loguru==0.7\r\n".encode(encoding))
+            self.assertEqual(used_in(app, self.root), ["loguru", "Python"], encoding)
+
     def test_the_projects_own_module_is_not_a_library(self):
         self.write("redis.py", "x = 1\n")
         self.assertEqual(used_in(self.write("app.py", "import redis\n"), self.root), ["Python"])

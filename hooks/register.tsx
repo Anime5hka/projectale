@@ -259,8 +259,12 @@ async function fetchQuestion($: EngineInterface) {
   try {
     const back = await takeClosed($)
     if (back) {
-      await update($, card, (current): Card | null =>
-        (current?.status === 'loading' ? { status: 'asked', question: back, returned: true } : current))
+      let isShown = false
+      await update($, card, (current): Card | null => {
+        isShown = current?.status === 'loading'
+        return isShown ? { status: 'asked', question: back, returned: true } : current
+      })
+      if (!isShown) await keepClosed($, back) // switched off meanwhile: it waits for the next time
       return
     }
     const ran = await projectale($, ['ask', '--project', await $.session.cwd()])
@@ -285,7 +289,13 @@ async function fetchQuestion($: EngineInterface) {
 
 // A right answer after the hint is not counted as known, so it comes back.
 async function answer($: EngineInterface, question: Question, picked: number, hinted = false) {
-  await update($, card, (): Card => ({ status: 'answered', question, picked, hinted }))
+  // Only the first press counts: a second one, before the band is drawn again, finds it answered.
+  let isFirst = false
+  await update($, card, (current): Card | null => {
+    isFirst = current?.status === 'asked' && current.question.question === question.question
+    return isFirst ? { status: 'answered', question, picked, hinted } : current
+  })
+  if (!isFirst) return
   // Whether it comes back: a question about a file that is gone does not.
   let back = false
   try {
@@ -315,10 +325,13 @@ async function startQuestion($: EngineInterface) {
 // with "1." would agree to sending code without meaning to.
 async function setAllowed($: EngineInterface, isAllowed: boolean) {
   await $.store.set(`allow:${await $.session.cwd()}`, isAllowed)
-  await update($, card, () => null)
-  await update($, firstDay, current => (current?.status === 'offer' ? null : current))
+  // Typed again while a question is open or on its way: it stays, and no other is made.
+  const current = await read($, card)
+  const isBusy = isAllowed && current !== null && ['loading', 'asked', 'answered'].includes(current.status)
+  if (!isBusy) await update($, card, () => null)
+  await update($, firstDay, now => (now?.status === 'offer' ? null : now))
   if (!isAllowed) return
-  await startQuestion($)
+  if (!isBusy) await startQuestion($)
   // Not awaited: the reply to /projectale on must not wait for the logs to be read.
   $.clock.after(1, () => offerFirstDay($))
 }
@@ -441,6 +454,8 @@ async function openDashboard($: EngineInterface) {
 }
 
 
+const PASTED_ERROR = /\b\w*(error|exception|warning|fatal)(\[\w+\])?:|\bERR!/i // "TypeError: x is not a function"
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
@@ -485,7 +500,7 @@ export const register: Register = on => {
     // sentence of the person's own, not "ok" or a pasted error, which a Russian speaker sends too.
     const latin = e.text.match(/\b[a-z]{2,}\b/gi) ?? []
     if (/[а-яё]/i.test(e.text)) await $.store.set('lang', 'ru')
-    else if (latin.length >= 5 && !e.text.trim().includes('\n')) await $.store.set('lang', 'en')
+    else if (latin.length >= 5 && !e.text.trim().includes('\n') && !PASTED_ERROR.test(e.text)) await $.store.set('lang', 'en')
 
     const current = await read($, card)
     // An unanswered question stays. A finished card has been read by now. "loading" is left to

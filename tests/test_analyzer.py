@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.request import urlopen
 
 from projectale.__main__ import pick_sessions
-from projectale.analyzer import MAX_TRANSCRIPT, analyze, build_transcript
+from projectale.analyzer import MAX_TRANSCRIPT, _plain, analyze, build_transcript
 from projectale.dashboard import (
     index_page,
     make_server,
@@ -217,6 +217,9 @@ class AnalyzerTest(unittest.TestCase):
                      "git checkout " + hexes[:40], "docker run -p 8080:80 x", "x --token-file a",
                      "aws s3 cp build s3://my-bucket/some/long/path/with/assets/and/more"):
             self.assertEqual(redact(text), text)
+
+    def test_the_indents_of_an_example_stay(self):
+        self.assertEqual(_plain("Check  this:\n- a\n    - b [12]"), "Check this:\n- a\n    - b")
 
     def test_transcript_is_redacted(self):
         session = make_session()

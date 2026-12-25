@@ -52,6 +52,13 @@ class ExercisesTest(unittest.TestCase):
                        messages=[Message("assistant", "tool_use", str(p), tool_name="Write")
                                  for p in paths])
 
+    def test_a_file_that_disappears_does_not_break_the_question(self):
+        a = self.write(self.root / "a.py", "import b\n")
+        gone = self.root / "b.py"
+        links = find_links([a, gone])
+        self.assertEqual(links[a], [gone])
+        self.assertIn("a.py uses: b.py", project_context(a, links, self.root))
+
     def test_only_real_quotes_are_shown(self):
         code = "def f():\n    if x:\n        return 1\n"
         self.assertEqual(find_quote("if x:\nreturn 1", code), "if x:\n    return 1")

@@ -1,5 +1,6 @@
 """A local website with reports and progress. Listens on this computer only."""
 import json
+import os
 import secrets
 from collections import Counter
 from datetime import datetime, timezone
@@ -41,6 +42,13 @@ CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connec
 # Replaced by the server with a secret per run, so other sites cannot send ratings.
 TOKEN_SLOT = "%projectale-token%"
 MAX_BODY = 2048
+MAX_PROFILE = 65536  # the levels of every technology at once
+
+
+class Server(ThreadingHTTPServer):
+    # On Windows this option lets a second dashboard take the port of the first one, and either may
+    # answer. Elsewhere it only allows a restart right after a stop.
+    allow_reuse_address = os.name != "nt"
 
 
 def skill_name(skill: str) -> str:
@@ -310,12 +318,18 @@ CURRENT = " aria-current='page'"
 
 def project_filter(pairs: list[tuple[Session, Report]], chosen: str | None) -> str:
     """Links to one project's progress, shown when there is more than one."""
-    projects = list(dict.fromkeys(s.project for s, _ in reversed(pairs)))
+    # One link per folder, however its path was written (C:\x and c:/x)
+    newest = {}
+    for session, _ in reversed(pairs):
+        newest.setdefault(folder_key(session.project), session.project)
+    projects = list(newest.values())
     if len(projects) < 2:
         return ""
+    names = [Path(p).name or p for p in projects]
+    # Two folders of one name are told apart by the folder above them.
     links = [("/", t("all_projects"), not chosen)] + [
-        (f"/?project={quote(p)}", Path(p).name or p, bool(chosen) and same_folder(p, chosen))
-        for p in projects]
+        (f"/?project={quote(p)}", "/".join(Path(p).parts[-2:]) if names.count(name) > 1 else name,
+         bool(chosen) and same_folder(p, chosen)) for p, name in zip(projects, names)]
     return ("<nav class='filters projects' aria-label='" + t("all_projects") + "'>"
             + "".join(f"<a class='filter' href='{escape(url)}'{CURRENT if on else ''}"
                       f" dir='auto'>{escape(name)}</a>" for url, name, on in links) + "</nav>")
@@ -677,7 +691,7 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
     def profile_action(data: dict) -> dict | None:
         try:
             return {"status": "saved"} if profile.change(db_path.parent, data) else None
-        except profile.ProfileError:
+        except (profile.ProfileError, OSError):  # OSError: open in an editor on Windows
             return None
 
     def consent_action(data: dict) -> dict | None:
@@ -786,11 +800,12 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
                     or path not in ("/rate", "/quiz/next", "/quiz/poll", "/quiz/answer",
                                     "/analyze/new", "/analyze/start", "/analyze/poll", "/consent",
                                     "/profile")
-                    or not secrets.compare_digest(self.headers.get("X-Projectale-Token", ""),
-                                                  token)):
+                    or not secrets.compare_digest(
+                        self.headers.get("X-Projectale-Token", "").encode(), token.encode())):
                 return self.send_error(403)
-            length = int(self.headers.get("Content-Length") or 0)
-            if not 0 < length <= MAX_BODY:
+            length = self.headers.get("Content-Length") or ""
+            length = int(length) if length.isdecimal() else 0
+            if not 0 < length <= (MAX_PROFILE if path == "/profile" else MAX_BODY):
                 return self.send_error(400)
             try:
                 data = json.loads(self.rfile.read(length).decode("utf-8"))
@@ -830,4 +845,4 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
         def log_message(self, *args):
             pass  # keep the terminal quiet
 
-    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    return Server(("127.0.0.1", port), Handler)

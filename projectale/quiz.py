@@ -52,8 +52,12 @@ def next_material(db: Storage, material: Material):
             raise NoMaterial(t("no_ai_code"))
         material.links = exercises.find_links(material.files)
     done = [e for e in db.list_exercises() if e.project == str(root)]  # newest first
-    path = exercises.pick_file(material.files, {e.file for e in done} | set(material.used), root,
-                               material.links)
+    try:
+        path = exercises.pick_file(material.files, {e.file for e in done} | set(material.used),
+                                   root, material.links)
+        code = exercises.read_code(path)
+    except OSError:  # gone or locked at this very moment
+        raise NoMaterial(t("no_ai_code"))
     name = path.relative_to(root).as_posix()
     material.used.append(name)
     earlier = list(dict.fromkeys([*reversed(material.asked), *(e.question for e in done)]))
@@ -61,7 +65,7 @@ def next_material(db: Storage, material: Material):
     mine = profile.load(db.path.parent)
     difficulty = (mine["technologies"].get(technology, {}).get("level", "easy") if mine else
                   technologies.difficulties(db.technology_answers()).get(technology, "easy"))
-    return name, exercises.read_code(path), {
+    return name, code, {
         "context": exercises.project_context(path, material.links, root), "asked": earlier,
         "known": db.concept_names(), "technology": technology, "difficulty": difficulty}
 
@@ -205,7 +209,9 @@ class BrowserQuiz:
                 reply = self._hand_out(material.root, again)
                 self._prefetch(db, project, left, reviewing=True)
                 return reply
-            job = self.ahead.pop(project, None) or start_choice(db, material, self.model, self.ask)
+            job = self.ahead.pop(project, None)
+            if job is None or job.error:  # what failed back then may work now
+                job = start_choice(db, material, self.model, self.ask)
             job_id = secrets.token_urlsafe(12)
             self.jobs[job_id] = (project, job)
             return {"status": "working", "job": job_id}

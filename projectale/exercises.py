@@ -230,7 +230,7 @@ def is_safe_code(path: Path, root: Path) -> bool:
     """A code file inside the project whose path does not say it holds secrets."""
     return (path.is_relative_to(root) and path.is_file() and path.suffix.lower() in CODE_SUFFIXES
             # A bundle or generated file, too big to read for one question
-            and path.stat().st_size <= MAX_FILE_BYTES
+            and path.stat().st_size <= MAX_FILE_BYTES and os.access(path, os.R_OK)
             # config/secrets/prod.js too: the folder can say it as well as the name
             and not any(word in part.lower()
                         for part in path.relative_to(root).parts for word in SECRET_NAMES))
@@ -314,11 +314,18 @@ def changed_during(sessions: list[Session], root: Path) -> list[Path]:
     return [path for _, path in sorted(found, reverse=True)]
 
 
+def _text(path: Path) -> str:
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")
+    except OSError:  # deleted or locked since it was listed
+        return ""
+
+
 def find_links(files: list[Path]) -> dict[Path, list[Path]]:
     """file -> the other files from the list that it imports or loads (a simple text match)."""
     links = {}
     for path in files:
-        text = path.read_text(encoding="utf-8", errors="replace")
+        text = _text(path)
         lines = "\n".join(line for line in text.splitlines() if LINK_LINE.search(line))
         links[path] = [other for other in files if other != path and other.stem != "__init__"
                        # "config" or "dashboard.css"; a same-named
@@ -355,7 +362,7 @@ def project_context(path: Path, links: dict[Path, list[Path]], root: Path) -> st
     neighbors = links.get(path, []) + [f for f, used in links.items() if path in used]
     parts = [f"<project_map>\n{chr(10).join(rows)[:3000]}\n</project_map>"]
     for other in list(dict.fromkeys(neighbors))[:MAX_RELATED]:
-        code = other.read_text(encoding="utf-8", errors="replace")
+        code = _text(other)
         outline = "\n".join(line.rstrip() for line in code.splitlines()
                             if OUTLINE_LINE.search(line))
         shown = redact_start(outline or code, MAX_OUTLINE)[:MAX_OUTLINE]

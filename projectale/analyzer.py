@@ -200,7 +200,8 @@ MESSAGE_NUMBER = re.compile(r"(?:\b(?:в|во|на|in|at|on)\s+(?:сообщен
 
 
 def _plain(text) -> str:
-    return re.sub(r" {2,}", " ", MESSAGE_NUMBER.sub("", str(text))).strip()
+    # Spaces at the start of a line are the indents of a list or of code
+    return re.sub(r"(?<=\S) {2,}", " ", MESSAGE_NUMBER.sub("", str(text))).strip()
 
 
 def parse_answer(answer: str, session: Session, techniques: list[Technique],

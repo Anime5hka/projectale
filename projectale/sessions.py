@@ -88,10 +88,11 @@ def pick_sessions(sessions: list[Session], project: str, last: int) -> list[Sess
 
 def project_list(sessions: list[Session]) -> dict[str, int]:
     """Folder -> number of sessions, the most recently used folder first."""
-    counts = {}
+    names, counts = {}, {}  # one folder may be written in two ways: C:\x and c:/x
     for s in sessions:
         if s.project and has_real_prompts(s):
-            counts[s.project] = counts.get(s.project, 0) + 1
+            name = names.setdefault(folder_key(s.project), s.project)
+            counts[name] = counts.get(name, 0) + 1
     return counts
 
 

@@ -169,7 +169,8 @@ def _call_claude(prompt: str, model: str, timeout: int, system: str = "") -> str
         "--effort", "medium",
     ]
     # A folder with nothing of the project, so none of its files are picked up.
-    with tempfile.TemporaryDirectory() as folder:
+    # On Windows a claude that ran out of time may still hold the folder: it stays then.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         # In a file: Windows allows only 32 000 characters in a command, and 8 000 for claude.cmd.
         rules = Path(folder, "system.txt")
         rules.write_text(system or SYSTEM, encoding="utf-8")
@@ -184,6 +185,11 @@ def _call_claude(prompt: str, model: str, timeout: int, system: str = "") -> str
         reply = json.loads(done.stdout)
     except json.JSONDecodeError:
         raise LLMError(f"claude failed: {(done.stderr or done.stdout).strip()[:500]}")
+    if isinstance(reply, list):  # every message, when the person's settings say "verbose"
+        reply = next((r for r in reversed(reply)
+                      if isinstance(r, dict) and r.get("type") == "result"), None)
+    if not isinstance(reply, dict):
+        raise LLMError(f"claude failed: {done.stdout.strip()[:500]}")
     if done.returncode != 0 or reply.get("is_error"):
         raise LLMError(f"claude failed: {str(reply.get('result') or done.stderr)[:500]}")
-    return reply.get("result", "")
+    return str(reply.get("result") or "")

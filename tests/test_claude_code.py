@@ -50,6 +50,15 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
         ])
         self.assertEqual(s.messages[2].tool_name, "Edit")
 
+    def test_commands_run_with_an_exclamation_mark_and_interruptions_are_not_prompts(self):
+        s = self.parse(user("<bash-input>git status</bash-input>"),
+                       user("<bash-stdout>clean</bash-stdout><bash-stderr></bash-stderr>"),
+                       user([{"type": "text", "text": "[Request interrupted by user]"}]),
+                       user([{"type": "text",
+                              "text": "[Request interrupted by user for tool use]"}]),
+                       user("add a test"))
+        self.assertEqual([m.text for m in s.messages], ["add a test"])
+
     def test_a_file_changed_by_a_shell_command_counts_as_edited(self):
         # "files" has the first few with diffs, "changedFiles" all of them
         diff = {"bashEditDiff": {"changedFiles": ["C:/demo/a.py", "C:/demo/b.py"],
