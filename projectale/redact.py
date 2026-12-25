@@ -30,7 +30,15 @@ PATTERNS = [
     re.compile(r"\bAGE-SECRET-KEY-1[A-Z0-9]{40,}"),
     re.compile(r"(?<=authtoken )[A-Za-z0-9_\-]{20,}"),       # ngrok
     re.compile(r"\bnpm_[A-Za-z0-9]{30,}"),                     # npm
-    re.compile(r"\bglpat-[A-Za-z0-9_\-]{20,}"),                # GitLab
+    re.compile(r"\bgl(?:pat|dt|rt|ptt|cbt|soat)-[A-Za-z0-9_\-]{20,}"),  # GitLab
+    # Sentry, Heroku, Vault, New Relic, Postman, Fly.io, LangSmith, Yandex, VK
+    re.compile(r"\b(?:sntry[su]_|HRKU-|hv[sb]\.|NRAK-|PMAK-|fm[12]_|lsv2_(?:pt|sk)_|AQVN|y[0-3]_"
+               r"|vk1\.a\.)[A-Za-z0-9_+/=\-]{20,}"),
+    re.compile(r"\bATATT3[A-Za-z0-9_=\-]{30,}"),              # Atlassian
+    re.compile(r"\bdp\.(?:pt|st|ct|sa)\.[A-Za-z0-9._\-]{20,}"),  # Doppler
+    re.compile(r"\bre_[A-Za-z0-9]{6,12}_[A-Za-z0-9]{16,}"),   # Resend
+    re.compile(r"\bSK[0-9a-f]{32}\b"),                       # Twilio
+    re.compile(r"(?i)(?<=\baws)[^\n]{0,40}?(?<![a-z0-9/+])[a-z0-9/+]{40}(?![a-z0-9/+])"),
     re.compile(r"\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}"),  # GitHub
     re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}"),
     re.compile(r"\bA[KS]IA[0-9A-Z]{16}\b"),                      # AWS
@@ -40,34 +48,53 @@ PATTERNS = [
     re.compile(r"\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}"),  # JWT
     re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._\-]{16,}"),
     re.compile(r"(?i)\bbasic\s+[A-Za-z0-9+/]{12,}={0,2}"),     # Authorization: Basic user:password
-    re.compile(r"[\w.+\-]{1,64}@[\w\-]{1,63}(?:\.[\w\-]{1,63})+"),               # email addresses
+    re.compile(r"[\w.+\-]{1,64}@[\w\-]{1,63}(?:\.[\w\-]{1,63})*\.[^\W\d_]{2,63}"),  # emails,
+    # but not a package with its version: vue@3.4.1
 ]
 # user:password@host inside a URL
-URL_PASSWORD = re.compile(r"(://[^/\s:@]{1,100}:)[^/\s@]{1,200}(@)")
-# curl -u user:password, mysql -pPASSWORD
+URL_PASSWORD = re.compile(r"(://[^/\s:@]{0,100}:)[^/\s]{1,200}(@)")
+# token@host: nothing but a long name of letters and digits before the host
+URL_TOKEN = re.compile(r"(://)(?=[^/\s:@]*\d)[A-Za-z0-9_\-]{20,200}(@)")
+# curl -u user:password, mysql -pPASSWORD, sshpass -p PASSWORD, --password PASSWORD
 COMMAND_PASSWORD = [re.compile(r"((?:\s-u|--user)\s+[^\s:]+:)\S+"),
-                    re.compile(r"(\b(?:mysql|mysqldump|mysqladmin)\b[^\n]*?\s-p)(?=\S)[^\s-]\S*")]
+                    re.compile(r"(\b(?:mysql|mysqldump|mysqladmin)\b[^\n]{0,200}?\s-p)(?=\S)[^\s-]\S*"),
+                    re.compile(r"(\b(?:sshpass|docker login|podman login)\b[^\n]{0,200}?\s-p\s*)"
+                               r"[^\s-]\S*"),
+                    re.compile(r"(?i)(\s--[a-z\-]{0,30}(?:password|passwd|token|secret|api-?key)\s+)"
+                               r"[^\s-]\S{5,}"),
+                    # Whole headers: a session cookie or a scheme other than Bearer and Basic
+                    re.compile(r"(?i)(\bcookie:\s*)[^\n\"'=]{1,60}=[^\n\"']{6,}"),
+                    re.compile(r"(?i)(\bauthorization[\"']?\s*[:=]\s*[\"']?(?:[a-z]+\s+)?)"
+                               r"[^\s\"']{12,}")]
 # The name of a secret, then what separates it from its value: PASSWORD=, "api_key": , 'pass' => ,
 # define('DB_PASSWORD', ...
 KEY = (r"""(?i)([A-Z0-9_\-]{0,40}(?:password|passwd|(?<![a-z])pass(?![a-z])|secret|token"""
-       r"""|api[_\-]?key|credential|private[_\-]?key)"""
-       r"""[A-Z0-9_\-]{0,40}["']?\s*(?:[:=]|=>|(?<=["'])\s*,)\s*""")
+       r"""|(?:api|access|account|auth|encryption|signing|master|private)[_\-]?key|credential"""
+       # not the shell's own PWD=/a/folder
+       r"""|(?<![a-z])pwd(?=["']?\s*[:=]\s*["']?[^/~$\s"']))"""
+       r"""[A-Z0-9_\-]{0,40}["']?\s*(?:[:=]|=>|(?<=["'])\s*,)\s*(?:[|>][+-]?\s*\n\s*)?""")
 # A quoted value may have spaces: hide all of it.
 QUOTED_ASSIGNMENT = re.compile(KEY + r"""(["']))[^"'\n]{6,}(?=\2)""")
 ASSIGNMENT = re.compile(KEY + r"""["']?)[^\s"',;]{6,}""")
 # "my password is ...", "пароль: ..."
 SAID_PASSWORD = re.compile(r"(?i)(\b(?:password|пароль)\s*(?:\sis|\sэто|:)\s*)[^\s\"',;]{6,}")
+# "password for the db: ...", "пароль - ...", "my password ...": here only letters with digits,
+# since ordinary words follow too ("пароль - минимум восемь знаков")
+SAID_LOOSELY = re.compile(r"(?i)(\b(?:password|пароль)(?:\s+[^\W\d_]{1,15}){0,3}\s*[:=—–-]?\s+)"
+                          r"(?=[^\s\"',;]*\d)(?=[^\s\"',;]*[^\W\d_])[^\s\"',;]{8,}")
 
 
 def redact(text: str) -> str:
     text = URL_PASSWORD.sub(rf"\1{HIDDEN}\2", text)
+    text = URL_TOKEN.sub(rf"\1{HIDDEN}\2", text)
     for pattern in PATTERNS:
         text = pattern.sub(HIDDEN, text)
     for pattern in COMMAND_PASSWORD:
         text = pattern.sub(rf"\1{HIDDEN}", text)
     text = QUOTED_ASSIGNMENT.sub(rf"\1{HIDDEN}", text)
     text = ASSIGNMENT.sub(rf"\1{HIDDEN}", text)
-    return SAID_PASSWORD.sub(rf"\1{HIDDEN}", text)
+    text = SAID_PASSWORD.sub(rf"\1{HIDDEN}", text)
+    return SAID_LOOSELY.sub(rf"\1{HIDDEN}", text)
 
 
 MARGIN = 2000  # characters redacted past a cut, so a secret across the cut is still seen whole

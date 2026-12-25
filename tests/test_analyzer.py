@@ -200,6 +200,24 @@ class AnalyzerTest(unittest.TestCase):
                      "the xai-sdk-python-examples-folder", "run ngrok authtoken TOKEN"):
             self.assertEqual(redact(text), text)
 
+    def test_keys_that_used_to_slip_through_are_hidden(self):
+        body, hexes = "aB3dE5fG7hJ9kL2mN4pQ6rS8tU1vW3xY5z", "0a1b2c3d4e5f6071" * 4
+        starts = ("gldt-", "glrt-", "sntrys_", "ATATT3xFf", "dp.pt.", "HRKU-", "hvs.", "NRAK-",
+                  "PMAK-", "fm2_", "re_aB3dE5fG_", "lsv2_pt_", "AQVN", "y0_Ag", "vk1.a.",
+                  "Authorization: token ", "Cookie: session=", "psql --password ", "ACCESS_KEY=",
+                  "ENCRYPTION_KEY=", "DB_PWD=", "Uid=sa;Pwd=", "sshpass -p ",
+                  "docker login -u me -p ", "password: |\n  ", "мой пароль ", "пароль от базы: ")
+        for text in [start + body for start in starts] + [
+                f"https://{body}@github.com/a/b", f"redis://:{body}@host:6379", "SK" + hexes[:32],
+                f"mongodb://user:p@{body}@host/db", f"aws secret {body}/+Ab12"]:
+            self.assertNotIn(body[-12:], redact(text), text)
+            self.assertNotIn(hexes[20:32], redact(text), text)
+        for text in ("PWD=/home/me/app ls", "http://localhost:8000/@me", "npm i vue@3.4.1",
+                     "пароль - минимум восемь знаков", "пароль длиной 8 символов",
+                     "git checkout " + hexes[:40], "docker run -p 8080:80 x", "x --token-file a",
+                     "aws s3 cp build s3://my-bucket/some/long/path/with/assets/and/more"):
+            self.assertEqual(redact(text), text)
+
     def test_transcript_is_redacted(self):
         session = make_session()
         session.messages[0].text = "my token=abcdef123456"
