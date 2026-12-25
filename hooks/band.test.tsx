@@ -910,7 +910,7 @@ test('the offer and its result speak Russian, with the right word forms', async 
   expect(await ui.find({ type: 'Text', text: /разбирает 5 прошлых сессий/ })).toBeDefined()
   await settle()
   expect((await ui.find({ type: 'Text', text: /разобрал/ }))?.text)
-    .toBe('Projectale разобрал 5 сессий: 1 находка. Напиши /projectale, чтобы их открыть.')
+    .toBe('Projectale разобрал 5 сессий: 1 замечание. Напиши /projectale, чтобы их открыть.')
   await ui.unmount()
 })
 

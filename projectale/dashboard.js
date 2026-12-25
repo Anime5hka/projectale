@@ -341,7 +341,9 @@ if (area && token) {
         clearInterval(clock);
         const yes = await askConsent(select.value, reply, (panel) => show(panel));
         if (yes === null) return failure(text.lost);
-        return yes ? ask() : showWithSetup(start);
+        if (yes) return ask();
+        showWithSetup(start);
+        return start.focus();
       }
       while (reply.status === "working") {
         await new Promise((done) => setTimeout(done, 1500));
@@ -454,7 +456,8 @@ if (area && token) {
       ask();
     });
     panel.append(go);
-    onKey = (key) => key === "Enter" && document.activeElement !== go && go.click();
+    // Enter goes on from anywhere, except on a control that has its own use for it.
+    onKey = (key) => key === "Enter" && !document.activeElement.closest("button, a, select") && go.click();
     go.focus();
   }
 
@@ -504,6 +507,7 @@ const newArea = document.getElementById("new-sessions");
 const seconds = (since) => `${Math.round((Date.now() - since) / 1000)} ${document.documentElement.lang === "ru" ? "с" : "s"}`;
 
 async function review(project, row) {
+  for (const old of row.querySelectorAll(".review-status, .consent")) old.remove(); // of the last try
   for (const button of newArea.querySelectorAll("button")) button.disabled = true;
   const status = element("p", "review-status", null);
   status.setAttribute("role", "status");
@@ -530,7 +534,7 @@ async function review(project, row) {
       const yes = await askConsent(project, started, (panel) => row.append(panel));
       if (yes) return review(project, row);
       for (const button of newArea.querySelectorAll("button")) button.disabled = false;
-      return undefined;
+      return row.querySelector("button").focus();
     }
     if (started.status === "busy") return stop(text.busy);
     if (!started.job) return location.reload();

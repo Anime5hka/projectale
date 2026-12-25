@@ -28,6 +28,9 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0 and v0.10.0 went out as GitHub releases. The othe
 - Keys of about 25 more services (Kaggle, Groq, Vercel, Supabase, Notion and others) are now hidden before anything reaches the model.
 - On a phone, the knowledge graph opens in its middle and shows that it scrolls sideways.
 - Techniques are easier to tap on a phone.
+- Enter on "Explain it more simply" opens the explanation. It used to skip to the next question.
+- When a review fails, trying again clears the old error.
+- `projectale projects` says when there are no sessions yet, and `projectale --version` works.
 
 ## [0.10.0] - 2026-12-23
 

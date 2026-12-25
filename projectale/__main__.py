@@ -20,8 +20,12 @@ from projectale.techniques import load_frameworks, load_techniques
 
 
 def cmd_projects(args):
+    projects = project_list(read_sessions())
+    if not projects:
+        print(ui.failure(t("no_projects")))
+        return
     print(ui.bullet(t("pick_folder")))
-    for project, number in project_list(read_sessions()).items():
+    for project, number in projects.items():
         print(f"  {number:4}  {project}")
 
 
@@ -536,6 +540,8 @@ def cmd_menu(parser: argparse.ArgumentParser):
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="projectale",
                                      description="A coach for building software with AI.")
+    parser.add_argument("--version", action="version",
+                        version=f"projectale {feedback.release_version()}")
     commands = parser.add_subparsers(metavar="command")
 
     p = commands.add_parser("projects", help="list folders that have Claude Code sessions")
@@ -559,7 +565,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--project", default=os.getcwd(), help="project folder (default: current)")
     p.add_argument("--count", type=int, default=3, help="how many questions (default: 3)")
     p.add_argument("--model", default="sonnet", help="Claude model (default: sonnet)")
-    p.add_argument("--open", action="store_true", help="answer in your own words instead of 1/2/3")
+    p.add_argument("--open", action="store_true", help="answer in your own words instead of 1-4")
     p.add_argument("--allow", action="store_true",
                    help="you agreed that Claude reads parts of this project's code")
     p.set_defaults(run=cmd_quiz)

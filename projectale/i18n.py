@@ -47,7 +47,7 @@ STRINGS = {
                         "The dashboard (/projectale in Claude Code) "
                         "shows every folder that has sessions.",
                         "Для {project} ещё нет сессий Claude Code. "
-                        "Сначала поработай в нём с Claude Code.\n"
+                        "Сначала поработай над ним в Claude Code.\n"
                         "Дашборд (/projectale в Claude Code) "
                         "показывает все папки, где есть сессии."),
     "session_of": ("Session {number} of {count}", "Сессия {number} из {count}"),
@@ -238,8 +238,8 @@ STRINGS = {
     "profile_file": ("Questions are made from this. File: {file}",
                      "По этому составляются вопросы. Файл: {file}"),
     "technologies_title": ("Technologies of your projects", "Технологии твоих проектов"),
-    "technologies_how": ("Two sure right answers in a row: harder. A miss: easier.",
-                         "Два уверенных верных ответа подряд: сложнее. Ошибка: легче."),
+    "technologies_how": ("Two right answers in a row without the hint: harder. A miss: easier.",
+                         "Два верных ответа подряд без подсказки: сложнее. Ошибка: легче."),
     "col_technology": ("Technology", "Технология"),
     "col_knows": ("You know", "Знаешь"),
     "col_gaps": ("Gaps", "Пробелы"),
@@ -322,7 +322,7 @@ STRINGS = {
                   " На повторах: верно {right} из {count}."),
     "verdict_good": ("Understood", "Понятно"),
     "verdict_partial": ("Partly", "Частично"),
-    "verdict_guessed": ("Right, not sure", "Верно, но неуверенно"),
+    "verdict_guessed": ("Right, with the hint", "Верно, с подсказкой"),
     "verdict_missed": ("Not yet", "Пока нет"),
     "your_answer_label": ("Your answer", "Твой ответ"),
     "practices_count": ("{count} from the documentation of Anthropic, OpenAI and Google.",

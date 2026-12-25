@@ -53,6 +53,30 @@ class LanguageTest(unittest.TestCase):
             db.close()
         self.assertIn("<p class='subtitle'>1 сессия разобрана, 1 замечание, 1 идея</p>", html)
 
+    def test_enter_after_an_answer_leaves_focused_controls_alone(self):
+        # Enter on "Explain it more simply" went on to the next question instead.
+        script = (Path(__file__).parent.parent / "projectale" / "dashboard.js").read_text("utf-8")
+        enter = next(x for x in script.splitlines() if 'key === "Enter"' in x)
+        self.assertIn('!document.activeElement.closest("button, a, select")', enter)
+
+    def test_projects_says_when_there_are_none(self):
+        from projectale.__main__ import cmd_projects
+        printed = io.StringIO()
+        with mock.patch("projectale.__main__.read_sessions", return_value=[]), \
+                redirect_stdout(printed):
+            cmd_projects(None)  # it printed "Choose a project" over an empty list
+        self.assertIn(i18n.t("no_projects")[:30], printed.getvalue())
+        self.assertNotIn(i18n.t("pick_folder"), printed.getvalue())
+
+    def test_version_can_be_asked(self):
+        from projectale.__main__ import build_parser
+        from projectale.feedback import release_version
+        printed = io.StringIO()
+        with redirect_stdout(printed), self.assertRaises(SystemExit) as stop:
+            build_parser().parse_args(["--version"])
+        self.assertEqual(stop.exception.code, 0)
+        self.assertEqual(printed.getvalue().strip(), f"projectale {release_version()}")
+
     def test_long_lists_show_five_rows_and_keep_the_rest(self):
         with mock.patch.object(i18n, "LANG", "ru"):
             html = rows([str(n) for n in range(12)])
