@@ -4,4 +4,4 @@
 :HL["/projectale/_next/static/media/source_sans_3-s.p.319-552wy8l00.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/projectale/claude-code.png","image"]
 1:[["children",{"s":"__PAGE__","h":160}]]
-0:{"b":"kYZFHBEBPmCCCDkoYZBlI","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"31uVte7oki9s9YDSduYNk","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
