@@ -1,4 +1,4 @@
 :HL["/projectale/_next/static/chunks/2lyusnlvtf63r.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"54n4pdloKq9E_Y80-Acm2","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"7VLD2cTycGvv-W_oeNHtQ","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

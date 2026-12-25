@@ -2,4 +2,4 @@
 :HL["/projectale/_next/static/media/geologica-s.p.1zy8updr652cv.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/projectale/_next/static/media/jetbrains_mono-s.p.2rmhnsrc80fag.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 1:[["children",{"s":"__PAGE__","h":160}]]
-0:{"b":"54n4pdloKq9E_Y80-Acm2","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"7VLD2cTycGvv-W_oeNHtQ","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
