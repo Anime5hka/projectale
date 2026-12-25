@@ -2,7 +2,7 @@
 
 [Русский](privacy.ru.md) · [Documentation](README.md)
 
-Nothing gets sent to us. There's no Projectale server, no account and no analytics. It's a program on your computer, and the AI part goes through your own Claude Code.
+Nothing is sent to us. Projectale has no server, no accounts and no analytics. It is a program on your computer, but that does not mean it works offline: the AI part goes through your own Claude Code.
 
 ## What stays on your computer
 
@@ -13,17 +13,17 @@ Nothing gets sent to us. There's no Projectale server, no account and no analyti
 
 ## What Claude reads
 
-The AI work is done by your Claude Code (`claude -p`), just like any request you send it, so it uses your limits. It only happens in projects you've allowed. In Claude Code, typing `/projectale on` is your yes. In the terminal and the dashboard, Projectale shows you what Claude will read and asks first.
+The AI work is done by your Claude Code (`claude -p`), like any request you send it, so it uses your limits. It happens only in projects you have allowed. In Claude Code, typing `/projectale on` is your yes. In the terminal and the dashboard, Projectale shows you what Claude will read and asks first.
 
 - **Session review** (`/projectale analyze`): a shortened copy of the session.
-- **Your profile**, `~/.projectale/profile.json`: your level in each technology, the concepts you know and your gaps. Projectale writes it on your computer from your answers, no model involved. You can open it, change it or delete it.
-- **Questions about technologies** (about four in five): the profile's part about those technologies, a few of your recent prompts (so the question is in your language), names of concepts you've been asked about and earlier questions. Your code isn't sent. Projectale finds the technologies on your computer, from imports and dependency lists.
+- **Your profile**, `~/.projectale/profile.json`: your level in each technology, the concepts you know and your gaps. Projectale writes it on your computer from your answers, without a model. You can open it, change it or delete it.
+- **Questions about technologies** (about four in five): the profile's part about those technologies, a few of your recent prompts (so the question is in your language), names of concepts you have been asked about and earlier questions. **Your code is not sent.** Projectale finds the technologies on your computer, from imports and dependency lists.
 - **Questions about how your project is built** (about one in five) and questions you answer in your own words (`quiz --open`): part of one code file the AI edited, which of those files use each other, function names from up to 3 connected files, a few of your recent prompts, earlier questions and your answer if you typed one.
-- Before that, common kinds of keys, passwords and email addresses are masked, and files with `secret`, `credential`, `.env` or `id_rsa` in their path are never asked about, nor files over 2 MB. It's pattern matching, though, so it can miss things.
+- Before that, common kinds of keys, passwords and email addresses are masked, and files with `secret`, `credential`, `.env` or `id_rsa` in their path are never asked about, nor files over 2 MB. This is pattern matching, so it can miss an unusual key.
 
 ## Feedback
 
-`feedback` and the link at the bottom of the dashboard just open a GitHub issue page with the text filled in (your ratings and comments, the version and your system, never session text). Nothing leaves until you press Submit there yourself, and keep in mind that the issue is public.
+`feedback` and the link at the bottom of the dashboard open a GitHub issue page with the text filled in (your ratings and comments, the version and your system, never session text). Nothing leaves until you press Submit there. The issue is public.
 
 ## Uninstall
 

@@ -4,17 +4,26 @@
 
 ![A Projectale question above the prompt in Claude Code](assets/claude-code.png)
 
-Nothing's sent anywhere until you type `/projectale on` in a project. `/projectale off` stops the questions in that project, and `/plugin disable projectale@projectale` turns Projectale off everywhere.
+Type `/projectale on` in a project to start. Until then nothing is sent anywhere. `/projectale off` stops the questions in that project, and `/plugin disable projectale@projectale` turns Projectale off everywhere.
 
-To answer, press `1`, `2` or `3` in an **empty** prompt, without Enter. (With Enter the digit goes to Claude as a message, which isn't what you want.) Press `4` if you don't know, `5` first if you're guessing, and `0` to close. If you get it wrong, you'll see how it actually works, with lines from your own code.
+Every question has four choices: three answers and **Don't know**. Press the key in an **empty** prompt, **without Enter**: with Enter the digit goes to Claude as a message.
 
-Closed a question with `0` before answering? It comes back once, in place of the next one, so no limits go on a new question. The exception is when you've since changed the code it was about and the question no longer holds.
+| Key | Before you answer | After a miss | When the answer is shown |
+|---|---|---|---|
+| `1` `2` `3` | Pick an answer | Try again; the answer you picked is off | `1`: **Explain it more simply** |
+| `4` | **Don't know** | **Show the answer** | |
+| `5` | Mark a guess, then pick | | |
+| `0` | Close | Close | Close |
 
-A question shows up when you send Claude a message and it has already edited code in this folder, so a brand-new empty folder won't get one yet. After that it's at most one every 20 minutes.
+After a miss you see a hint first, not the answer. The answer explains how the thing works, sometimes with lines from your own code. [Questions and levels](questions.md) has the details.
 
-In a project where you haven't picked yet, "ask questions…?" sits above the prompt. Answer `/projectale on` or `/projectale off` and it's gone for good, or press `0` to hide it for this session.
+A question closed with `0` before any answer comes back once, in place of the next one, so no limits go on a new question. It does not come back if you have changed the code it was about and the question no longer holds.
 
-The plugin and the dashboard speak English or Russian, whichever you write to Claude in. Set `PROJECTALE_LANG=en` or `ru` if you'd rather choose yourself.
+A question appears when you send Claude a message and it has already edited code in this folder. A new, empty folder gets none yet. After that there is at most one every 20 minutes.
+
+In a project where you have not chosen yet, "ask questions…?" sits above the prompt. `/projectale on` or `/projectale off` removes it for good, and `0` hides it for this session.
+
+The plugin and the dashboard speak English or Russian, whichever you write to Claude in. Set `PROJECTALE_LANG=en` or `ru` to choose yourself.
 
 ## Commands
 
@@ -22,16 +31,16 @@ The plugin and the dashboard speak English or Russian, whichever you write to Cl
 |---|---|
 | `/projectale` | Starts the dashboard for this project and shows its address. It stops when the Claude Code session ends. |
 | `/projectale on` / `off` | Turns questions on or off for this project. |
-| `/projectale plan on` / `off` | Claude first writes how it understood you: the goal, what it'll do, what it's assuming and how it'll check. For a big task it waits for your yes. More below. |
-| `/projectale analyze` | Reviews the latest session here that has your own messages in it. It can take a few minutes and uses your limits, and the report shows up in the dashboard too. |
+| `/projectale plan on` / `off` | Claude first writes how it understood you: the goal, what it will do, what it assumes and how it will check. For a big task it waits for your yes. More below. |
+| `/projectale analyze` | Reviews the latest session here that has your own messages in it. It takes a few minutes and uses your limits. The report also appears in the dashboard. |
 
-Where questions are on, a new session that follows one with real work offers `/projectale analyze`. It never runs a review on its own.
+Where questions are on, a new session that follows one with real work offers `/projectale analyze`. A review never starts on its own.
 
-Turning Projectale on in a project you've already worked in? Right after `/projectale on` it offers to review your last few sessions there (up to five), so the dashboard has something to show on day one. Press `1` in an empty prompt to start, or `0` and it won't ask again in that project. The review runs in the background, takes a few minutes and uses your limits, and when it's done a line above the prompt says how many findings there are. Sessions that were already reviewed aren't sent again, and the session you're in right now isn't part of it.
+In a project that already has sessions, `/projectale on` offers to review the last few of them (up to five), so the dashboard has findings on the first day. Press `1` in an empty prompt to start, or `0` to decline; it does not ask again in that project. The review runs in the background, takes a few minutes and uses your limits. A line above the prompt then says how many findings there are. Sessions that were already reviewed are not sent again, and the current session is left out.
 
-If you don't have Python 3.10 or later, the commands tell you where to get it.
+Without Python 3.10 or later, the commands tell you where to get it.
 
-Still have the old `projectale-quiz` mod? Remove it with `/plugin uninstall projectale-quiz@projectale`, install Projectale, and type `/projectale on` again in your projects.
+The old `projectale-quiz` mod has to go first: remove it with `/plugin uninstall projectale-quiz@projectale`, install Projectale, and type `/projectale on` again in your projects.
 
 ## How Claude understood you
 
@@ -39,20 +48,20 @@ With `/projectale plan on`, any message with a task gets a short block before th
 
 ![Claude says how it understood a task before starting it](assets/plan.png)
 
-On a large task (several files or steps), or one where a wrong assumption would change the result, Claude stops after the block and asks. Say yes or correct it, the same way you'd answer a plan. A small, clear task just goes ahead right after the block. Short replies like "yes" or "go on", and plain questions, don't get a block at all.
+On a large task (several files or steps), or one where a wrong assumption would change the result, Claude stops after the block and asks. Say yes or correct it, as you would with a plan. A small, clear task continues right after the block. Short replies like "yes" or "go on", and plain questions, get no block.
 
-The "I'm assuming" line is the useful one. It shows what your message left out, and that's usually what the session review would point at later. Here you see it while it's still cheap to fix.
+The "I'm assuming" line is the useful one. It shows what your message left out, which is usually what a session review would point at later. Here you see it while it is still cheap to fix.
 
-There's no extra model call behind this. Projectale adds a short note to your message and Claude writes the block in its own reply, and it works without `/projectale on`.
+This takes no extra model call. Projectale adds a short note to your message, and Claude writes the block in its own reply. It works without `/projectale on`.
 
-The **Progress** page counts those "I'm assuming" lines and shows what your tasks most often leave out: what must stay untouched, the format, how much to do, how to check, or what to do with empty or wrong data. Each one links to the practice that covers it. Answers like "nothing, it's all said" are skipped. It's plain word matching on your computer, again with no model call.
+The **Progress** page counts those "I'm assuming" lines and shows what your tasks most often leave out: what must stay untouched, the format, how much to do, how to check, or what to do with empty or wrong data. Each one links to the practice that covers it. Answers like "nothing, it's all said" are skipped. The counting is plain word matching on your computer, without a model, so it can miss an unusual wording.
 
 ## The dashboard
 
-Type `/projectale` and open the address it gives you. Only your computer can reach it.
+Type `/projectale` and open the address it shows. Only your computer can reach it.
 
-1. **Progress.** Press **Review** for new sessions. Each finding shows what you wrote, what was missing and a better prompt you can copy. With plan mode on, you'll also see what you usually leave unsaid.
-2. **Questions.** Three short questions at a time. If you're guessing, press **Not sure, guessing** (or G), because a right guess still comes back later. At the end you get a short summary of the round.
-3. **Knowledge.** What you know well, what you're still learning, and the answers you were sure of but got wrong.
+1. **Progress.** Press **Review** for new sessions. Each finding shows what you wrote, what was missing and a better prompt to copy. With plan mode on, the page also shows what you usually leave unsaid.
+2. **Questions.** Three questions at a time, with the same four choices, hint and second try. Keys `1` to `4` answer, and G marks a guess. The round ends with a short summary.
+3. **Knowledge.** What you know well, what you are still learning, and the answers you were sure of but got wrong.
 
 ![The Progress page with sample data](assets/dashboard.png)

@@ -2,7 +2,7 @@
 
 [English](terminal.md) · [Документация](README.ru.md)
 
-Если плагин не нужен, ставь через pip:
+Чтобы пользоваться Projectale без плагина, поставь его через pip:
 
 ```
 python -m pip install --upgrade https://github.com/Anime5hka/projectale/archive/main.zip
@@ -20,6 +20,8 @@ python -m projectale feedback     # открыть заполненный issue 
 python -m projectale menu         # всё это в виде меню
 python -m projectale projects     # папки, где есть сессии
 ```
+
+В `quiz` введи `1`, `2` или `3`, чтобы ответить, `2п`, чтобы ответить 2 наугад, `?`, если не знаешь, и `q`, чтобы выйти. После ошибки приходит подсказка и вторая попытка, а потом `п` объясняет ответ проще.
 
 Интерфейс говорит на языке системы, русском или английском. Чтобы выбрать вручную, задай `PROJECTALE_LANG=ru` или `en`.
 

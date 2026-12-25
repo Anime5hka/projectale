@@ -3,7 +3,7 @@
 [Русский](README.ru.md)
 
 - [Inside Claude Code](claude-code.md): the questions above the prompt, keys, `/projectale` commands, how Claude understood you.
-- [Questions and levels](questions.md): what is asked, when a question comes back, what "known well" means.
+- [Questions and levels](questions.md): the four choices, hints, when a question comes back, what "known well" means.
 - [Your data](privacy.md): what stays where, what Claude reads, how secrets are hidden.
 - [Terminal commands](terminal.md): installing with pip and using Projectale without the plugin.
 - [Development](development.md): tests and a map of the code.
@@ -13,7 +13,7 @@
 
 ## How it fits together
 
-Projectale itself runs on your computer. Whatever reaches the model goes through your own Claude Code, masked first and only from projects you allowed.
+Projectale runs on your computer. What reaches the model goes through your own Claude Code, with secrets masked first and only from projects you allowed.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/architecture-dark.svg">

@@ -2,7 +2,7 @@
 
 [Русский](development.ru.md) · [Documentation](README.md)
 
-If you want the big picture first, there's a diagram of [how the parts fit together](README.md#how-it-fits-together), and [AGENTS.md](../AGENTS.md) has the data flow and a table of the key files.
+For the big picture, see the diagram of [how the parts fit together](README.md#how-it-fits-together). [AGENTS.md](../AGENTS.md) has the data flow and a table of the key files.
 
 Run the tests:
 
@@ -11,7 +11,7 @@ python -m unittest discover -s tests -v
 claude plugin test .
 ```
 
-Ruff and pre-commit are dev-only tools, the program never imports them. This installs them and turns on the checks for every commit:
+Ruff and pre-commit are development tools; the program never imports them. This installs them and turns on the checks for every commit:
 
 ```
 pip install -e ".[dev]"
@@ -19,9 +19,9 @@ pre-commit install
 pre-commit run --all-files   # or just: ruff check .
 ```
 
-The hooks run `ruff check --fix`, the usual file checks (whitespace, JSON/YAML/TOML, large files) and detect-secrets. Please skip `ruff format`, since the code keeps its own style.
+The hooks run `ruff check --fix`, the usual file checks (whitespace, JSON/YAML/TOML, large files) and detect-secrets. Do not run `ruff format`: the code keeps its own style.
 
-There's no CI on GitHub, the checks run on your machine. Before pushing, run `sh scripts/check.sh`: it takes the last commit and runs ruff, the plugin tests and, if you have Docker, the unit tests on Python 3.10 and 3.13. To have it run on every push:
+There is no CI on GitHub; the checks run on your machine. Before pushing, run `sh scripts/check.sh`: it takes the last commit and runs ruff, the plugin tests and, if you have Docker, the unit tests on Python 3.10 and 3.13. To have it run on every push:
 
 ```bash
 ln -s ../../scripts/check.sh .git/hooks/pre-push

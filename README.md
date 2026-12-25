@@ -23,16 +23,17 @@
   <a href="README.ru.md">Русский</a>
 </p>
 
-Projectale is a Claude Code plugin that teaches you from your own work. It asks short questions about the code the AI just wrote and shows where your prompts could be better.
+Projectale is a Claude Code plugin that teaches you from your own work. It asks short questions about the technologies in the code the AI just wrote, and it shows where your prompts left the AI guessing.
 
 ![A Projectale question above the prompt in Claude Code](docs/assets/claude-code.png)
 
 ## How it works
 
-- **Ask.** A short question shows up while Claude works. Press 1, 2 or 3.
-- **Review.** `/projectale analyze` finds weak prompts in a session and shows a better way to ask.
-- **Plan.** With `/projectale plan on`, Claude first tells you how it understood the task.
-- **Repeat.** Missed questions come back later, timed by [FSRS](https://github.com/open-spaced-repetition), the algorithm built into Anki.
+- **Ask.** A question appears while Claude works. It has four choices: three answers and "Don't know".
+- **Hint.** After a miss you get a hint and a second try before the answer. If the answer is unclear, ask for a simpler explanation.
+- **Review.** `/projectale analyze` finds weak prompts in a session and shows a clearer way to ask.
+- **Plan.** With `/projectale plan on`, Claude first writes how it understood the task.
+- **Repeat.** Missed questions come back later, on the day picked by [FSRS](https://github.com/open-spaced-repetition), the algorithm built into Anki.
 
 Reviews rely on [84 practices](projectale/techniques.json) from the Anthropic, OpenAI and Google docs, each with a link to its source.
 
@@ -46,13 +47,13 @@ Reviews rely on [84 practices](projectale/techniques.json) from the Anthropic, O
 /plugin install projectale --marketplace Anime5hka/projectale
 ```
 
-Restart Claude Code and type `/projectale on` in a project. You'll need Claude Code 2.1.335+ and Python 3.10+. Or tell your agent to install it by following [SKILL.md](SKILL.md).
+Restart Claude Code and type `/projectale on` in a project. It needs Claude Code 2.1.335+ and Python 3.10+. Your agent can also install it by following [SKILL.md](SKILL.md).
 
-To update, run `claude plugin update projectale@projectale` and restart. There are also [terminal commands](docs/terminal.md) if you don't want the plugin.
+To update, run `claude plugin update projectale@projectale` and restart. Without the plugin, use the [terminal commands](docs/terminal.md).
 
 ## Your data
 
-Nothing gets sent to us. Your own Claude Code does the AI part, on your limits and only in projects you've allowed. Everything is stored in `~/.projectale/`. [What Claude reads](docs/privacy.md)
+Nothing is sent to us. Your own Claude Code does the AI part, on your limits and only in projects you have allowed. Everything is stored in `~/.projectale/`. [What Claude reads](docs/privacy.md)
 
 ## More
 
