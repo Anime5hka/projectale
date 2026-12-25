@@ -87,6 +87,17 @@ function element(tag, className, content) {
   return node;
 }
 
+// "Reviewing 1 of 3… 12 s". A screen reader hears the words when they change, not every second.
+function showWait(status, words, since) {
+  if (!status.firstChild || status.firstChild.textContent !== `${words}… `) {
+    const count = element("span", "", null);
+    count.setAttribute("aria-hidden", "true");
+    status.replaceChildren(`${words}… `, count);
+  }
+  const unit = document.documentElement.lang === "ru" ? "с" : "s";
+  status.lastChild.textContent = `${Math.round((Date.now() - since) / 1000)} ${unit}`;
+}
+
 // Enter held a moment too long would answer a question and at once leave its explanation.
 document.addEventListener("keydown", (event) => {
   if (event.repeat && event.key === "Enter" && event.target.closest("button")) event.preventDefault();
@@ -326,14 +337,12 @@ if (area && token) {
 
   async function ask() {
     const waiting = element("section", "panel quiz-card", null);
-    const status = element("p", "muted", text.making + "…");
+    const status = element("p", "muted", null);
     waiting.append(status);
     show(waiting);
     const begun = Date.now();
-    const clock = setInterval(() => {
-      const seconds = Math.round((Date.now() - begun) / 1000);
-      status.textContent = `${text.making}… ${seconds} ${document.documentElement.lang === "ru" ? "с" : "s"}`;
-    }, 1000);
+    showWait(status, text.making, begun);
+    const clock = setInterval(() => showWait(status, text.making, begun), 1000);
     const left = TOTAL - number;
     try {
       let reply = await post("/quiz/next", { project: select.value, left });
@@ -505,7 +514,6 @@ if (area && token) {
 
 // New sessions on the progress page: review them without going back to the terminal.
 const newArea = document.getElementById("new-sessions");
-const seconds = (since) => `${Math.round((Date.now() - since) / 1000)} ${document.documentElement.lang === "ru" ? "с" : "s"}`;
 
 async function review(project, row) {
   for (const old of row.querySelectorAll(".review-status, .consent")) old.remove(); // of the last try
@@ -516,9 +524,9 @@ async function review(project, row) {
   const begun = Date.now();
   let progress = { done: 0, total: 0, current: "" };
   const draw = () => {
-    status.textContent = progress.total
-      ? `${text.reviewing(Math.min(progress.done + 1, progress.total), progress.total, progress.current)}… ${seconds(begun)}`
-      : `… ${seconds(begun)}`;
+    showWait(status, progress.total
+      ? text.reviewing(Math.min(progress.done + 1, progress.total), progress.total, progress.current)
+      : "", begun);
   };
   const clock = setInterval(draw, 1000);
   const stop = (message) => {
