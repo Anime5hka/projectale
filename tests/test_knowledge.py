@@ -186,6 +186,21 @@ class KnowledgePageTest(unittest.TestCase):
         for hub, label, concept in zip(hubs, labels, concepts):
             self.assertEqual(label < hub, concept > hub)
 
+    def test_dots_of_a_full_circle_do_not_cover_the_area_name(self):
+        for area in ("A very long name of an area", "Python"):
+            for n in range(9):
+                answer(self.db, "/p", "a.py", f"{area} {n}", area, "good", 1 + n)
+        page = knowledge_page(self.db)
+        dots = [(float(x), float(y)) for x, y in re.findall(
+            r"class='node \w+' cx='([^']+)' cy='([^']+)' r='1", page)]
+        names = re.findall(r"class='hub-label' x='([^']+)' y='([^']+)' text-anchor='middle'>"
+                           r"([^<]+)<", page)
+        self.assertEqual(len(names), 2)
+        for x, y, name in names:
+            half = len(name) * 8.5 / 2 + 10  # half of the name and a dot's radius
+            for dot_x, dot_y in dots:
+                self.assertFalse(abs(dot_x - float(x)) < half and -22 < dot_y - float(y) < 10, name)
+
     def test_names_from_the_model_are_escaped(self):
         answer(self.db, "/p", "<b>.py", "<script>alert(1)</script>", "<i>x</i>' onmouseover='y",
                "missed", 1)

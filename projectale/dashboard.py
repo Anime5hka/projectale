@@ -431,15 +431,18 @@ def knowledge_graph(items: list) -> str:
         hx, hy = hubs[area]
         lines += [f"<line class='to-area' x1='{hx:.1f}' y1='{hy:.1f}'"
                   f" x2='{c.x:.1f}' y2='{c.y:.1f}'/>" for c in group]
-        # The name goes toward the middle of the graph: the concepts fan out the other way.
+        # The name goes toward the middle of the graph: the concepts fan out the other way. In a
+        # full circle there is no free side, so it stands under the hub, short enough to fit inside.
+        full = len(group) > knowledge.FAN
         size = math.hypot(hx, hy)
-        ux, uy = (-hx / size, -hy / size) if size else (0.0, 1.0)
+        ux, uy = (-hx / size, -hy / size) if size and not full else (0.0, 1.0)
+        name = escape(short(i18n.area(area), 16 if full else 22)) if area else t("area_other")
         anchor = "start" if ux > 0.3 else "end" if ux < -0.3 else "middle"
         hub_marks.append(f"<circle class='hub' cx='{hx:.1f}' cy='{hy:.1f}' r='14'/>"
                          f"<text class='hub-label' x='{hx + ux * 22:.1f}'"
                          f" y='{hy + uy * 26 + 5:.1f}'"
                          f" text-anchor='{anchor}'>"
-                         f"{escape(short(i18n.area(area))) if area else t('area_other')}</text>")
+                         f"{name}</text>")
     nodes = []
     xs = [c.x for c in items] + [x for x, _ in hubs.values()]
     ys = [c.y for c in items] + [y for _, y in hubs.values()]

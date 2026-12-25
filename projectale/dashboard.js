@@ -393,6 +393,7 @@ if (area && token) {
       words.dir = "auto";
       words.setAttribute("role", "status");
       list.before(words);
+      panel.querySelector(".keys").textContent = text.keys(buttons.length, false);
       const focused = document.activeElement === more;
       more.remove();
       if (focused) buttons[0].focus();

@@ -30,6 +30,8 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0 and v0.10.0 went out as GitHub releases. The othe
 - Techniques are easier to tap on a phone.
 - Enter on "Explain it more simply" opens the explanation. It used to skip to the next question.
 - When a review fails, trying again clears the old error.
+- A long file or function name no longer makes the page wider than the screen.
+- On the knowledge graph, dots no longer cover the name of an area with many concepts.
 - `projectale projects` says when there are no sessions yet, and `projectale --version` works.
 
 ## [0.10.0] - 2026-12-23

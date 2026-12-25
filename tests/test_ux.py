@@ -59,6 +59,11 @@ class LanguageTest(unittest.TestCase):
         enter = next(x for x in script.splitlines() if 'key === "Enter"' in x)
         self.assertIn('!document.activeElement.closest("button, a, select")', enter)
 
+    def test_a_long_word_does_not_widen_the_page(self):
+        css = (Path(__file__).parent.parent / "projectale" / "dashboard.css").read_text("utf-8")
+        body = next(x for x in css.splitlines() if x.startswith("body {"))
+        self.assertIn("overflow-wrap: break-word", body)
+
     def test_projects_says_when_there_are_none(self):
         from projectale.__main__ import cmd_projects
         printed = io.StringIO()
