@@ -823,6 +823,19 @@ class DamagedDatabaseTest(unittest.TestCase):
                 self.assertIn(str(damaged), said.getvalue())
                 self.assertEqual(said.getvalue().count("\n"), 1)
 
+    def test_a_damaged_database_is_not_left_open(self):
+        import sqlite3
+        opened, connect = [], sqlite3.connect
+        with tempfile.TemporaryDirectory() as tmp:
+            damaged = Path(tmp) / "projectale.db"
+            damaged.write_text("not a database, " * 10, encoding="utf-8")
+            with mock.patch("projectale.storage.sqlite3.connect", side_effect=lambda *a: (
+                    opened.append(connect(*a)) or opened[-1])), \
+                    self.assertRaises(sqlite3.DatabaseError):
+                Storage(damaged)
+        with self.assertRaises(sqlite3.ProgrammingError):  # closed
+            opened[0].execute("SELECT 1")
+
 
 class OpenQuizTest(unittest.TestCase):
     def test_an_open_answer_saves_its_concept(self):

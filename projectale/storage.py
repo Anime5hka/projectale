@@ -165,8 +165,12 @@ class Storage:
         _private(db_path)
         self.path = db_path
         self.conn = sqlite3.connect(db_path)
-        self.conn.executescript(SCHEMA)
-        self._move_merged_techniques()
+        try:
+            self.conn.executescript(SCHEMA)
+            self._move_merged_techniques()
+        except BaseException:
+            self.conn.close()  # Windows does not let an open file be renamed, as we advise to
+            raise
 
     def _move_merged_techniques(self):
         """Findings of a technique that was folded into another one now name that one.
