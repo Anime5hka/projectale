@@ -9,7 +9,7 @@ Projectale is an early version of a Claude Code plugin that teaches the user fro
 
 The docs are the source of truth. If a command here disagrees with them, follow the docs.
 
-[README.md](README.md), [INSTALL.md](INSTALL.md), [docs/claude-code.md](docs/claude-code.md), [docs/terminal.md](docs/terminal.md), [docs/privacy.md](docs/privacy.md).
+[README.md](README.md), [docs/claude-code.md](docs/claude-code.md), [docs/terminal.md](docs/terminal.md), [docs/privacy.md](docs/privacy.md).
 
 ## When to use
 

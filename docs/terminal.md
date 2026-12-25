@@ -8,7 +8,7 @@ To use Projectale without the plugin, install it with pip:
 python -m pip install --upgrade https://github.com/Anime5hka/projectale/archive/main.zip
 ```
 
-Or paste this into Claude Code, and it installs Projectale itself: *Install Projectale. Read https://raw.githubusercontent.com/Anime5hka/projectale/main/INSTALL.md and follow it.*
+Or paste this into Claude Code, and it installs Projectale itself: *Install Projectale. Read https://raw.githubusercontent.com/Anime5hka/projectale/main/SKILL.md and follow it.*
 
 Run `python -m projectale` in your project folder to open the dashboard. Ctrl+C stops it.
 

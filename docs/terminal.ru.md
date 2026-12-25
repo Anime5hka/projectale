@@ -8,7 +8,7 @@
 python -m pip install --upgrade https://github.com/Anime5hka/projectale/archive/main.zip
 ```
 
-Или вставь это в Claude Code, и он установит сам: *Установи Projectale. Прочитай https://raw.githubusercontent.com/Anime5hka/projectale/main/INSTALL.md и выполни.*
+Или вставь это в Claude Code, и он установит сам: *Установи Projectale. Прочитай https://raw.githubusercontent.com/Anime5hka/projectale/main/SKILL.md и выполни.*
 
 Запусти `python -m projectale` в папке проекта, и откроется дашборд (Ctrl+C его останавливает).
 

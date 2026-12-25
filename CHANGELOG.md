@@ -2,9 +2,9 @@
 
 Notable changes to Projectale, newest first. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Projectale is still an early version.
 
-v0.4.0, v0.7.0, v0.8.0, v0.9.0 and v0.10.0 went out as GitHub releases. The other versions are dated by their commits.
+v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0 and v0.11.0 went out as GitHub releases. The other versions are dated by their commits.
 
-## [Unreleased]
+## [0.11.0] - 2026-12-25
 
 ### Added
 
@@ -21,6 +21,11 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0 and v0.10.0 went out as GitHub releases. The othe
 - Far fewer words in the README and on the dashboard pages. The docs are rewritten to say what happens and where the limits are, and they now list every key.
 - Questions about technologies now start from a concrete situation or a line of code, often one where you answer for the result, like a customer who paid twice. Explanations also say what the thing affects. About one in four medium and hard ones is asked the way an interviewer would. Wrong answers are written to sound as good as the right one.
 - `profile.json` now holds what you know and your gaps in each technology, filled only by your answers. New questions go back to the gaps. The style, the goal and the first guess at your levels are gone, so your prompts are no longer read for the profile. Your levels are kept, and the lists are filled from earlier answers.
+
+### Removed
+
+- INSTALL.md, which repeated SKILL.md. Agents install Projectale by following SKILL.md.
+- CITATION.cff, the code of conduct and the project's internal plan.
 
 ### Fixed
 
@@ -179,6 +184,7 @@ Released on GitHub as a pre-release.
 - A local dashboard, a terminal menu, short exercises and a way to rate each finding.
 - Secrets are masked before anything goes to the model.
 
+[0.11.0]: https://github.com/Anime5hka/projectale/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Anime5hka/projectale/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Anime5hka/projectale/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Anime5hka/projectale/compare/v0.7.0...v0.8.0
