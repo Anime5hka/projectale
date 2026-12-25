@@ -76,6 +76,35 @@ test('nothing runs before the person allows the project', async ($, on) => {
   await ui.unmount()
 })
 
+test('a message nobody typed starts no question and keeps the language', async ($, on) => {
+  const ran: string[] = []
+  const stored: Record<string, unknown> = { 'allow:/p': true, lang: 'ru' }
+  const clock = mock.clock(on)
+  on('session.cwd', () => ({ value: '/p' }))
+  on('session.id', () => ({ value: 'now' }))
+  on('env.get', () => ({ value: '/home/me' }))
+  // asked long ago: the mock clock starts at 0
+  on('store.get', (_, e) => ({ value: (stored[e.key] ?? -1e12) as never }))
+  on('store.set', (_, e) => {
+    stored[e.key] = e.value
+    return { value: undefined }
+  })
+  on('process.run', (_, e) => {
+    ran.push(e.argv.join(' '))
+    return { value: { exitCode: 0, stdout: JSON.stringify(QUESTION), stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+  })
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+
+  await $.prompt.submit({ text: 'The background task has finished with no errors', wait: false, origin: { kind: 'task-notification' } })
+  await clock.advance(5)
+  expect(ran.length).toBe(0)
+  expect(stored.lang).toBe('ru')
+  await $.prompt.submit({ text: 'please build the page for me now', wait: false, origin: { kind: 'composer' } })
+  await clock.advance(5)
+  expect(ran.length).toBeGreaterThan(0)
+  expect(stored.lang).toBe('en')
+})
+
 test('a failure the person must fix is shown; other failures stay quiet', async ($, on) => {
   const clock = mock.clock(on)
   let exitCode = 3

@@ -112,6 +112,11 @@ const NEEDS_ACTION = 3
 const NO_MATERIAL = 4
 class NoMaterial extends Error {}
 
+// Messages nobody typed. They must not clear an answer the person has not read yet, spend limits on
+// a question while the person is away, or change the language.
+const NOT_THE_PERSON: readonly string[] = ['task-notification', 'scheduled-trigger', 'peer', 'peer-send-message',
+  'projects-relay', 'channel', 'coordinator', 'observer', 'observer-activity', 'auto-continuation', 'plugin']
+
 // "How I understood you": seen before the work starts, so a gap in the prompt shows while it is
 // cheap to fix. Claude writes it in its own reply, so it is that Claude's understanding, not another
 // model's guess, and costs no extra call. Only the person's own messages with a task in them.
@@ -493,7 +498,7 @@ export const register: Register = on => {
     const plan = !e.command && PLAN_FROM.includes(e.origin.kind) && isTask(e.text)
       && (await $.store.get(`plan:${await $.session.cwd()}`)) === true
     const result = await next(plan ? { ...e, context: [...(e.context ?? []), PLAN_NOTE] } : e)
-    if (e.command) return result
+    if (e.command || NOT_THE_PERSON.includes(e.origin.kind)) return result
     // The result of the first-day review has been read by now.
     await update($, firstDay, current => (current?.status === 'done' ? null : current))
     // The plugin speaks the language the person writes in. Any Russian is enough; English needs a
