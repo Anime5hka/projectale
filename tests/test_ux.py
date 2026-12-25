@@ -241,7 +241,7 @@ class RatingTest(unittest.TestCase):
                               [Finding("verification", 0, "p", "give-a-check", "a", "b")]))
         db.close()
         self.server = make_server(self.path, 0)
-        self.thread = threading.Thread(target=self.server.serve_forever)
+        self.thread = threading.Thread(target=self.server.serve_forever, args=(0.02,))
         self.thread.start()
         self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
 
@@ -345,7 +345,7 @@ class BrowserQuizTest(unittest.TestCase):
         self.db_path = base / "test.db"
         self.server = make_server(self.db_path, 0, project=str(self.root),
                                   sessions=lambda: [session], ask=ask)
-        self.thread = threading.Thread(target=self.server.serve_forever)
+        self.thread = threading.Thread(target=self.server.serve_forever, args=(0.02,))
         self.thread.start()
         self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
         page = urlopen(self.base + "/quiz").read().decode()
@@ -505,7 +505,7 @@ class BrowserAnalysisTest(unittest.TestCase):
 
         self.db_path = base / "test.db"
         self.server = make_server(self.db_path, 0, sessions=lambda: [self.session], ask=ask)
-        self.thread = threading.Thread(target=self.server.serve_forever)
+        self.thread = threading.Thread(target=self.server.serve_forever, args=(0.02,))
         self.thread.start()
         self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
         page = urlopen(self.base + "/").read().decode()

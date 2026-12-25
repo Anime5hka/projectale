@@ -68,7 +68,8 @@ COMMAND_PASSWORD = [re.compile(r"((?:\s-u|--user)\s+[^\s:]+:)\S+"),
                                r"[^\s\"']{12,}")]
 # The name of a secret, then what separates it from its value: PASSWORD=, "api_key": , 'pass' => ,
 # define('DB_PASSWORD', ...
-KEY = (r"""(?i)([A-Z0-9_\-]{0,40}(?:password|passwd|(?<![a-z])pass(?![a-z])|secret|token"""
+# It starts at the word itself: trying every letter before it as a start made this the slowest part.
+KEY = (r"""(?i)((?:password|passwd|(?<![a-z])pass(?![a-z])|secret|token"""
        r"""|(?:api|access|account|auth|encryption|signing|master|private)[_\-]?key|credential"""
        # not the shell's own PWD=/a/folder
        r"""|(?<![a-z])pwd(?=["']?\s*[:=]\s*["']?[^/~$\s"']))"""
