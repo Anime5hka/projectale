@@ -340,14 +340,15 @@ def find_links(files: list[Path]) -> dict[Path, list[Path]]:
 def pick_file(files: list[Path], used: set[str], root: Path, links: dict | None = None) -> Path:
     """One of the 10 most recent files, preferring fresh ones. Connected files come up more
     often."""
+    # A nearly empty file has nothing to ask about, even when all the others were asked about.
+    files = [f for f in files if f.stat().st_size >= 200] or files
     fresh = [f for f in files if f.relative_to(root).as_posix() not in used]
-    # Tests and nearly empty files say little about how the program is built.
-    def is_minor(f):
-        return (f.name.startswith("test_") or ".test." in f.name or ".spec." in f.name
-                or f.stat().st_size < 200)
+    # Tests say little about how the program is built.
+    def is_test(f):
+        return f.name.startswith("test_") or ".test." in f.name or ".spec." in f.name
 
     candidates = fresh or files
-    pool = ([f for f in candidates if not is_minor(f)] or candidates)[:10]
+    pool = ([f for f in candidates if not is_test(f)] or candidates)[:10]
     links = links or {}
     weights = [1 + len(links.get(f, [])) + sum(f in v for v in links.values()) for f in pool]
     return random.choices(pool, weights)[0]

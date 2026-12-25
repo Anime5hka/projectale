@@ -214,6 +214,12 @@ class ExercisesTest(unittest.TestCase):
         self.assertEqual(pick_file([a, b], {"a.py"}, self.root), b)
         self.assertEqual(pick_file([a], {"a.py"}, self.root), a)
 
+    def test_a_nearly_empty_file_is_asked_about_only_when_there_is_no_other(self):
+        real = self.write(self.root / "a.py", "y = 2\n" * 50)
+        empty = self.write(self.root / "__init__.py", "")
+        self.assertEqual({pick_file([empty, real], {"a.py"}, self.root) for _ in range(20)}, {real})
+        self.assertEqual(pick_file([empty], set(), self.root), empty)
+
     def test_code_is_redacted_and_limited(self):
         path = self.write(self.root / "a.py", "TOKEN = 'abcdef123456'\n" + "y = 2\n" * 10)
         self.assertNotIn("abcdef123456", read_code(path))
