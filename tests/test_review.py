@@ -66,10 +66,22 @@ class ReviewTest(unittest.TestCase):
 
     def test_says_whether_the_question_comes_back(self):
         self.assertTrue(review.record(self.db, self.root, CARD, 1, START))
-        self.assertFalse(review.record(self.db, self.root, CARD, 0, START))  # right: done
+        self.assertTrue(review.record(self.db, self.root, CARD, 0, START))  # right: once more
         gone = {**CARD, "file": "gone.py", "question": "Where else?"}
         # Nothing left to ask about
         self.assertFalse(review.record(self.db, self.root, gone, 1, START))
+
+    def test_a_concept_known_at_once_can_become_known_well(self):
+        # It was never asked about again, so only concepts missed first could light up on the map.
+        card = {**CARD, "concept": "File I/O", "area": "Python"}
+        review.record(self.db, self.root, card, 0, START, sure=True)
+        self.assertIsNone(review.next_due(self.db, self.root, START + timedelta(days=3)))
+        later = START + timedelta(days=5)
+        again = review.next_due(self.db, self.root, later)
+        self.assertFalse(review.record(self.db, self.root, again, again["correct"], later,
+                                       sure=True))  # remembered: done
+        self.assertIsNone(review.next_due(self.db, self.root, later + timedelta(days=300)))
+        self.assertEqual(knowledge.concepts(self.db.knowledge())[0].level, "strong")
 
     def test_right_guesses_are_never_known_well(self):
         card = {**CARD, "concept": "File I/O", "area": "Python"}

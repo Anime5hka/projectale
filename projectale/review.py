@@ -1,8 +1,10 @@
-"""Ask a missed question again some days later. No model call: the question is already stored.
+"""Ask a question again some days later. No model call: the question is already stored.
 
 FSRS, the scheduler built into Anki, picks the day from how the question was answered before:
 after a miss it comes back the next day, then, while it is answered right, after about 4 and 17
-days. Once the next wait would be longer than LEARNED, the question is done.
+days. A question answered right at once comes back a single time, after about 4 days: without that
+second answer its concept could never be "known well" (knowledge.RECALL). Once the next wait would
+be longer than LEARNED, the question is done.
 
 First tries stay in `exercises`, later tries go to `repeats`, so the two can be compared.
 """
@@ -92,7 +94,7 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
                          verdict(right, sure), verdicts)
     known = right and sure is not False
     memory, wait = _schedule(card, right, sure, now)
-    if known and (not card.get("review") or wait > LEARNED):
+    if known and wait > LEARNED:
         db.drop_review(str(root), card["question"])
         return False
     code = _read(root, card["file"])

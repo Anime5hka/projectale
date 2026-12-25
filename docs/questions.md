@@ -55,7 +55,7 @@ If a level is off, change it on the Knowledge page. The rest you can edit in the
 
 ## Repeats
 
-A missed question comes back the next day. If you get it right, it returns after about 4 days, then after about 17, and then it is done. Another miss makes the waits shorter, so hard questions come up more often. A right answer after the hint comes back in about 2 days. A question you get right the first time without the hint is not asked again.
+A missed question comes back the next day. If you get it right, it returns after about 4 days, then after about 17, and then it is done. Another miss makes the waits shorter, so hard questions come up more often. A right answer after the hint comes back in about 2 days. A question you get right the first time without the hint comes back once, after about 4 days. A second right answer shows that you remembered it, and the question is done.
 
 The days are picked by [FSRS](https://github.com/open-spaced-repetition), the open algorithm built into Anki. A copy ships inside Projectale.
 
