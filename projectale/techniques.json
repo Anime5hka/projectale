@@ -390,7 +390,7 @@
     "name": "Describe the result, not every step",
     "summary": "Say what should exist when the work is done and how you will recognise it. Spell out the steps only when the process itself matters.",
     "signs": "A long list of small instructions with no stated goal, and the result works step by step but misses what the person wanted.",
-    "source": "https://learn.chatgpt.com/codex/prompting",
+    "source": "https://learn.chatgpt.com/docs/prompting",
     "details": "A capable agent finds a good path once it knows the destination. A step list written before the code is read often prescribes the wrong steps.",
     "example": "Instead of 'add a column, then a function, then a button': 'users should be able to export their habits to CSV from the menu; done when the file opens in Excel with one row per day'.",
     "not_a_problem_when": "The person deliberately dictates the steps, for example to learn them, or the order matters for safety (migrations, deployments)."
@@ -445,7 +445,7 @@
     "name": "Say what the result is for",
     "summary": "Tell the AI who will use the result and how: a one-off script, a demo tomorrow, code others will maintain, a note for users.",
     "signs": "The result has the wrong weight for its use: a heavily abstracted module for a throwaway script, a quick hack for code that will ship, or a commit message full of internal details. Or a bare rule with no reason was followed too literally or misapplied.",
-    "source": "https://learn.chatgpt.com/codex/prompting#make-the-result-ready-to-use",
+    "source": "https://learn.chatgpt.com/docs/prompting#make-the-result-ready-to-use",
     "details": "The same request has different right answers depending on its use. Knowing the audience and purpose lets the AI choose length, detail and robustness instead of guessing.",
     "example": "'This import script runs once on my own data, so keep it simple: no config options, no tests.'",
     "not_a_problem_when": "The purpose is obvious from the task, or the project notes already state it."
@@ -456,7 +456,7 @@
     "name": "Ask what it could not verify",
     "summary": "For important work, ask the AI to end with a self-check and to list anything it could not confirm.",
     "signs": "The final message presents everything as done and working; later the person finds that one part was never run or checked, such as an untested branch or an assumed API field.",
-    "source": "https://learn.chatgpt.com/codex/prompting#make-the-result-ready-to-use",
+    "source": "https://learn.chatgpt.com/docs/prompting#make-the-result-ready-to-use",
     "details": "A summary of what was done says nothing about what was checked. Asking for the gaps makes the AI separate checked facts from assumptions, so you know where to look yourself.",
     "example": "'Before you finish, check that every habit type still saves, and list anything you could not test, such as the reminder notifications.'",
     "not_a_problem_when": "The change is small and the person checks it directly, or a full test run already covers it."
@@ -467,7 +467,7 @@
     "name": "Tell the AI about your own edits",
     "summary": "If you changed or reverted code yourself between requests, say so, so the AI does not undo it on the next step.",
     "signs": "The person edited a file or reverted a change by hand without mentioning it, and the next edit by the AI brought the old version back; the person complains that their change disappeared.",
-    "source": "https://learn.chatgpt.com/codex/prompting#iterate-on-ui-with-live-updates",
+    "source": "https://learn.chatgpt.com/docs/prompting#iterate-on-ui-with-live-updates",
     "details": "The AI works from what it last saw and what it planned. A short note about manual edits keeps its picture current and protects your work.",
     "example": "'I changed the header colour by hand and reverted your spacing change. Keep both as they are now and only change the footer.'",
     "not_a_problem_when": "The AI re-read the file before editing and the manual change survived, or there were no manual changes."
@@ -478,7 +478,7 @@
     "name": "Ask review findings to show the failing case",
     "summary": "Say what to prioritise and ask each finding to name the input that triggers it, the expected behaviour and the actual one. Ask also what is missing from your request or was added without asking. After the fixes, have the changed parts reviewed again.",
     "signs": "A review returned a long list of vague concerns ('this may cause issues'), and the person fixed all of them or could not tell which were real. Or the fixes were merged without a second look, or a review of style never noticed that part of the request was not done.",
-    "source": "https://learn.chatgpt.com/codex/code-review#customize-your-review",
+    "source": "https://learn.chatgpt.com/docs/code-review#customize-your-review",
     "details": "A finding with a concrete input can be checked in a minute; a vague one cannot. Priorities such as data loss put serious problems ahead of style remarks. Fixes are new code and can bring new mistakes.",
     "example": "'Review my last commit. Focus on data loss and behaviour changes. For each problem give the input that breaks it, what should happen and what happens now. Most serious first.'",
     "not_a_problem_when": "A quick sanity glance at a tiny change, or tests that cover the findings were run and passed."
@@ -511,7 +511,7 @@
     "name": "Keep side ideas and questions out of the task",
     "summary": "Queue a new idea or an unrelated fix as a separate task or note instead of adding it to the current one. Ask a quick side question in a way that stays out of the conversation, such as /btw in Claude Code.",
     "signs": "In the middle of a task the person adds an unrelated request ('oh, and fix the login page too'), and the original task ends up half done or mixed into one change. Or many short questions that don't change the task pile up in the history.",
-    "source": "https://openai.com/business/guides-and-resources/how-openai-uses-codex/#use-the-codex-task-queue-as-a-lightweight-backlog",
+    "source": "https://openai.com/business/learn/how-openai-uses-codex/#use-the-codex-task-queue-as-a-lightweight-backlog",
     "details": "Mixing tasks splits attention and makes changes harder to review, and a parked idea is not lost. /btw sees the conversation and leaves no trace in it, but it has no tools.",
     "example": "'Note for later, don't do it now: the settings page loads slowly. Finish the export first.' Or: '/btw why did we pick SQLite here?'",
     "not_a_problem_when": "The new information or question changes the current task itself, or it is one or two short questions."
@@ -522,7 +522,7 @@
     "name": "Point to existing code to copy",
     "summary": "Name an existing file, module or screen in the project that the new work should follow.",
     "signs": "The AI built something that works but does not fit the project: a different file layout, a new style of API call, a component unlike the rest; the person asks to redo it 'like the others'.",
-    "source": "https://openai.com/business/guides-and-resources/how-openai-uses-codex/#structure-your-prompt-as-if-you-are-writing-a-github-issue",
+    "source": "https://openai.com/business/learn/how-openai-uses-codex/#structure-your-prompt-as-if-you-are-writing-a-github-issue",
     "details": "A pointer to a working example carries many conventions at once that would take long to describe. It differs from examples written into the prompt and from warnings about code not to copy.",
     "example": "'Add a notes page. Build it the same way as src/pages/Habits.tsx: same data loading and the same layout component.'",
     "not_a_problem_when": "A brand-new project with no existing code to follow."
@@ -533,7 +533,7 @@
     "name": "Delegate only what you can judge",
     "summary": "Before handing over a task, check that you can tell whether the result is right and can undo it if not. If you cannot, narrow the task or bring in someone who can.",
     "signs": "The person accepted work in an area they say they do not understand ('no idea if this is secure, looks fine'), with no tests or other check.",
-    "source": "https://learn.chatgpt.com/codex/working-with-agents#decide-when-to-delegate",
+    "source": "https://learn.chatgpt.com/docs/working-with-agents#decide-when-to-delegate",
     "details": "Results you cannot judge go unchecked, and mistakes surface later when they are harder to fix. A smaller task or a concrete check turns an unknown result into one you can verify.",
     "example": "'I can't judge payment code myself. Start with only the price calculation, add tests that show the cases, and explain each case in plain words.'",
     "not_a_problem_when": "Low-stakes experiments that are easy to throw away."
@@ -544,7 +544,7 @@
     "name": "Say what's wrong and what right looks like",
     "summary": "When a result is wrong, describe the problem and the standard the next version must meet, instead of only saying it doesn't work. Say what to do, not only what to avoid.",
     "signs": "Correction messages like 'still broken', 'not what I wanted' or 'don't do it like that' with no description of the wanted version, followed by more rounds of guessing.",
-    "source": "https://learn.chatgpt.com/codex/working-with-agents#review-and-guide-the-work",
+    "source": "https://learn.chatgpt.com/docs/working-with-agents#review-and-guide-the-work",
     "details": "A bare rejection only tells the AI that its guess was wrong, not which way to move. A stated standard gives the next attempt a target.",
     "example": "Instead of 'still wrong': 'the streak still counts today twice. A day should count once, however many check-ins it has.'",
     "not_a_problem_when": "The AI already knows exactly what failed, for example it ran the test and saw the error, or the wanted version is obvious from context."
@@ -555,7 +555,7 @@
     "name": "Say what each attachment is for",
     "summary": "Attach only the sources that matter and say what to take from each one. In a screenshot, name the part that matters and what is wrong with it.",
     "signs": "The person pasted several files, documents or links without comment, and the AI used the wrong one or mixed them up. Or a screenshot was sent with 'fix this', and the AI changed something else. Or a long paste was mixed with the request, and the AI misread which part was the instruction.",
-    "source": "https://learn.chatgpt.com/codex/prompting#add-useful-context",
+    "source": "https://learn.chatgpt.com/docs/prompting#add-useful-context",
     "details": "Without a note, every attachment and every detail of a picture looks equally important. One line per source tells the AI which is the target, which is only an example, and which to ignore when they disagree.",
     "example": "'design.png is the target look. old_page.html only shows which fields we had; don't copy its layout.' Or: '<screenshot> the counter in the top right overlaps the menu icon; move it below the title.'",
     "not_a_problem_when": "A single attachment whose role is obvious, or a screenshot with one clear problem, such as an error message."
@@ -654,7 +654,7 @@
     "name": "Ban silent error swallowing",
     "summary": "Ask the AI to surface errors instead of hiding them behind broad try/except blocks, default values or fallbacks that look like success.",
     "signs": "A fix wrapped code in a catch-all or returned an empty list or default value on error; the bug became invisible rather than fixed, and the app 'works' while the data is wrong.",
-    "source": "https://developers.openai.com/cookbook/examples/gpt-5/codex_prompting_guide#recommended-starter-prompt",
+    "source": "https://developers.openai.com/cookbook/examples/codex/codex_prompting_guide#recommended-starter-prompt",
     "details": "A swallowed error turns a loud failure into a quiet wrong result, which is much harder to find later. Visible errors keep problems where you can see and fix them.",
     "example": "'If loading habits fails, show an error and log it. Don't catch everything and return an empty list.'",
     "not_a_problem_when": "A deliberate, documented fallback that the person asked for."
@@ -665,7 +665,7 @@
     "name": "Ask for the root cause, not a patch",
     "summary": "When fixing a bug, ask the AI to find and explain why it happens and to fix that, not only the visible symptom. If the cause is unclear, ask for a few possible ones, each with what would change if it were true.",
     "signs": "The AI fixed a crash by adding a null check or special case where it appeared, and the same bad data then broke something else. Or it tried one guess after another.",
-    "source": "https://developers.openai.com/cookbook/examples/gpt-5/codex_prompting_guide#recommended-starter-prompt",
+    "source": "https://developers.openai.com/cookbook/examples/codex/codex_prompting_guide#recommended-starter-prompt",
     "details": "A symptom patch hides the cause, which then shows up elsewhere. An explanation of the cause also lets you judge whether the fix is right. Hard-coding to pass tests is a separate problem.",
     "example": "'The app crashes when a habit has no name. Find out how a habit without a name got saved and fix that, not only the screen.'",
     "not_a_problem_when": "An urgent hotfix where the person explicitly wants a quick patch first."
@@ -676,7 +676,7 @@
     "name": "Ask it to reuse existing helpers",
     "summary": "Ask the AI to look for existing helpers and patterns before writing new ones, and to reuse or extract shared code instead of duplicating it.",
     "signs": "The AI wrote a new date formatter, API wrapper or validation function although the project already had one; now there are two versions that drift apart.",
-    "source": "https://developers.openai.com/cookbook/examples/gpt-5/codex_prompting_guide#recommended-starter-prompt",
+    "source": "https://developers.openai.com/cookbook/examples/codex/codex_prompting_guide#recommended-starter-prompt",
     "details": "Duplicated logic means every fix has to be made twice, and the copies drift apart. A quick search for prior art is cheap by comparison.",
     "example": "'Before adding a date helper, check src/utils for one we already have and use it.'",
     "not_a_problem_when": "A new project with nothing to reuse yet."
@@ -731,7 +731,7 @@
     "name": "Say your level and how much to explain",
     "summary": "Tell the AI how well you know the topic and how detailed its explanations should be: step by step for something new, short for what you already know.",
     "signs": "The person asks follow-up questions about terms in the AI's answer ('what is a migration?'), or skims long explanations of basics they already know.",
-    "source": "https://docs.cloud.google.com/gemini/docs/discover/write-prompts#state-expertise",
+    "source": "https://docs.cloud.google.com/gemini/docs/discover/write-prompts#prompt-context-and-details",
     "details": "The AI cannot see who it is talking to and picks a default level, usually short and technical. Your level lets it explain what you need and skip what you know.",
     "example": "'I'm new to databases. Explain in simple words what you change in the storage and why, before you do it.'",
     "not_a_problem_when": "The person only wants the change made and does not need explanations."
@@ -896,7 +896,7 @@
     "name": "Name the technology, or ask for a comparison",
     "summary": "Say which language, framework, database or service to use. If you have not decided, ask the AI to compare two or three options for your case first.",
     "signs": "The AI picked a framework, library or database the person did not want or could not run, and the work was redone with another one.",
-    "source": "https://docs.cloud.google.com/gemini/docs/discover/write-prompts#name-products-and-languages",
+    "source": "https://docs.cloud.google.com/gemini/docs/discover/write-prompts#prompt-context-and-details",
     "details": "Left unnamed, the technology is the AI's guess. A short comparison lets you choose knowingly before code depends on the choice.",
     "example": "'Before starting: compare SQLite and a plain JSON file for storing habits in a small single-user app, in three lines each, and recommend one.'",
     "not_a_problem_when": "The project already fixes the stack, and the AI can see it."
