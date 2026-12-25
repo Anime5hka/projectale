@@ -6,6 +6,18 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0 and v0.12.0 went out as GitHub 
 
 ## [Unreleased]
 
+### Fixed
+
+- Pressing an answer twice saved two answers, and holding Enter on the Questions page skipped the explanation.
+- Typing `/projectale on` again erased the open question.
+- Notifications and other messages nobody typed no longer start a question, clear an unread answer or change the language. Commands typed with `!` are not taken for prompts in a review.
+- More kinds of keys and passwords are hidden before anything reaches the model, among them GitLab, Atlassian, Sentry, Vault, Yandex and VK keys, cookies, and passwords in commands and in plain words. The search for them is about 4 times faster.
+- The map: on a phone an opened concept stays near its area, and lines no longer cross names where there is room. Very long names no longer stretch the pages.
+- Files saved by PowerShell or Notepad (UTF-16, BOM) are read, so their libraries are found.
+- Levels can be saved with many technologies, and two folders of one name can be told apart on the Progress page.
+- A damaged database, or a folder that can't be written to, gives a message that says what to do.
+- Addresses of practices whose pages moved.
+
 ## [0.12.0] - 2026-12-25
 
 ### Added
