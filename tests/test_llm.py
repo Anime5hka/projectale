@@ -139,13 +139,18 @@ class CallClaudeTest(unittest.TestCase):
         # what Claude Code prints with "verbose" in the person's settings
         reply = '[{"type": "system"}, {"type": "result", "result": "hello", "is_error": false}]'
         self.assertEqual(self.call(reply)[0], "hello")
+        reply = '[{"type": "result", "result": "hello", "is_error": false}, {"type": "system"}]'
+        self.assertEqual(self.call(reply)[0], "hello")
 
     def test_failures_become_llm_errors(self):
         from projectale.llm import LLMError
         for reply, code in (('{"result": "You have hit your limit", "is_error": true}', 1),
                             ("not json", 1), ("[]", 0), ("null", 0)):
-            with self.assertRaises(LLMError):
+            with self.assertRaises(LLMError) as caught:
                 self.call(reply, code)
+            # What claude said is in the error: friendly() tells a limit from a login by it.
+            for words in ("You have hit your limit", "not json"):
+                self.assertEqual(words in str(caught.exception), words in reply)
 
 
 class JsonObjectTest(unittest.TestCase):

@@ -7,8 +7,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from projectale import dashboard, profile, quiz, review
-from projectale.exercises import ask_batch
+from projectale.exercises import Exercise, ask_batch
 from projectale.llm import LLMError
+from projectale.models import Message, Session
 from projectale.storage import Storage
 
 
@@ -61,6 +62,38 @@ class ProfileTest(unittest.TestCase):
 
     def write(self, text):
         profile.path(self.data).write_text(text, encoding="utf-8")
+
+    def test_the_language_comes_from_the_persons_last_messages(self):
+        file = self.material().files[0]
+        messages = [Message("user", "text", "сделай таймер"), Message("user", "text", "/clear"),
+                    Message("assistant", "tool_use", str(file), tool_name="Write"),
+                    Message("assistant", "text", "Done, the timer works")]
+        session = Session("s", "claude_code", str(self.root), messages=messages)
+        self.assertEqual(quiz.prepare([session], str(self.root)).samples, "сделай таймер")
+
+    def test_a_deleted_file_is_not_asked_about(self):
+        material = self.material()
+        kept = material.files[0]
+        gone = self.root / "Gone.tsx"
+        material.files = [gone, kept]
+        for _ in range(5):
+            self.assertEqual(quiz.next_material(self.db, material)[0], "App.tsx")
+        self.assertEqual(material.files, [kept])
+        kept.unlink()
+        with self.assertRaises(quiz.NoMaterial):
+            quiz.next_material(self.db, material)
+
+    def test_a_file_asked_about_before_waits_for_the_others(self):
+        second = self.root / "Second.tsx"
+        material = self.material(text="// a\n" * 60)
+        second.write_text("// b\n" * 60, encoding="utf-8")
+        for project, wanted in (("/elsewhere", {"App.tsx", "Second.tsx"}),
+                                (str(self.root), {"Second.tsx"})):
+            self.db.save_exercise(
+                Exercise("2026-12-01", project, "App.tsx", project, "", "good", ""))
+            found = {quiz.next_material(self.db, quiz.Material(
+                self.root, [*material.files, second], {}, "hi"))[0] for _ in range(40)}
+            self.assertEqual(found, wanted)
 
     def test_one_request_for_several_questions_and_none_for_the_profile(self):
         model, material = Model(), self.material()

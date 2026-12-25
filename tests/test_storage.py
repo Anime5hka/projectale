@@ -24,6 +24,20 @@ class StorageTest(unittest.TestCase):
             messages=[Message("user", "text", f"msg {i}") for i in range(n_messages)],
         )
 
+    def test_sure_but_wrong_keeps_only_the_gaps_still_there(self):
+        for at, question, sure, correct in (
+                ("01", "sure and wrong", True, False), ("02", "guessed wrong", False, False),
+                ("03", "sure and right", True, True), ("04", "learned since", True, False),
+                ("05", "learned since", True, True), ("06", "newest", True, False)):
+            self.db.save_confidence(at, "/p", "a.py", question, sure, correct)
+        self.assertEqual([row[0] for row in self.db.sure_but_wrong()],
+                         ["newest", "sure and wrong"])
+
+    def test_earlier_questions_are_those_of_the_technologies_asked_for(self):
+        for question, technology in (("q1", "React"), ("q2", "SQL"), ("q3", "React")):
+            self.db.save_technology("/p", question, technology, "easy")
+        self.assertEqual(self.db.technology_questions(["React"]), ["q3", "q1"])
+
     def test_session_roundtrip(self):
         self.db.save_session(self.make_session())
         s = self.db.get_session("s1")
