@@ -1,6 +1,6 @@
 {
   "name": "projectale",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "description": "Teaches software development and how to give tasks to an AI, on your own project: asks about the code Claude just wrote and reviews your prompts",
   "author": {
     "name": "Anime5hka",
