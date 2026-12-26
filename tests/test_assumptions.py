@@ -228,7 +228,8 @@ class ProgressBlockTest(unittest.TestCase):
         read = []
         every = [(s, self.db.get_latest_report(s.id)) for s in self.db.list_sessions()]
         plan_sessions(self.db, every, None, "/start", lambda p: read.append(p) or [])
-        self.assertEqual(sorted(read), ["/allowed", "/reviewed", "/start"])
+        allowed = str(Path("/allowed"))  # with a backslash on Windows
+        self.assertEqual(sorted(read), sorted([allowed, "/reviewed", "/start"]))
         read.clear()
         plan_sessions(self.db, every, "/reviewed", "/start", lambda p: read.append(p) or [])
         self.assertEqual(read, ["/reviewed"])

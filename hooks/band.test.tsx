@@ -632,7 +632,7 @@ function closing(on: Parameters<TestBody>[1], stored: Record<string, unknown>, f
     return { value: undefined as never }
   })
   on('fs.read', (_, e) => {
-    expect(e.path).toBe('/p/app.py')
+    expect(e.path.replace(/^[A-Z]:/i, '').replaceAll('\\', '/')).toBe('/p/app.py') // Windows writes it its own way
     if (file.code === null) throw new Error(`read ${e.path} failed: ENOENT`)
     return { value: file.code }
   })
