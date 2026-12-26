@@ -30,6 +30,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0 and v0.12.0 went out as GitHub 
 - Closing a dashboard page while it waited printed a Python error in the terminal.
 - `--project .`, `--project ../app` and a linked folder found no sessions.
 - `dashboard --port 99999` ended with a Python error.
+- Questions and reviews came in Russian to people who write in Kazakh or Ukrainian. They come in the language of the messages now, as for every other language.
 - Addresses of practices whose pages moved.
 
 ## [0.12.0] - 2026-12-25

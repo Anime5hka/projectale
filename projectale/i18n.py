@@ -5,6 +5,7 @@ The language comes from PROJECTALE_LANG (en or ru), otherwise from the system se
 """
 import locale
 import os
+import re
 
 
 def detect() -> str:
@@ -378,9 +379,17 @@ RU_NO_GENDER = ("The person's gender is unknown: never use a past-tense verb or 
 def writes_russian(samples: str) -> bool:
     """More Cyrillic than Latin letters in text the person wrote; prompts to the model name
     Russian only then, since naming it to everyone pulls English answers into Russian now and
-    then."""
-    cyrillic = sum("а" <= c.lower() <= "я" or c in "ёЁ" for c in samples)
-    return cyrillic > sum("a" <= c.lower() <= "z" for c in samples)
+    then. Kazakh and Ukrainian are Cyrillic too, with letters Russian does not have."""
+    low = samples.lower()
+    cyrillic = sum("а" <= c <= "я" or c == "ё" for c in low)
+    if cyrillic <= sum("a" <= c <= "z" for c in low):
+        return False
+    words = re.findall(r"[\u0400-\u04ff]+", low)
+    foreign = [word for word in words if re.search("[^а-яё]", word)]
+    # A name or two (Қазақстан, Әсел) leaves a text Russian. Ukrainian has fewer such words than
+    # Kazakh, but never these Russian letters.
+    ukrainian = re.search("[іїєґ]", low) and not re.search("[ыэъё]", low)
+    return not ukrainian and len(foreign) * 3 < len(words)
 
 
 # The areas questions are sorted into (exercises.AREAS, plus "Architecture" for questions on the

@@ -36,6 +36,19 @@ def make_session(ended="2026-12-01T10:00:00"):
 
 
 class LanguageTest(unittest.TestCase):
+    def test_other_cyrillic_languages_are_not_russian(self):
+        # Kazakh and Ukrainian prompts got questions and reviews in Russian.
+        for text in ("Маған тапсырмалар тізімін жасап бер, өтінемін", "Бұл қатені түзет",
+                     "Зроби мені список справ, будь ласка",
+                     "Додай пошук нотаток за словом і тегами"):
+            self.assertFalse(i18n.writes_russian(text), text)
+        for text in ("сделай список дел", "хорошо", "Ёлка", "почини login в app.py, пожалуйста",
+                     "сделай сайт про Қазақстан и историю города Шымкент для школы",
+                     "привет, Әсел, добавь поиск"):
+            self.assertTrue(i18n.writes_russian(text), text)
+        for text in ("make a todo list", "", "123", "fix the страница in app.py"):
+            self.assertFalse(i18n.writes_russian(text), text)
+
     def test_russian_word_forms(self):
         with mock.patch.object(i18n, "LANG", "ru"):
             self.assertEqual([i18n.count(n, "finding") for n in (1, 3, 5, 11, 21, 22, 112)],
