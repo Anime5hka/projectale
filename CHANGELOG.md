@@ -6,6 +6,14 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0 and v0.12.0 went out as GitHub 
 
 ## [Unreleased]
 
+### Added
+
+- `/projectale plan on` stops at a vague task such as "make the site faster". Claude names what is not said and lets you add it, or you tell it to go on.
+
+### Changed
+
+- A question you answered right at once comes back a single time, after about 4 days. Without that second answer its concept could never become "known well".
+
 ### Fixed
 
 - After Claude ran `cd` into a subfolder, questions stopped and the plugin asked for permission again, as in a new project.

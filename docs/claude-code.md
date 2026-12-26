@@ -50,11 +50,13 @@ With `/projectale plan on`, any message with a task gets a short block before th
 
 On a large task (several files or steps), or one where a wrong assumption would change the result, Claude stops after the block and asks. Say yes or correct it, as you would with a plan. A small, clear task continues right after the block. Short replies like "yes" or "go on", and plain questions, get no block.
 
+If your message leaves out something the result depends on, as "make the site faster" does, Claude changes nothing yet. It names one or two gaps under "Not said", without suggesting answers, so you work out the clearer task yourself. Add what is missing, or write "go on", and it works on its own assumptions, which it shows first. It should stop like this once for a task, and not for small choices such as a colour. Claude decides what counts as a gap, so it can misjudge one.
+
 The "I'm assuming" line is the useful one. It shows what your message left out, which is usually what a session review would point at later. Here you see it while it is still cheap to fix.
 
 This takes no extra model call. Projectale adds a short note to your message, and Claude writes the block in its own reply. It works without `/projectale on`.
 
-The **Progress** page counts those "I'm assuming" lines and shows what your tasks most often leave out: what must stay untouched, the format, how much to do, how to check, or what to do with empty or wrong data. Each one links to the practice that covers it. Answers like "nothing, it's all said" are skipped. The counting is plain word matching on your computer, without a model, so it can miss an unusual wording.
+The **Progress** page counts the "I'm assuming" and "Not said" lines and shows what your tasks most often leave out: what must stay untouched, the format, how much to do, how to check, or what to do with empty or wrong data. Each one links to the practice that covers it. Answers like "nothing, it's all said" are skipped. The counting is plain word matching on your computer, without a model, so it can miss an unusual wording.
 
 ## The dashboard
 

@@ -578,6 +578,7 @@ test('with plan on, a task gets the "how I understood you" note; short replies a
 
   await $.prompt.submit({ text: 'add CSV export to the stats screen', wait: false, origin: { kind: 'composer' } })
   expect(seen[0]?.some(block => block.includes('How I understood it'))).toBe(true)
+  expect(seen[0]?.some(block => block.includes('**Not said:**') && block.includes('**Не сказано:**'))).toBe(true)
   await $.prompt.submit({ text: 'да, давай', wait: false, origin: { kind: 'composer' } })
   expect(seen[1]).toBeUndefined()
   await $.prompt.submit({ text: '添加导出CSV的按钮', wait: false, origin: { kind: 'composer' } }) // no spaces to count words by

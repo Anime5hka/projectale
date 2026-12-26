@@ -61,7 +61,7 @@ In Claude Code:
 |---|---|
 | `/projectale` | Starts the dashboard for this project and shows its address. It stops when the session ends. |
 | `/projectale on` / `off` | Turns questions on or off for this project. |
-| `/projectale plan on` / `off` | Claude first writes how it understood the task: the goal, the steps, what it assumes, how it will check. On a big task it waits for a yes. |
+| `/projectale plan on` / `off` | Claude first writes how it understood the task: the goal, the steps, what it assumes, how it will check. If something important is not said, it names the gap and lets the person add it. On a big task it waits for a yes. |
 | `/projectale analyze` | Reviews the latest session here that has the user's own messages. Takes a few minutes and uses the user's limits. |
 | `/plugin disable projectale@projectale` | Turns Projectale off everywhere. |
 

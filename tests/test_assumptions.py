@@ -70,6 +70,16 @@ def session(sid: str, project: str, *answers: str) -> Session:
     return Session(sid, "claude_code", project, "2026-12-01", "2026-12-01", "App", messages)
 
 
+class NotSaidTest(unittest.TestCase):
+    def test_gaps_claude_asked_about_are_counted_too(self):
+        for text in ("**Понял так:** нужно ускорить сайт.\n\n**Не сказано:**\n- Что тормозит.\n"
+                     "- Как проверить, что стало быстрее.\n\nМожешь дописать это.",
+                     "**How I understood it:** you want a faster site.\n\n**Not said:**\n"
+                     "- What is slow.\n- Which test shows it is faster.\n\nYou can add these."):
+            self.assertEqual(len(items(assumed(text))), 2, text)
+            self.assertIn("check", kinds(text))
+
+
 class ParseTest(unittest.TestCase):
     def test_inline_line_ends_at_the_next_label(self):
         self.assertEqual(assumed(RU_INLINE),

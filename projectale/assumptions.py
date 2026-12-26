@@ -11,7 +11,7 @@ from projectale.models import Session
 
 # The labels of the block, as hooks/register.tsx asks Claude to write them, in bold.
 UNDERSTOOD = ("how i understood it", "понял так")
-ASSUMING = ("i'm assuming", "предполагаю")
+ASSUMING = ("i'm assuming", "предполагаю", "not said", "не сказано")
 OTHER_LABELS = ("i will", "i'll check", "сделаю", "проверю")
 _NAMES = "|".join(re.escape(name).replace("'", "['’]")
                   for name in UNDERSTOOD + ASSUMING + OTHER_LABELS)

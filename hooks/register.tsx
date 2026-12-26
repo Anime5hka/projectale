@@ -52,7 +52,7 @@ const TEXTS = {
     on: 'Questions are on for this project. They use your Claude limits.',
     off: 'Questions are off for this project.',
     usage: 'Type /projectale to open the dashboard, or /projectale on, off, plan on, plan off or analyze.',
-    planOn: 'From now on in this project, Claude first writes how it understood you, then works. For a big task it waits for your yes.',
+    planOn: 'From now on in this project, Claude first writes how it understood you, then works. If something important is not said, it asks you to add it. For a big task it waits for your yes.',
     planOff: 'Claude no longer writes how it understood you in this project.',
     running: 'The Projectale dashboard is running: ', stops: 'It stops when this Claude Code session ends.',
     stopped: 'the dashboard stopped.', noOutput: 'Projectale: no output.', loading: 'Projectale is preparing a question…',
@@ -77,7 +77,7 @@ const TEXTS = {
     on: 'Вопросы для этого проекта включены. Они тратят твои лимиты Claude.',
     off: 'Вопросы для этого проекта выключены.',
     usage: 'Напиши /projectale, чтобы открыть дашборд, или /projectale on, off, plan on, plan off или analyze.',
-    planOn: 'Теперь в этом проекте Claude сначала пишет, как он тебя понял, и только потом работает. Большую задачу он начинает только после твоего «да».',
+    planOn: 'Теперь в этом проекте Claude сначала пишет, как он тебя понял, и только потом работает. Если не сказано что-то важное, он попросит дописать. Большую задачу он начинает только после твоего «да».',
     planOff: 'Claude больше не пишет в этом проекте, как он тебя понял.',
     running: 'Дашборд Projectale работает: ', stops: 'Он остановится, когда закончится эта сессия Claude Code.',
     stopped: 'дашборд остановился.', noOutput: 'Projectale: программа ничего не вывела.', loading: 'Projectale готовит вопрос…',
@@ -129,6 +129,12 @@ If this message asks you to do or change something, your very first output is th
 **I'll check:** how you will know it works: a test, a command, running the app.
 In Russian the labels are: **Понял так:**, **Сделаю:**, **Предполагаю:**, **Проверю:**, and you speak to the person informally, as «ты».
 If the work is large (several files or steps) or an assumption could change the result, stop after the block, ask whether that is right, and change nothing until the person answers. Otherwise go on with the work right after the block.
+First weigh whether the message leaves out something the result depends on: what is wrong or wanted exactly, where, or how to tell that it is done. Count only what you cannot find in the project or earlier in the conversation, and only if a different answer would lead to noticeably different work. A wish such as "faster", "better", "nicer" or "fix it" that names neither what is wrong nor what the result should be always has such a gap. Small choices (names, colours, wording, usual defaults) never count: those you assume.
+If the project itself may fill the gap (which button, which file), read it first, only for this and without changing anything. If the gap is still there, write the short block instead and stop:
+**How I understood it:** the goal in one sentence.
+**Not said:** the one or two most important gaps, each as a short statement of what is unknown and why the result depends on it. Do not suggest answers, options or a rewritten message: the person learns by filling the gap themselves.
+Then one line: they can add it, or tell you to go on as you see fit. In Russian the label is **Не сказано:**.
+Do this at most once for a task. After the person's next message about it, work with what you have; if they told you to go on, first say in the full block what you assume.
 Leave the block out when the message only answers you, confirms or says to continue, or is a question that needs no work.`
 // Chinese and Japanese are written without spaces, and each sign takes two columns.
 const WIDE = /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\uff00-\uff60]/g
