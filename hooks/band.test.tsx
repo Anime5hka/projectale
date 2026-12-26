@@ -580,9 +580,13 @@ test('with plan on, a task gets the "how I understood you" note; short replies a
   expect(seen[0]?.some(block => block.includes('How I understood it'))).toBe(true)
   await $.prompt.submit({ text: 'да, давай', wait: false, origin: { kind: 'composer' } })
   expect(seen[1]).toBeUndefined()
+  await $.prompt.submit({ text: '添加导出CSV的按钮', wait: false, origin: { kind: 'composer' } }) // no spaces to count words by
+  expect(seen[2]?.some(block => block.includes('How I understood it'))).toBe(true)
+  await $.prompt.submit({ text: '好的', wait: false, origin: { kind: 'composer' } })
+  expect(seen[3]).toBeUndefined()
   cwd = '/other'
   await $.prompt.submit({ text: 'add CSV export to the stats screen', wait: false, origin: { kind: 'composer' } })
-  expect(seen[2]).toBeUndefined()
+  expect(seen[4]).toBeUndefined()
 })
 
 test('/projectale plan on and off are kept per project', async ($, on) => {

@@ -130,7 +130,10 @@ If this message asks you to do or change something, your very first output is th
 In Russian the labels are: **Понял так:**, **Сделаю:**, **Предполагаю:**, **Проверю:**, and you speak to the person informally, as «ты».
 If the work is large (several files or steps) or an assumption could change the result, stop after the block, ask whether that is right, and change nothing until the person answers. Otherwise go on with the work right after the block.
 Leave the block out when the message only answers you, confirms or says to continue, or is a question that needs no work.`
-const isTask = (text: string) => !text.trim().startsWith('/') && text.trim().split(/\s+/).length >= 3
+// Chinese and Japanese are written without spaces, and each sign takes two columns.
+const WIDE = /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\uff00-\uff60]/g
+const wide = (text: string) => text.match(WIDE)?.length ?? 0
+const isTask = (text: string) => !text.trim().startsWith('/') && (text.trim().split(/\s+/).length >= 3 || wide(text) >= 6)
 
 // The question comes in the person's language; the words around it follow it.
 const LABELS = {
@@ -150,11 +153,12 @@ function rowsOf(text: string, columns: number) {
   let rows = 1
   let used = 0
   for (const word of text.split(/\s+/)) {
-    if (used > 0 && used + 1 + word.length > columns) {
+    const width = word.length + wide(word)
+    if (used > 0 && used + 1 + width > columns) {
       rows += 1
       used = 0
     }
-    used += (used > 0 ? 1 : 0) + word.length
+    used += (used > 0 ? 1 : 0) + width
     rows += Math.max(0, Math.ceil(used / columns) - 1) // a word longer than a row
     if (used > columns) used %= columns
   }
