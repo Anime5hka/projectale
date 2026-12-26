@@ -621,7 +621,6 @@ export const register: Register = on => {
       if (current.status === 'asked') {
         const hinted = current.hinted === true
         const asked = `${question.review ? label.again : ''}${question.question}`
-        const about = question.technology && question.difficulty ? 1 : 0
         // The engine shows as many rows as there is room for, and a digit works only for a button
         // in sight. In a low window (80x24 is one) the last answers would be neither: the first
         // line goes, and if that is not enough, the question and its answers take turns.
@@ -648,7 +647,7 @@ export const register: Register = on => {
         )
         return (
           <Box flexDirection="column">
-            {about && rows + about <= e.props.maxRows ? <Text dimColor>{`${question.technology} · ${label.difficulty[question.difficulty]} · ${question.file}`}</Text> : null}
+            {question.technology && question.difficulty && rows + 1 <= e.props.maxRows ? <Text dimColor>{`${question.technology} · ${label.difficulty[question.difficulty]} · ${question.file}`}</Text> : null}
             {tight ? controls : null}
             {onlyAnswers ? null : <Text bold>{asked}</Text>}
             {hinted && !onlyAnswers ? <Text color="warning">{label.hint}: {question.hint}</Text> : null}

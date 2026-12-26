@@ -21,6 +21,12 @@ start() {
     names="$names $name"
 }
 names=""
+# "validate" passes with a type error, as a warning
+types() {
+    out=$(claude plugin validate . 2>&1) || { echo "$out"; return 1; }
+    ! echo "$out" | grep "error TS"
+}
+
 in_docker() {
     docker run --rm -v "$work/src:/src:ro" "python:$1-slim" sh -c \
         'cp -r /src /app && cd /app && python -m unittest discover -s tests'
@@ -28,6 +34,7 @@ in_docker() {
 
 start ruff ruff check .
 start plugin claude plugin test .
+start types types
 if docker info >/dev/null 2>&1; then
     start python-3.10 in_docker 3.10
     start python-3.13 in_docker 3.13
