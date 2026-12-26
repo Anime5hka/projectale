@@ -1,4 +1,7 @@
+import json
 import re
+import shutil
+import subprocess
 import tempfile
 import threading
 import unittest
@@ -137,6 +140,33 @@ class KnowledgePageTest(unittest.TestCase):
         progress = index_page(self.db)
         self.assertIn("href='/knowledge#concept-1'>async/await</a>", progress)
         self.assertNotIn("CORS</a>", progress)
+
+    @unittest.skipUnless(shutil.which("node"), "needs Node.js")
+    def test_many_concepts_of_one_file_stay_apart_on_the_map(self):
+        # They all lead to the first one: from about 30 its place ran away to infinity, and the map
+        # of a project of one file was empty.
+        script = Path(dashboard.__file__).with_name("graph.js").read_text(encoding="utf-8")
+        layout = script[:script.index("let grown")]
+        page = """
+const canvas0 = { getContext: () => ({}), clientWidth: 1000, clientHeight: 600 };
+const map0 = { querySelector: () => canvas0 };
+const rows = Array.from({ length: 60 }, (_, i) => ({ id: `c${i}`, cells: [{ textContent: `c${i}` }],
+  dataset: { level: "weak", area: "Web", areaName: "Web", answers: "1", links: "",
+    first: String(100 + i), after: i ? "c0" : "" } }));
+globalThis.document = { querySelector: () => map0, querySelectorAll: () => rows };
+globalThis.matchMedia = () => ({ matches: true });
+"""
+        end = """
+const far =
+  nodes.flatMap((a, i) => nodes.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y)));
+console.log(JSON.stringify([Math.min(...far), Math.max(...far)]));
+"""
+        ran = subprocess.run(["node", "-e", page + layout + end], capture_output=True, text=True,
+                             timeout=60)
+        self.assertEqual(ran.returncode, 0, ran.stderr)
+        nearest, furthest = json.loads(ran.stdout)
+        self.assertGreater(nearest, 5)
+        self.assertLess(furthest, 3000)
 
     def test_the_map_script_reads_only_what_the_page_gives(self):
         # a renamed attribute would leave the map empty without any error on the server

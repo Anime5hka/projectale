@@ -25,6 +25,7 @@ const nodes = [...document.querySelectorAll("tr[data-level]")].map((row) => ({
   area: row.dataset.area,
   r: 1.7 + 0.55 * Math.sqrt(Math.min(Number(row.dataset.answers), 9)),
   near: new Set(),
+  ties: 0, // lines that end here
   x: 0, y: 0, vx: 0, vy: 0,
   lit: 1, // 0.25 when something else is looked at
   shown: 0, // of its name
@@ -34,7 +35,7 @@ const byId = new Map(nodes.map((n) => [n.id, n]));
 const links = []; // from the earlier concept to the later one
 for (const b of nodes) {
   const a = byId.get(b.row.dataset.after);
-  if (a) links.push([a, b]);
+  if (a) { links.push([a, b]); a.ties += 1; b.ties += 1; }
   for (const id of b.row.dataset.links.split(" ").filter(Boolean)) {
     b.near.add(byId.get(id));
     byId.get(id).near.add(b);
@@ -63,6 +64,10 @@ areas.forEach((area, i) => {
   });
 });
 
+// Dozens of lines pulling one concept at once (a project of one file) would throw it further away
+// with every step: together they pull no harder than eight.
+const share = (n) => Math.min(1, 8 / n.ties);
+
 function step(heat) {
   for (const area of areas) {
     area.x = area.nodes.reduce((sum, n) => sum + n.x, 0) / area.nodes.length;
@@ -76,8 +81,8 @@ function step(heat) {
     const dx = b.x - a.x, dy = b.y - a.y;
     const far = Math.hypot(dx, dy) || 1;
     const pull = (far - LINE) / far * 0.22 * heat;
-    a.vx += dx * pull; a.vy += dy * pull;
-    b.vx -= dx * pull; b.vy -= dy * pull;
+    a.vx += dx * pull * share(a); a.vy += dy * pull * share(a);
+    b.vx -= dx * pull * share(b); b.vy -= dy * pull * share(b);
   }
   for (let i = 0; i < nodes.length; i++) {
     const a = nodes[i];
