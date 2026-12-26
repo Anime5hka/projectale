@@ -3,6 +3,7 @@ menu."""
 import argparse
 import json
 import os
+import signal
 import sqlite3
 import sys
 import webbrowser
@@ -631,6 +632,8 @@ def main():
     for stream in (sys.stdout, sys.stderr):
         # Redirected output (an AI agent, a file) is written as UTF-8, or non-Latin text is lost.
         stream.reconfigure(errors="replace", **({} if stream.isatty() else {"encoding": "utf-8"}))
+    # Claude Code was closed: leave the usual way, so the request to the model stops too.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     parser = build_parser()
     # No command: the dashboard, the one place to work. Commands stay for those who want them.
     args = parser.parse_args(sys.argv[1:] or ["dashboard"])

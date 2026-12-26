@@ -33,6 +33,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0 and v0.12.0 went out as GitHub 
 - Questions and reviews came in Russian to people who write in Kazakh or Ukrainian. They come in the language of the messages now, as for every other language.
 - `/projectale plan on` did nothing for messages in Chinese or Japanese.
 - The knowledge map was empty when about 30 concepts or more came from one file, as in a one-page site.
+- A review or a question stopped from outside left its request to the model running, on your limits.
 - Addresses of practices whose pages moved.
 
 ## [0.12.0] - 2026-12-25

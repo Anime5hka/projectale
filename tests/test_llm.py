@@ -1,6 +1,9 @@
 import os
+import subprocess
+import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -151,6 +154,36 @@ class CallClaudeTest(unittest.TestCase):
             # What claude said is in the error: friendly() tells a limit from a login by it.
             for words in ("You have hit your limit", "not json"):
                 self.assertEqual(words in str(caught.exception), words in reply)
+
+
+@unittest.skipIf(os.name == "nt", "a shell script stands in for claude")
+class StoppedTest(unittest.TestCase):
+    def test_the_request_stops_with_the_program(self):
+        # Closing Claude Code during a review left the request running, on the person's limits.
+        with tempfile.TemporaryDirectory() as tmp:
+            pid, temp, fake = Path(tmp, "pid"), Path(tmp, "temp"), Path(tmp, "claude")
+            temp.mkdir()
+            fake.write_text(f"#!/bin/sh\necho $$ > {pid}.new\nmv {pid}.new {pid}\nexec sleep 30\n")
+            fake.chmod(0o755)
+            code = ("import sys; from projectale import __main__ as m, llm; "
+                    "m.build_parser = lambda: type('P', (), {'parse_args': lambda *_: "
+                    "type('A', (), {'run': lambda self, _: llm.ask_claude('hi')})()})(); m.main()")
+            program = subprocess.Popen(
+                [sys.executable, "-c", code], cwd=Path(__file__).parent.parent,
+                env={**os.environ, "PATH": f"{tmp}:{os.environ['PATH']}", "TMPDIR": str(temp)})
+            try:
+                for _ in range(200):
+                    if pid.exists():
+                        break
+                    time.sleep(0.05)
+                program.terminate()
+                self.assertEqual(program.wait(10), 143)
+                with self.assertRaises(ProcessLookupError):
+                    os.kill(int(pid.read_text()), 0)
+                self.assertEqual(list(temp.iterdir()), [])
+            finally:
+                program.kill()
+                program.wait()
 
 
 class JsonObjectTest(unittest.TestCase):
