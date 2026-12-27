@@ -110,6 +110,19 @@ CREATE TABLE IF NOT EXISTS technologies (
     difficulty TEXT NOT NULL,
     PRIMARY KEY (project, question)
 );
+CREATE TABLE IF NOT EXISTS levels (
+    project TEXT NOT NULL,
+    question TEXT NOT NULL,
+    before TEXT NOT NULL,
+    PRIMARY KEY (project, question)
+);
+CREATE TABLE IF NOT EXISTS rejected (
+    created_at TEXT NOT NULL,
+    project TEXT NOT NULL,
+    question TEXT NOT NULL,
+    technology TEXT NOT NULL,
+    why TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS ready (
     question TEXT PRIMARY KEY,
     technology TEXT NOT NULL,
@@ -432,11 +445,49 @@ class Storage:
             " ORDER BY a.at").fetchall()
 
     def technology_questions(self, names: list[str], limit: int = 40) -> list[str]:
-        """Questions asked or waiting about these technologies, newest first."""
-        rows = self.conn.execute("SELECT question, technology FROM ready UNION ALL SELECT * FROM "
-                                 "(SELECT question, technology FROM technologies "
-                                 "ORDER BY rowid DESC)").fetchall()
+        """Questions asked or waiting about these technologies, newest first. The wrong ones come
+        before them: the model must not make those again."""
+        rows = self.conn.execute(
+            "SELECT question, technology FROM ready"
+            " UNION ALL SELECT * FROM (SELECT question, technology FROM rejected"
+            " ORDER BY rowid DESC)"
+            " UNION ALL SELECT * FROM (SELECT question, technology FROM technologies"
+            " ORDER BY rowid DESC)").fetchall()
         return [question for question, technology in rows if technology in names][:limit]
+
+    # --- rejected: questions that turned out to be wrong ---
+
+    def save_level(self, project: str, question: str, before: str):
+        """The level in the question's technology before it was answered."""
+        with self.conn:
+            self.conn.execute("INSERT OR REPLACE INTO levels VALUES (?, ?, ?)",
+                              (project, question, before))
+
+    def level_before(self, project: str, question: str, technology: str) -> str | None:
+        """That level, if no other first answer about the technology was given since."""
+        last = self.conn.execute(
+            "SELECT t.project, t.question FROM technologies t JOIN exercises e"
+            " ON e.project = t.project AND e.question = t.question WHERE t.technology = ?"
+            " ORDER BY e.rowid DESC LIMIT 1", (technology,)).fetchone()
+        if last != (project, question):
+            return None
+        row = self.conn.execute("SELECT before FROM levels WHERE project = ? AND question = ?",
+                                (project, question)).fetchone()
+        return row[0] if row else None
+
+    def reject(self, created_at: str, project: str, question: str, technology: str, why: str):
+        """Remove a wrong question with every answer to it. Its text stays, not to be made again."""
+        with self.conn:
+            for table in ("exercises", "repeats", "confidence", "concepts", "technologies",
+                          "reviews", "levels"):
+                self.conn.execute(f"DELETE FROM {table} WHERE project = ? AND question = ?",
+                                  (project, question))
+            self.conn.execute("INSERT INTO rejected VALUES (?, ?, ?, ?, ?)",
+                              (created_at, project, question, technology, why))
+
+    def rejected_questions(self, project: str) -> list[str]:
+        return [question for question, in self.conn.execute(
+            "SELECT question FROM rejected WHERE project = ? ORDER BY rowid DESC", (project,))]
 
     # --- ready: questions made ahead, several in one request ---
 

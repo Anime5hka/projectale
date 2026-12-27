@@ -17,6 +17,7 @@ from projectale.exercises import (
     ask_choice,
     ask_question,
     check_answer,
+    check_question,
     choice_prompt,
     edited_files,
     find_links,
@@ -507,6 +508,38 @@ class SmallFixesTest(unittest.TestCase):
         block = prompts[0].rsplit("<known_concepts>", 1)[1].split("</known_concepts>")[0]
         self.assertNotIn(ARCHITECTURE, block)
         self.assertIn("CORS", block)
+
+
+class DoubtTest(unittest.TestCase):
+    CARD = {"question": "Where is data saved?", "options": ["file", "memory", "nowhere", "cache"],
+            "correct": 1, "explanation": "It stays in memory.", "technology": "Python"}
+
+    def check(self, code="", **answer):
+        self.prompts = []
+
+        def ask(prompt, model):
+            self.prompts.append(prompt)
+            return json.dumps(answer)
+        return check_question(self.CARD, 0, code, ask=ask)
+
+    def test_the_model_sees_the_whole_question_and_what_was_picked(self):
+        self.assertEqual(self.check(right=[2], verdict="Good", why="So."), (False, "So."))
+        for part in ("Where is data saved?", "4. cache", "<stored_answer>\nmemory",
+                     "<person_picked>\nfile", "It stays in memory.", "<technology>\nPython"):
+            self.assertIn(part, self.prompts[0])
+        self.assertNotIn("<code>", self.prompts[0])
+        self.assertEqual(self.check("x = 1", right=[1, 2], verdict="bad", why="Both."),
+                         (True, "Both."))
+        self.assertIn("<code>\nx = 1", self.prompts[0])
+
+    def test_an_answer_that_decides_nothing_is_refused(self):
+        for answer in ({"right": [1], "verdict": "good", "why": "w"},  # another option is right
+                       {"right": [1, 2], "verdict": "good", "why": "w"},
+                       {"verdict": "good", "why": "w"},
+                       {"right": [2], "verdict": "maybe", "why": "w"},
+                       {"right": [2], "verdict": "good"}):
+            with self.subTest(answer), self.assertRaises(LLMError):
+                self.check(**answer)
 
 
 class AreaTest(unittest.TestCase):

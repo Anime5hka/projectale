@@ -16,9 +16,12 @@ const TEXT = {
     score: (r, total) => `Right: ${r} of ${total}`, more: "3 more questions", retry: "Try again",
     lost: "No answer from the dashboard. Is it still running in the terminal?",
     keys: (last, hint) => `Keys: 1-${last} to answer${hint ? ", 5 for a hint" : ""}.`,
-    hint: "Hint", read: "Read", simpler: "Explain it more simply", rightHint: "Right, with the hint. It comes back soon.",
+    hint: "Hint", read: "Read", simpler: "Explain it more simply",
+    doubt: "The question is wrong", doubtWait: "Checking the question", doubtGood: "The question is right.",
+    doubtBad: "The question is wrong. Your answer does not count.",
+    rightHint: "Right, with the hint. It comes back soon.",
     finish: "See how it went", summaryTitle: "This round",
-    marks: { good: "Right", hinted: "Right, with a hint", missed: "Missed" },
+    marks: { good: "Right", hinted: "Right, with a hint", missed: "Missed", wrong: "Wrong question" },
     comeBack: (n) => (n === 1 ? "1 question comes back soon." : `${n} questions come back soon.`),
     allKnown: "Nothing to repeat.",
     newTitle: "Not reviewed yet", review: "Review",
@@ -44,9 +47,12 @@ const TEXT = {
     score: (r, total) => `Верно: ${r} из ${total}`, more: "Ещё 3 вопроса", retry: "Попробовать снова",
     lost: "Дашборд не отвечает. Он ещё запущен в терминале?",
     keys: (last, hint) => `Клавиши: 1–${last} — ответ${hint ? ", 5 — подсказка" : ""}.`,
-    hint: "Подсказка", read: "Почитать", simpler: "Объясни проще", rightHint: "Верно, с подсказкой. Вопрос скоро вернётся.",
+    hint: "Подсказка", read: "Почитать", simpler: "Объясни проще",
+    doubt: "Вопрос неверный", doubtWait: "Проверяю вопрос", doubtGood: "Вопрос верный.",
+    doubtBad: "Вопрос неверный. Ответ не считается.",
+    rightHint: "Верно, с подсказкой. Вопрос скоро вернётся.",
     finish: "Посмотреть итог", summaryTitle: "Итог занятия",
-    marks: { good: "Верно", hinted: "Верно, с подсказкой", missed: "Ошибка" },
+    marks: { good: "Верно", hinted: "Верно, с подсказкой", missed: "Ошибка", wrong: "Вопрос неверный" },
     comeBack: (n) => `${n} ${["вопрос скоро вернётся", "вопроса скоро вернутся", "вопросов скоро вернутся"][ruForm(n)]}.`,
     allKnown: "Повторять нечего.",
     newTitle: "Ещё не разобраны", review: "Разобрать",
@@ -430,8 +436,9 @@ if (area && token) {
     panel.querySelector(".pill")?.remove();
     panel.querySelector(".keys").remove();
     if (result.right) right += 1;
-    results.push({ question: card.question, explanation: result.explanation, back: result.back,
-      mark: !result.right ? "missed" : hinted ? "hinted" : "good" });
+    const outcome = { question: card.question, explanation: result.explanation, back: result.back,
+      mark: !result.right ? "missed" : hinted ? "hinted" : "good" };
+    results.push(outcome);
     buttons[result.correct].classList.add("correct");
     if (!result.right) buttons[picked].classList.add("wrong");
 
@@ -462,8 +469,9 @@ if (area && token) {
       if (result.quote) {
         panel.append(element("p", "label", `${text.from} ${result.file}`), element("pre", "quote code", result.quote));
       }
-      if (result.back) panel.append(element("p", "muted", text.seeAgain));
+      if (result.back) panel.append(element("p", "muted again", text.seeAgain));
     }
+    if (outcome.mark !== "good") panel.append(doubtButton(id, result, outcome, panel));
     const last = number >= TOTAL;
     const go = element("button", "primary", last ? text.finish : text.next);
     go.type = "button";
@@ -476,6 +484,38 @@ if (area && token) {
     // Enter goes on from anywhere, except on a control that has its own use for it.
     onKey = (key) => key === "Enter" && !document.activeElement.closest("button, a, select") && go.click();
     go.focus();
+  }
+
+  // Claude checks the question once more. A wrong one is taken out of everything it changed.
+  function doubtButton(id, result, outcome, panel) {
+    const button = element("button", "pill", text.doubt);
+    button.type = "button";
+    button.addEventListener("click", async () => {
+      const status = element("p", "muted", `${text.doubtWait}…`);
+      status.setAttribute("role", "status");
+      button.replaceWith(status);
+      let checked;
+      try {
+        checked = await post("/quiz/dispute", { id });
+      } catch {
+        checked = { status: "error", message: text.lost };
+      }
+      if (checked.status === "error") {
+        status.textContent = checked.message;
+        return status.after(doubtButton(id, result, outcome, panel));
+      }
+      if (checked.bad) {
+        if (result.right) right -= 1;
+        Object.assign(outcome, { mark: "wrong", explanation: checked.why, back: false });
+        panel.querySelector(".again")?.remove();
+      }
+      const why = withCode("p", "", checked.why);
+      why.dir = "auto";
+      status.className = "verdict";
+      status.textContent = checked.bad ? text.doubtBad : text.doubtGood;
+      status.after(why);
+    });
+    return button;
   }
 
   // What this round showed, like the end of a lesson: each question, and what comes back.
@@ -504,7 +544,7 @@ if (area && token) {
     panel.append(title, list,
       element("p", "muted", back ? text.comeBack(back) : allGood ? text.allKnown : ""), more);
     show(panel);
-    subtitle.textContent = text.score(right, TOTAL);
+    subtitle.textContent = text.score(right, results.filter((item) => item.mark !== "wrong").length);
     more.focus();
   }
 

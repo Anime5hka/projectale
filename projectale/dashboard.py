@@ -571,11 +571,23 @@ def knowledge_page(db: Storage) -> str:
     ids = topic_ids(items, ahead)
     body = (f"{knowledge_map(items, ahead)}{sure_but_wrong(db)}"
             f"<h2>{t('concepts_weak_first')}</h2><p class='muted'>{t('knowledge_how')}</p>"
-            f"{concept_table(items, ids)}{ahead_table(ahead, ids)}{profile_form(db)}")
+            f"{concept_table(items, ids)}{ahead_table(ahead, ids)}{profile_form(db, items)}")
     return page(t("nav_knowledge"), body, "/knowledge", t("knowledge_subtitle"))
 
 
-def profile_form(db: Storage) -> str:
+def topics_cell(items: list, technology: str) -> str:
+    """How far the person is in the topics of a technology. The bright part is known well."""
+    done = knowledge.progress(items, technology)
+    if not done:
+        return "<td></td>"
+    known, asked, total = done
+    return (f"<td class='topics'>{t('topics_done', asked=asked, total=total)}"
+            f"<span class='track'><i style='width:{100 * known / total:.0f}%'></i>"
+            f"<i style='width:{100 * (asked - known) / total:.0f}%'></i></span>"
+            + (f"<small>{t('topics_known', known=known)}</small>" if known else "") + "</td>")
+
+
+def profile_form(db: Storage, items: list) -> str:
     """The person's level in every technology, which they can change, and what it rests on."""
     try:
         mine = profile.load(db.path.parent)
@@ -590,7 +602,8 @@ def profile_form(db: Storage) -> str:
         return escape(", ".join(sources.title(c) for c in entry.get(key, [])[:-6:-1]))
 
     rows = "".join(
-        f"<tr><td>{escape(name)}</td><td><select aria-label='{escape(name)}'"
+        f"<tr><td>{escape(name)}</td>{topics_cell(items, name)}"
+        f"<td><select aria-label='{escape(name)}'"
         f" data-technology='{escape(name)}'>" + "".join(
             f"<option value='{level}'{' selected' if level == entry['level'] else ''}>"
             f"{t('difficulty_' + level)}</option>" for level in technologies.DIFFICULTIES)
@@ -602,6 +615,7 @@ def profile_form(db: Storage) -> str:
     return (f"<h2>{t('technologies_title')}</h2><p class='muted'>{t('technologies_how')}</p>"
             "<form class='panel' id='profile'><div class='scroll'><table class='technologies'><tr>"
             f"<th scope='col'>{t('col_technology')}</th>"
+            f"<th scope='col'>{t('col_topics')}</th>"
             f"<th scope='col'>{t('col_next_question')}</th>"
             f"<th scope='col' class='number'>{t('col_answers')}</th>"
             f"<th scope='col'>{t('col_knows')}</th><th scope='col'>{t('col_gaps')}</th></tr>"
@@ -821,6 +835,8 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
             if not small_int(picked, 0, 3) or not (sure is None or isinstance(sure, bool)):
                 return None
             return questions.answer(str(data.get("id", "")), picked, sure)
+        if path == "/quiz/dispute":
+            return questions.dispute(str(data.get("id", "")))
         return None
 
     class Handler(BaseHTTPRequestHandler):
@@ -873,8 +889,8 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
             path = urlparse(self.path).path
             if (not self.local_host()
                     or path not in ("/rate", "/quiz/next", "/quiz/poll", "/quiz/answer",
-                                    "/analyze/new", "/analyze/start", "/analyze/poll", "/consent",
-                                    "/profile")
+                                    "/quiz/dispute", "/analyze/new", "/analyze/start",
+                                    "/analyze/poll", "/consent", "/profile")
                     or not secrets.compare_digest(
                         self.headers.get("X-Projectale-Token", "").encode(), token.encode())):
                 return self.send_error(403)

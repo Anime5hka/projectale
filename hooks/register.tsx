@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Card, FirstDay, Question } from '../types'
+import type { Card, Doubt, FirstDay, Question } from '../types'
 
 const card = atom({ plugin: 'projectale', key: 'card' } as const, null)
 const firstDay = atom({ plugin: 'projectale', key: 'firstDay' } as const, null)
@@ -148,13 +148,21 @@ const isTask = (text: string) => !text.trim().startsWith('/') && (text.trim().sp
 const LABELS = {
   en: {
     again: 'Again: ', difficulty: { easy: 'easy', medium: 'medium', hard: 'hard' }, close: 'Close', right: 'Right.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
-    comesBack: ' It comes back soon to make it stick.', hint: 'Hint', answers: 'Answers', back: 'Question', rightHint: 'Right, with the hint.', read: 'Read: ', simpler: 'Explain it more simply',
+    comesBack: ' It comes back soon to make it stick.', hint: 'Hint', answers: 'Answers', back: 'Question', rightHint: 'Right, with the hint.', read: 'Read: ', simpler: 'Simpler words',
+    chat: 'Ask in the chat', noChat: 'The prompt is busy. Close the open window and press again.',
+    doubt: 'Wrong question', doubting: 'Checking the question…', doubtGood: 'The question is right.', doubtBad: 'The question is wrong. Your answer does not count.',
+    chatQuestion: 'Projectale question: ', chatFile: 'File: ', chatRight: 'Right answer: ', chatPicked: 'My answer: ', chatWhy: 'Why: ', chatAsk: 'Just explain, do not change any code. My question: ',
   },
   ru: {
     again: 'Повтор: ', difficulty: { easy: 'лёгкий', medium: 'средний', hard: 'сложный' }, close: 'Закрыть', right: 'Верно.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
     comesBack: ' Вопрос скоро вернётся, чтобы закрепить.', hint: 'Подсказка', answers: 'Ответы', back: 'Вопрос', rightHint: 'Верно, с подсказкой.', read: 'Почитать: ', simpler: 'Объясни проще',
+    chat: 'Спросить в чате', noChat: 'Строка ввода занята. Закрой открытое окно и нажми ещё раз.',
+    doubt: 'Вопрос неверный', doubting: 'Проверяю вопрос…', doubtGood: 'Вопрос верный.', doubtBad: 'Вопрос неверный. Ответ не считается.',
+    chatQuestion: 'Вопрос Projectale: ', chatFile: 'Файл: ', chatRight: 'Правильный ответ: ', chatPicked: 'Мой ответ: ', chatWhy: 'Почему: ', chatAsk: 'Только объясни, код не меняй. Мой вопрос: ',
   },
 }
+// What "Ask in the chat" puts into the prompt starts so. projectale/analyzer.py knows it too.
+const ABOUT_QUESTION = /^(Projectale question|Вопрос Projectale): /m
 const labelsFor = (question: Question) => (/[а-яё]/i.test(question.question) ? LABELS.ru : LABELS.en)
 
 // How many rows a text takes when it wraps at words.
@@ -343,7 +351,43 @@ async function answer($: EngineInterface, question: Question, picked: number, hi
     // An older program prints nothing, which lands here too.
     if (!(error instanceof SyntaxError)) $.ui.log(`${TEXTS[await langOf($)].notSaved} (${error instanceof Error ? error.message : String(error)})`)
   }
-  await update($, card, current => (current?.status === 'answered' && current.question.question === question.question ? { ...current, back } : current))
+  await update($, card, current => (current?.status === 'answered' && current.question.question === question.question ? { ...current, back, saved: true } : current))
+}
+
+// The draft waits for the person's own question: nothing is sent until they press Enter.
+async function askInChat($: EngineInterface, question: Question, picked: number, close: () => Promise<void>) {
+  const label = labelsFor(question)
+  const lines = [
+    label.chatQuestion + question.question,
+    ...(question.quote === '' ? [] : [label.chatFile + question.file]),
+    label.chatRight + question.options[question.correct],
+    ...(picked === question.correct ? [] : [label.chatPicked + question.options[picked]]),
+    label.chatWhy + question.explanation,
+    '',
+    label.chatAsk,
+  ]
+  const draft = (await $.prompt.read()).text
+  const { isFilled } = await $.prompt.fill({ text: (draft.trim() === '' ? '' : '\n\n') + lines.join('\n'), mode: 'append' })
+  if (isFilled) await close()
+  else $.ui.toast(label.noChat)
+}
+
+// Claude checks the question once more. A wrong one is taken out of everything its answer changed.
+async function doubt($: EngineInterface, question: Question, picked: number) {
+  const set = (doubt: Doubt) => update($, card, current =>
+    (current?.status === 'answered' && current.question.question === question.question ? { ...current, doubt } : current))
+  await set({ status: 'checking' })
+  // Not awaited: the check takes as long as making a question does.
+  $.clock.after(1, async () => {
+    try {
+      const ran = await projectale($, ['ask', '--project', await $.session.root(), '--dispute'], JSON.stringify({ ...question, picked }))
+      if (ran.exitCode !== 0) throw new Error(failure(ran))
+      const { bad, why } = JSON.parse(ran.stdout) as { bad: boolean; why: string }
+      await set({ status: 'checked', bad, why })
+    } catch (error) {
+      await set({ status: 'failed', message: error instanceof Error ? error.message : String(error) })
+    }
+  })
 }
 
 async function planNote($: EngineInterface) {
@@ -549,7 +593,8 @@ export const register: Register = on => {
   })
 
   on('prompt.submit', async ($, e, next) => {
-    const plan = !e.command && PLAN_FROM.includes(e.origin.kind) && isTask(e.text)
+    const isAboutQuestion = ABOUT_QUESTION.test(e.text)
+    const plan = !e.command && !isAboutQuestion && PLAN_FROM.includes(e.origin.kind) && isTask(e.text)
       && (await $.store.get(`plan:${await $.session.root()}`)) === true
     const result = await next(plan ? { ...e, context: [...(e.context ?? []), await planNote($)] } : e)
     if (e.command || NOT_THE_PERSON.includes(e.origin.kind)) return result
@@ -565,6 +610,8 @@ export const register: Register = on => {
     // An unanswered question stays. A finished card has been read by now. "loading" is left to
     // the fetch; if that died (a reload), the next question after the pause replaces it.
     if (current?.status === 'asked') return result
+    // Somebody who asks about the last question is not asked the next one, and a check goes on.
+    if (isAboutQuestion || (current?.status === 'answered' && current.doubt?.status === 'checking')) return result
     if (current && current.status !== 'loading') await update($, card, () => null)
 
     const cwd = await $.session.root()
@@ -684,29 +731,46 @@ export const register: Register = on => {
       }
 
       const right = current.picked === question.correct
-      const verdict = right ? (current.hinted ? label.rightHint + (current.back ? label.comesBack : '') : label.right)
-        : label.wrong + question.options[question.correct]
-      const quoted = !right && question.quote !== '' ? question.quote.split('\n') : []
+      const checked = current.doubt?.status === 'checked' ? current.doubt : null
+      const verdict = checked ? (checked.bad ? label.doubtBad : label.doubtGood)
+        : right ? (current.hinted ? label.rightHint + (current.back ? label.comesBack : '') : label.right)
+          : label.wrong + question.options[question.correct]
+      const explanation = checked ? checked.why : question.explanation
+      // Nothing of a wrong question is worth reading on.
+      const isBad = checked?.bad === true
+      const simple = isBad ? undefined : question.simple
+      const quoted = !right && !checked && question.quote !== '' ? question.quote.split('\n') : []
+      const failed = current.doubt?.status === 'failed' ? current.doubt.message : ''
+      const isChecking = current.doubt?.status === 'checking'
+      // Not after a sure right answer: there is nothing to take back.
+      const canDoubt = (!right || current.hinted === true) && current.saved === true && !checked && !isChecking
+      const keys = [
+        ...(simple && !current.simpler ? [`1: ${label.simpler}`] : []), ...(isBad ? [] : [`2: ${label.chat}`]),
+        ...(canDoubt ? [`3: ${label.doubt}`] : []), `0: ${label.close}`,
+      ].join('   ')
       // Longer than the room there is: the buttons go first, since a key works only for one in sight,
       // and the simpler words take the place of the explanation.
-      const low = [verdict, question.explanation, ...(current.simpler ? [question.simple ?? ''] : [])]
-        .reduce((sum, text) => sum + rowsOf(text, e.props.bodyColumns), 1 + (question.read?.url ? 1 : 0) + (quoted.length && quoted.length + 2)) > e.props.maxRows
+      const low = [verdict, explanation, keys, ...(failed ? [failed] : []), ...(current.simpler && simple ? [simple] : [])]
+        .reduce((sum, text) => sum + rowsOf(text, e.props.bodyColumns), (isChecking ? 1 : 0) + (question.read?.url ? 1 : 0) + (quoted.length && quoted.length + 2)) > e.props.maxRows
       const buttons = (
-        <Box>
-          {question.simple && !current.simpler ? <Button key="simpler" plain hotkey="1" label={label.simpler}
+        <Box flexWrap="wrap" columnGap={3}>
+          {simple && !current.simpler ? <Button key="simpler" plain hotkey="1" label={label.simpler}
             onPress={() => update($, card, now => (now?.status === 'answered' ? { ...now, simpler: true } : now))} /> : null}
-          {question.simple && !current.simpler ? <Text>   </Text> : null}
+          {isBad ? null : <Button key="chat" plain hotkey="2" label={label.chat} onPress={() => askInChat($, question, current.picked, close)} />}
+          {canDoubt ? <Button key="doubt" plain hotkey="3" label={label.doubt} onPress={() => doubt($, question, current.picked)} /> : null}
           <Button key="close" plain hotkey="0" label={label.close} onPress={close} />
         </Box>
       )
       return (
         <Box flexDirection="column">
-          <Text color={right ? 'success' : 'warning'}>
+          <Text color={right || isBad ? 'success' : 'warning'}>
             {verdict}
           </Text>
           {low ? buttons : null}
-          {low && current.simpler ? null : <Text>{question.explanation}</Text>}
-          {current.simpler ? <Text>{question.simple}</Text> : null}
+          {isChecking ? <Text dimColor>{label.doubting}</Text> : null}
+          {failed ? <Text color="warning">{failed}</Text> : null}
+          {low && current.simpler && simple ? null : <Text>{explanation}</Text>}
+          {current.simpler && simple ? <Text>{simple}</Text> : null}
           {question.read?.url && !low ? (
             <Text dimColor>{label.read}<Link href={question.read.url}>{question.read.name}</Link></Text>
           ) : null}

@@ -64,6 +64,14 @@ def concepts(rows) -> list[Concept]:
     return sorted(found.values(), key=lambda c: (LEVELS.index(c.level), c.value, c.name.casefold()))
 
 
+def progress(items: list[Concept], technology: str) -> tuple[int, int, int] | None:
+    """(topics known well, topics asked about, all topics) of a technology; None without a list."""
+    names = [topic.name for topic in sources.of(technology)]
+    levels = {c.name: c.level for c in items}
+    asked = [levels[name] for name in names if name in levels]
+    return (asked.count("strong"), len(asked), len(names)) if names else None
+
+
 def links(items: list[Concept]) -> list[tuple[int, int]]:
     """Pairs of positions in items: concepts asked about in the same file, one after another with
     those of one area side by side. Every pair would make a gray disc of a big file."""

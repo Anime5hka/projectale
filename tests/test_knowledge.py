@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 from urllib.request import urlopen
 
-from projectale import dashboard, i18n, knowledge
+from projectale import dashboard, i18n, knowledge, profile, sources
 from projectale.dashboard import index_page, knowledge_page, make_server
 from projectale.exercises import Exercise
 from projectale.storage import Storage
@@ -236,3 +236,27 @@ class SameNameTest(unittest.TestCase):
             page = knowledge_page(db)
         self.assertIn("habits/habits.py", page)
         self.assertIn("habits-en/habits.py", page)
+
+
+class ProgressTest(unittest.TestCase):
+    def test_topics_of_a_technology_asked_about_and_known_well(self):
+        total = len(sources.of("React"))
+        rows = [("Props", "Frontend", "/p", "a.jsx", "2026-12-01T10:00:00", 1),
+                ("Props", "Frontend", "/p", "a.jsx", "2026-12-05T10:00:00", 1),
+                ("State", "Frontend", "/p", "a.jsx", "2026-12-05T10:00:00", 0),
+                ("something of its own", "Frontend", "/p", "a.jsx", "2026-12-05T10:00:00", 1)]
+        items = knowledge.concepts(rows)
+        self.assertEqual(knowledge.progress(items, "React"), (1, 2, total))
+        self.assertEqual(knowledge.progress([], "React"), (0, 0, total))
+        self.assertIsNone(knowledge.progress(items, "D3"))  # no list of topics
+
+    def test_the_page_shows_it(self):
+        entry = {"level": "easy", "knows": [], "gaps": []}
+        with tempfile.TemporaryDirectory() as tmp, Storage(Path(tmp) / "k.db") as db:
+            profile.save(Path(tmp), {"technologies": {"React": entry, "D3": entry}})
+            items = knowledge.concepts([("Props", "Frontend", "/p", "a.jsx", at, 1) for at in
+                                        ("2026-12-01T10:00:00", "2026-12-05T10:00:00")])
+            page = dashboard.profile_form(db, items)
+        self.assertIn(i18n.t("topics_done", asked=1, total=len(sources.of("React"))), page)
+        self.assertIn(i18n.t("topics_known", known=1), page)
+        self.assertEqual(page.count("class='topics'"), 1)  # D3 has no list, so no number

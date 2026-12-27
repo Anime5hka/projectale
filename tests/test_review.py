@@ -58,6 +58,71 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual((again["technology"], again["difficulty"], again["area"]),
                          ("SQL", "easy", "Tools"))
 
+    def answer(self, question, picked, level="medium", **card):
+        card = {**CARD, "question": question, "concept": "joins", "area": "Databases",
+                "technology": "SQL", "difficulty": level, **card}
+        review.record(self.db, self.root, card, picked, START, sure=True)
+        return card
+
+    def sql(self):
+        return profile.load(self.root)["technologies"]["SQL"]
+
+    def test_a_wrong_question_leaves_no_trace_but_is_not_made_again(self):
+        start = {"level": "medium", "knows": [], "gaps": []}
+        profile.save(self.root, {"technologies": {"SQL": dict(start)}})
+        card = self.answer("Q", 1)
+        self.assertEqual((self.sql()["level"], self.sql()["gaps"]), ("easy", ["joins"]))
+        review.reject(self.db, self.root, card, "two right options", START)
+        self.assertEqual(self.sql(), start)
+        for table in ("exercises", "concepts", "technologies", "confidence", "reviews", "levels"):
+            self.assertEqual(self.db.conn.execute(f"SELECT * FROM {table}").fetchall(), [], table)
+        self.assertIsNone(review.next_due(self.db, self.root, LATER))
+        self.assertEqual(self.db.technology_questions(["SQL"]), ["Q"])
+
+    def test_a_wrong_question_gives_back_what_other_answers_showed(self):
+        profile.save(self.root, {"technologies": {
+            "SQL": {"level": "medium", "knows": [], "gaps": []}}})
+        self.answer("Right", 0)
+        self.assertEqual(self.sql()["level"], "hard")
+        card = self.answer("Wrong", 1)
+        self.assertEqual((self.sql()["level"], self.sql()["gaps"]), ("medium", ["joins"]))
+        review.reject(self.db, self.root, card, "why", START)
+        self.assertEqual(self.sql(), {"level": "hard", "knows": ["joins"], "gaps": []})
+
+    def test_a_level_that_was_changed_since_stays(self):
+        profile.save(self.root, {"technologies": {
+            "SQL": {"level": "medium", "knows": [], "gaps": []}}})
+        card = self.answer("By hand", 1)
+        profile.change(self.root, {"levels": {"SQL": "hard"}})
+        review.reject(self.db, self.root, card, "why", START)
+        self.assertEqual(self.sql()["level"], "hard")
+        old = self.answer("Old", 1)
+        self.answer("New", 1)
+        self.assertEqual(self.sql()["level"], "easy")
+        review.reject(self.db, self.root, old, "why", START)
+        self.assertEqual(self.sql()["level"], "easy")
+
+    def test_a_wrong_repeat_goes_with_its_first_answer(self):
+        self.answer("Q", 1)
+        again = review.next_due(self.db, self.root, LATER)
+        review.record(self.db, self.root, again, again["correct"], LATER)
+        review.reject(self.db, self.root, again, "why", LATER)
+        self.assertEqual((self.db.repeat_score(), self.db.list_exercises()), ((0, 0), []))
+
+    def test_the_code_goes_with_a_check_only_when_the_question_is_about_it(self):
+        prompts = []
+
+        def ask(prompt, model):
+            prompts.append(prompt)
+            return '{"right": [1], "verdict": "good", "why": "w"}'
+        self.assertEqual(review.check(self.root, CARD, 1, ask=ask), (False, "w"))
+        self.assertIn("<code>\nsave(data)", prompts[0])
+        review.check(self.root, {**CARD, "concept": "joins"}, 1, ask=ask)
+        self.assertNotIn("<code>", prompts[1])
+        for name in ("../secret.py", "gone.py"):
+            review.check(self.root, {**CARD, "file": name}, 1, ask=ask)
+            self.assertNotIn("<code>", prompts[-1])
+
     def test_a_repeat_keeps_the_hint_and_the_simpler_words(self):
         help_words = {"hint": "What survives a restart?", "simple": "Like a diary."}
         review.record(self.db, self.root, {**CARD, **help_words}, 1, START)

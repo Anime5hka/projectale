@@ -60,7 +60,8 @@ def next_material(db: Storage, material: Material):
         raise NoMaterial(t("no_ai_code"))
     name = path.relative_to(root).as_posix()
     material.used.append(name)
-    earlier = list(dict.fromkeys([*reversed(material.asked), *(e.question for e in done)]))
+    earlier = list(dict.fromkeys([*reversed(material.asked), *db.rejected_questions(str(root)),
+                                  *(e.question for e in done)]))
     technology = technologies.pick(technologies.used_in(path, root))
     mine = profile.load(db.path.parent)
     difficulty = (mine["technologies"].get(technology, {}).get("level", "easy") if mine else
@@ -186,6 +187,7 @@ class BrowserQuiz:
         self.ahead: dict[str, Background] = {}  # project -> the next question, being made
         self.jobs: dict[str, tuple[str, Background]] = {}
         self.cards: dict[str, tuple[Path, dict]] = {}
+        self.answered: dict[str, tuple[Path, dict, int]] = {}  # for a doubt about the question
 
     def _hand_out(self, root: Path, card: dict) -> dict:
         card_id = secrets.token_urlsafe(12)
@@ -253,8 +255,25 @@ class BrowserQuiz:
             if card is None or picked >= len(card["options"]):  # saved questions may have three
                 return None
             del self.cards[card_id]
+            self.answered[card_id] = root, card, picked
             with Storage(self.db_path) as db:
                 back = review.record(db, root, card, picked, sure=sure)
         return {"right": picked == card["correct"], "back": back,
                 "simple": card.get("simple") or "", "read": sources.read(card),
                 **{k: card[k] for k in ("correct", "explanation", "quote", "file")}}
+
+    def dispute(self, card_id: str) -> dict | None:
+        """Check a question the person doubts. A wrong one is removed with its answer."""
+        with self.lock:
+            root, card, picked = self.answered.get(card_id, (None, None, None))
+        if card is None:
+            return None
+        try:
+            bad, why = review.check(root, card, picked, self.model, self.ask)
+        except LLMError as error:  # the person can press the button again
+            return {"status": "error", "message": explain(error)}
+        with self.lock:
+            if self.answered.pop(card_id, None) and bad:
+                with Storage(self.db_path) as db:
+                    review.reject(db, root, card, why)
+        return {"status": "done", "bad": bad, "why": why}

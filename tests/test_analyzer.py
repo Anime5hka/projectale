@@ -47,6 +47,13 @@ class AnalyzerTest(unittest.TestCase):
         self.assertEqual([(f.skill, f.message_index) for f in report.findings],
                          [("verification", 0)])
 
+    def test_a_question_about_a_question_is_no_task_to_judge(self):
+        for text in ("Вопрос Projectale: где?\nПочему: так", "fix it\n\nProjectale question: q?"):
+            session = Session("s", "claude_code", "/x", messages=[Message("user", "text", text)])
+            answer = json.dumps({"findings": [finding()]})
+            self.assertEqual(
+                analyze(session, ask=lambda prompt, model, system: answer).findings, [])
+
     def test_the_second_version_is_kept(self):
         answer = json.dumps({"findings": [{**finding(), "alternative": "b"}]})
         self.assertEqual(self.run_with(answer).findings[0].alternative, "b")

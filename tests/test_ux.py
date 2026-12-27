@@ -24,6 +24,7 @@ from projectale.dashboard import (
     session_page,
     techniques_page,
 )
+from projectale.llm import LLMError
 from projectale.models import Finding, Message, Report, Session, Tip
 from projectale.sessions import project_list
 from projectale.storage import Storage
@@ -386,6 +387,33 @@ class BrowserQuizTest(unittest.TestCase):
         self.server.server_close()
         self.thread.join()
         self.tmp.cleanup()
+
+    def missed(self):
+        """The id of a question that was just answered wrong."""
+        card = self.card(left=0)
+        wrong = next(n for n, option in enumerate(card["card"]["options"])
+                     if option != self.CARD["options"][0])
+        self.assertFalse(self.post("/quiz/answer", {"id": card["id"], "picked": wrong})["right"])
+        return card["id"]
+
+    def test_a_wrong_question_is_taken_back(self):
+        card_id = self.missed()
+        with mock.patch("projectale.review.check", return_value=(True, "Both are right.")):
+            self.assertEqual(self.post("/quiz/dispute", {"id": card_id}),
+                             {"status": "done", "bad": True, "why": "Both are right."})
+        with Storage(self.db_path) as db:
+            self.assertEqual((db.list_exercises(), db.knowledge()), ([], []))
+            self.assertEqual(db.rejected_questions(str(self.root)), [self.CARD["question"]])
+        self.assertEqual(self.post("/quiz/dispute", {"id": card_id}), 400)  # once is enough
+
+    def test_a_right_question_keeps_the_answer_and_a_failed_check_can_be_repeated(self):
+        card_id = self.missed()
+        with mock.patch("projectale.review.check", side_effect=LLMError("no answer")):
+            self.assertEqual(self.post("/quiz/dispute", {"id": card_id})["status"], "error")
+        with mock.patch("projectale.review.check", return_value=(False, "It is a file.")):
+            self.assertFalse(self.post("/quiz/dispute", {"id": card_id})["bad"])
+        with Storage(self.db_path) as db:
+            self.assertEqual(len(db.list_exercises()), 1)
 
     def post(self, path, data, token=None):
         request = Request(self.base + path, json.dumps(data).encode(), method="POST",
@@ -963,7 +991,7 @@ class TerminalQuestionTest(unittest.TestCase):
             "options": ["In a file", "In memory", "Nowhere", "In a cache"],
             "correct": 0, "explanation": "It writes a file.", "quote": ""}
 
-    def pick(self, *replies, back=True):
+    def pick(self, *replies, back=True, dispute=None):
         """(picked, sure) as saved, or None if nothing was; and what was printed."""
         from projectale import __main__ as cli
         saved = []
@@ -974,16 +1002,16 @@ class TerminalQuestionTest(unittest.TestCase):
 
         with mock.patch.object(cli.ui, "ask", side_effect=replies), \
                 redirect_stdout(io.StringIO()) as out:
-            cli.show_choice("app.py", self.CARD, save)
+            cli.show_choice("app.py", self.CARD, save, dispute)
         return (saved or [None])[0], out.getvalue()
 
     def test_one_of_four_answers(self):
-        self.assertEqual(self.pick("4")[0], (3, True))
+        self.assertEqual(self.pick("4", "")[0], (3, True))
         self.assertEqual(self.pick("x", "5", "0", "1")[0], (0, True))  # no hint here, so no key 5
         self.assertIsNone(self.pick("q")[0])
         with mock.patch.object(i18n, "LANG", "en"):
-            self.assertIn("again soon", self.pick("2")[1])
-            self.assertNotIn("again soon", self.pick("2", back=False)[1])
+            self.assertIn("again soon", self.pick("2", "")[1])
+            self.assertNotIn("again soon", self.pick("2", "", back=False)[1])
 
     def test_the_hint_only_before_the_answer_and_then_the_answer_is_not_sure(self):
         self.CARD = {**self.CARD, "hint": "What survives a restart?", "simple": "Like a diary."}
@@ -994,12 +1022,44 @@ class TerminalQuestionTest(unittest.TestCase):
             self.assertIn("with the hint", out)
             self.assertNotIn("diary", out)
             self.assertNotIn("with the hint", self.pick("5", "1", "", back=False)[1])
-            saved, out = self.pick("2", "s")  # a miss shows the answer at once, without the hint
+            saved, out = self.pick("2", "s", "")  # a miss shows the answer at once, no hint
             self.assertEqual(saved, (1, True))
             self.assertNotIn("What survives", out)
             self.assertLess(out.index("It is 1"), out.index("Like a diary."))
             self.assertIsNone(self.pick("5", "q")[0])
             self.assertEqual(self.pick("1")[0], (0, True))  # right at once: no extra key
+
+    def test_a_doubted_question_is_checked_once(self):
+        with mock.patch.object(i18n, "LANG", "en"):
+            for bad, words in ((True, "does not count"), (False, "The question is right")):
+                dispute = mock.Mock(return_value=(bad, "Because."))
+                out = self.pick("2", "w", dispute=dispute)[1]  # nothing left to press after it
+                dispute.assert_called_once_with(1)
+                self.assertIn(words, out)
+                self.assertIn("Because.", out)
+            # Without an answer from the model the round goes on.
+            dispute = mock.Mock(side_effect=LLMError("no answer"))
+            self.assertNotIn("The question is", self.pick("2", "w", dispute=dispute)[1])
+
+    def test_the_plugin_checks_a_doubted_question(self):
+        from projectale import __main__ as cli
+        for bad, left in ((True, 0), (False, 1)):
+            with self.subTest(bad), tempfile.TemporaryDirectory() as folder, \
+                    mock.patch.object(cli.config, "DB_PATH", Path(folder) / "db"), \
+                    mock.patch.object(cli.review, "check", return_value=(bad, "Потому.")):
+                root = Path(folder).resolve()
+                card = {**self.CARD, "file": "app.py", "concept": "file I/O", "picked": 1}
+                with Storage(Path(folder) / "db") as db:
+                    cli.review.record(db, root, card, 1)
+                stdin = mock.Mock(buffer=io.BytesIO(json.dumps(card).encode()))
+                out = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+                with mock.patch.object(cli.sys, "stdin", stdin), redirect_stdout(out):
+                    cli.cmd_ask(mock.Mock(save=False, dispute=True, project=folder))
+                out.flush()
+                self.assertEqual(json.loads(out.buffer.getvalue()), {"bad": bad, "why": "Потому."})
+                with Storage(Path(folder) / "db") as db:
+                    self.assertEqual(len(db.list_exercises()), left)
+                    self.assertEqual(len(db.due_reviews(str(root), "2100-01-01")), left)
 
     def test_the_terminal_quiz_saves_answers(self):
         from projectale import __main__ as cli
@@ -1011,7 +1071,7 @@ class TerminalQuestionTest(unittest.TestCase):
             material = mock.Mock(root=root, asked=[])
             job = mock.Mock(name="job")
             job.name = "app.py"
-            for replies, sure in ((["1"], 1), (["5", "1"], 0)):
+            for replies, sure in ((["1"], 1), (["5", "1", ""], 0)):
                 with mock.patch.object(cli, "prepare_quiz", return_value=material), \
                         mock.patch.object(cli, "allowed", return_value=True), \
                         mock.patch.object(cli.quiz, "start_choice", return_value=job), \
@@ -1047,7 +1107,7 @@ class TerminalQuestionTest(unittest.TestCase):
                 mock.patch.object(cli, "read_sessions", return_value=[]), \
                 mock.patch.object(cli.sys, "stderr", io.StringIO()):
             with self.assertRaises(SystemExit) as stop:
-                cli.cmd_ask(mock.Mock(save=False, project=folder))
+                cli.cmd_ask(mock.Mock(save=False, dispute=False, project=folder))
             self.assertEqual(stop.exception.code, cli.NO_MATERIAL)
 
 
@@ -1216,7 +1276,7 @@ class PluginAskTest(unittest.TestCase):
             for name, value in patches.items():
                 stack.enter_context(mock.patch.object(cli, name, value))
             stack.enter_context(redirect_stdout(out))
-            cli.cmd_ask(mock.Mock(save=False, project=folder, model="m"))
+            cli.cmd_ask(mock.Mock(save=False, dispute=False, project=folder, model="m"))
         out.flush()
         return json.loads(out.buffer.getvalue())
 

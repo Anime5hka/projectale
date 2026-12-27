@@ -174,12 +174,18 @@ def build_prompt(session: Session) -> str:
     return f"<session>\n{build_transcript(session)}\n</session>"
 
 
+# "Ask in the chat" of the plugin starts a prompt so (ABOUT_QUESTION in hooks/register.tsx).
+ABOUT_QUESTION = re.compile(r"^(Projectale question|Вопрос Projectale): ", re.MULTILINE)
+
+
 def _is_prompt(session: Session, index) -> bool:
-    """True if index points at a message the person typed."""
+    """True if index points at a message the person typed. A question about a Projectale question is
+    no task: most of its text is ours."""
     if not isinstance(index, int) or not 0 <= index < len(session.messages):
         return False
     message = session.messages[index]
-    return message.role == "user" and message.kind == "text"
+    return (message.role == "user" and message.kind == "text"
+            and not ABOUT_QUESTION.search(message.text))
 
 
 def _valid(items, session: Session, id_key: str, known, text_keys: tuple) -> list[dict]:

@@ -1120,3 +1120,121 @@ test('a question no source has shows no link', async ($, on) => {
   expect(await ui.find({ type: 'Link' })).toBeUndefined()
   await ui.unmount()
 })
+
+// Presses the wrong option, with a prompt that keeps its draft and a program that answers a check.
+async function doubted($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], check: { exitCode: number; stdout: string; stderr?: string } = { exitCode: 0, stdout: '{}' }, draft = '', isFilled = true) {
+  const sent: string[] = []
+  const filled: { text: string; mode?: string }[] = []
+  const clock = mock.clock(on)
+  const stored: Record<string, unknown> = ALLOWED()
+  on('session.root', () => ({ value: '/p' }))
+  on('session.id', () => ({ value: 'now' }))
+  on('env.get', () => ({ value: '/home/me' }))
+  on('store.get', (_, e) => ({ value: stored[e.key] as never }))
+  on('store.set', (_, e) => {
+    stored[e.key] = e.value
+    return { value: undefined }
+  })
+  on('process.run', (_, e) => {
+    if (e.argv.includes('--dispute')) sent.push(e.init?.stdin ?? '')
+    return { value: e.argv.includes('--dispute') ? { ...RAN, ...check }
+      : { ...RAN, exitCode: 0, stdout: e.argv.includes('--save') ? '{"back": true}' : JSON.stringify(HINTED) } }
+  })
+  on('prompt.read', () => ({ value: { text: draft, cursor: draft.length } }) as never)
+  on('prompt.fill', (_, e) => {
+    filled.push({ text: e.text, mode: e.mode })
+    return { isFilled } as never
+  })
+  on('prompt.submit', (_, e) => ({ text: e.text, context: e.context }))
+  await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
+  await clock.advance(5)
+  await clock.advance(5)
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  await ui.press({ key: 'option1' })
+  return { sent, filled, stored, clock, ui }
+}
+
+test('a wrong question is taken back, and only closing is left', async ($, on) => {
+  const { sent, clock, ui } = await doubted($, on, { exitCode: 0, stdout: '{"bad": true, "why": "A cache is a file too."}' })
+  expect((await ui.find({ key: 'doubt' }))?.props.hotkey).toBe('3')
+  await ui.press({ key: 'doubt' })
+  expect(await ui.find({ type: 'Text', text: /Checking/ })).toBeDefined()
+  expect(await ui.find({ key: 'doubt' })).toBeUndefined()
+  // A prompt sent meanwhile does not put the check away.
+  await $.prompt.submit({ text: 'now add a button please', wait: false, origin: { kind: 'composer' } })
+  await clock.advance(5)
+  await clock.advance(5)
+  expect(JSON.parse(sent[0] ?? '{}')).toMatchObject({ question: HINTED.question, picked: 1 })
+  expect(await ui.find({ type: 'Text', text: /does not count/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /A cache is a file too/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: HINTED.explanation })).toBeUndefined()
+  for (const key of ['doubt', 'chat', 'simpler']) expect(await ui.find({ key })).toBeUndefined()
+  expect(await ui.find({ key: 'close' })).toBeDefined()
+  expect(sent.length).toBe(1)
+  await ui.unmount()
+})
+
+test('a question that was right says why, and is not checked again', async ($, on) => {
+  const { clock, ui } = await doubted($, on, { exitCode: 0, stdout: '{"bad": false, "why": "Memory is gone after a restart."}' })
+  await ui.press({ key: 'doubt' })
+  await clock.advance(5)
+  expect(await ui.find({ type: 'Text', text: /The question is right/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /gone after a restart/ })).toBeDefined()
+  expect(await ui.find({ key: 'doubt' })).toBeUndefined()
+  expect(await ui.find({ key: 'chat' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a check that failed says why and can be repeated', async ($, on) => {
+  const { sent, clock, ui } = await doubted($, on, { exitCode: 3, stdout: '', stderr: 'Log in to Claude Code' })
+  await ui.press({ key: 'doubt' })
+  await clock.advance(5)
+  expect(await ui.find({ type: 'Text', text: /Log in to Claude Code/ })).toBeDefined()
+  await ui.press({ key: 'doubt' })
+  await clock.advance(5)
+  expect(sent.length).toBe(2)
+  await ui.unmount()
+})
+
+test('a sure right answer leaves nothing to take back', async ($, on) => {
+  const { ui } = await hinted($, on, ALLOWED())
+  await ui.press({ key: 'option0' })
+  expect(await ui.find({ key: 'doubt' })).toBeUndefined()
+  expect(await ui.find({ key: 'chat' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('asking in the chat puts the question after the draft, sends nothing and closes the card', async ($, on) => {
+  const { filled, ui } = await doubted($, on, undefined, 'my draft')
+  await ui.press({ key: 'chat' })
+  expect(filled.length).toBe(1)
+  expect(filled[0]?.mode).toBe('append')
+  expect(filled[0]?.text).toMatch(/^\n\nProjectale question: Where is data saved\?\nFile: app\.py\nRight answer: In a file\nMy answer: In memory\nWhy: It writes a file\.\n\nJust explain/)
+  expect(await ui.find({ key: 'close' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('a prompt that is busy keeps the card', async ($, on) => {
+  const toasts: string[] = []
+  on('ui.toast', (_, e) => {
+    toasts.push(String(e.text))
+    return { value: undefined } as never
+  })
+  const { ui } = await doubted($, on, undefined, '', false)
+  await ui.press({ key: 'chat' })
+  expect(toasts[0]).toMatch(/prompt is busy/)
+  expect(await ui.find({ key: 'chat' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a prompt about the question starts no new one and is not planned', async ($, on) => {
+  const { stored, filled, clock, ui } = await doubted($, on)
+  stored['plan:/p'] = true
+  await ui.press({ key: 'chat' })
+  stored['asked:/p'] = -1e12
+  const sent = await $.prompt.submit({ text: `${filled[0]?.text}why not a cache?`, wait: false, origin: { kind: 'composer' } })
+  await clock.advance(5)
+  expect((sent as { context?: string[] }).context ?? []).toEqual([])
+  expect(stored['asked:/p']).toBe(-1e12)
+  await ui.unmount()
+})

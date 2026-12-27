@@ -18,9 +18,17 @@ import random
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from projectale import profile
+from projectale import profile, technologies
 from projectale._vendor.fsrs import Card, Rating, Scheduler
-from projectale.exercises import ARCHITECTURE, Exercise, find_quote
+from projectale.exercises import (
+    ARCHITECTURE,
+    Exercise,
+    check_question,
+    find_quote,
+    is_safe_code,
+    read_code,
+)
+from projectale.llm import ask_claude
 from projectale.redact import read_text, redact
 from projectale.storage import Storage
 
@@ -98,8 +106,10 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
             db.save_technology(str(root), card["question"], technology, difficulty)
         if not card.get("review"):  # only first tries move the level
             verdicts = [given for name, given in db.technology_answers() if name == technology]
-        profile.answered(db.path.parent, technology, card.get("concept") or "",
-                         verdict(right, sure), verdicts)
+        before = profile.answered(db.path.parent, technology, card.get("concept") or "",
+                                  verdict(right, sure), verdicts)
+        if verdicts and before:
+            db.save_level(str(root), card["question"], before)
     known = right and sure is not False
     memory, wait = _schedule(card, right, sure, now)
     if known and wait > LEARNED:
@@ -120,6 +130,33 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
     # The file is gone and the question was about it: there is nothing to ask again.
     db.drop_review(str(root), card["question"])
     return False
+
+
+def reject(db: Storage, root: Path, card: dict, why: str, now: datetime | None = None):
+    """The question was wrong: its answers no longer count anywhere, and it does not come back."""
+    project, technology = str(root), card.get("technology") or ""
+    moved, before = None, db.level_before(project, card["question"], technology)
+    if before:
+        given = [verdict for name, verdict in db.technology_answers() if name == technology]
+        moved = before, technologies.next_level(before, given)
+    db.reject(_stamp(now or datetime.now(timezone.utc)), project, card["question"], technology, why)
+    if technology:
+        left = [(concept, score) for name, concept, score in db.technology_concepts()
+                if name == technology]
+        profile.forget(db.path.parent, technology, card.get("concept") or "", left, moved)
+
+
+def check(root: Path, card: dict, picked: int, model: str = "sonnet",
+          ask=ask_claude) -> tuple[bool, str]:
+    """(is the question wrong, why). One request. The code goes with it only if the question is
+    about the project: general knowledge is checked without it."""
+    code, path = "", root / card["file"]
+    if not _general(card) and is_safe_code(path, root):
+        try:
+            code = read_code(path)
+        except OSError:
+            pass  # gone since: judged by the question alone
+    return check_question(card, picked, code, model, ask)
 
 
 def to_reword(db: Storage, root: Path) -> list[dict]:

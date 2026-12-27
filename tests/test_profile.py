@@ -214,7 +214,7 @@ class ProfileTest(unittest.TestCase):
             # saving an answer still works
             profile.answered(self.data, "React", "x", "good", ["good"])
             self.assertEqual(profile.path(self.data).read_text(encoding="utf-8"), text)
-            self.assertIn("warning", dashboard.profile_form(self.db))
+            self.assertIn("warning", dashboard.profile_form(self.db, []))
 
     def test_a_locked_profile_does_not_lose_the_answer(self):
         profile.save(self.data, {"technologies": {"React": {"level": "hard", "note": ""}}})
@@ -230,9 +230,9 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual([p.name for p in self.data.glob("profile*")], ["profile.json"])
 
     def test_change_from_the_page(self):
-        self.assertEqual(dashboard.profile_form(self.db), "")
+        self.assertEqual(dashboard.profile_form(self.db, []), "")
         profile.save(self.data, {"technologies": {"C++": entry("easy", ["<b>"], ["RAII"])}})
-        page = dashboard.profile_form(self.db)
+        page = dashboard.profile_form(self.db, [])
         self.assertIn("&lt;b&gt;", page)
         self.assertIn("RAII", page)
         self.assertTrue(profile.change(self.data, {"levels": {"C++": "hard"}}))

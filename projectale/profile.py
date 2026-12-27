@@ -69,16 +69,18 @@ def save(folder: Path, profile: dict):
         raise
 
 
+def _same(name: str) -> str:
+    """One name for a concept: a topic may stand in the lists under two of its names."""
+    topic = sources.find(name)
+    return topic.name if topic else name.casefold()
+
+
 def _learn(entry: dict, concept: str, score: float):
     """Put a concept where its latest sure answer says."""
     if not concept or score not in (0, 1):
         return
-    def same(name: str) -> str:  # one topic may stand here under two of its names
-        topic = sources.find(name)
-        return topic.name if topic else name.casefold()
-
     for key in ("knows", "gaps"):
-        entry[key] = [c for c in entry.get(key, []) if same(c) != same(concept)]
+        entry[key] = [c for c in entry.get(key, []) if _same(c) != _same(concept)]
     key = "knows" if score else "gaps"
     entry[key] = [*entry[key], concept][-KEPT:]
 
@@ -108,17 +110,17 @@ def update(folder: Path, names: list[str], answers: list[tuple[str, str]],
 
 
 def answered(folder: Path, technology: str, concept: str, verdict: str,
-             verdicts: list[str] | None = None):
+             verdicts: list[str] | None = None) -> str | None:
     """Note what an answer shows. verdicts: all first answers about the technology, oldest first;
-    without them the level stays."""
+    without them the level stays. Returns the level before the answer."""
     try:
         profile = load(folder)
     except ProfileError:
-        return  # the answer itself is saved; the person sees the error at the next question
+        return None  # the answer itself is saved; the next question shows the error
     entry = profile["technologies"].get(technology) if profile else None
     if not entry:
-        return
-    before = json.dumps(entry)
+        return None
+    before, level = json.dumps(entry), entry["level"]
     if verdicts:
         entry["level"] = next_level(entry["level"], verdicts)
     if "knows" in entry:  # else update() reads this answer from the database too
@@ -128,6 +130,33 @@ def answered(folder: Path, technology: str, concept: str, verdict: str,
             save(folder, profile)
         except OSError:
             pass  # e.g. open in an editor on Windows; the answer still has to be saved
+    return level
+
+
+def forget(folder: Path, technology: str, concept: str, left: list[tuple[str, float]],
+           moved: tuple[str, str] | None = None):
+    """Take back what an answer to a wrong question showed.
+    left: (concept, score) of the technology's other answers, oldest first. moved: the level before
+    the answer and after it. A level that was changed since stays."""
+    try:
+        profile = load(folder)
+    except ProfileError:
+        return
+    entry = profile["technologies"].get(technology) if profile else None
+    if not entry:
+        return
+    if moved and entry["level"] == moved[1]:
+        entry["level"] = moved[0]
+    if concept and "knows" in entry:
+        for key in ("knows", "gaps"):
+            entry[key] = [c for c in entry.get(key, []) if _same(c) != _same(concept)]
+        for name, score in left:
+            if _same(name) == _same(concept):
+                _learn(entry, name, score)
+    try:
+        save(folder, profile)
+    except OSError:
+        pass  # e.g. open in an editor on Windows: the next answers put it right
 
 
 def change(folder: Path, data: dict) -> bool:

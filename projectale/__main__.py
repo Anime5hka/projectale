@@ -139,10 +139,11 @@ def cmd_analyze(args):
         print(json.dumps({"sessions": len(todo), "findings": findings}))
 
 
-def show_choice(name: str, card: dict, save) -> bool:
+def show_choice(name: str, card: dict, save, dispute) -> bool:
     """Show a question with its options and save the answer with save(picked, sure), which says
     whether the question comes back. The hint is there only before the answer, and an answer after
-    it is not a sure one. Returns whether to go on."""
+    it is not a sure one. dispute(picked) checks a question the person doubts: (is it wrong, why).
+    Returns whether to go on."""
     about = ([(f"{card['technology']} · {t('difficulty_' + card['difficulty'])}", ui.DIM)]
              if card.get("technology") else [])
     print("\n" + ui.box([*about, (card["question"], ui.BOLD)]) + "\n")
@@ -174,10 +175,26 @@ def show_choice(name: str, card: dict, save) -> bool:
             print(ui.under(t("see_again"), ui.DIM))
     if read := sources.read(card):
         print(ui.under(t("read_more", **read), ui.DIM))
-    # Not after a sure right answer: it needs no extra key to go on. s or п, in either layout.
-    if (hinted or not right) and card.get("simple") and ui.ask(t("simpler")).lower() in (
-            "s", "ы", "п", "g"):
-        print("\n" + ui.under(card["simple"]))
+    # Not after a sure right answer: it needs no extra key to go on. In either keyboard layout.
+    simple, doubted = card.get("simple"), False
+    while (hinted or not right) and (simple or not doubted):
+        reply = ui.ask(", ".join([t("go_on"), *([t("simpler")] if simple else []),
+                                  *([] if doubted else [t("doubt")])])).lower()
+        if simple and reply in ("s", "ы", "п", "g"):
+            print("\n" + ui.under(simple))
+            simple = None
+        elif not doubted and reply in ("w", "ц", "н", "y"):
+            doubted = True
+            try:
+                with ui.spinner(t("doubt_checking")):
+                    bad, why = dispute(picked)
+            except LLMError as error:
+                print("\n" + ui.under(friendly(error), ui.YELLOW))
+                continue
+            print("\n" + ui.color("  " + t("doubt_bad" if bad else "doubt_good"), ui.YELLOW))
+            print(ui.under(why))
+        else:
+            break
     return True
 
 
@@ -217,8 +234,8 @@ NO_MATERIAL = 4
 
 
 def cmd_ask(args):
-    """For the Claude Code mod: print one question as JSON, or with --save store the answer from
-    stdin."""
+    """For the Claude Code mod: print one question as JSON. With --save store the answer from
+    stdin, with --dispute check the question it was given to."""
     sys.stdout.reconfigure(encoding="utf-8")
     db = Storage(config.DB_PATH)
     try:
@@ -228,6 +245,14 @@ def cmd_ask(args):
             back = review.record(db, Path(args.project).resolve(), data, data["picked"],
                                  sure=sure if isinstance(sure, bool) else None)
             print(json.dumps({"back": back}))
+            return
+        if args.dispute:
+            data = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+            root = Path(args.project).resolve()
+            bad, why = review.check(root, data, data["picked"], args.model)
+            if bad:
+                review.reject(db, root, data, why)
+            print(json.dumps({"bad": bad, "why": why}, ensure_ascii=False))
             return
         again = review.next_due(db, Path(args.project).resolve())
         if again:  # no model call needed
@@ -317,7 +342,16 @@ def cmd_quiz(args):
                     right += picked == card["correct"]
                     return review.record(db, root, card, picked, sure=sure)
 
-                if not show_choice(card["file"], card, save):
+                def dispute(picked, card=card):
+                    nonlocal answered, right
+                    bad, why = review.check(root, card, picked, args.model)
+                    if bad:
+                        review.reject(db, root, card, why)
+                        answered -= 1
+                        right -= picked == card["correct"]
+                    return bad, why
+
+                if not show_choice(card["file"], card, save, dispute):
                     break
     except LLMError as error:
         sys.exit(friendly(error))
@@ -614,6 +648,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--project", type=folder, default=".")
     p.add_argument("--model", default="sonnet")
     p.add_argument("--save", action="store_true")
+    p.add_argument("--dispute", action="store_true")
     p.set_defaults(run=cmd_ask)
 
     p = commands.add_parser("hook")  # only to switch off what version 0.2 installed
