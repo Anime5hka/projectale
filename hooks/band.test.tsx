@@ -305,13 +305,14 @@ for (const isOn of [true, false]) test(`/projectale says what is ${isOn ? 'on' :
   })
   on('process.run', (_, e) => {
     expect(e.argv).toContain('status')
-    return { value: { exitCode: 0, stdout: '{"answered": 7, "right": 5, "back": 2, "sessions": 3}', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+    return { value: { exitCode: 0, stdout: '{"answered": 7, "right": 5, "back": 2, "sessions": 3, "today": ["Props", "State"]}', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
   })
 
   const { text } = await $.command.run({ command: 'projectale', args: '' } as never)
   expect(text).toContain('http://127.0.0.1:8765\n')
   expect(text).toContain(isOn ? 'Questions: on' : 'Questions: off. To turn them on: /projectale on')
   if (isOn) expect(text).toContain('Questions: on, the next one comes while Claude works on your task. Answered 7, right 5, to repeat 2 (wrong, or answered with the hint)')
+  expect(text).toContain('Topics today: Props, State\n')
   expect(text!.includes('http://127.0.0.1:8765/knowledge#profile')).toBe(isOn)
   expect(text).toContain('Not reviewed yet: 3 sessions. To review the latest: /projectale analyze')
   expect(text).toContain(isOn ? 'Plan before a task: on' : 'To turn it on: /projectale plan on')
@@ -439,7 +440,7 @@ test('the answer sends the whole card back, concept and area included', async ($
   await clock.advance(5)
   await clock.advance(5)
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  expect(await ui.find({ type: 'Text', text: /^FastAPI · medium · app\.py$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^FastAPI · medium · used in app\.py$/ })).toBeDefined()
   await ui.press({ key: 'option1' })
   expect(JSON.parse(saved[0] ?? '{}')).toEqual({ ...card, picked: 1, sure: true })
   await ui.unmount()

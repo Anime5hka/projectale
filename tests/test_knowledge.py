@@ -106,7 +106,7 @@ class KnowledgePageTest(unittest.TestCase):
         # graph.js takes everything it draws from the rows of the table
         drawn = re.findall(r"data-level='(\w+)' data-area='(\w+)' data-area-name='\w+'"
                            r" data-first='([\d-]+)\S*' data-answers='(\d)'"
-                           r" data-after='([^']*)' data-near='([^']*)'", page)
+                           r" data-words='[^']*' data-after='([^']*)' data-near='([^']*)'", page)
         # One was asked after the other in one file: that ties nothing, there is no line.
         self.assertEqual(drawn, [("weak", "Python", "2026-12-01", "2", "", ""),
                                  ("learning", "Python", "2026-12-02", "1", "", ""),

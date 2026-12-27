@@ -39,7 +39,7 @@ In Claude Code, **Ask in chat** puts the question, the right answer and the expl
 
 ## Easy, medium, hard
 
-Projectale reads the imports in the file, plus `package.json`, `requirements.txt` and `pyproject.toml`, to see what your project is built with. In an `.html` page it also looks for scripts, styles and libraries used right there. Git counts if the project has a `.git` folder, and Docker if there is a Dockerfile or a compose file next to the code or above it. The line above the question names the technology and the level, like **React · medium**.
+Projectale reads the imports in the file, plus `package.json`, `requirements.txt` and `pyproject.toml`, to see what your project is built with. In an `.html` page it also looks for scripts, styles and libraries used right there. Git counts if the project has a `.git` folder, and Docker if there is a Dockerfile or a compose file next to the code or above it. The line above the question names the technology, the level and a file that uses it, like **React · medium · used in App.tsx**. The example in the question is made up, so do not look for it in that file.
 
 - **Easy**: the main job of a thing, in the simplest case. "What does `[x * 2 for x in [1, 2, 3]]` return?"
 - **Medium**: what happens, or which way to use. "`count` is 0 and one click runs `setCount(count + 1)` twice. What is on the screen?"
@@ -98,7 +98,7 @@ The table of your technologies shows how far you are in each one. "7 of 26, 3 kn
 
 Wrong answers given without opening the hint are listed on the Knowledge page as **Wrong without a hint**. Start with these gaps: often the answer seemed clear.
 
-The map on this page shows every concept as a point. What you know well lights up the space around it, and a gap is an empty ring. Small dim dots are topics nobody asked you about yet, up to one level above yours. A line connects a topic to what it builds on. A concept that is not in the list of topics has no lines. Areas that are often used together lie side by side: the frontend next to JavaScript, the web between JavaScript, Python and databases. Click a point to see your answers, where to read about it and what it is connected to, including topics of other technologies: closures in JavaScript lead to state in React.
+The map on this page shows every concept as a point. What you know well lights up the space around it, and a gap is an empty ring. Small dim dots are topics nobody asked you about yet, up to one level above yours. A line connects a topic to what it builds on. A concept that is not in the list of topics has no lines. Areas that are often used together lie side by side: the frontend next to JavaScript, the web between JavaScript, Python and databases. Click a point to see your answers, where to read about it and what it is connected to, including topics of other technologies: closures in JavaScript lead to state in React. The search finds a topic by its name or its technology, and Enter opens the next match.
 
 ![The Knowledge page with sample data](assets/knowledge.png)
 

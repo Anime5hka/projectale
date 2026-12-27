@@ -147,6 +147,8 @@ class PageTest(unittest.TestCase):
         self.assertRegex(page, f"id='{names['Controlled inputs']}'[^>]*"
                                f" data-after='concept-1 {names['Event handlers']}'")
         self.assertIn(f"<b>{len(names)}</b>", page)
+        # The search finds a topic by its technology and in both languages.
+        self.assertRegex(page, r"id='concept-1'[^>]* data-words='React State Состояние[^']*'")
         with patch.object(i18n, "LANG", "ru"):
             russian = knowledge_page(self.db)
         self.assertIn("Состояние", russian)

@@ -475,7 +475,9 @@ def knowledge_map(items: list, ahead: list) -> str:
                     for act, drawing in ICONS.items())
     return (f"<figure class='map' data-close='{t('map_close')}' data-near='{t('map_near')}'>"
             f"<div class='map-bar'><input type='search' placeholder='{t('map_search')}'"
-            f" aria-label='{t('map_search')}'><div class='map-levels'>{filters}</div></div>"
+            f" aria-label='{t('map_search')}'><output data-none='{t('map_none')}'"
+            f" data-found='{t('map_found')}'></output><div class='map-levels'>{filters}"
+            f"<span class='map-line'>{t('map_line')}</span></div></div>"
             f"<div class='map-view'><canvas tabindex='0' role='img' aria-label='{t('map_label')}'>"
             f"</canvas><div class='map-tools'>{tools}</div>"
             "<aside class='map-card' aria-live='polite' hidden></aside></div></figure>")
@@ -493,6 +495,12 @@ def ties(topic, ids: dict[str, str]) -> str:
 def read_link(topic) -> str:
     return (f"<a href='{escape(topic.link)}' target='_blank' rel='noreferrer'>"
             f"{escape(topic.source)}</a>") if topic else ""
+
+
+def words(topic) -> str:
+    """What else the map finds a topic by: its technology and its other names."""
+    names = (topic.subject, topic.name, topic.ru, *topic.also) if topic else ()
+    return f" data-words='{escape(' '.join(names))}'"
 
 
 def topic_ids(items: list, ahead: list) -> dict[str, str]:
@@ -517,7 +525,7 @@ def concept_table(items: list, ids: dict[str, str]) -> str:
             f"<tr id='{concept_id(number)}' data-level='{c.level}' data-area='{escape(c.area)}'"
             f" data-area-name='{area_name(c.area)}'"
             f" data-first='{escape(c.times[0])}' data-answers='{len(c.scores)}'"
-            f"{ties(topic, ids)}>"
+            f"{words(topic)}{ties(topic, ids)}>"
             f"<td dir='auto'>{escape(sources.title(c.name, c.area))}</td>"
             f"<td class='level'>{level_key(c.level)}{t('level_' + c.level)}</td>"
             f"<td class='number'>{len(c.scores)}</td>"
@@ -543,7 +551,7 @@ def ahead_table(ahead: list, ids: dict[str, str]) -> str:
     rows = "".join(
         f"<tr id='{ids[x.name]}' data-level='new' data-area='{escape(x.area)}'"
         f" data-area-name='{area_name(x.area)}' data-first='~' data-answers='0'"
-        f"{ties(x, ids)}>"
+        f"{words(x)}{ties(x, ids)}>"
         f"<td>{escape(sources.title(x.name, x.area))}</td><td>{t('difficulty_' + x.level)}</td>"
         f"<td>{area_name(x.area)}</td>"
         f"<td>{escape(', '.join(sources.title(name) for name in x.after))}</td>"

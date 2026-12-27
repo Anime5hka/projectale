@@ -31,7 +31,7 @@ The plugin and the dashboard speak English or Russian, whichever you write to Cl
 
 | Command | What it does |
 |---|---|
-| `/projectale` | Starts the dashboard for this project and shows its address. Below it: whether questions and the plan are on here, when the next question comes, how many answers were right, how many questions are coming back and how many sessions are not reviewed. This uses no limits. The dashboard stops when the Claude Code session ends. |
+| `/projectale` | Starts the dashboard for this project and shows its address. Below it: whether questions and the plan are on here, when the next question comes, how many answers were right, which topics came up today, how many questions are coming back and how many sessions are not reviewed. This uses no limits. The dashboard stops when the Claude Code session ends. |
 | `/projectale on` / `off` | Turns questions on or off for this project. |
 | `/projectale plan on` / `off` | Claude first writes how it understood you: the goal, what it will do, what it assumes and how it will check. For a big task it waits for your yes. More below. |
 | `/projectale analyze` | Reviews the latest session here that has your own messages in it. It takes a few minutes and uses your limits. It can also suggest up to two ideas for next time, even when it finds no mistakes. The report also appears in the dashboard. |

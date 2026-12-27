@@ -151,9 +151,10 @@ def show_choice(name: str, card: dict, save, dispute) -> bool:
     whether the question comes back. The hint is there only before the answer, and an answer after
     it is not a sure one. dispute(picked) checks a question the person doubts: (is it wrong, why).
     Returns whether to go on."""
+    technology, file = card.get("technology"), quiz.place(card)
     about = " · ".join(filter(None, [
-        card.get("technology"), card.get("difficulty") and t("difficulty_" + card["difficulty"]),
-        quiz.place(card)]))
+        technology, card.get("difficulty") and t("difficulty_" + card["difficulty"]),
+        t("used_in", file=file) if technology and file else file]))
     print("\n" + ui.box([*([(about, ui.DIM)] if about else []), (card["question"], ui.BOLD)])
           + "\n")
     for number, option in enumerate(card["options"], 1):
@@ -305,8 +306,12 @@ def cmd_status(args):
     try:
         given = [e.verdict for e in db.list_exercises() if e.project == root]
         found = [s for s in read_sessions(args.project) if s.id != args.skip]
+        now = local_day(datetime.now(timezone.utc).isoformat())
         print(json.dumps({
             "answered": len(given), "right": len(given) - given.count("missed"),
+            "today": list(dict.fromkeys(
+                sources.title(concept, area) for concept, area, project, _, at, _ in db.knowledge()
+                if project == root and local_day(at) == now)),
             "back": len(review.missed(db, Path(root))),
             "sessions": len(new_sessions(db, found, args.project))}))
     finally:

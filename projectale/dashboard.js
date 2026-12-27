@@ -24,7 +24,8 @@ const TEXT = {
     marks: { good: "Right", hinted: "Right, with a hint", missed: "Missed", wrong: "Wrong question" },
     comeBack: (n) => (n === 1 ? "1 question comes back soon." : `${n} questions come back soon.`),
     allKnown: "Nothing to repeat.",
-    missedTitle: "Coming back", repeat: "Repeat now",
+    usedIn: "used in ", missedTitle: "Coming back", repeat: "Repeat now",
+    missedNone: "Nothing yet. A question answered wrong or with a hint appears here and is asked again later.",
     missedNote: "Missed questions and ones answered with a hint. Repeating one before its day is practice: the day stays.",
     comesIn: (days) => (days < 0 ? "now" : days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`),
     others: (n) => `and ${n} more`,
@@ -59,7 +60,8 @@ const TEXT = {
     marks: { good: "Верно", hinted: "Верно, с подсказкой", missed: "Ошибка", wrong: "Вопрос неверный" },
     comeBack: (n) => `${n} ${["вопрос скоро вернётся", "вопроса скоро вернутся", "вопросов скоро вернутся"][ruForm(n)]}.`,
     allKnown: "Повторять нечего.",
-    missedTitle: "Вернутся", repeat: "Повторить сейчас",
+    usedIn: "используется в ", missedTitle: "Вернутся", repeat: "Повторить сейчас",
+    missedNone: "Пока ничего. Вопрос с ошибкой или подсказкой появится здесь, и позже его зададут снова.",
     missedNote: "Вопросы с ошибкой и те, где понадобилась подсказка. Повтор раньше срока только для тренировки: день не меняется.",
     comesIn: (days) => (days < 0 ? "сейчас" : days === 0 ? "сегодня" : days === 1 ? "завтра"
       : `через ${days} ${["день", "дня", "дней"][ruForm(days)]}`),
@@ -395,10 +397,12 @@ if (area && token) {
   // What the question is about, under its words.
   function about(card) {
     const line = element("p", "about", null);
-    if (card.file) line.append(element("span", "file", card.file));
+    // A question on a technology is not about the lines of the file, which only uses it.
+    const file = card.technology ? text.usedIn + card.file : card.file;
     const more = card.technology ? [card.technology, text.difficulty[card.difficulty]] : [];
     if (card.review) more.push(text.again);
     if (more.length) line.append(element("span", "", more.join(", ")));
+    if (card.file) line.append(element("span", "file", file));
     return line;
   }
 
@@ -580,8 +584,9 @@ if (area && token) {
       return; // the list is an extra: the round itself says when the dashboard is gone
     }
     if (setup.hidden || project !== select.value) return; // a round began, or another project
-    missed.hidden = found.length === 0;
-    if (missed.hidden) return missed.replaceChildren();
+    missed.hidden = false;
+    const title = element("h2", "", text.missedTitle);
+    if (!found.length) return missed.replaceChildren(title, element("p", "muted", text.missedNone));
     const near = found.slice(0, SHOWN);
     const list = element("ul", "rows", null);
     for (const card of near) {
@@ -594,7 +599,7 @@ if (area && token) {
     const again = element("button", "", text.repeat);
     again.type = "button";
     again.addEventListener("click", () => begin(near.map((card) => card.question)));
-    missed.replaceChildren(element("h2", "", text.missedTitle), element("p", "muted", text.missedNote), list,
+    missed.replaceChildren(title, element("p", "muted", text.missedNote), list,
       ...(found.length > SHOWN ? [element("p", "muted", text.others(found.length - SHOWN))] : []), again);
   }
 

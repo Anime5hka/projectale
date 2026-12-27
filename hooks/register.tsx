@@ -8,6 +8,7 @@ const firstDay = atom({ plugin: 'projectale', key: 'firstDay' } as const, null)
 const PAUSE = 20 * 60 * 1000 // between two questions: each one uses the person's Claude limits
 const LOG_DELAY = 3000 // Claude Code has written the new file into the session's log by then
 let isNoCodeYet = false // the last try found nothing to ask about
+let isNoCodeSaid = false
 
 // The plugin ships the program: its Python code is in this plugin's folder, the same version as
 // these hooks, so nothing else has to be installed but Python. The code folder goes first on the
@@ -51,7 +52,7 @@ const TEXTS = {
     consentCost: "Claude reads your recent prompts and parts of this project's code for them, which uses your limits. Nothing is sent to us.",
     consentHow: 'Type /projectale on to allow, or /projectale off to stop asking.',
     hint: 'Projectale: your last session here can be reviewed. Type /projectale analyze (it uses your limits).',
-    on: 'Questions are on for this project. They use your Claude limits. They start easy and get harder as you answer right. To choose the level yourself, type /projectale.',
+    on: 'Questions are on for this project: short ones about the technologies in your code, while Claude works. They use your Claude limits. They start easy and get harder as you answer right. To choose the level yourself, type /projectale.',
     off: 'Questions are off for this project.',
     usage: 'Type /projectale to open the dashboard, or /projectale on, off, plan on, plan off or analyze.',
     planOn: 'From now on in this project, Claude first writes how it understood you, then works. If something important is not said, it asks you to add it. For a big task it waits for your yes.',
@@ -60,12 +61,13 @@ const TEXTS = {
     stateOn: 'Questions: on', stateOff: 'Questions: off. To turn them on: /projectale on',
     making: ', one is being made', next: ', the next one comes while Claude works on your task',
     wait: (minutes: number) => `, the next one in ${minutes} min or later`,
+    today: 'Topics today: ',
     score: (answered: number, right: number, back: number) => `. Answered ${answered}, right ${right}${back ? `, to repeat ${back} (wrong, or answered with the hint)` : ''}`,
     level: 'Level of questions: ',
     unread: (n: number) => `Not reviewed yet: ${enSessions(n)}. To review the latest: /projectale analyze`,
     planIsOn: 'Plan before a task: on', planIsOff: 'Plan before a task: off. To turn it on: /projectale plan on',
     stopped: 'the dashboard stopped.', noOutput: 'Projectale: no output.', loading: 'Projectale is preparing a question…',
-    close: 'Close', later: 'Not now', noQuestion: 'no question', notSaved: 'answer not saved',
+    close: 'Close', later: 'Not now', noQuestion: 'no question', noCodeYet: 'the first question comes when Claude writes code here', notSaved: 'answer not saved',
     offer: (n: number) => `Projectale: review ${n === 1 ? 'your last session' : `your last ${n} sessions`} here now, so the dashboard has findings today?`,
     offerCost: 'It uses your Claude limits and takes a few minutes. You can keep working meanwhile.',
     offerYes: 'Review now', offerNo: 'No, thanks',
@@ -83,7 +85,7 @@ const TEXTS = {
     consentCost: 'Для них Claude читает твои последние запросы и части кода этого проекта, это тратит твои лимиты. Нам ничего не отправляется.',
     consentHow: 'Напиши /projectale on, чтобы разрешить, или /projectale off, чтобы больше не спрашивать.',
     hint: 'Projectale: прошлую сессию здесь можно разобрать. Напиши /projectale analyze (тратит лимиты).',
-    on: 'Вопросы для этого проекта включены. Они тратят твои лимиты Claude. Сначала они лёгкие, от верных ответов становятся сложнее. Выбрать уровень можно самому: напиши /projectale.',
+    on: 'Вопросы для этого проекта включены: короткие, о технологиях в твоём коде, пока Claude работает. Они тратят твои лимиты Claude. Сначала они лёгкие, от верных ответов становятся сложнее. Выбрать уровень можно самому: напиши /projectale.',
     off: 'Вопросы для этого проекта выключены.',
     usage: 'Напиши /projectale, чтобы открыть дашборд, или /projectale on, off, plan on, plan off или analyze.',
     planOn: 'Теперь в этом проекте Claude сначала пишет, как он тебя понял, и только потом работает. Если не сказано что-то важное, он попросит дописать. Большую задачу он начинает только после твоего «да».',
@@ -92,12 +94,13 @@ const TEXTS = {
     stateOn: 'Вопросы: включены', stateOff: 'Вопросы: выключены. Включить: /projectale on',
     making: ', один готовится', next: ', следующий появится, пока Claude выполняет задачу',
     wait: (minutes: number) => `, следующий не раньше чем через ${minutes} мин`,
+    today: 'Темы за сегодня: ',
     score: (answered: number, right: number, back: number) => `. Отвечено: ${answered}, верно: ${right}${back ? `, на повторение: ${back} (ошибка или ответ с подсказкой)` : ''}`,
     level: 'Уровень вопросов: ',
     unread: (n: number) => `Ещё не ${ruForm(n, 'разобрана', 'разобраны', 'разобрано')} ${n} ${ruForm(n, 'сессия', 'сессии', 'сессий')}. Разобрать последнюю: /projectale analyze`,
     planIsOn: 'План перед задачей: включён', planIsOff: 'План перед задачей: выключен. Включить: /projectale plan on',
     stopped: 'дашборд остановился.', noOutput: 'Projectale: программа ничего не вывела.', loading: 'Projectale готовит вопрос…',
-    close: 'Закрыть', later: 'Не сейчас', noQuestion: 'вопроса нет', notSaved: 'ответ не сохранён',
+    close: 'Закрыть', later: 'Не сейчас', noQuestion: 'вопроса нет', noCodeYet: 'первый вопрос появится, когда Claude напишет здесь код', notSaved: 'ответ не сохранён',
     offer: (n: number) => `Projectale: разобрать ${n === 1 ? 'твою прошлую сессию' : `${n} ${ruForm(n, 'прошлую сессию', 'прошлые сессии', 'прошлых сессий')}`} здесь сейчас, чтобы в дашборде уже сегодня были замечания?`,
     offerCost: 'Это тратит твои лимиты Claude и занимает несколько минут. Работать можно дальше.',
     offerYes: 'Разобрать', offerNo: 'Не надо',
@@ -163,14 +166,14 @@ const isTask = (text: string) => !text.trim().startsWith('/') && (text.trim().sp
 // The question comes in the person's language; the words around it follow it.
 const LABELS = {
   en: {
-    again: 'Again: ', difficulty: { easy: 'easy', medium: 'medium', hard: 'hard' }, close: 'Close', right: 'Right.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
+    again: 'Again: ', usedIn: 'used in ', difficulty: { easy: 'easy', medium: 'medium', hard: 'hard' }, close: 'Close', right: 'Right.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
     comesBack: ' It comes back soon to make it stick.', hint: 'Hint', answers: 'Answers', back: 'Question', rightHint: 'Right, with the hint.', read: 'Read: ', simpler: 'Explain it more simply',
     chat: 'Ask in chat', noChat: 'The prompt is busy. Close the open window and press again.',
     doubt: 'Wrong question', doubting: 'Checking the question…', doubtGood: 'The question is right.', doubtBad: 'The question is wrong. Your answer does not count.',
     chatQuestion: 'Projectale question: ', chatFile: 'File: ', chatRight: 'Right answer: ', chatPicked: 'My answer: ', chatWhy: 'Why: ', chatAsk: 'Just explain, do not change any code. My question: ',
   },
   ru: {
-    again: 'Повтор: ', difficulty: { easy: 'лёгкий', medium: 'средний', hard: 'сложный' }, close: 'Закрыть', right: 'Верно.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
+    again: 'Повтор: ', usedIn: 'используется в ', difficulty: { easy: 'лёгкий', medium: 'средний', hard: 'сложный' }, close: 'Закрыть', right: 'Верно.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
     comesBack: ' Вопрос скоро вернётся, чтобы закрепить.', hint: 'Подсказка', answers: 'Ответы', back: 'Вопрос', rightHint: 'Верно, с подсказкой.', read: 'Почитать: ', simpler: 'Объясни проще',
     chat: 'Спросить в чате', noChat: 'Строка ввода занята. Закрой открытое окно и нажми ещё раз.',
     doubt: 'Вопрос неверный', doubting: 'Проверяю вопрос…', doubtGood: 'Вопрос верный.', doubtBad: 'Вопрос неверный. Ответ не считается.',
@@ -315,6 +318,12 @@ async function takeClosed($: EngineInterface): Promise<Question | null> {
   return holds ? question : null
 }
 
+// The question is about the technology, not about the lines of the file, which only uses it.
+function usedIn({ place, file }: Question, words: string) {
+  const shown = place ?? file
+  return shown && words + shown
+}
+
 async function fetchQuestion($: EngineInterface) {
   try {
     const back = await takeClosed($)
@@ -336,9 +345,11 @@ async function fetchQuestion($: EngineInterface) {
     await update($, card, (current): Card | null => (current?.status === 'loading' ? { status: 'asked', question } : current))
   } catch (error) {
     // No question is not worth interrupting the person; a missing program or a step for them is.
-    $.ui.log(`${TEXTS[await langOf($)].noQuestion} (${error instanceof Error ? error.message : error})`)
-    if (error instanceof NoMaterial) {
-      isNoCodeYet = true
+    const words = TEXTS[await langOf($)]
+    if (!(error instanceof NoMaterial)) $.ui.log(`${words.noQuestion} (${error instanceof Error ? error.message : error})`)
+    else {
+      if (!isNoCodeSaid) $.ui.log(words.noCodeYet)
+      isNoCodeYet = isNoCodeSaid = true
       await $.store.delete(`asked:${await $.session.root()}`)
     }
     await update($, card, (current): Card | null => {
@@ -535,7 +546,7 @@ async function state($: EngineInterface, url: string) {
   const cwd = await $.session.root()
   const isOn = (await $.store.get(`allow:${cwd}`)) === true
   const isPlan = (await $.store.get(`plan:${cwd}`)) === true
-  let done = { answered: 0, right: 0, back: 0, sessions: 0 }
+  let done = { answered: 0, right: 0, back: 0, sessions: 0, today: [] as string[] }
   try {
     const ran = await projectale($, ['status', '--project', cwd, '--skip', await $.session.id()], undefined, 15_000)
     if (ran.exitCode === 0) done = { ...done, ...JSON.parse(ran.stdout) }
@@ -549,6 +560,7 @@ async function state($: EngineInterface, url: string) {
     words.stops,
     '',
     isOn ? words.stateOn + (now?.status === 'loading' ? words.making : now?.status === 'asked' ? '' : wait > 0 ? words.wait(wait) : words.next) + (done.answered ? words.score(done.answered, done.right, done.back) : '') : words.stateOff,
+    ...(done.today.length ? [words.today + done.today.join(', ')] : []),
     ...(isOn ? [`${words.level}${url}/knowledge#profile`] : []),
     ...(done.sessions ? [words.unread(done.sessions)] : []),
     isPlan ? words.planIsOn : words.planIsOff,
@@ -779,7 +791,7 @@ export const register: Register = on => {
         )
         return (
           <Box flexDirection="column">
-            {question.technology && question.difficulty && rows + 1 <= e.props.maxRows ? <Text dimColor>{[question.technology, label.difficulty[question.difficulty], question.place ?? question.file].filter(Boolean).join(' · ')}</Text> : null}
+            {question.technology && question.difficulty && rows + 1 <= e.props.maxRows ? <Text dimColor>{[question.technology, label.difficulty[question.difficulty], usedIn(question, label.usedIn)].filter(Boolean).join(' · ')}</Text> : null}
             {tight ? controls : null}
             {onlyAnswers ? null : <Text bold>{asked}</Text>}
             {hinted && !onlyAnswers ? <Text color="warning">{label.hint}: {question.hint}</Text> : null}

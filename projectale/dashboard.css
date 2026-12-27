@@ -258,6 +258,10 @@ article.panel .meta { margin-top: 0; color: var(--muted); }
 .map-levels button { padding: 0.375rem 0.75rem; border-color: transparent; color: var(--muted); }
 .map-levels button:hover:not(:disabled) { border-color: transparent; color: var(--text); }
 .map-levels button[aria-pressed="true"] { background: var(--sunken); color: var(--text); }
+.map-bar output { font-size: var(--small); color: var(--muted); }
+.map-bar output:empty { display: none; }
+.map-line { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.75rem; font-size: var(--small); color: var(--muted); }
+.map-line::before { content: ""; width: 1.25rem; border-top: 1px solid var(--muted); }
 .map-levels b { margin-left: 0.25rem; font-weight: 400; color: var(--text); }
 /* It reaches the edges of the page and fades out there. */
 .map-view { position: relative; height: min(44rem, 76vh); margin-inline: calc(-1 * var(--side)); overflow: hidden; }
@@ -317,7 +321,7 @@ footer button:active:not(:disabled) { background: none; }
 @media (max-width: 36rem) {
   .map-card { top: auto; bottom: 0.75rem; max-height: 55%; width: auto; left: 0.75rem; }
   .map-bar input { width: 100%; }
-  .map-levels button { padding: 0.25rem 0.5rem; }
+  .map-levels button, .map-line { padding: 0.25rem 0.5rem; }
   h1 { margin-top: 2rem; font-size: 2rem; }
   h2 { margin-top: 3rem; }
   .quiz-card h2 { font-size: 1.5rem; }

@@ -335,7 +335,7 @@ function drawMark(n) {
 }
 
 const matches = (n) => (!level || n.level === level)
-  && (!wanted || `${n.name} ${n.row.dataset.areaName}`.toLowerCase().includes(wanted));
+  && (!wanted || `${n.name} ${n.row.dataset.areaName} ${n.row.dataset.words}`.toLowerCase().includes(wanted));
 
 // The light has no sharp edges, so it is counted for cells of CELL pixels and stretched. Counted,
 // not painted: many almost transparent layers on top of each other leave stains.
@@ -621,15 +621,21 @@ for (const button of map.querySelectorAll("[data-only]")) {
     for (const b of map.querySelectorAll("[data-only]")) {
       b.setAttribute("aria-pressed", String(b.dataset.only === level));
     }
+    say();
     wake();
   });
 }
 const search = map.querySelector("input");
-search.addEventListener("input", () => { wanted = search.value.trim().toLowerCase(); wake(); });
+const count = map.querySelector("output");
+const say = () => {
+  const found = wanted ? nodes.filter(matches).length : 0;
+  count.textContent = !wanted ? "" : found ? count.dataset.found.replace("{n}", found) : count.dataset.none;
+};
+search.addEventListener("input", () => { wanted = search.value.trim().toLowerCase(); say(); wake(); });
 search.addEventListener("keydown", (e) => {
-  if (e.key !== "Enter") return;
-  const found = wanted && nodes.find(matches);
-  if (found) pick(found, true);
+  if (e.key !== "Enter" || !wanted) return;
+  const found = nodes.filter(matches);
+  if (found.length) pick(found[(found.indexOf(picked) + 1) % found.length], true); // again: the next one
 });
 
 new ResizeObserver(() => {

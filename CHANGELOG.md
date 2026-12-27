@@ -9,12 +9,15 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 ### Added
 
 - The **Questions** page lists the questions that are coming back, with the day, and **Repeat now** asks them at once. Before the day it is practice, and the day stays.
-- `/projectale` also says whether questions and the plan are on here, when the next question comes, how your answers go, how many questions are coming back and how many sessions are not reviewed.
+- `/projectale` also says whether questions and the plan are on here, when the next question comes, how your answers go, today's topics, how many questions are coming back and how many sessions are not reviewed.
 - Topics for Svelte, Angular, Three.js, Tailwind CSS, PHP, Laravel, Kotlin, Swift, Flutter and Dart: 107 more, 535 in all, from ten more open repositories. Questions about these technologies now go through a list, and **Read** opens the page of the docs.
 - You can choose the level of each technology on the Knowledge page before the first question. `/projectale on` says so.
 
 ### Changed
 
+- The search on the map finds topics by technology and by their name in the other language, says how many it found, and Enter goes through them. The legend explains the lines.
+- The line above a question says **used in App.tsx** instead of the file name alone: the example in the question is made up.
+- The Questions page says what will appear under **Coming back** while it is empty.
 - Git, Docker, system design and security come up at most once in seven questions each. In a one-file Python project almost half of the questions were about Git. These questions no longer name a file they have nothing to do with, and they rarely come among the first three.
 - Questions with a made-up example no longer call it "your app" or "your code". In a test this happened in 13 questions of 60 before and in 1 after.
 

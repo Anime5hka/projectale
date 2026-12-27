@@ -232,6 +232,7 @@ STRINGS = {
     "sure_wrong_title": ("Wrong without a hint", "Ошибки без подсказки"),
     "sure_wrong_how": ("These will come back. To repeat them now, open {link}.",
                        "Эти вопросы вернутся. Повторить их сейчас можно в разделе {link}."),
+    "used_in": ("used in {file}", "используется в {file}"),
     "difficulty_easy": ("easy", "лёгкий"),
     "difficulty_medium": ("medium", "средний"),
     "difficulty_hard": ("hard", "сложный"),
@@ -273,6 +274,9 @@ STRINGS = {
                   "Карта тем по областям и по тому, как хорошо ты их знаешь. В таблице ниже то же "
                   "самое."),
     "map_search": ("Find a concept", "Найти тему"),
+    "map_none": ("No such concept on the map", "Такой темы на карте нет"),
+    "map_found": ("Found: {n}. Enter opens the next one", "Найдено: {n}. Enter откроет следующую"),
+    "map_line": ("Connected topics", "Связанные темы"),
     "map_in": ("Zoom in", "Приблизить"),
     "map_out": ("Zoom out", "Отдалить"),
     "map_fit": ("Show everything", "Показать всё"),
