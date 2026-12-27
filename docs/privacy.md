@@ -9,6 +9,7 @@ Nothing is sent to us. Projectale has no server, no accounts and no analytics. I
 - Reports, questions, answers and a copy of the reviewed sessions live in `~/.projectale/`, and only your user account can read them.
 - Only your computer can open the dashboard, and other sites can't embed it.
 - For "What you usually leave unsaid", the Progress page reads Claude's plan blocks in the Claude Code logs of the projects it shows and counts them right there. None of that is sent.
+- Before your first answer, the Knowledge page looks up the technologies of the project the dashboard was started in, from imports and dependency lists, so that you can choose their level. `/projectale` counts answers and sessions the same way, on your computer.
 - A question you closed with 0 before answering is kept in Claude Code's plugin storage until it comes back. To tell whether its code has changed, the plugin reads that file on your computer.
 
 ## What Claude reads

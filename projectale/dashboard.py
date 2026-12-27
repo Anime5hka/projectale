@@ -285,7 +285,7 @@ def with_code(text: str) -> str:
 
 def question_file(file: str, question: str, subjects: set[str]) -> str:
     """No file next to a question about Git or Docker: it is not about the code of that file."""
-    return "" if question in subjects else f"<span class='file'>{escape(file)}</span>"
+    return f"<span class='file'>{'' if question in subjects else escape(file)}</span>"
 
 
 def exercise_section(db: Storage, project: str | None = None) -> str:

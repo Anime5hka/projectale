@@ -4,6 +4,24 @@ Notable changes to Projectale, newest first. The format is based on [Keep a Chan
 
 v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.14.0, v0.14.1 and v0.14.2 went out as GitHub releases. The other versions are dated by their commits.
 
+## [Unreleased]
+
+### Added
+
+- The **Questions** page lists the questions that are coming back, with the day, and **Repeat now** asks them at once. Before the day it is practice, and the day stays.
+- `/projectale` also says whether questions and the plan are on here, how your answers go, how many questions are coming back and how many sessions are not reviewed.
+- You can choose the level of each technology on the Knowledge page before the first question. `/projectale on` says so.
+
+### Changed
+
+- Git, Docker, system design and security come up at most once in seven questions each. In a one-file Python project almost half of the questions were about Git. These questions no longer name a file they have nothing to do with.
+
+### Fixed
+
+- Explanations of how your project is built sometimes ended with a guess about what a change would do, and the guess was wrong. In a test on 48 questions there were 6 such mistakes before and 1 after.
+- The Progress and Knowledge pages showed backticks in questions instead of code.
+- A library file that the AI edited inside `node_modules` or `site-packages` is no longer asked about.
+
 ## [0.14.2] - 2026-12-27
 
 ### Changed

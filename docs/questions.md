@@ -47,6 +47,10 @@ Projectale reads the imports in the file, plus `package.json`, `requirements.txt
 
 Every technology starts at easy and moves on its own, so you can be on hard Python and easy React. Until your first miss or hint, every right answer takes you one level up, so you do not sit through easy questions about what you know. After that it takes two right answers in a row without the hint. A miss takes you one level down, and a right answer after the hint changes nothing. Only the first answer to a question counts here; when it comes back later, the level stays as it is.
 
+If easy questions are not for you, pick the level yourself on the Knowledge page. You can do it before the first question: once the AI has edited code in the project, the page lists its technologies.
+
+Git, Docker, system design and security are about the whole project, so the line above such a question names no file. Each of them comes up at most once in seven questions, so Git does not crowd out the technologies of your code. If the project has nothing else to ask about, they come more often.
+
 ## Topics
 
 The AI knows React or PostgreSQL well, but when it picks the topics itself it forgets whole parts, such as transactions. So Projectale keeps a list: 428 topics from the contents of good open repositories and docs, such as [System Design Primer](https://github.com/donnemartin/system-design-primer), the React and PostgreSQL docs and the OWASP cheat sheets. The list says which topic builds on which, and new questions follow it.
@@ -83,6 +87,8 @@ A missed question comes back the next day, usually in other words: the same idea
 The days are picked by [FSRS](https://github.com/open-spaced-repetition), the open algorithm built into Anki. A copy ships inside Projectale.
 
 Questions about how your project is built are dropped when that code changes, because the answer may no longer be true. Questions about a general concept still come back.
+
+The Questions page lists what is coming back and when, for the project you pick. **Repeat now** asks up to five of these questions at once and does not use your limits. An answer given before the day is practice: it is not saved, and the question still comes back on its day.
 
 ## Levels of knowledge
 

@@ -31,7 +31,7 @@ The plugin and the dashboard speak English or Russian, whichever you write to Cl
 
 | Command | What it does |
 |---|---|
-| `/projectale` | Starts the dashboard for this project and shows its address. It stops when the Claude Code session ends. |
+| `/projectale` | Starts the dashboard for this project and shows its address. Below it: whether questions and the plan are on here, how many answers were right, how many questions are coming back and how many sessions are not reviewed. This uses no limits. The dashboard stops when the Claude Code session ends. |
 | `/projectale on` / `off` | Turns questions on or off for this project. |
 | `/projectale plan on` / `off` | Claude first writes how it understood you: the goal, what it will do, what it assumes and how it will check. For a big task it waits for your yes. More below. |
 | `/projectale analyze` | Reviews the latest session here that has your own messages in it. It takes a few minutes and uses your limits. It can also suggest up to two ideas for next time, even when it finds no mistakes. The report also appears in the dashboard. |
@@ -65,7 +65,7 @@ The **Progress** page counts the "I'm assuming" and "Not said" lines and shows w
 Type `/projectale` and open the address it shows. Only your computer can reach it. The pages are dark; the button at the bottom switches to a light theme, and the browser remembers it.
 
 1. **Progress.** Press **Review** for new sessions. Each finding shows what you wrote, what was missing and a better prompt to copy. With plan mode on, the page also shows what you usually leave unsaid.
-2. **Questions.** Three questions at a time, with the same four answers. Keys `1` to `4` answer, and `5` opens the hint. The round ends with a short summary.
-3. **Knowledge.** What you know well, what you are still learning, what you got wrong without a hint, and how many topics of each technology you have been through.
+2. **Questions.** Three questions at a time, with the same four answers. Keys `1` to `4` answer, and `5` opens the hint. The round ends with a short summary. Below is the list of questions that are coming back, and you can repeat them right away.
+3. **Knowledge.** What you know well, what you are still learning, what you got wrong without a hint, and how many topics of each technology you have been through. Here you also choose the level of questions.
 
 ![The Progress page with sample data](assets/dashboard.png)

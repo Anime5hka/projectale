@@ -301,8 +301,10 @@ STRINGS = {
                    "Что Claude пришлось додумать и в скольких задачах. Планов: {count}."),
     "unsaid_none": ("Plans read: {count}. Claude had nothing to guess.",
                     "Планов: {count}. Додумывать не пришлось."),
-    "unsaid_off": ("/projectale plan on in Claude Code shows what you leave unsaid.",
-                   "/projectale plan on в Claude Code покажет, что ты не проговариваешь."),
+    "unsaid_off": ("Type /projectale plan on in Claude Code: before a task, Claude shows what "
+                   "it had to guess.",
+                   "Напиши /projectale plan on в Claude Code: перед задачей Claude покажет, "
+                   "что ему пришлось додумать."),
     "unsaid_scope": ("What must stay untouched", "Что трогать нельзя"),
     "unsaid_format": ("The format of the result", "Формат результата"),
     "unsaid_size": ("How much to do", "Сколько делать"),
