@@ -173,14 +173,14 @@ const isTask = (text: string) => !text.trim().startsWith('/') && (text.trim().sp
 // The question comes in the person's language; the words around it follow it.
 const LABELS = {
   en: {
-    again: 'Again: ', wasMissed: 'not known last time', wasKnown: 'to check you still remember', usedIn: 'used in ', difficulty: { easy: 'easy', medium: 'medium', hard: 'hard' }, close: 'Close', right: 'Right.', technology: {} as Record<string, string>, newLevel: ' New level in ', changed: 'Claude has changed this code since the question was made, so the answer may be out of date.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
+    again: 'Again: ', wasMissed: 'not known last time', wasKnown: 'to check you still remember', wasClosed: 'closed without an answer last time', usedIn: 'used in ', difficulty: { easy: 'easy', medium: 'medium', hard: 'hard' }, close: 'Close', right: 'Right.', technology: {} as Record<string, string>, newLevel: ' New level in ', changed: 'Claude has changed this code since the question was made, so the answer may be out of date.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
     comesBack: ' It comes back soon to make it stick.', hint: 'Hint', hideHint: 'Hide the hint', stray: 'Clear the prompt line: these keys work only when it is empty.', answers: 'Answers', back: 'Question', rightHint: 'Right, with the hint.', read: 'Read: ', simpler: 'Explain it more simply',
     chat: 'Ask in chat', noChat: 'The prompt is busy. Close the open window and press again.',
     doubt: 'Wrong question', doubting: 'Checking the question…', doubtGood: 'The question is right.', doubtBad: 'The question is wrong. Your answer does not count.',
     chatQuestion: 'Projectale question: ', chatFile: 'File: ', chatRight: 'Right answer: ', chatPicked: 'My answer: ', chatWhy: 'Why: ', chatAsk: 'Just explain, do not change any code. My question: ',
   },
   ru: {
-    again: 'Повтор: ', wasMissed: 'в прошлый раз не вышло', wasKnown: 'проверка, что помнишь', usedIn: 'используется в ', difficulty: { easy: 'лёгкий', medium: 'средний', hard: 'сложный' }, close: 'Закрыть', right: 'Верно.', technology: { 'System design': 'Системный дизайн', 'Web security': 'Веб-безопасность' } as Record<string, string>, newLevel: ' Новый уровень в ', changed: 'Claude изменил этот код после того, как вопрос был составлен, поэтому ответ мог устареть.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
+    again: 'Повтор: ', wasMissed: 'в прошлый раз не вышло', wasKnown: 'проверка, что помнишь', wasClosed: 'в прошлый раз закрыт без ответа', usedIn: 'используется в ', difficulty: { easy: 'лёгкий', medium: 'средний', hard: 'сложный' }, close: 'Закрыть', right: 'Верно.', technology: { 'System design': 'Системный дизайн', 'Web security': 'Веб-безопасность' } as Record<string, string>, newLevel: ' Новый уровень в ', changed: 'Claude изменил этот код после того, как вопрос был составлен, поэтому ответ мог устареть.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
     comesBack: ' Вопрос скоро вернётся, чтобы закрепить.', hint: 'Подсказка', hideHint: 'Убрать подсказку', stray: 'Очисти строку ввода: клавиши работают, только когда она пустая.', answers: 'Ответы', back: 'Вопрос', rightHint: 'Верно, с подсказкой.', read: 'Почитать: ', simpler: 'Объясни проще',
     chat: 'Спросить в чате', noChat: 'Строка ввода занята. Закрой открытое окно и нажми ещё раз.',
     doubt: 'Вопрос неверный', doubting: 'Проверяю вопрос…', doubtGood: 'Вопрос верный.', doubtBad: 'Вопрос неверный. Ответ не считается.',
@@ -811,6 +811,13 @@ export const register: Register = on => {
         const rows = [asked, ...(isOpen ? [`${label.hint}: ${question.hint}`] : []), ...question.options.map(option => `1: ${option}`)]
           .reduce((sum, text) => sum + rowsOf(text, e.props.bodyColumns), 1)
         const turns = rows > e.props.maxRows
+        // What it is on and why it is here.
+        const about = [
+          ...(question.technology && question.difficulty ? [label.technology[question.technology] ?? question.technology, label.difficulty[question.difficulty]] : []),
+          current.returned ? label.wasClosed
+            : question.review ? (question.technology ? (question.known ? label.wasKnown : label.wasMissed) : '')
+            : question.technology ? usedIn(question, label.usedIn) : '',
+        ].filter(Boolean).join(' · ')
         const onlyAnswers = turns && current.answers === true
         const turn = (answers: boolean) => update($, card, now => (now?.status === 'asked' ? { ...now, answers } : now))
         const shown = onlyAnswers ? question.options.map(option => `1: ${option}`) : [asked, ...(isOpen ? [`${label.hint}: ${question.hint}`] : [])]
@@ -836,7 +843,7 @@ export const register: Register = on => {
         )
         return (
           <Box flexDirection="column">
-            {question.technology && question.difficulty && rows + 1 <= e.props.maxRows ? <Text dimColor>{[label.technology[question.technology] ?? question.technology, label.difficulty[question.difficulty], question.review ? (question.known ? label.wasKnown : label.wasMissed) : usedIn(question, label.usedIn)].filter(Boolean).join(' · ')}</Text> : null}
+            {about && rows + 1 <= e.props.maxRows ? <Text dimColor>{about}</Text> : null}
             {tight ? controls : null}
             {onlyAnswers ? null : <Text bold>{asked}</Text>}
             {reminder ? <Text dimColor wrap="truncate">{reminder}</Text> : null}

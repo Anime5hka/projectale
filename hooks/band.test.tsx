@@ -780,6 +780,7 @@ test('a question closed without an answer comes back once, as it was, and no new
 
   ui = await nextQuestion($, clock)
   expect((await ui.find({ type: 'Text', text: /Where is data/ }))?.text).toBe('Where is data saved?') // not "Again:"
+  expect(await ui.find({ type: 'Text', text: /closed without an answer last time$/ })).toBeDefined()
   expect(asks.length).toBe(1) // the program was not asked for another
   for (const [index, option] of QUESTION.options.entries()) {
     expect((await ui.find({ key: `option${index}` }))?.props.label).toBe(option)
