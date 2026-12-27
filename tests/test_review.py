@@ -49,7 +49,7 @@ class ReviewTest(unittest.TestCase):
                 "technology": technology, "difficulty": "easy"}, picked, START)
         found = profile.load(self.root)["technologies"]
         self.assertEqual((found["React"]["level"], found["React"]["knows"]),
-                         ("medium", ["c0", "c2"]))
+                         ("hard", ["c0", "c2"]))
         self.assertEqual((found["SQL"]["level"], found["SQL"]["gaps"]), ("easy", ["c1"]))
         self.assertEqual({row[:2] for row in self.db.knowledge()},
                          {("c0", "Tools"), ("c1", "Tools"), ("c2", "Tools")})

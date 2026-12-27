@@ -144,10 +144,12 @@ def change(folder: Path, data: dict) -> bool:
 
 
 def plan(profile: dict, here: list[str], others: list[str],
-         ready: dict[tuple[str, str], int]) -> list[tuple[str, str]]:
+         ready: dict[tuple[str, str], int], climbing: set[str] = frozenset(),
+         room: int = BATCH) -> list[tuple[str, str]]:
     """What the next request asks for: (technology, level) of each question. The file at hand goes
     first. Room left over goes to the next level, which is where right answers lead.
-    ready: how many questions are waiting already."""
+    ready: how many questions are waiting already. climbing: technologies where one right answer
+    is enough for the next level."""
     def mixed(names):  # libraries first
         return sorted(random.sample(names, len(names)), key=lambda name: name in BROAD)
 
@@ -158,9 +160,9 @@ def plan(profile: dict, here: list[str], others: list[str],
             step = DIFFICULTIES.index(profile["technologies"][name]["level"]) + up
             if step < len(DIFFICULTIES):
                 slot = (name, DIFFICULTIES[step])
-                enough = 1 if name in SUBJECTS else PER_LEVEL
+                enough = 1 if name in SUBJECTS or name in climbing else PER_LEVEL
                 wanted += [slot] * max(0, enough - ready.get(slot, 0))
-    first, rest = wanted[:BATCH], wanted[BATCH:]
+    first, rest = wanted[:room], wanted[room:]
     # Three libraries take every place, and system design would never come up.
     left_out = [slot for slot in rest if slot[0] in SUBJECTS]
     if left_out and not any(name in SUBJECTS for name, _ in first):

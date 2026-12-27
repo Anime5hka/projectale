@@ -135,9 +135,13 @@ class TechnologiesTest(unittest.TestCase):
         def after(*verdicts):
             return difficulties([("React", v) for v in verdicts])["React"]
 
-        self.assertEqual(after("good"), "easy")
-        self.assertEqual(after("good", "good"), "medium")
-        self.assertEqual(after("good", "guessed", "good"), "easy")  # not in a row
+        # Nothing wrong yet: every right answer goes up.
+        self.assertEqual(after("good"), "medium")
+        self.assertEqual(after("good", "good"), "hard")
+        # Then two in a row.
+        self.assertEqual(after("guessed", "good"), "easy")
+        self.assertEqual(after("guessed", "good", "good"), "medium")
+        self.assertEqual(after("guessed", "good", "guessed", "good"), "easy")  # not in a row
         self.assertEqual(after(*["good"] * 9), "hard")
         self.assertEqual(after(*["good"] * 4, "missed"), "medium")
         self.assertEqual(after(*["good"] * 4, "partial"), "hard")
@@ -145,7 +149,7 @@ class TechnologiesTest(unittest.TestCase):
 
     def test_each_technology_has_its_own_difficulty(self):
         self.assertEqual(difficulties([("Python", "good"), ("React", "missed"),
-                                       ("Python", "good")]), {"Python": "medium", "React": "easy"})
+                                       ("Python", "good")]), {"Python": "hard", "React": "easy"})
 
     def test_the_prompt_names_the_technology_and_the_difficulty(self):
         prompts = []
@@ -164,19 +168,19 @@ class TechnologiesTest(unittest.TestCase):
         self.assertNotIn("React", prompts[1])
         self.assertEqual((card.technology, card.difficulty), ("", ""))
 
-    def test_two_right_answers_make_the_next_question_harder(self):
+    def test_right_answers_make_the_next_question_harder(self):
         self.write("App.tsx", 'import { useState } from "react"\n' + "// line\n" * 40)
         with Storage(self.root / "db" / "p.db") as db, \
                 patch("projectale.technologies.pick", lambda names: names[0]):
             material = quiz.Material(self.root, [self.root / "App.tsx"], {}, "hi")
-            for number in range(2):
+            for number, level in enumerate(("easy", "medium")):
                 details = quiz.next_material(db, material)[2]
-                self.assertEqual((details["technology"], details["difficulty"]), ("React", "easy"))
+                self.assertEqual((details["technology"], details["difficulty"]), ("React", level))
                 review.record(db, self.root, {
                     "file": "App.tsx", "question": f"q{number}", "options": ["a", "b", "c", "d"],
                     "correct": 0, "explanation": "e", "quote": "", "concept": "useState",
                     "area": "Frontend", "technology": "React", "difficulty": "easy"}, 0, sure=True)
-            self.assertEqual(quiz.next_material(db, material)[2]["difficulty"], "medium")
+            self.assertEqual(quiz.next_material(db, material)[2]["difficulty"], "hard")
 
     def test_a_missed_question_comes_back_with_its_label(self):
         self.write("App.tsx", "x\n")

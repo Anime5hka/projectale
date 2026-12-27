@@ -1,10 +1,14 @@
-"""Ask a question again some days later. No model call: the question is already stored.
+"""Ask a question again some days later. No model call of its own: the question is stored.
 
 FSRS, the scheduler built into Anki, picks the day from how the question was answered before:
 after a miss it comes back the next day, then, while it is answered right, after about 4 and 17
 days. A question answered right at once comes back a single time, after about 4 days: without that
 second answer its concept could never be "known well" (knowledge.RECALL). Once the next wait would
 be longer than LEARNED, the question is done.
+
+A question that was missed comes back in other words where it can: the same words would only show
+that the person remembers the answer. Its other version ("twin") is written in the next request for
+new questions; until then the old words are used.
 
 First tries stay in `exercises`, later tries go to `repeats`, so the two can be compared.
 """
@@ -21,6 +25,7 @@ from projectale.redact import read_text, redact
 from projectale.storage import Storage
 
 LEARNED = timedelta(days=21)  # what Anki calls a mature card
+REWORDED = 2  # questions put in other words in one request, next to the new ones
 # Asked again when the chance to remember falls to 85%. The usual 90% means about one more repeat
 # per question, and these questions interrupt somebody's work. No learning steps: they are minutes
 # apart. No fuzz: the same answers always give the same day.
@@ -67,7 +72,7 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
            sure: bool | None = None):
     """Save an answer.
     card: file, question, options, correct, explanation, quote, concept, area, technology,
-    difficulty, hint, simple, review.
+    difficulty, hint, simple, review, first (the question it is another version of).
     sure: False if the person opened the hint first, True if not, None if not known. A right answer
     after the hint still comes back later, like a miss: it was not known. Returns whether the
     question comes back."""
@@ -77,6 +82,8 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
         db.save_confidence(_stamp(now), str(root), card["file"], card["question"], sure, right)
     if card.get("review"):
         db.save_repeat(_stamp(now), str(root), card["question"], right)
+        if card.get("first"):  # from now on this version is the one that waits
+            db.drop_review(str(root), card["first"])
     else:
         answer = "don't know" if picked is None else card["options"][picked]
         db.save_exercise(Exercise(_stamp(now), str(root), card["file"], card["question"], answer,
@@ -87,8 +94,9 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
     technology, difficulty = card.get("technology") or "", card.get("difficulty") or ""
     if technology:
         verdicts = None
-        if not card.get("review"):  # only first tries move the level
+        if not card.get("review") or card.get("first"):
             db.save_technology(str(root), card["question"], technology, difficulty)
+        if not card.get("review"):  # only first tries move the level
             verdicts = [given for name, given in db.technology_answers() if name == technology]
         profile.answered(db.path.parent, technology, card.get("concept") or "",
                          verdict(right, sure), verdicts)
@@ -104,13 +112,28 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
         stored.update(concept=card.get("concept") or "", area=card.get("area") or "")
         stored.update(technology=technology, difficulty=difficulty)
         stored.update(hint=card.get("hint") or "", simple=card.get("simple") or "")
-        stored.update(digest="" if code is None else _digest(code), memory=memory)
+        stored.update(digest="" if code is None else _digest(code), memory=memory,
+                      missed=not known)
         db.save_review(str(root), card["question"], json.dumps(stored, ensure_ascii=False),
                        _stamp(now + min(wait, LEARNED)))
         return True
     # The file is gone and the question was about it: there is nothing to ask again.
     db.drop_review(str(root), card["question"])
     return False
+
+
+def to_reword(db: Storage, root: Path) -> list[dict]:
+    """Missed questions about a technology that would come back in the same words, soonest first."""
+    cards = [json.loads(data) for data in db.due_reviews(str(root))]
+    return [card for card in cards
+            if card.get("missed") and card.get("technology") and not card.get("twin")][:REWORDED]
+
+
+def reword(db: Storage, root: Path, card: dict, twin: dict):
+    """Keep another version of a waiting question, for the day it comes back."""
+    card["twin"] = {key: twin[key] for key in
+                    ("question", "options", "correct", "explanation", "hint", "simple")}
+    db.change_review(str(root), card["question"], json.dumps(card, ensure_ascii=False))
 
 
 def next_due(db: Storage, root: Path, now: datetime | None = None) -> dict | None:
@@ -128,6 +151,10 @@ def next_due(db: Storage, root: Path, now: datetime | None = None) -> dict | Non
         if not still_true:
             db.drop_review(str(root), card["question"])
             continue
+        card.pop("missed", None)
+        twin = card.pop("twin", None)
+        if twin:
+            card = {**card, **twin, "quote": "", "first": card["question"]}
         order = random.sample(range(len(card["options"])), len(card["options"]))
         return {**card, "options": [card["options"][i] for i in order],
                 "correct": order.index(card["correct"]), "review": True}

@@ -139,15 +139,25 @@ def make_choice(db: Storage, material: Material, model: str, ask=ask_claude):
     def work():
         with Storage(db.path) as own:  # another thread: SQLite wants its own connection
             person = _profile(own, names)  # answers given since may have changed it
-            wanted = profile.plan(person, here, names, own.count_ready(russian))
+            verdicts = {tech: [] for tech in names}
+            for tech, verdict in own.technology_answers():
+                verdicts.setdefault(tech, []).append(verdict)
+            old = {card["question"]: card for card in review.to_reword(own, root)}
+            wanted = profile.plan(
+                person, here, names, own.count_ready(russian),
+                {tech for tech, given in verdicts.items() if technologies.climbing(given)},
+                profile.BATCH - len(old))
             about = list(dict.fromkeys(tech for tech, _ in wanted))
             gaps = {tech: person["technologies"][tech].get("gaps", []) for tech in about}
             topics = sources.assign(wanted, gaps, sources.touched(own.asked_concepts()))
             asked = own.technology_questions(about)
             for choice in exercises.ask_batch(
                     wanted, profile.for_model(person, about), material.samples, model=model,
-                    ask=ask, asked=asked, known=own.concept_names(), topics=topics):
-                if choice.question not in asked:
+                    ask=ask, asked=asked, known=own.concept_names(), topics=topics,
+                    again=list(old.values())):
+                if choice.again:
+                    review.reword(own, root, old[choice.again], vars(choice))
+                elif choice.question not in asked:
                     own.add_ready(vars(choice), russian)
             # The one for this file may be the one the model got wrong.
             card = _ready(own, person, here, russian) or _ready(own, person, names, russian)

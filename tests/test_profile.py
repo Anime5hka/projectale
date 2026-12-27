@@ -3,6 +3,7 @@ import os
 import re
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -107,14 +108,50 @@ class ProfileTest(unittest.TestCase):
 
     def test_answers_move_the_level_and_the_next_questions_follow(self):
         model, material = Model(), self.material(text='import * as d3 from "d3"\n')
-        for expected in ("easy", "easy", "medium"):
+        for expected in ("easy", "medium"):
             with patch("projectale.technologies.pick",
                        lambda names: "D3" if "D3" in names else (names or [""])[0]):
                 made = quiz.make_choice(self.db, material, "m", model)[1]()
             self.assertEqual((made["technology"], made["difficulty"]), ("D3", expected))
             review.record(self.db, self.root, made, made["correct"], sure=True)
-        self.assertEqual(self.levels()["D3"], "medium")
+        self.assertEqual(self.levels()["D3"], "hard")
         self.assertEqual(len(model.prompts), 1)  # the medium one was made ahead
+        # Two of a level only once something went wrong: one is enough to go up until then.
+        self.assertEqual(len(re.findall(r"^\d\. D3, easy", model.prompts[0], re.M)), 1)
+
+    def test_a_missed_question_comes_back_in_other_words(self):
+        model, material, missed = Model(), self.material(), card()
+        start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        review.record(self.db, self.root, missed, 1, start, sure=True)
+        known = {**card(concept="props"), "question": "q known"}
+        review.record(self.db, self.root, known, 0, start, sure=True)
+        quiz.make_choice(self.db, material, "m", model)[1]()
+        lines = model.prompts[0].split("<wanted>\n")[1].split("\n</wanted>")[0].split("\n")
+        self.assertEqual(len(lines), profile.BATCH)  # it takes the place of a new one
+        self.assertEqual([line for line in lines if "again" in line],
+                         ["5. React, medium, about: state, again: q state (answer: a)"])
+        self.assertEqual(review.to_reword(self.db, self.root), [])  # once is enough
+
+        again = review.next_due(self.db, self.root, start + timedelta(days=1))
+        self.assertEqual((again["question"], again["first"], again["concept"]),
+                         ("React medium 1.5?", "q state", "state"))
+        self.assertEqual(again["options"][again["correct"]], "right")
+        wrong = (again["correct"] + 1) % 4
+        review.record(self.db, self.root, again, wrong, start + timedelta(days=1), sure=True)
+        # The old words are gone, and the new ones wait to be changed too.
+        self.assertEqual([c["question"] for c in review.to_reword(self.db, self.root)],
+                         ["React medium 1.5?"])
+        self.assertNotIn("q state", [json.loads(c)["question"] for c in
+                                     self.db.due_reviews(str(self.root))])
+        self.assertIn(("state", "Frontend"), self.db.asked_concepts())
+        self.assertEqual(len(self.db.list_exercises()), 2)  # still not a first try
+
+    def test_the_old_words_are_used_until_there_are_others(self):
+        start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        review.record(self.db, self.root, card(), 1, start, sure=True)
+        again = review.next_due(self.db, self.root, start + timedelta(days=1))
+        self.assertEqual(again["question"], "q state")
+        self.assertNotIn("first", again)
 
     def test_a_profile_that_cannot_be_written_now_does_not_stop_the_questions(self):
         with patch("projectale.profile.os.replace", side_effect=PermissionError):

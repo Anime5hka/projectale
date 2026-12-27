@@ -131,10 +131,11 @@ TASK_RULE = """- Test understanding, not a definition to recall: start from a co
   money or data ("a customer paid twice"). Do not force it on a simple question.
 - Plain everyday words, no jargon without need. One idea only. A question is at most 30 words, code included,
   all on one line."""  # noqa: E501
-OPTIONS_RULE = """- Exactly 4 options, each at most 12 words. Exactly one is right. The other three must sound just as right to
-  someone who does not know the answer: each is a common misconception or a real behavior of something
-  similar. Never silly, never obviously wrong, no hints such as "always" or "never" only in the wrong ones.
-  Same length, tone and level of detail for all four, so the right one does not stand out.
+OPTIONS_RULE = """- Exactly 4 options, each at most 12 words. Exactly one is right. Write it first, then turn it into each wrong
+  one: keep the shape of the sentence and change what somebody with a common misconception would get wrong,
+  or put in what a similar thing really does. All four must sound just as right to someone who does not know
+  the answer: same length, tone and level of detail, never silly, no hints such as "always" or "never" only
+  in the wrong ones. No option gives its reason ("because", "so"): reasons belong in "explanation".
 - Before answering, check each wrong option: if it could be true in some common case or version, change it or
   make the question more exact. An expert must see only one right answer."""  # noqa: E501
 # Written with the question, so the hint and the simpler words cost no request of their own.
@@ -479,6 +480,7 @@ class Choice:
     difficulty: str = ""  # one of technologies.DIFFICULTIES
     hint: str = ""     # a leading question, shown only before the answer; "" if none
     simple: str = ""   # the explanation in everyday words
+    again: str = ""    # the missed question it is another version of
 
 
 def find_quote(quote, code: str) -> str:
@@ -546,6 +548,8 @@ Levels:
 - """ + "\n- ".join(DIFFICULTY_RULES.values()).replace("{technology}", "the technology") + """
 A line may name a topic after "about". Then its question tests exactly that topic, on the line's level.
 A line may say "interview". """ + INTERVIEW_RULE + """
+A line may end with "again", a question the person got wrong and its answer. Test the same idea in another
+  situation, with other names, values and options, so that remembering the old answer does not help.
 Rules:
 - Skip trivia: symbols, colors, formatting, exact names or constant values. Do not repeat a question from
   <already_asked>, and prefer concepts not asked about yet.
@@ -564,10 +568,12 @@ Rules:
 def ask_batch(wanted: Sequence[tuple[str, str]], profile: str, samples: str,
               model: str = "sonnet", ask=ask_claude, asked: Sequence[str] = (),
               known: Sequence[str] = (),
-              topics: Sequence[sources.Topic | None] = ()) -> list[Choice]:
+              topics: Sequence[sources.Topic | None] = (),
+              again: Sequence[dict] = ()) -> list[Choice]:
     """One question for every (technology, level) wanted, all in one request, from the person's
     profile and without any code. One the model got wrong is left out.
-    topics: what each of them is about; None or a missing one leaves it to the model."""
+    topics: what each of them is about; None or a missing one leaves it to the model.
+    again: cards of missed questions, each to be put in other words; Choice.again says which."""
     topics = [*topics, *[None] * (len(wanted) - len(topics))]
     russian = writes_russian(samples)
     rules = (BATCH_PROMPT + "\n- " + _language(russian, TEXTS)
@@ -579,6 +585,10 @@ Answer with JSON only, in the order of <wanted>:
     lines = "\n".join(f"{n}. {name}, {level}{', interview' if pick_interview(level) else ''}"
                       + (f", about: {topic.name}" if topic else "")
                       for n, ((name, level), topic) in enumerate(zip(wanted, topics), 1))
+    lines += "".join(f"\n{n}. {c['technology']}, {c['difficulty'] or 'easy'}, about: "
+                     f"{c['concept']}, again: {c['question']} "
+                     f"(answer: {c['options'][c['correct']]})"
+                     for n, c in enumerate(again, len(wanted) + 1))
     answer = ask("\n\n".join([
         rules, f"<profile>\n{profile}\n</profile>",
         f"<person_writes>\n{redact(samples)[:600]}\n</person_writes>",
@@ -591,11 +601,17 @@ Answer with JSON only, in the order of <wanted>:
         try:
             line = item["line"]
             texts = [item[key] for key in ("question", "explanation")]
-            if type(line) is not int or not 0 < line <= len(wanted) or not all(
+            if type(line) is not int or not 0 < line <= len(wanted) + len(again) or not all(
                     isinstance(text, str) and text.strip() for text in texts):
                 continue
             options, correct = _options(item, answer)
         except (KeyError, TypeError, LLMError):
+            continue
+        if line > len(wanted):
+            old = again[line - len(wanted) - 1]
+            found.append(Choice(texts[0], options, correct, texts[1], "", old["concept"],
+                                old["area"], old["technology"], old["difficulty"], **_help(item),
+                                again=old["question"]))
             continue
         topic = topics[line - 1]
         concept = (topic.name, topic.area) if topic else _concept(item, False, known)

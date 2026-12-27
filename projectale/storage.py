@@ -335,8 +335,14 @@ class Storage:
             self.conn.execute("DELETE FROM reviews WHERE project = ? AND question = ?",
                               (project, question))
 
-    def due_reviews(self, project: str, now: str) -> list[str]:
-        """Oldest first."""
+    def change_review(self, project: str, question: str, card: str):
+        """If it still waits."""
+        with self.conn:
+            self.conn.execute("UPDATE reviews SET card = ? WHERE project = ? AND question = ?",
+                              (card, project, question))
+
+    def due_reviews(self, project: str, now: str = "9999") -> list[str]:
+        """Oldest first. Without a time, all that wait."""
         rows = self.conn.execute("SELECT card FROM reviews WHERE project = ? AND due_at <= ? "
                                  "ORDER BY due_at", (project, now)).fetchall()
         return [r[0] for r in rows]

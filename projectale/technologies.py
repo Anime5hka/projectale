@@ -197,15 +197,22 @@ def pick(names: list[str]) -> str:
     return random.choices(names, [1 if n in BROAD else FRAMEWORK_WEIGHT for n in names])[0]
 
 
+def climbing(verdicts: list[str]) -> bool:
+    """Nothing but sure right answers so far: where the person's knowledge ends is still ahead."""
+    return all(verdict == "good" for verdict in verdicts)
+
+
 def next_level(level: str, verdicts: list[str]) -> str:
-    """The level after the last of these answers. Two sure right answers in a row go one step up,
-    a miss one step down. A guess or a partly right answer keeps it, but breaks the row."""
+    """The level after the last of these answers. While all of them are right, each one goes a step
+    up, so somebody who knows the technology is not kept on easy questions. After that two sure
+    right answers in a row go one step up, a miss one step down. A guess or a partly right answer
+    keeps it, but breaks the row."""
     step, row = DIFFICULTIES.index(level), 0
     for verdict in reversed(verdicts):
         if verdict != "good":
             break
         row += 1
-    if row and row % RAISE_AFTER == 0:
+    if row and (climbing(verdicts) or row % RAISE_AFTER == 0):
         step += 1
     elif verdicts and verdicts[-1] == "missed":
         step -= 1
