@@ -1167,6 +1167,17 @@ test('in a low window the question and its answers take turns', async ($, on) =>
   await ui.unmount()
 })
 
+test('above the answers alone stands what is asked, if there is a row for it', async ($, on) => {
+  const question = { ...HINTED, question: 'A shop keeps its orders in a list `orders` in memory, and every new order is added to it. One night the server restarts after an update. What happens to the orders?' }
+  const { ui } = await hinted($, on, ALLOWED(), { maxRows: 6, bodyColumns: 60 }, question)
+  await ui.press({ key: 'turn' })
+  expect(await ui.find({ type: 'Text', text: /^What happens to the orders\?$/ })).toBeDefined()
+  expect(await ui.find({ key: 'option3' })).toBeDefined()
+  await ui.press({ key: 'turn' })
+  expect(await ui.find({ type: 'Text', text: /^What happens/ })).toBeUndefined() // the whole question is back
+  await ui.unmount()
+})
+
 test('in a low window the simpler words take the place of the explanation', async ($, on) => {
   const { ui } = await hinted($, on, ALLOWED(), { maxRows: 3 })
   await ui.press({ key: 'turn' })

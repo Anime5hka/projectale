@@ -784,7 +784,10 @@ export const register: Register = on => {
         const onlyAnswers = turns && current.answers === true
         const turn = (answers: boolean) => update($, card, now => (now?.status === 'asked' ? { ...now, answers } : now))
         const shown = onlyAnswers ? question.options.map(option => `1: ${option}`) : [asked, ...(hinted ? [`${label.hint}: ${question.hint}`] : [])]
-        const tight = turns && shown.reduce((sum, text) => sum + rowsOf(text, e.props.bodyColumns), 1) > e.props.maxRows
+        const taken = shown.reduce((sum, text) => sum + rowsOf(text, e.props.bodyColumns), 1)
+        const tight = turns && taken > e.props.maxRows
+        // Above the answers alone: what is asked, without the situation, if there is a row for it.
+        const reminder = onlyAnswers && taken < e.props.maxRows ? question.question.split(/(?<=[.!?:])\s+/).pop() : ''
         const controls = (
           <Box>
             {turns ? <Button key="turn" plain hotkey="9" label={onlyAnswers ? label.back : label.answers} onPress={() => turn(!onlyAnswers)} /> : null}
@@ -804,6 +807,7 @@ export const register: Register = on => {
             {question.technology && question.difficulty && rows + 1 <= e.props.maxRows ? <Text dimColor>{[question.technology, label.difficulty[question.difficulty], question.review ? (question.known ? label.wasKnown : label.wasMissed) : usedIn(question, label.usedIn)].filter(Boolean).join(' · ')}</Text> : null}
             {tight ? controls : null}
             {onlyAnswers ? null : <Text bold>{asked}</Text>}
+            {reminder ? <Text dimColor wrap="truncate">{reminder}</Text> : null}
             {hinted && !onlyAnswers ? <Text color="warning">{label.hint}: {question.hint}</Text> : null}
             {(turns && !onlyAnswers ? [] : question.options).map((option, index) => (
               <Button key={`option${index}`} plain hotkey={String(index + 1)} label={option} onPress={() => answer($, question, index, hinted)} />

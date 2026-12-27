@@ -16,6 +16,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 
 ### Changed
 
+- In a low window the answers now stand under the last sentence of the question, so you see what is asked.
 - `/projectale on` names the folder it was turned on for.
 - When a right answer takes you to a harder level, the line under it says so.
 - The search on the map finds topics by technology and by their name in the other language, says how many it found, and Enter goes through them. The legend explains the lines.
