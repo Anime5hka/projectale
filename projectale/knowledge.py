@@ -2,6 +2,8 @@
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
+from projectale import sources
+
 LEVELS = ("weak", "learning", "strong")
 RECENT = 5  # mastery is the mean of the latest answers: what you knew a month ago matters less
 # Known well needs right answers this far apart: remembered, not just seen
@@ -42,12 +44,14 @@ def mastery(scores: list[float], times: list[str]) -> tuple[float, str]:
 
 def concepts(rows) -> list[Concept]:
     """From Storage.knowledge() rows, weakest first. Names that differ only in case are one concept;
-    the latest spelling and area win."""
+    the latest spelling and area win. All names of a topic in sources.json are one concept too."""
     found: dict[str, Concept] = {}
     for name, area, project, file, answered_at, score in rows:
         name, area = name.strip(), area.strip()
         if not name:
             continue
+        if topic := sources.find(name, area):
+            name, area = topic.name, topic.area
         c = found.setdefault(name.casefold(), Concept(name, area))
         c.name, c.area = name, area
         c.scores.append(score)
@@ -74,7 +78,8 @@ def links(items: list[Concept]) -> list[tuple[int, int]]:
 
 def path(items: list[Concept]) -> dict[int, int]:
     """Position -> position of the concept of the same area it follows on the map: the first one
-    asked about in the same file, else the one asked about just before it."""
+    asked about in the same file, else the one asked about just before it. For concepts that are no
+    topic of sources.json: a topic follows what it builds on."""
     result = {}
     met: dict[str, list[int]] = {}
     for number in sorted(range(len(items)), key=lambda n: (items[n].times[0], n)):

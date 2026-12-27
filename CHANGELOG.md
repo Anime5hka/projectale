@@ -6,6 +6,13 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0 and v0.12.1 went out a
 
 ## [Unreleased]
 
+### Added
+
+- A list of 283 topics from 21 open repositories, such as System Design Primer, the React and PostgreSQL docs and the OWASP cheat sheets. Questions follow it, so whole parts of a technology are no longer forgotten.
+- Questions about system design for code with a server or a database, and about web security for websites.
+- The knowledge map shows topics nobody asked you about yet, and its lines lead to what a topic builds on.
+- After an answer, a link to the part of the source that explains the topic.
+
 ### Changed
 
 - A session review sends about 44% less text of its own. The model gets the signs of each practice and when it is fine; the summary and the example are for you. In 84 made-up sessions with one mistake each, and in real ones, it found as much as before.

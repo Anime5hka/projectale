@@ -10,7 +10,18 @@ import webbrowser
 from datetime import datetime, timezone
 from pathlib import Path
 
-from projectale import config, consent, exercises, feedback, hook, profile, quiz, review, ui
+from projectale import (
+    config,
+    consent,
+    exercises,
+    feedback,
+    hook,
+    profile,
+    quiz,
+    review,
+    sources,
+    ui,
+)
 from projectale.analyzer import analyze
 from projectale.dashboard import make_server
 from projectale.i18n import LANG, count, t
@@ -161,6 +172,8 @@ def show_choice(name: str, card: dict, save) -> bool:
             print(ui.code(card["quote"]))
         if back:
             print(ui.under(t("see_again"), ui.DIM))
+    if read := sources.read(card):
+        print(ui.under(t("read_more", **read), ui.DIM))
     # Not after a sure right answer: it needs no extra key to go on. s or п, in either layout.
     if (hinted or not right) and card.get("simple") and ui.ask(t("simpler")).lower() in (
             "s", "ы", "п", "g"):
@@ -218,7 +231,7 @@ def cmd_ask(args):
             return
         again = review.next_due(db, Path(args.project).resolve())
         if again:  # no model call needed
-            print(json.dumps(again, ensure_ascii=False))
+            print(json.dumps({**again, "read": sources.read(again)}, ensure_ascii=False))
             return
         # The mod runs this only in projects where the person typed /projectale on: that is consent.
         if consent.needed(db, args.project):
@@ -226,7 +239,7 @@ def cmd_ask(args):
         # NoMaterial is answered below
         material = quiz.prepare(read_sessions(args.project, enough=quiz.RECENT), args.project)
         card = quiz.make_choice(db, material, args.model)[1]()
-        print(json.dumps(card, ensure_ascii=False))
+        print(json.dumps({**card, "read": sources.read(card)}, ensure_ascii=False))
     except quiz.NoMaterial as error:
         # Exit code 4: nothing to ask about yet, and no
         # model was called; the plugin may try again soon.

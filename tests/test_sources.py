@@ -1,0 +1,141 @@
+"""The list of topics, what it puts into a request, and where it shows up."""
+import json
+import re
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from projectale import exercises, i18n, knowledge, profile, sources, technologies
+from projectale.dashboard import knowledge_page
+from projectale.storage import Storage
+from tests.test_knowledge import answer
+
+KNOWN = {*technologies.PYTHON.values(), *technologies.NPM.values(),
+         *technologies.LANGUAGES.values()}
+
+
+class ListTest(unittest.TestCase):
+    """The file itself: a slip in it would show up as a missing topic or a dead link."""
+
+    def test_every_topic_is_whole(self):
+        data = json.loads(Path(sources.__file__).with_name("sources.json").read_text("utf-8"))
+        listed = [t["name"] for entry in data["subjects"].values() for t in entry["topics"]]
+        self.assertEqual(len({name.casefold() for name in listed}), len(listed))
+        for topic in sources.topics().values():
+            with self.subTest(topic.name):
+                self.assertIn(topic.level, technologies.DIFFICULTIES)
+                self.assertRegex(topic.ru, r"\w")
+                self.assertLessEqual({*topic.after}, {*listed} - {topic.name})
+                for link in topic.links:
+                    self.assertRegex(link, r"^https://[^\s{}'\"<>]+$")
+                self.assertIs(sources.find(topic.name, topic.area), topic)
+        for entry in data["subjects"].values():
+            self.assertLessEqual({*entry.get("for", ()), *entry.get("with", ())}, KNOWN)
+        self.assertEqual({name for name, entry in data["subjects"].items() if "with" in entry},
+                         {*technologies.SUBJECTS})
+
+    def test_no_topic_builds_on_itself_through_others(self):
+        def below(name, way=()):
+            self.assertNotIn(name, way)
+            for earlier in sources.topics()[name].after:
+                below(earlier, (*way, name))
+        for name in sources.topics():
+            below(name)
+
+
+class ChoiceTest(unittest.TestCase):
+    def test_other_names_lead_to_the_topic_and_the_area_tells_languages_apart(self):
+        self.assertEqual(sources.find("useEffect", "Frontend").name, "Effects")
+        self.assertEqual(sources.find("closures", "Python").name, "Closures in Python")
+        self.assertEqual(sources.find("Closures", "JavaScript").name, "Closures")
+        self.assertIsNone(sources.find("closures", "Software design"))
+        self.assertIsNone(sources.find("arrow functions", "Python"))  # only JavaScript has them
+        self.assertEqual(sources.find("async/await", "Python").name, "Coroutines")
+        self.assertEqual(sources.find("async/await", "JavaScript").subject, "JavaScript")
+        for area, subject in (("Python", "asyncio"), ("JavaScript", "Node.js")):
+            self.assertEqual(sources.find("event loop blocking", area).subject, subject)
+        self.assertIsNone(sources.find("made up"))
+
+    def test_a_server_brings_system_design(self):
+        self.assertEqual(sources.with_subjects(["FastAPI", "Python"]),
+                         ["FastAPI", "System design", "Web security", "Python"])
+        self.assertEqual(sources.with_subjects(["pandas", "Python"]), ["pandas", "Python"])
+
+    def test_the_next_topic_is_on_the_level_and_builds_on_known_ones(self):
+        def names(level, touched=()):
+            return [t.name for t in sources.next_topics("PostgreSQL", level, {*touched}, 40)]
+        medium = names("medium")
+        self.assertLess(medium.index("Transactions"), medium.index("Transaction isolation"))
+        self.assertLess(medium.index("Transaction isolation"), medium.index("Primary key"))
+        self.assertLess(medium.index("Primary key"), medium.index("MVCC"))
+        self.assertNotIn("Joins", names("easy", ["Joins"]))
+        self.assertEqual(names("easy")[:2], ["Primary key", "JSONB"])  # SQL, then its own
+
+    def test_a_request_never_repeats_a_topic_and_leaves_room_for_a_gap(self):
+        wanted = [("React", "easy"), ("React", "easy"), ("React", "medium"), ("pandas", "easy")]
+        plain = sources.assign(wanted, {}, {"Components"})
+        self.assertEqual(len({t.name for t in plain[:3]}), 3)
+        self.assertNotIn("Components", [t.name for t in plain[:3]])
+        self.assertIsNone(plain[3])  # no list for it: the model chooses, as before
+        gaps = sources.assign(wanted, {"React": ["props"]}, set())
+        self.assertEqual([t is None for t in gaps], [True, False, False, True])
+
+    def test_the_question_is_saved_under_its_topic(self):
+        prompts = []
+
+        def model(prompt, model):
+            prompts.append(prompt)
+            return json.dumps({"questions": [
+                {"line": 1, "question": "q?", "options": ["a", "b", "c", "d"], "explanation": "e",
+                 "concept": "useEffect stuff", "area": "Tools"}]})
+        topic = sources.topics()["Effects"]
+        with patch("projectale.exercises.pick_interview", lambda level: True):
+            made = exercises.ask_batch([("React", "medium"), ("React", "medium")], "{}", "hi",
+                                       ask=model, topics=[topic])[0]
+        self.assertEqual((made.concept, made.area), ("Effects", "Frontend"))
+        self.assertIn("1. React, medium, interview, about: Effects\n2. React, medium, interview\n",
+                      prompts[0])
+        self.assertEqual(sources.read(vars(made)),
+                         {"name": "React docs", "url": topic.links[0]})
+
+
+class PageTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.data = Path(folder.name)
+        self.db = Storage(self.data / "p.db")
+        self.addCleanup(self.db.close)
+        profile.save(self.data, {"technologies": {"React": {"level": "easy"}}})
+
+    def test_old_names_of_one_topic_are_one_concept(self):
+        answer(self.db, "/one", "a.jsx", "useState", "Frontend", "good", 1)
+        answer(self.db, "/one", "b.jsx", "component state", "JavaScript", "missed", 2)
+        found = knowledge.concepts(self.db.knowledge())
+        self.assertEqual([(c.name, c.area, c.scores) for c in found],
+                         [("State", "Frontend", [1.0, 0.0])])
+        self.assertEqual(sources.touched(self.db.asked_concepts()), {"State"})
+
+    def test_topics_ahead_stand_on_the_map_up_to_the_next_level(self):
+        answer(self.db, "/one", "a.jsx", "useState", "Frontend", "good", 1)
+        page = knowledge_page(self.db)
+        rows = dict(re.findall(r"<tr id='([\w-]+)' data-level='new'.*?<td>([^<]+)</td>", page))
+        names = {name: key for key, name in rows.items()}
+        self.assertIn("Props", names)
+        self.assertIn("Effects", names)        # medium: one level up
+        self.assertNotIn("Suspense", names)    # hard: not yet
+        self.assertNotIn("State", names)       # asked about already
+        self.assertNotIn("Primary key", names)  # no database in this profile
+        # The answered topic is tied to what it builds on, though nobody asked about that yet.
+        self.assertRegex(page, f"id='concept-1'[^>]* data-after='{names['Props']}'")
+        self.assertIn(f"<b>{len(names)}</b>", page)
+        with patch.object(i18n, "LANG", "ru"):
+            russian = knowledge_page(self.db)
+        self.assertIn("Состояние", russian)
+        self.assertIn("https://ru.react.dev/learn/passing-props-to-a-component", russian)
+
+    def test_a_broken_profile_leaves_the_map_without_them(self):
+        answer(self.db, "/one", "a.jsx", "useState", "Frontend", "good", 1)
+        profile.path(self.data).write_text("{", encoding="utf-8")
+        self.assertNotIn("data-level='new'", knowledge_page(self.db))

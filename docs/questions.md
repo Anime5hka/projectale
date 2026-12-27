@@ -34,6 +34,16 @@ Projectale reads the imports in the file, plus `package.json`, `requirements.txt
 
 Every technology starts at easy and moves on its own, so you can be on hard Python and easy React. Two right answers in a row without the hint take you one level up. A miss takes you one level down, and a right answer after the hint changes nothing. Only the first answer to a question counts here; when it comes back later, the level stays as it is.
 
+## Topics
+
+The AI knows React or PostgreSQL well, but when it picks the topics itself it forgets whole parts, such as transactions. So Projectale keeps a list: 283 topics from the contents of good open repositories, such as [System Design Primer](https://github.com/donnemartin/system-design-primer), the React and PostgreSQL docs and the OWASP cheat sheets. The list says which topic builds on which, and new questions follow it.
+
+If your code has a server or a database, some questions are about system design: caching, queues, replication. If it has a website, some are about security. No import shows these subjects, so Projectale adds them itself.
+
+After the answer, **Read** opens the part of the source that explains the topic. In Russian it opens the Russian translation, if there is one.
+
+Not every technology has a list yet. For the others, such as pandas, the AI picks the topics. To add a repository, edit [`sources.json`](../projectale/sources.json); the [development guide](development.md#the-list-of-topics) says how.
+
 ## Your profile
 
 Projectale keeps a small file about you, `~/.projectale/profile.json`. It stores what you understand, not how good the code is, because the AI wrote the code:
@@ -67,7 +77,7 @@ Questions about how your project is built are dropped when that code changes, be
 
 Wrong answers given without opening the hint are listed on the Knowledge page as **Wrong without a hint**. Start with these gaps: often the answer seemed clear.
 
-The map on this page shows every concept as a point. What you know well lights up the space around it, and a gap is an empty ring. A line connects a concept to one you were asked about later in the same area; it does not mean that one follows from the other. Click a concept to see your answers and what else was asked about in the same file.
+The map on this page shows every concept as a point. What you know well lights up the space around it, and a gap is an empty ring. Small dim dots are topics nobody asked you about yet, up to one level above yours. A line connects a topic to what it builds on. If a concept is not in the list of topics, the line only leads to one you were asked about earlier in the same area. Click a point to see your answers, what it is connected to and where to read about it.
 
 ![The Knowledge page with sample data](assets/knowledge.png)
 

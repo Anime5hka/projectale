@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from projectale import sources
 from projectale.i18n import RU_NO_GENDER, writes_russian
 from projectale.llm import LLMError, ask_claude, json_object
 from projectale.models import Session
@@ -543,7 +544,8 @@ Test general knowledge of the technology that helps in many projects. Every ques
 its own. Each one is about a different concept.
 Levels:
 - """ + "\n- ".join(DIFFICULTY_RULES.values()).replace("{technology}", "the technology") + """
-A line may end with "interview". """ + INTERVIEW_RULE + """
+A line may name a topic after "about". Then its question tests exactly that topic, on the line's level.
+A line may say "interview". """ + INTERVIEW_RULE + """
 Rules:
 - Skip trivia: symbols, colors, formatting, exact names or constant values. Do not repeat a question from
   <already_asked>, and prefer concepts not asked about yet.
@@ -561,9 +563,12 @@ Rules:
 
 def ask_batch(wanted: Sequence[tuple[str, str]], profile: str, samples: str,
               model: str = "sonnet", ask=ask_claude, asked: Sequence[str] = (),
-              known: Sequence[str] = ()) -> list[Choice]:
+              known: Sequence[str] = (),
+              topics: Sequence[sources.Topic | None] = ()) -> list[Choice]:
     """One question for every (technology, level) wanted, all in one request, from the person's
-    profile and without any code. One the model got wrong is left out."""
+    profile and without any code. One the model got wrong is left out.
+    topics: what each of them is about; None or a missing one leaves it to the model."""
+    topics = [*topics, *[None] * (len(wanted) - len(topics))]
     russian = writes_russian(samples)
     rules = (BATCH_PROMPT + "\n- " + _language(russian, TEXTS)
              + """; only "concept" and "area" stay in English.
@@ -572,7 +577,8 @@ Answer with JSON only, in the order of <wanted>:
 {"questions": [{"line": 1, "question": "...", "options": ["right one", "wrong", "wrong", "wrong"],
  "hint": "...", "explanation": "...", "simple": "...", "concept": "...", "area": "..."}]}""")
     lines = "\n".join(f"{n}. {name}, {level}{', interview' if pick_interview(level) else ''}"
-                      for n, (name, level) in enumerate(wanted, 1))
+                      + (f", about: {topic.name}" if topic else "")
+                      for n, ((name, level), topic) in enumerate(zip(wanted, topics), 1))
     answer = ask("\n\n".join([
         rules, f"<profile>\n{profile}\n</profile>",
         f"<person_writes>\n{redact(samples)[:600]}\n</person_writes>",
@@ -591,8 +597,10 @@ Answer with JSON only, in the order of <wanted>:
             options, correct = _options(item, answer)
         except (KeyError, TypeError, LLMError):
             continue
-        found.append(Choice(texts[0], options, correct, texts[1], "",
-                            *_concept(item, False, known), *wanted[line - 1], **_help(item)))
+        topic = topics[line - 1]
+        concept = (topic.name, topic.area) if topic else _concept(item, False, known)
+        found.append(Choice(texts[0], options, correct, texts[1], "", *concept,
+                            *wanted[line - 1], **_help(item)))
     if not found:
         raise LLMError(f"The model did not return the expected JSON: {answer[:300]}")
     return found

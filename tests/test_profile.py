@@ -31,7 +31,7 @@ class Model:
 
     def __call__(self, prompt, model):
         self.prompts.append(prompt)
-        wanted = re.findall(r"^(\d+)\. (.+?), (\w+)(?:, interview)?$",
+        wanted = re.findall(r"^(\d+)\. (.+?), (\w+)(?:, interview)?(?:, about: .+)?$",
                             prompt.split("<wanted>\n")[1], re.M)
         return json.dumps({"questions": [
             {"line": int(n), "question": f"{name} {level} {len(self.prompts)}.{n}?",
@@ -102,17 +102,18 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual(len({card["question"] for card in cards}), 3)
         self.assertEqual({card["file"] for card in cards}, {"App.tsx"})
         self.assertNotIn("SECRET_CODE", "".join(model.prompts))  # no code is sent
-        self.assertEqual(self.levels(), {"React": "easy", "TypeScript": "easy"})
+        self.assertEqual(self.levels(), {"React": "easy", "Web security": "easy",
+                                         "TypeScript": "easy"})
 
     def test_answers_move_the_level_and_the_next_questions_follow(self):
-        model, material = Model(), self.material()
+        model, material = Model(), self.material(text='import * as d3 from "d3"\n')
         for expected in ("easy", "easy", "medium"):
             with patch("projectale.technologies.pick",
-                       lambda names: "React" if "React" in names else (names or [""])[0]):
+                       lambda names: "D3" if "D3" in names else (names or [""])[0]):
                 made = quiz.make_choice(self.db, material, "m", model)[1]()
-            self.assertEqual((made["technology"], made["difficulty"]), ("React", expected))
+            self.assertEqual((made["technology"], made["difficulty"]), ("D3", expected))
             review.record(self.db, self.root, made, made["correct"], sure=True)
-        self.assertEqual(self.levels()["React"], "medium")
+        self.assertEqual(self.levels()["D3"], "medium")
         self.assertEqual(len(model.prompts), 1)  # the medium one was made ahead
 
     def test_a_profile_that_cannot_be_written_now_does_not_stop_the_questions(self):
@@ -148,7 +149,7 @@ class ProfileTest(unittest.TestCase):
         quiz.make_choice(self.db, self.material(), "m", model)[1]()
         self.assertEqual(json.loads(profile.path(self.data).read_text(encoding="utf-8")), {
             "technologies": {"React": entry("hard", ["hooks", "memo"], ["keys"]),
-                             "TypeScript": entry("easy")}})
+                             "Web security": entry("easy"), "TypeScript": entry("easy")}})
         self.assertIn('"keys"', model.prompts[0].split("<profile>\n")[1].split("</profile>")[0])
 
     def test_lists_keep_the_newest_concepts(self):
@@ -160,7 +161,9 @@ class ProfileTest(unittest.TestCase):
     def test_a_new_technology_joins_at_easy(self):
         profile.save(self.data, {"technologies": {"React": {"level": "hard", "note": ""}}})
         quiz.make_choice(self.db, self.material("a.py", "import fastapi\n"), "m", Model())[1]()
-        self.assertEqual(self.levels(), {"React": "hard", "FastAPI": "easy", "Python": "easy"})
+        self.assertEqual(self.levels(), {
+            "React": "hard", "FastAPI": "easy", "System design": "easy", "Web security": "easy",
+            "Python": "easy"})
 
     def test_a_broken_file_is_explained_and_never_overwritten(self):
         for text, said in (('{\n"technologies": {}\n"style": ""}', "3"), ("[]", "technologies"),
@@ -208,6 +211,12 @@ class ProfileTest(unittest.TestCase):
                          [("React", "easy")] * 2 + [("React", "medium")] * 2)
         self.assertEqual(profile.plan(mine, ["Python", "React"], ["Vue"], {("React", "easy"): 1}),
                          [("React", "easy")] + [("Python", "hard")] * 2 + [("Vue", "easy")] * 2)
+        # Three libraries want six places; system design still gets one.
+        libraries = ["Vue", "FastAPI", "PostgreSQL"]
+        easy = {"technologies": {name: {"level": "easy"} for name in
+                                 [*libraries, "System design", "Python"]}}
+        self.assertIn(("System design", "easy"),
+                      profile.plan(easy, [*libraries, "System design", "Python"], [], {}))
 
     def test_a_bad_question_is_left_out(self):
         good = {"line": 1, "question": "q", "options": ["a", "b", "c", "d"], "explanation": "e",

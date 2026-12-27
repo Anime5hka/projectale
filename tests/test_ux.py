@@ -1244,7 +1244,7 @@ class PluginAskTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, \
                 mock.patch.object(cli.review, "next_due", return_value=due), \
                 mock.patch.object(cli.exercises, "ask_choice") as model:
-            self.assertEqual(self.ask(folder), due)
+            self.assertEqual(self.ask(folder), {**due, "read": {}})
         model.assert_not_called()
 
     def test_a_failure_the_person_must_fix_exits_3_others_1(self):

@@ -44,26 +44,28 @@ class MasteryTest(unittest.TestCase):
         self.assertEqual(level([0.0, 0.0, 1, 1, 1, 1, 1]), (1.0, "strong"))
 
     def test_concepts_weakest_first_and_case_merged(self):
-        rows = [("CORS", "Web", "/a", "s.js", "2026-12-01", 1.0),
-                ("cors", "Web", "/b", "t.js", "2026-12-05", 1.0),
+        rows = [("cURL", "Web", "/a", "s.js", "2026-12-01", 1.0),
+                ("curl", "Web", "/b", "t.js", "2026-12-05", 1.0),
                 ("SQL", "DB", "/a", "db.py", "2026-12-03", 0.0),
                 ("Hooks", "React", "/a", "x.js", "2026-12-04", 0.5)]
         items = knowledge.concepts(rows)
         self.assertEqual([(c.name, c.level) for c in items],
-                         [("SQL", "weak"), ("Hooks", "learning"), ("cors", "strong")])
+                         [("SQL", "weak"), ("Hooks", "learning"), ("curl", "strong")])
         self.assertEqual(list(items[2].files), [("/a", "s.js"), ("/b", "t.js")])
         self.assertEqual(items[2].last, "2026-12-05")
 
     def test_every_concept_follows_an_earlier_one_of_its_area(self):
-        rows = [("CORS", "Web", "/p", "server.py", "2026-12-01", 1.0),
+        rows = [("headers", "Web", "/p", "server.py", "2026-12-01", 1.0),
                 ("SQL", "DB", "/p", "db.py", "2026-12-02", 1.0),
                 ("REST", "Web", "/p", "api.py", "2026-12-03", 1.0),
-                ("cookies", "Web", "/p", "server.py", "2026-12-04", 1.0),
-                ("JWT", "Web", "/p", "auth.py", "2026-12-05", 1.0)]
+                ("caching rules", "Web", "/p", "server.py", "2026-12-04", 1.0),
+                ("signed links", "Web", "/p", "auth.py", "2026-12-05", 1.0)]
         items = knowledge.concepts(rows)
         names = {items[b].name: items[a].name for b, a in knowledge.path(items).items()}
-        # cookies go to CORS, from the same file; the others to the one asked about just before
-        self.assertEqual(names, {"REST": "CORS", "cookies": "CORS", "JWT": "cookies"})
+        # caching rules go to headers, from the same file; the others to the one asked about just
+        # before
+        self.assertEqual(names, {"REST": "headers", "caching rules": "headers",
+                                 "signed links": "caching rules"})
 
     def test_many_concepts_of_one_file_are_linked_in_a_chain(self):
         # every pair linked made 190 lines for 20 concepts: a gray disc
@@ -111,11 +113,11 @@ class KnowledgePageTest(unittest.TestCase):
         self.assertNotIn("Project architecture", page)
 
     def test_map_and_table_from_two_projects(self):
-        answer(self.db, "/one", "app.py", "async/await", "Python", "missed", 1)
-        self.db.save_repeat("2026-12-03T10:00:00", "/one", "async/await?", False)
-        answer(self.db, "/one", "app.py", "context managers", "Python", "good", 2)
-        answer(self.db, "/two", "server.js", "CORS", "Web", "good", 4)
-        self.db.save_repeat("2026-12-08T10:00:00", "/two", "CORS?", True)
+        answer(self.db, "/one", "app.py", "bit masks", "Python", "missed", 1)
+        self.db.save_repeat("2026-12-03T10:00:00", "/one", "bit masks?", False)
+        answer(self.db, "/one", "app.py", "walrus operator", "Python", "good", 2)
+        answer(self.db, "/two", "server.js", "cURL", "Web", "good", 4)
+        self.db.save_repeat("2026-12-08T10:00:00", "/two", "cURL?", True)
         page = knowledge_page(self.db)
 
         self.assertIn("href='/knowledge' aria-current='page'", page)
@@ -132,14 +134,14 @@ class KnowledgePageTest(unittest.TestCase):
         rows = re.findall(r"<tr id='(concept-\d)'[^>]*><td dir='auto'>([^<]+)</td>"
                           r"<td class='level'>.*?</svg>([^<]+)</td>"
                           r"<td class='number'>(\d+)</td>.*?<time>([^<]+)</time>", page)
-        self.assertEqual(rows, [("concept-1", "async/await", "Worth repeating", "2", "2026-12-03"),
-                                ("concept-2", "context managers", "Learning", "1", "2026-12-02"),
-                                ("concept-3", "CORS", "Known well", "2", "2026-12-08")])
+        self.assertEqual(rows, [("concept-1", "bit masks", "Worth repeating", "2", "2026-12-03"),
+                                ("concept-2", "walrus operator", "Learning", "1", "2026-12-02"),
+                                ("concept-3", "cURL", "Known well", "2", "2026-12-08")])
         self.assertIn("server.js", page)
 
         progress = index_page(self.db)
-        self.assertIn("href='/knowledge#concept-1'>async/await</a>", progress)
-        self.assertNotIn("CORS</a>", progress)
+        self.assertIn("href='/knowledge#concept-1'>bit masks</a>", progress)
+        self.assertNotIn("cURL</a>", progress)
 
     @unittest.skipUnless(shutil.which("node"), "needs Node.js")
     def test_many_concepts_of_one_file_stay_apart_on_the_map(self):

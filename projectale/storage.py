@@ -389,6 +389,12 @@ class Storage:
             names[name.casefold()] = name
         return sorted(names.values(), key=str.casefold)
 
+    def asked_concepts(self) -> set[tuple[str, str]]:
+        """(concept, area) of every question asked or waiting."""
+        waiting = [json.loads(card) for (card,) in self.conn.execute("SELECT card FROM ready")]
+        return {*self.conn.execute("SELECT concept, area FROM concepts"),
+                *((card.get("concept", ""), card.get("area", "")) for card in waiting)}
+
     def knowledge(self) -> list[tuple[str, str, str, str, str, float]]:
         """Every answer to a question with a concept, oldest first:
         (concept, area, project, file, answered_at, score). First tries score good 1, partial and

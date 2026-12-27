@@ -1003,7 +1003,7 @@ test('the offer and its result speak Russian, with the right word forms', async 
 
 // A miss on a question with a hint: a second try, of which nothing is saved.
 const HINTED = { ...QUESTION, hint: 'What survives a restart?', simple: 'Like a diary.' }
-async function hinted($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], stored: Record<string, unknown>, room: { maxRows?: number; bodyColumns?: number } = {}) {
+async function hinted($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], stored: Record<string, unknown>, room: { maxRows?: number; bodyColumns?: number } = {}, question: object = HINTED) {
   const saved: string[] = []
   const clock = mock.clock(on)
   on('session.root', () => ({ value: '/p' }))
@@ -1017,7 +1017,7 @@ async function hinted($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], s
   })
   on('process.run', (_, e) => {
     if (e.argv.includes('--save')) saved.push(e.init?.stdin ?? '')
-    return { value: { ...RAN, exitCode: 0, stdout: e.argv.includes('--save') ? '{"back": true}' : JSON.stringify(HINTED) } }
+    return { value: { ...RAN, exitCode: 0, stdout: e.argv.includes('--save') ? '{"back": true}' : JSON.stringify(question) } }
   })
   on('prompt.submit', (_, e) => ({ text: e.text }))
   await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
@@ -1102,5 +1102,21 @@ test('a question closed at its hint was not answered: it comes back once', async
   await ui.press({ key: 'close' })
   expect(stored['closed:/p']).toBeDefined()
   expect(saved.length).toBe(0)
+  await ui.unmount()
+})
+
+test('after an answer there is a link to read more, unless the window is low', async ($, on) => {
+  const url = 'https://react.dev/learn/render-and-commit'
+  const { ui } = await hinted($, on, ALLOWED(), {}, { ...HINTED, read: { name: 'React docs', url } })
+  expect(await ui.find({ type: 'Link' })).toBeUndefined() // the page would give the answer away
+  await ui.press({ key: 'option1' })
+  expect((await ui.find({ type: 'Link' }))?.props.href).toBe(url)
+  await ui.unmount()
+})
+
+test('a question no source has shows no link', async ($, on) => {
+  const { ui } = await hinted($, on, ALLOWED(), {}, { ...HINTED, read: {} })
+  await ui.press({ key: 'option1' })
+  expect(await ui.find({ type: 'Link' })).toBeUndefined()
   await ui.unmount()
 })

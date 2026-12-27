@@ -186,12 +186,15 @@ def used_in(path: Path, root: Path) -> list[str]:
     return list(dict.fromkeys([*found, *filter(None, [LANGUAGES.get(suffix)])]))
 
 
+SUBJECTS = ("System design", "Web security")  # what sources.json adds to a file's technologies
+BROAD = {*LANGUAGES.values(), *SUBJECTS}      # comes up less often than a library
+
+
 def pick(names: list[str]) -> str:
     """One technology to ask about, "" if there is none."""
     if not names:
         return ""
-    languages = set(LANGUAGES.values())
-    return random.choices(names, [1 if n in languages else FRAMEWORK_WEIGHT for n in names])[0]
+    return random.choices(names, [1 if n in BROAD else FRAMEWORK_WEIGHT for n in names])[0]
 
 
 def next_level(level: str, verdicts: list[str]) -> str:

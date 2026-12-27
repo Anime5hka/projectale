@@ -10,7 +10,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlparse
 
-from projectale import assumptions, consent, feedback, i18n, knowledge, profile, technologies
+from projectale import (
+    assumptions,
+    consent,
+    feedback,
+    i18n,
+    knowledge,
+    profile,
+    sources,
+    technologies,
+)
 from projectale.browser_analysis import BrowserAnalysis
 from projectale.i18n import count, t, word
 from projectale.llm import ask_claude
@@ -415,6 +424,7 @@ def concept_id(number: int) -> str:
 def level_key(level: str) -> str:
     """The level's mark, the same as on the map: a ring, a dot, a dot in its light."""
     marks = {"weak": "<circle class='ring' cx='8' cy='8' r='3.5'/>",
+             "new": "<circle cx='8' cy='8' r='2'/>",
              "learning": "<circle cx='8' cy='8' r='3'/>",
              "strong": "<circle class='light' cx='8' cy='8' r='7.5'/>"
                        "<circle cx='8' cy='8' r='3.5'/>"}
@@ -438,12 +448,15 @@ def area_name(area: str) -> str:
     return escape(i18n.area(area)) if area else t("area_other")
 
 
-def knowledge_map(items: list) -> str:
+def knowledge_map(items: list, ahead: list) -> str:
     """The frame of the map; graph.js draws it from the rows of the table below."""
     filters = "".join(
         f"<button type='button' data-only='{level}' aria-pressed='false'>{level_key(level)}"
         f"{t('level_' + level)} <b>{sum(c.level == level for c in items)}</b></button>"
         for level in knowledge.LEVELS)
+    if ahead:
+        filters += (f"<button type='button' data-only='new' aria-pressed='false'>"
+                    f"{level_key('new')}{t('level_new')} <b>{len(ahead)}</b></button>")
     tools = "".join(f"<button type='button' data-act='{act}' aria-label='{t('map_' + act)}'"
                     f" title='{t('map_' + act)}'>{drawing}</button>"
                     for act, drawing in ICONS.items())
@@ -455,12 +468,33 @@ def knowledge_map(items: list) -> str:
             "<aside class='map-card' aria-live='polite' hidden></aside></div></figure>")
 
 
-def concept_table(items: list) -> str:
+def built_on(topic, ids: dict[str, str]) -> list[str]:
+    """Anchors of the topics this one builds on, of those that stand on the map."""
+    return [ids[name] for name in topic.after if name in ids] if topic else []
+
+
+def read_link(topic) -> str:
+    return (f"<a href='{escape(topic.link)}' target='_blank' rel='noreferrer'>"
+            f"{escape(topic.source)}</a>") if topic else ""
+
+
+def topic_ids(items: list, ahead: list) -> dict[str, str]:
+    return {**{t.name: f"topic-{n}" for n, t in enumerate(ahead, 1)},
+            **{c.name: concept_id(n) for n, c in enumerate(items)}}
+
+
+def concept_table(items: list, ids: dict[str, str]) -> str:
     rows = []
     linked = {n: [] for n in range(len(items))}
     for a, b in knowledge.links(items):
         linked[a].append(concept_id(b))
-    after = knowledge.path(items)
+    after = {n: concept_id(earlier) for n, earlier in knowledge.path(items).items()}
+    for number, c in enumerate(items):
+        topic = sources.topics().get(c.name)
+        if topic:
+            on = built_on(topic, ids)
+            after[number] = next(iter(on), "")
+            linked[number] += [other for other in on if other not in linked[number]]
     for number, c in enumerate(items):
         places = list(reversed(c.files))  # latest first
         names = [file for _, file in places]
@@ -475,22 +509,55 @@ def concept_table(items: list) -> str:
             f"<tr id='{concept_id(number)}' data-level='{c.level}' data-area='{escape(c.area)}'"
             f" data-area-name='{area_name(c.area)}'"
             f" data-first='{escape(c.times[0])}'"
-            f" data-after='{concept_id(after[number]) if number in after else ''}'"
+            f" data-after='{after.get(number, '')}'"
             f" data-answers='{len(c.scores)}' data-links='{' '.join(linked[number])}'>"
-            f"<td dir='auto'>{escape(i18n.concept(c.name))}</td>"
+            f"<td dir='auto'>{escape(sources.title(c.name, c.area))}</td>"
             f"<td class='level'>{level_key(c.level)}{t('level_' + c.level)}</td>"
             f"<td class='number'>{len(c.scores)}</td>"
             f"<td class='number'>{round(c.value * 100)}%</td>"
             f"<td><time>{escape(local_day(c.last))}</time></td>"
             f"<td dir='auto'>{area_name(c.area)}</td>"
-            f"<td class='files'>{files}</td></tr>")
+            f"<td class='files'>{files}</td>"
+            f"<td>{read_link(sources.topics().get(c.name))}</td></tr>")
     head = "".join(f"<th scope='col' class='number'>{t(key)}</th>"
                    if key in ("col_answers", "col_recent")
                    else f"<th scope='col'>{t(key)}</th>"
                    for key in ("col_concept", "col_level", "col_answers", "col_recent",
-                               "col_last_answer", "col_area", "col_files"))
-    return (f"<section class='panel'><div class='scroll'><table class='concepts'><tr>{head}</tr>"
+                               "col_last_answer", "col_area", "col_files", "map_read"))
+    return (f"<section class='panel'><div class='scroll'>"
+            f"<table class='concepts' data-card='5 2 3 4 6 7'><tr>{head}</tr>"
             f"{''.join(rows)}</table></div></section>")
+
+
+def ahead_table(ahead: list, ids: dict[str, str]) -> str:
+    """The topics nobody asked about yet: the map draws them too."""
+    if not ahead:
+        return ""
+    rows = "".join(
+        f"<tr id='{ids[x.name]}' data-level='new' data-area='{escape(x.area)}'"
+        f" data-area-name='{area_name(x.area)}' data-first='~' data-answers='0'"
+        f" data-after='{next(iter(built_on(x, ids)), '')}'"
+        f" data-links='{' '.join(built_on(x, ids))}'>"
+        f"<td>{escape(sources.title(x.name, x.area))}</td><td>{t('difficulty_' + x.level)}</td>"
+        f"<td>{area_name(x.area)}</td>"
+        f"<td>{escape(', '.join(sources.title(name) for name in x.after))}</td>"
+        f"<td>{read_link(x)}</td></tr>" for x in ahead)
+    head = "".join(f"<th scope='col'>{t(key)}</th>" for key in (
+        "col_concept", "col_topic_level", "col_area", "col_after", "map_read"))
+    return (f"<details class='panel ahead'><summary>{t('ahead_title', count=len(ahead))}</summary>"
+            f"<p class='muted'>{t('ahead_how')}</p><div class='scroll'>"
+            f"<table class='concepts' data-card='2 1 3 4'><tr>{head}</tr>{rows}</table></div>"
+            "</details>")
+
+
+def topics_ahead(db: Storage) -> list:
+    try:
+        mine = profile.load(db.path.parent)
+    except profile.ProfileError:
+        return []  # the form below the map says what is wrong
+    levels = {name: entry["level"] for name, entry in mine["technologies"].items()} if mine else {}
+    asked = {(concept, area) for concept, area, *_ in db.knowledge()}
+    return sources.ahead(levels, sources.touched(asked))
 
 
 def knowledge_page(db: Storage) -> str:
@@ -500,9 +567,11 @@ def knowledge_page(db: Storage) -> str:
         return page(t("nav_knowledge"), sure_but_wrong(db) + "<p class='muted'>"
                     + t("knowledge_empty", link=f"<a href='/quiz'>{t('nav_quiz')}</a>") + "</p>",
                     "/knowledge")
-    body = (f"{knowledge_map(items)}{sure_but_wrong(db)}"
+    ahead = topics_ahead(db)
+    ids = topic_ids(items, ahead)
+    body = (f"{knowledge_map(items, ahead)}{sure_but_wrong(db)}"
             f"<h2>{t('concepts_weak_first')}</h2><p class='muted'>{t('knowledge_how')}</p>"
-            f"{concept_table(items)}{profile_form(db)}")
+            f"{concept_table(items, ids)}{ahead_table(ahead, ids)}{profile_form(db)}")
     return page(t("nav_knowledge"), body, "/knowledge", t("knowledge_subtitle"))
 
 
@@ -518,7 +587,7 @@ def profile_form(db: Storage) -> str:
     counts = Counter(name for name, _ in db.technology_answers())
 
     def concepts(entry: dict, key: str) -> str:  # latest first
-        return escape(", ".join(i18n.concept(c) for c in entry.get(key, [])[:-6:-1]))
+        return escape(", ".join(sources.title(c) for c in entry.get(key, [])[:-6:-1]))
 
     rows = "".join(
         f"<tr><td>{escape(name)}</td><td><select aria-label='{escape(name)}'"
@@ -561,7 +630,7 @@ def weak_concepts(db: Storage) -> str:
     if not weak:
         return ""
     links = "".join(f"<li><a dir='auto' href='/knowledge#{concept_id(n)}'>"
-                    f"{escape(i18n.concept(c.name))}</a>"
+                    f"{escape(sources.title(c.name, c.area))}</a>"
                     f" <span class='muted' dir='auto'>{area_name(c.area)}</span></li>"
                     for n, c in weak)
     return (f"<section class='panel weak-concepts'><h2>{t('worth_repeating')}</h2><ul>{links}</ul>"

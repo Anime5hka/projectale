@@ -92,6 +92,7 @@ STRINGS = {
     "right": ("Right", "Верно"),
     "right_hint": ("Right, with the hint. It comes back soon to make it stick.",
                    "Верно, с подсказкой. Вопрос скоро вернётся, чтобы закрепить."),
+    "read_more": ("Read: {name}, {url}", "Почитать: {name}, {url}"),
     "simpler": ("Enter = go on, s = explain it more simply", "Enter — дальше, п — объясни проще"),
     "not_quite": ("Not quite, and that is fine. It is {number}.",
                   "Не совсем, и это нормально. Правильно: {number}."),
@@ -265,7 +266,16 @@ STRINGS = {
     "map_fit": ("Show everything", "Показать всё"),
     "map_full": ("Full screen", "На весь экран"),
     "map_close": ("Close", "Закрыть"),
-    "map_near": ("Asked about in the same file", "Спрашивались в том же файле"),
+    "map_near": ("Connected", "Связано"),
+    "map_read": ("Read", "Почитать"),
+    "level_new": ("Not asked yet", "Ещё не спрашивали"),
+    "ahead_title": ("Not asked yet: {count}", "Ещё не спрашивали: {count}"),
+    "ahead_how": ("Topics of your technologies, up to one level above yours. New questions come "
+                  "from here.",
+                  "Темы твоих технологий, не дальше чем на уровень выше твоего. Новые вопросы "
+                  "берутся отсюда."),
+    "col_topic_level": ("Level", "Уровень"),
+    "col_after": ("Builds on", "На чём держится"),
     "concepts_weak_first": ("Concepts, weakest first", "Темы, сначала слабые"),
     "col_concept": ("Concept", "Тема"),
     "col_level": ("Level", "Уровень"),
@@ -396,7 +406,8 @@ def writes_russian(samples: str) -> bool:
 # project itself). The model names them in English; the Russian interface shows them in Russian.
 AREAS_RU = {"Databases": "Базы данных", "Web & HTTP": "Веб и HTTP", "Security": "Безопасность",
             "Testing": "Тестирование", "Frontend": "Фронтенд", "Software design": "Проектирование",
-            "Tools": "Инструменты", "Architecture": "Архитектура"}
+            "Tools": "Инструменты", "Architecture": "Архитектура",
+            "System design": "Системный дизайн", "Machine learning": "Машинное обучение"}
 
 
 # The one concept Projectale names itself (exercises.ARCHITECTURE); the others are the model's.

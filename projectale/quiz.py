@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from projectale import exercises, profile, review, technologies
+from projectale import exercises, profile, review, sources, technologies
 from projectale.i18n import t, writes_russian
 from projectale.llm import LLMError, ask_claude, friendly
 from projectale.models import Session
@@ -126,7 +126,8 @@ def make_choice(db: Storage, material: Material, model: str, ask=ask_claude):
 
     root, russian = material.root, writes_russian(material.samples)
     files = [root / name, *(f for f in material.files[:NEWEST] if f != root / name)]
-    used = {f.relative_to(root).as_posix(): technologies.used_in(f, root) for f in files}
+    used = {f.relative_to(root).as_posix(): sources.with_subjects(technologies.used_in(f, root))
+            for f in files}
     here = used[name]
     names = list(dict.fromkeys(tech for found in used.values() for tech in found))
     mine = _profile(db, names)
@@ -140,10 +141,12 @@ def make_choice(db: Storage, material: Material, model: str, ask=ask_claude):
             person = _profile(own, names)  # answers given since may have changed it
             wanted = profile.plan(person, here, names, own.count_ready(russian))
             about = list(dict.fromkeys(tech for tech, _ in wanted))
+            gaps = {tech: person["technologies"][tech].get("gaps", []) for tech in about}
+            topics = sources.assign(wanted, gaps, sources.touched(own.asked_concepts()))
             asked = own.technology_questions(about)
             for choice in exercises.ask_batch(
                     wanted, profile.for_model(person, about), material.samples, model=model,
-                    ask=ask, asked=asked, known=own.concept_names()):
+                    ask=ask, asked=asked, known=own.concept_names(), topics=topics):
                 if choice.question not in asked:
                     own.add_ready(vars(choice), russian)
             # The one for this file may be the one the model got wrong.
@@ -243,5 +246,5 @@ class BrowserQuiz:
             with Storage(self.db_path) as db:
                 back = review.record(db, root, card, picked, sure=sure)
         return {"right": picked == card["correct"], "back": back,
-                "simple": card.get("simple") or "",
+                "simple": card.get("simple") or "", "read": sources.read(card),
                 **{k: card[k] for k in ("correct", "explanation", "quote", "file")}}

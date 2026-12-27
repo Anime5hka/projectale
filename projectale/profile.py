@@ -10,9 +10,10 @@ import random
 import tempfile
 from pathlib import Path
 
+from projectale import sources
 from projectale.i18n import t
 from projectale.redact import redact
-from projectale.technologies import DIFFICULTIES, LANGUAGES, difficulties, next_level
+from projectale.technologies import BROAD, DIFFICULTIES, SUBJECTS, difficulties, next_level
 
 KEPT = 20     # concepts in each list of a technology; the oldest go first
 BATCH = 5     # questions made in one request
@@ -72,8 +73,12 @@ def _learn(entry: dict, concept: str, score: float):
     """Put a concept where its latest sure answer says."""
     if not concept or score not in (0, 1):
         return
+    def same(name: str) -> str:  # one topic may stand here under two of its names
+        topic = sources.find(name)
+        return topic.name if topic else name.casefold()
+
     for key in ("knows", "gaps"):
-        entry[key] = [c for c in entry.get(key, []) if c.casefold() != concept.casefold()]
+        entry[key] = [c for c in entry.get(key, []) if same(c) != same(concept)]
     key = "knows" if score else "gaps"
     entry[key] = [*entry[key], concept][-KEPT:]
 
@@ -143,10 +148,8 @@ def plan(profile: dict, here: list[str], others: list[str],
     """What the next request asks for: (technology, level) of each question. The file at hand goes
     first. Room left over goes to the next level, which is where right answers lead.
     ready: how many questions are waiting already."""
-    languages = set(LANGUAGES.values())
-
-    def mixed(names):  # libraries before languages
-        return sorted(random.sample(names, len(names)), key=lambda name: name in languages)
+    def mixed(names):  # libraries first
+        return sorted(random.sample(names, len(names)), key=lambda name: name in BROAD)
 
     order = [*mixed(here), *mixed([name for name in others if name not in here])]
     wanted = []
@@ -155,8 +158,14 @@ def plan(profile: dict, here: list[str], others: list[str],
             step = DIFFICULTIES.index(profile["technologies"][name]["level"]) + up
             if step < len(DIFFICULTIES):
                 slot = (name, DIFFICULTIES[step])
-                wanted += [slot] * max(0, PER_LEVEL - ready.get(slot, 0))
-    return wanted[:BATCH]
+                enough = 1 if name in SUBJECTS else PER_LEVEL
+                wanted += [slot] * max(0, enough - ready.get(slot, 0))
+    first, rest = wanted[:BATCH], wanted[BATCH:]
+    # Three libraries take every place, and system design would never come up.
+    left_out = [slot for slot in rest if slot[0] in SUBJECTS]
+    if left_out and not any(name in SUBJECTS for name, _ in first):
+        first[-1] = left_out[0]
+    return first
 
 
 def for_model(profile: dict, names: list[str]) -> str:

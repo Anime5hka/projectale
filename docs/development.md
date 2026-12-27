@@ -44,6 +44,8 @@ projectale/
   exercises.py     — questions about your code and feedback on answers
   profile.py       — profile.json: your levels, what you know and your gaps, which questions are made from
   technologies.py  — what a file is built with and how hard the next question is
+  sources.json     — topics of each technology, what they build on and where to read about them
+  sources.py       — picks the topics of the next questions from it
   quiz.py          — picks the file to ask about, makes the next question ahead
   review.py        — asks missed questions again; FSRS picks the day
   _vendor/fsrs/    — copy of py-fsrs (MIT), not edited by hand
@@ -69,3 +71,19 @@ tests/             — unit tests
 Projectale is a standalone Python program (the standard library plus a copy of FSRS). The Claude Code plugin is a thin layer over it: `hooks/register.tsx` runs the program from the plugin folder and shows its questions above the prompt.
 
 Projectale is under the [MIT license](../LICENSE). Pull requests are welcome: see [contributing](../CONTRIBUTING.md).
+
+## The list of topics
+
+`projectale/sources.json` has two parts. `sources` are the repositories with the address of their pages. `subjects` are the topics:
+
+```json
+{"name": "Foreign keys", "ru": "Внешние ключи", "level": "easy", "source": "pg", "at": "tutorial-fk", "after": ["Primary key"], "also": ["foreign key"]}
+```
+
+`at` is the page, and the part of it after `#`. `after` names the topics it builds on. `also` lists other names the AI gives it, so that old answers count for the topic. A subject says in `for` which technologies it belongs to. Two subjects have `with` instead: a file with one of these technologies gets the subject as well.
+
+Take a repository that explains things rather than collects links, and that is still updated. Write the topic names yourself and do not copy text. Then check the links:
+
+```
+python scripts/check_sources.py react.dev   # only the links with this in them
+```

@@ -44,6 +44,7 @@ The plugin is a thin layer. It starts the program from the plugin folder and sho
 | `projectale/quiz.py` | Picks the file to ask about and makes the next question ahead |
 | `projectale/profile.py` | `profile.json`: the person's level, known concepts and gaps in each technology; questions are made from it |
 | `projectale/technologies.py` | Finds the technologies a file uses and how hard the next question is |
+| `projectale/sources.py` | Topics of each technology from `sources.json` (English and Russian): what the next question is about, where to read about it |
 | `projectale/knowledge.py` | Level of every concept from the answers, and which concepts are connected on the map |
 | `projectale/review.py` | Missed questions come back on the day FSRS picks |
 | `projectale/_vendor/` | Copied libraries (FSRS). Don't edit them |

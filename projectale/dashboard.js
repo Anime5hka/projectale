@@ -16,7 +16,7 @@ const TEXT = {
     score: (r, total) => `Right: ${r} of ${total}`, more: "3 more questions", retry: "Try again",
     lost: "No answer from the dashboard. Is it still running in the terminal?",
     keys: (last, hint) => `Keys: 1-${last} to answer${hint ? ", 5 for a hint" : ""}.`,
-    hint: "Hint", simpler: "Explain it more simply", rightHint: "Right, with the hint. It comes back soon.",
+    hint: "Hint", read: "Read", simpler: "Explain it more simply", rightHint: "Right, with the hint. It comes back soon.",
     finish: "See how it went", summaryTitle: "This round",
     marks: { good: "Right", hinted: "Right, with a hint", missed: "Missed" },
     comeBack: (n) => (n === 1 ? "1 question comes back soon." : `${n} questions come back soon.`),
@@ -44,7 +44,7 @@ const TEXT = {
     score: (r, total) => `Верно: ${r} из ${total}`, more: "Ещё 3 вопроса", retry: "Попробовать снова",
     lost: "Дашборд не отвечает. Он ещё запущен в терминале?",
     keys: (last, hint) => `Клавиши: 1–${last} — ответ${hint ? ", 5 — подсказка" : ""}.`,
-    hint: "Подсказка", simpler: "Объясни проще", rightHint: "Верно, с подсказкой. Вопрос скоро вернётся.",
+    hint: "Подсказка", read: "Почитать", simpler: "Объясни проще", rightHint: "Верно, с подсказкой. Вопрос скоро вернётся.",
     finish: "Посмотреть итог", summaryTitle: "Итог занятия",
     marks: { good: "Верно", hinted: "Верно, с подсказкой", missed: "Ошибка" },
     comeBack: (n) => `${n} ${["вопрос скоро вернётся", "вопроса скоро вернутся", "вопросов скоро вернутся"][ruForm(n)]}.`,
@@ -440,6 +440,13 @@ if (area && token) {
     const explanation = withCode("p", "", result.explanation);
     explanation.dir = "auto";
     panel.append(verdict, explanation);
+    if (result.read.url) {
+      const read = element("a", "", result.read.name);
+      Object.assign(read, { href: result.read.url, target: "_blank", rel: "noreferrer" });
+      const line = element("p", "muted", `${text.read}: `);
+      line.append(read);
+      panel.append(line);
+    }
     if (result.simple) {
       const simpler = element("button", "pill", text.simpler);
       simpler.type = "button";

@@ -1,6 +1,7 @@
 // The map on /knowledge. It reads the concepts from the table under it, which stays its text version.
 // Every concept is a point of light: what is known well lights up the ground around it, a gap stays
-// dark. A line leads to the concept of the same area that was asked about earlier.
+// dark. A topic nobody asked about yet is a small dim dot. A line leads to what a topic builds on, or
+// to the concept of the same area that was asked about earlier.
 
 const map = document.querySelector(".map");
 const canvas = map.querySelector("canvas");
@@ -8,11 +9,12 @@ const ctx = canvas.getContext("2d");
 const card = map.querySelector(".map-card");
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const LIGHT = { weak: 0, learning: 0.05, strong: 0.105 }; // of one concept
+const LIGHT = { new: 0, weak: 0, learning: 0.05, strong: 0.105 }; // of one concept
 const GLOW = 190; // how far the light reaches
 const LINE = 74; // length of a line at rest
 const NAME = 12.5; // px on the screen, whatever the zoom
 const CLOSE = 0.8; // the zoom from which every concept may show its name
+const CLOSER = 1.25; // the same for a topic not asked about yet
 const NEAREST = 5;
 const SLOP = 4; // px the pointer may move and still click
 
@@ -23,7 +25,7 @@ const nodes = [...document.querySelectorAll("tr[data-level]")].map((row) => ({
   short: row.cells[0].textContent.replace(/^(.{36}).{4,}$/s, "$1…"), // on the map; the card has it all
   level: row.dataset.level,
   area: row.dataset.area,
-  r: 1.7 + 0.55 * Math.sqrt(Math.min(Number(row.dataset.answers), 9)),
+  r: row.dataset.level === "new" ? 2 : 1.7 + 0.55 * Math.sqrt(Math.min(Number(row.dataset.answers), 9)),
   near: new Set(),
   ties: 0, // lines that end here
   x: 0, y: 0, vx: 0, vy: 0,
@@ -200,7 +202,7 @@ function placeNames() {
   ctx.font = NAME_SIZE();
   const center = over ?? picked;
   const lines = center ? [...links, ...[...center.near].map((n) => [center, n])] : links;
-  const rank = { weak: 0, learning: 1, strong: 2 };
+  const rank = { weak: 0, learning: 1, strong: 2, new: 3 };
   const first = (n) => (n === over || n === picked ? -2 : center?.near.has(n) ? -1 : 0);
   // A name never reaches past the edge of the whole map.
   const wall = side() - 6;
@@ -212,7 +214,7 @@ function placeNames() {
     const r = n.r * mark() + (n === over || n === picked ? 11 : 7);
     const x = n.x * z, y = n.y * z;
     const asked = first(n) || ((level || wanted) && matches(n));
-    const sides = z >= CLOSE || asked
+    const sides = z >= (n.level === "new" ? CLOSER : CLOSE) || asked
       ? [[x - wide / 2, y + r + 9], [x + r, y + 4], [x - r - wide, y + 4], [x - wide / 2, y - r]] : [];
     const fits = sides.map(([l, b]) => l > left && l + wide < right
       && free([l - 7, b - 13, l + wide + 7, b + 6], n));
@@ -238,7 +240,7 @@ const side = () => Math.min(140, width * 0.16);
 /** A ring: worth repeating. A dot: learning. A bigger dot in its light: known well. */
 function drawMark(n) {
   const r = n.r * mark() * (n.level === "strong" ? 1.15 : 1), x = screenX(n.x), y = screenY(n.y);
-  ctx.globalAlpha = n.lit * risen(n);
+  ctx.globalAlpha = n.lit * risen(n) * (n.level === "new" ? 0.7 : 1);
   ctx.beginPath();
   if (n.level === "weak") {
     ctx.fillStyle = look.page; // the line ends at the ring
@@ -247,7 +249,7 @@ function drawMark(n) {
     ctx.lineWidth = 1.2;
     ctx.stroke();
   } else {
-    ctx.fillStyle = n.level === "strong" ? look.text : look.known;
+    ctx.fillStyle = { new: look.muted, strong: look.text }[n.level] ?? look.known;
     ctx.arc(x, y, r, 0, 7); ctx.fill();
   }
   if (n === picked || n === over) {
@@ -310,8 +312,11 @@ function draw() {
     ctx.stroke();
   };
   ctx.lineWidth = 0.75;
-  for (const [a, b] of links) line(a, b, 0.55 * Math.min(a.lit, b.lit), look.muted, risen(b));
-  // What was asked about in the same file shows only for the concept being looked at.
+  for (const [a, b] of links) {
+    const seen = a.level === "new" || b.level === "new" ? 0.3 : 0.55;
+    line(a, b, seen * Math.min(a.lit, b.lit), look.muted, risen(b));
+  }
+  // What else a concept is connected to shows only for the one being looked at.
   if (center) for (const n of center.near) line(center, n, 0.8 * n.lit, look.text);
   nodes.forEach(drawMark);
   ctx.textAlign = "left";
@@ -397,15 +402,19 @@ function pick(node, fly = false) {
   card.hidden = !node;
   if (node) {
     const { cells } = node.row;
-    const heads = node.row.closest("table").rows[0].cells;
+    const table = node.row.closest("table");
+    const heads = table.rows[0].cells;
     const list = make("dl");
-    for (const i of [5, 2, 3, 4, 6]) {
+    for (const i of table.dataset.card.split(" ")) {
+      if (!cells[i].textContent) continue;
       const value = make("dd");
       value.append(...[...cells[i].childNodes].map((c) => c.cloneNode(true)));
       list.append(make("dt", heads[i].textContent), value);
     }
     const mark = make("p", "", "level");
-    mark.append(...[...cells[1].childNodes].map((c) => c.cloneNode(true)));
+    // The same mark and words as on the button that filters by this level
+    const same = map.querySelector(`[data-only="${node.level}"]`).childNodes;
+    mark.append(...[...same].slice(0, 2).map((c) => c.cloneNode(true)));
     const close = make("button", "", "map-close");
     close.type = "button";
     close.setAttribute("aria-label", map.dataset.close);

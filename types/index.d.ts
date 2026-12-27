@@ -11,6 +11,7 @@ export type Question = {
   difficulty?: 'easy' | 'medium' | 'hard'
   hint?: string // a leading question, shown before the answer if the person asks for it
   simple?: string // the explanation in everyday words
+  read?: { name?: string; url?: string } // where to read about it; empty if no source has it
   review?: boolean // asked again after a miss
   memory?: object // what the scheduler knows about a repeated question; sent back with the answer
 }

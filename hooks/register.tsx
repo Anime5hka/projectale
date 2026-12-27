@@ -148,11 +148,11 @@ const isTask = (text: string) => !text.trim().startsWith('/') && (text.trim().sp
 const LABELS = {
   en: {
     again: 'Again: ', difficulty: { easy: 'easy', medium: 'medium', hard: 'hard' }, close: 'Close', right: 'Right.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
-    comesBack: ' It comes back soon to make it stick.', hint: 'Hint', answers: 'Answers', back: 'Question', rightHint: 'Right, with the hint.', simpler: 'Explain it more simply',
+    comesBack: ' It comes back soon to make it stick.', hint: 'Hint', answers: 'Answers', back: 'Question', rightHint: 'Right, with the hint.', read: 'Read: ', simpler: 'Explain it more simply',
   },
   ru: {
     again: 'Повтор: ', difficulty: { easy: 'лёгкий', medium: 'средний', hard: 'сложный' }, close: 'Закрыть', right: 'Верно.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
-    comesBack: ' Вопрос скоро вернётся, чтобы закрепить.', hint: 'Подсказка', answers: 'Ответы', back: 'Вопрос', rightHint: 'Верно, с подсказкой.', simpler: 'Объясни проще',
+    comesBack: ' Вопрос скоро вернётся, чтобы закрепить.', hint: 'Подсказка', answers: 'Ответы', back: 'Вопрос', rightHint: 'Верно, с подсказкой.', read: 'Почитать: ', simpler: 'Объясни проще',
   },
 }
 const labelsFor = (question: Question) => (/[а-яё]/i.test(question.question) ? LABELS.ru : LABELS.en)
@@ -587,7 +587,7 @@ export const register: Register = on => {
     if (e.props.hasSurvey || (current === null && first === null)) return next(e)
     const words = TEXTS[await langOf($)]
 
-    const { Box, Button, Text } = $.ui.resolve(e)
+    const { Box, Button, Link, Text } = $.ui.resolve(e)
 
     // The card above the prompt, or null where there is nothing to show.
     const cardView = (current: Card) => {
@@ -690,7 +690,7 @@ export const register: Register = on => {
       // Longer than the room there is: the buttons go first, since a key works only for one in sight,
       // and the simpler words take the place of the explanation.
       const low = [verdict, question.explanation, ...(current.simpler ? [question.simple ?? ''] : [])]
-        .reduce((sum, text) => sum + rowsOf(text, e.props.bodyColumns), 1 + (quoted.length && quoted.length + 2)) > e.props.maxRows
+        .reduce((sum, text) => sum + rowsOf(text, e.props.bodyColumns), 1 + (question.read?.url ? 1 : 0) + (quoted.length && quoted.length + 2)) > e.props.maxRows
       const buttons = (
         <Box>
           {question.simple && !current.simpler ? <Button key="simpler" plain hotkey="1" label={label.simpler}
@@ -707,6 +707,9 @@ export const register: Register = on => {
           {low ? buttons : null}
           {low && current.simpler ? null : <Text>{question.explanation}</Text>}
           {current.simpler ? <Text>{question.simple}</Text> : null}
+          {question.read?.url && !low ? (
+            <Text dimColor>{label.read}<Link href={question.read.url}>{question.read.name}</Link></Text>
+          ) : null}
           {quoted.length > 0 && (
             <Box flexDirection="column" marginTop={1}>
               <Text dimColor>{label.from}{question.file}</Text>
