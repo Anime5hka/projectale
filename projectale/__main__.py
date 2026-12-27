@@ -193,6 +193,8 @@ def show_choice(name: str, card: dict, save, dispute) -> bool:
                 continue
             print("\n" + ui.color("  " + t("doubt_bad" if bad else "doubt_good"), ui.YELLOW))
             print(ui.under(why))
+            if bad:  # nothing of a wrong question is worth reading on
+                simple = None
         else:
             break
     return True

@@ -12,7 +12,7 @@ import stat
 import textwrap
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from projectale import sources
@@ -29,6 +29,7 @@ from projectale.redact import (
 )
 
 MAX_CODE = 6000  # characters of one file sent to the model
+QUOTED = 4  # lines of a quote that are shown
 MAX_FILE_BYTES = 2_000_000
 VERDICTS = ("good", "partial", "missed")
 # "Bash edit": see adapters/claude_code.py
@@ -244,9 +245,12 @@ def edited_files(sessions: list[Session], project: str) -> list[Path]:
         for message in reversed(session.messages):
             if message.kind != "tool_use" or message.tool_name not in EDIT_TOOLS:
                 continue
-            path = Path(message.text).resolve()
-            if path not in found and is_safe_code(path, root):
-                found.append(path)
+            try:
+                path = Path(message.text).resolve()
+                if path not in found and is_safe_code(path, root):
+                    found.append(path)
+            except (OSError, ValueError):  # no file can have this name: the edit failed
+                continue
     if len(found) < MAX_FILES:
         found += [path for path in changed_during(sessions, root) if path not in found]
     return found[:MAX_FILES]
@@ -326,11 +330,11 @@ def changed_during(sessions: list[Session], root: Path) -> list[Path]:
                 break
             try:
                 status = path.lstat()
-            except OSError:
+                changed = datetime.fromtimestamp(status.st_mtime, timezone.utc)
+            except (OSError, ValueError, OverflowError):  # gone, or a date no calendar has
                 continue
             # A link could lead out of the project or into a secrets folder: links are skipped, and
             # the resolved path of a file in a linked folder is checked.
-            changed = datetime.fromtimestamp(status.st_mtime).astimezone()
             if not stat.S_ISLNK(status.st_mode) and _inside(changed, windows):
                 resolved = path.resolve()
                 if is_safe_code(resolved, root):
@@ -398,18 +402,31 @@ def project_context(path: Path, links: dict[Path, list[Path]], root: Path) -> st
     return "\n\n".join(parts)
 
 
-def read_code(path: Path) -> str:
-    """The start of the file, or a random window of a long one, with secrets hidden."""
+def _window(code: str, quote: str, size: int) -> int:
+    """Where to start reading a long file, on a new line: so that the quoted lines are in the middle
+    or, without them, anywhere at least size before the end."""
+    lines = code.splitlines(keepends=True) if quote else []
+    found = _find_lines(quote, lines)
+    if found is None:
+        return code.rfind("\n", 0, random.randrange(len(code) - size)) + 1
+    quoted = sum(map(len, lines[:found]))
+    start = max(0, min(quoted - MAX_CODE // 2, len(code) - MAX_CODE))
+    return start and (code.find("\n", start - 1, quoted) + 1 or start)
+
+
+def read_code(path: Path, quote: str = "") -> str:
+    """The start of the file, or a window of a long one, with secrets hidden: around the quoted
+    lines, or a random one."""
     code = read_text(path)
     if len(code) > MAX_CODE + 2 * MARGIN and not has_private_key(code):
         # Only the window is redacted: redacting a file of megabytes takes seconds. Starting at
         # least a margin before the end, it stays full length after secrets in it shrink.
-        start = code.rfind("\n", 0, random.randrange(len(code) - MAX_CODE - MARGIN)) + 1
+        start = _window(code, quote, MAX_CODE + MARGIN)
         return redact_window(code, start, MAX_CODE)[:MAX_CODE]
     code = redact(code)
     if len(code) <= MAX_CODE:
         return code
-    start = code.rfind("\n", 0, random.randrange(len(code) - MAX_CODE)) + 1
+    start = _window(code, quote, MAX_CODE)
     return code[start:start + MAX_CODE]
 
 
@@ -500,17 +517,25 @@ class Choice:
     again: str = ""    # the missed question it is another version of
 
 
+def _find_lines(quote: str, lines: list[str]) -> int | None:
+    """The number of the line where the quoted ones start (its first four count)."""
+    wanted = [line.strip() for line in quote.strip().splitlines()][:QUOTED]
+    for start in range(len(lines) - len(wanted) + 1):
+        if any(wanted) and [line.strip() for line in lines[start:start + len(wanted)]] == wanted:
+            return start
+    return None
+
+
 def find_quote(quote, code: str) -> str:
     """The quoted lines as they stand in the code, or "": a quote the model made up is never
     shown."""
     if not isinstance(quote, str):
         return ""
-    wanted = [line.strip() for line in quote.strip().splitlines()][:4]
     lines = code.splitlines()
-    for start in range(len(lines) - len(wanted) + 1):
-        if any(wanted) and [line.strip() for line in lines[start:start + len(wanted)]] == wanted:
-            return textwrap.dedent("\n".join(lines[start:start + len(wanted)]))
-    return ""
+    start = _find_lines(quote, lines)
+    if start is None:
+        return ""
+    return textwrap.dedent("\n".join(lines[start:start + len(quote.strip().splitlines()[:QUOTED])]))
 
 
 def ask_choice(name: str, code: str, samples: str, model: str = "sonnet", ask=ask_claude,

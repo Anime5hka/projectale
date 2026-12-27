@@ -33,8 +33,9 @@ def folder_key(path: str) -> str:
 
 
 # Control characters nobody types or needs to read: printed in a terminal, ESC and the like could
-# change its title or clipboard. Line breaks and tabs stay.
-CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+# change its title or clipboard. Line breaks and tabs stay. Half an emoji, left where a log cut a
+# text, goes too: it can be neither saved nor sent.
+CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\ud800-\udfff]")
 
 
 def printable(text: str) -> str:

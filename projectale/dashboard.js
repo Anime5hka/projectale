@@ -308,7 +308,6 @@ if (area && token) {
   const intro = subtitle.textContent;
   subtitle.setAttribute("role", "status");
   let number = 0;
-  let right = 0;
   let onKey = null;
   let results = []; // this round: { question, explanation, mark }
   let hinted = false; // the hint of this question was opened
@@ -435,7 +434,6 @@ if (area && token) {
     }
     panel.querySelector(".pill")?.remove();
     panel.querySelector(".keys").remove();
-    if (result.right) right += 1;
     const outcome = { question: card.question, explanation: result.explanation, back: result.back,
       mark: !result.right ? "missed" : hinted ? "hinted" : "good" };
     results.push(outcome);
@@ -505,8 +503,9 @@ if (area && token) {
         return status.after(doubtButton(id, result, outcome, panel));
       }
       if (checked.bad) {
-        if (result.right) right -= 1;
         Object.assign(outcome, { mark: "wrong", explanation: checked.why, back: false });
+        // The check outlasted the round: its summary is already on the screen.
+        if (area.querySelector(".summary") && results.includes(outcome)) return summary();
         // The marks and the explanation were wrong too.
         for (const option of panel.querySelectorAll(".option")) option.classList.remove("correct", "wrong");
         while (!status.previousElementSibling.querySelector(".option")) status.previousElementSibling.remove();
@@ -546,13 +545,13 @@ if (area && token) {
     panel.append(title, list,
       element("p", "muted", back ? text.comeBack(back) : allGood ? text.allKnown : ""), more);
     show(panel);
-    subtitle.textContent = text.score(right, results.filter((item) => item.mark !== "wrong").length);
+    const counted = results.filter((item) => item.mark !== "wrong");
+    subtitle.textContent = text.score(counted.filter((item) => item.mark !== "missed").length, counted.length);
     more.focus();
   }
 
   function begin() {
     number = 1;
-    right = 0;
     results = [];
     ask();
   }

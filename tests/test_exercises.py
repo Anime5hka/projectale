@@ -208,6 +208,11 @@ class ExercisesTest(unittest.TestCase):
         files = edited_files([self.session(*paths)], str(self.root))
         self.assertEqual(files, list(reversed(paths))[:MAX_FILES])
 
+    def test_a_failed_edit_with_an_impossible_name_does_not_stop_the_questions(self):
+        good = self.write(self.root / "app.py")
+        names = [self.root / ("a" * 300 + ".py"), "a\0b.py", good]
+        self.assertEqual(edited_files([self.session(*names)], str(self.root)), [good])
+
     def test_a_huge_file_is_not_asked_about(self):
         from projectale.exercises import MAX_FILE_BYTES
         big = self.write(self.root / "bundle.js", "x" * (MAX_FILE_BYTES + 1))
@@ -255,6 +260,21 @@ class ExercisesTest(unittest.TestCase):
         self.assertNotIn("abcdef123456", read_code(path))
         self.write(path, "line\n" * 5000)
         self.assertEqual(len(read_code(path)), MAX_CODE)
+
+    def test_a_long_file_is_read_around_the_quoted_lines(self):
+        # A doubted question about the code was checked against a random part of the file.
+        for count in (1200, 9000):  # redacted whole, and only the window
+            path = self.write(self.root / "a.py", "".join(f"x{n} = {n}\n" for n in range(count)))
+            for line in (0, count // 2, count - 2):
+                quote = f"x{line} = {line}\nx{line + 1} = {line + 1}"
+                code = read_code(path, quote)
+                self.assertIn(quote, code)
+                self.assertLessEqual(len(code), MAX_CODE)
+                self.assertGreater(len(code), MAX_CODE - 100)
+            self.assertEqual(len(read_code(path, "not there")), MAX_CODE)
+        # A page break ends a line too, for Python but not for the window.
+        self.write(path, "".join(f"x{n} = {n}\n" + "\x0c" * (n % 9 == 0) for n in range(3000)))
+        self.assertIn("x2000 = 2000", read_code(path, "x2000 = 2000"))
 
     def test_a_secret_in_a_utf16_file_is_hidden(self):
         # PowerShell's "> app.py" writes UTF-16, with a mark at the start; some tools leave it out

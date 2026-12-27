@@ -77,6 +77,14 @@ CREATE TABLE IF NOT EXISTS reviews (
     due_at TEXT NOT NULL,
     PRIMARY KEY (project, question)
 );
+CREATE TABLE IF NOT EXISTS versions (
+    project TEXT NOT NULL,
+    question TEXT NOT NULL,
+    first TEXT NOT NULL,
+    card TEXT NOT NULL,
+    due_at TEXT NOT NULL,
+    PRIMARY KEY (project, question)
+);
 CREATE TABLE IF NOT EXISTS repeats (
     created_at TEXT NOT NULL,
     project TEXT NOT NULL,
@@ -348,11 +356,32 @@ class Storage:
             self.conn.execute("DELETE FROM reviews WHERE project = ? AND question = ?",
                               (project, question))
 
-    def change_review(self, project: str, question: str, card: str):
-        """If it still waits."""
+    def get_review(self, project: str, question: str) -> str | None:
+        row = self.conn.execute("SELECT card FROM reviews WHERE project = ? AND question = ?",
+                                (project, question)).fetchone()
+        return row[0] if row else None
+
+    def change_review(self, project: str, question: str, old: str, new: str):
+        """If its card is still the old one."""
         with self.conn:
-            self.conn.execute("UPDATE reviews SET card = ? WHERE project = ? AND question = ?",
-                              (card, project, question))
+            self.conn.execute("UPDATE reviews SET card = ? WHERE project = ? AND question = ? "
+                              "AND card = ?", (new, project, question, old))
+
+    def replace_review(self, project: str, first: str, question: str):
+        """Another version of a waiting question was answered and waits in its place. The first one
+        is kept aside: it returns if the new one turns out to be wrong (reject)."""
+        if first == question:
+            return
+        with self.conn:
+            row = self.conn.execute("SELECT card, due_at FROM reviews WHERE project = ? AND "
+                                    "question = ?", (project, first)).fetchone()
+            if row:
+                card = json.loads(row[0])
+                card.pop("twin", None)
+                self.conn.execute("INSERT OR REPLACE INTO versions VALUES (?, ?, ?, ?, ?)", (
+                    project, question, first, json.dumps(card, ensure_ascii=False), row[1]))
+                self.conn.execute("DELETE FROM reviews WHERE project = ? AND question = ?",
+                                  (project, first))
 
     def due_reviews(self, project: str, now: str = "9999") -> list[str]:
         """Oldest first. Without a time, all that wait."""
@@ -383,12 +412,16 @@ class Storage:
 
     def sure_but_wrong(self, limit: int = 5) -> list[tuple[str, str, str]]:
         """(question, file, when) of questions whose latest answer was sure and wrong, newest first:
-        the gaps the person does not know they have."""
+        the gaps the person does not know they have. Once another version of a question was
+        answered, that one counts."""
+        replaced = {(folder_key(project), first) for project, first in
+                    self.conn.execute("SELECT project, first FROM versions")}
         latest = {}
         for created_at, project, file, question, sure, correct in self.conn.execute(
                 "SELECT * FROM confidence ORDER BY created_at"):
-            latest[(folder_key(project), question)] = (question, file, created_at,
-                                                       sure and not correct)
+            key = folder_key(project), question
+            latest[key] = (question, file, created_at,
+                           sure and not correct and key not in replaced)
         found = sorted((row for row in latest.values() if row[3]), key=lambda row: row[2],
                        reverse=True)
         return [row[:3] for row in found[:limit]]
@@ -476,10 +509,14 @@ class Storage:
         return row[0] if row else None
 
     def reject(self, created_at: str, project: str, question: str, technology: str, why: str):
-        """Remove a wrong question with every answer to it. Its text stays, not to be made again."""
+        """Remove a wrong question with every answer to it. Its text stays, not to be made again.
+        The question it was another version of waits again."""
         with self.conn:
+            self.conn.execute("INSERT OR REPLACE INTO reviews SELECT project, first, card, due_at "
+                              "FROM versions WHERE project = ? AND question = ?",
+                              (project, question))
             for table in ("exercises", "repeats", "confidence", "concepts", "technologies",
-                          "reviews", "levels"):
+                          "reviews", "levels", "versions"):
                 self.conn.execute(f"DELETE FROM {table} WHERE project = ? AND question = ?",
                                   (project, question))
             self.conn.execute("INSERT INTO rejected VALUES (?, ?, ?, ?, ?)",

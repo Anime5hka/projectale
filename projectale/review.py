@@ -91,7 +91,7 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
     if card.get("review"):
         db.save_repeat(_stamp(now), str(root), card["question"], right)
         if card.get("first"):  # from now on this version is the one that waits
-            db.drop_review(str(root), card["first"])
+            db.replace_review(str(root), card["first"], card["question"])
     else:
         answer = "don't know" if picked is None else card["options"][picked]
         db.save_exercise(Exercise(_stamp(now), str(root), card["file"], card["question"], answer,
@@ -133,7 +133,8 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
 
 
 def reject(db: Storage, root: Path, card: dict, why: str, now: datetime | None = None):
-    """The question was wrong: its answers no longer count anywhere, and it does not come back."""
+    """The question was wrong: its answers no longer count anywhere, and it does not come back. If
+    it was another version of a missed one, that one waits again."""
     project, technology = str(root), card.get("technology") or ""
     moved, before = None, db.level_before(project, card["question"], technology)
     if before:
@@ -153,7 +154,7 @@ def check(root: Path, card: dict, picked: int, model: str = "sonnet",
     code, path = "", root / card["file"]
     if not _general(card) and is_safe_code(path, root):
         try:
-            code = read_code(path)
+            code = read_code(path, card.get("quote") or "")
         except OSError:
             pass  # gone since: judged by the question alone
     return check_question(card, picked, code, model, ask)
@@ -166,11 +167,16 @@ def to_reword(db: Storage, root: Path) -> list[dict]:
             if card.get("missed") and card.get("technology") and not card.get("twin")][:REWORDED]
 
 
-def reword(db: Storage, root: Path, card: dict, twin: dict):
-    """Keep another version of a waiting question, for the day it comes back."""
+def reword(db: Storage, root: Path, question: str, twin: dict):
+    """Keep another version of a waiting question, for the day it comes back. Writing it took a
+    while: the card is read again, since the question may have been answered meanwhile."""
+    data = db.get_review(str(root), question)
+    card = json.loads(data) if data else {}
+    if not card.get("missed"):  # it no longer waits, or it was answered right
+        return
     card["twin"] = {key: twin[key] for key in
                     ("question", "options", "correct", "explanation", "hint", "simple")}
-    db.change_review(str(root), card["question"], json.dumps(card, ensure_ascii=False))
+    db.change_review(str(root), question, data, json.dumps(card, ensure_ascii=False))
 
 
 def next_due(db: Storage, root: Path, now: datetime | None = None) -> dict | None:

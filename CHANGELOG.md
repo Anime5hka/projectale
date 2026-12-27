@@ -4,6 +4,19 @@ Notable changes to Projectale, newest first. The format is based on [Keep a Chan
 
 v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0 and v0.14.0 went out as GitHub releases. The other versions are dated by their commits.
 
+## [Unreleased]
+
+### Fixed
+
+- A session whose log held half an emoji, left where a long output was cut, could not be reviewed, and the review had already used your limits.
+- A message of control characters only, such as Ctrl+V sent by accident, or an edit with a file name too long to exist stopped questions and reviews in the project.
+- A repeat answered while its question was being put in other words forgot that answer and came back too early.
+- A missed question that you later answered right in other words stayed in **Wrong without a hint**.
+- When the other words of a missed question turned out to be wrong, the question itself was lost too. Now it waits again.
+- A doubted question about your code is checked against the lines it quotes. In a long file Claude often got another part.
+- On the dashboard, a check that ended after the round spoiled the score of the next one. Now it corrects the summary it belongs to.
+- A question could name a file that does not use its technology, and the terminal offered simpler words for a question just found wrong.
+
 ## [0.14.0] - 2026-12-27
 
 ### Added

@@ -123,6 +123,50 @@ class ReviewTest(unittest.TestCase):
             review.check(self.root, {**CARD, "file": name}, 1, ask=ask)
             self.assertNotIn("<code>", prompts[-1])
 
+    def twin(self, question="Q again"):
+        """Miss "Q", have it put in other words and get it back in them."""
+        self.answer("Q", 1)
+        words = {**CARD, "question": question, "hint": "", "simple": ""}
+        review.reword(self.db, self.root, "Q", words)
+        return review.next_due(self.db, self.root, LATER)
+
+    def test_other_words_do_not_undo_an_answer_given_meanwhile(self):
+        # They take the model a while, and the question may be on the screen right then.
+        self.answer("Q", 1)
+        again = review.next_due(self.db, self.root, LATER)
+        review.record(self.db, self.root, again, again["correct"], LATER, sure=True)
+        saved = self.db.get_review(str(self.root), "Q")
+        review.reword(self.db, self.root, "Q", {**CARD, "hint": "", "simple": ""})
+        self.assertEqual(self.db.get_review(str(self.root), "Q"), saved)
+        self.assertIsNone(review.next_due(self.db, self.root, LATER + 3 * DAY))
+        review.reword(self.db, self.root, "gone", {**CARD, "hint": "", "simple": ""})
+        self.assertIsNone(self.db.get_review(str(self.root), "gone"))
+
+    def test_a_right_answer_to_the_other_words_closes_the_gap(self):
+        twin = self.twin()
+        self.assertEqual([row[0] for row in self.db.sure_but_wrong()], ["Q"])
+        review.record(self.db, self.root, twin, twin["correct"], LATER, sure=True)
+        self.assertEqual(self.db.sure_but_wrong(), [])
+
+    def test_a_question_waits_again_when_its_other_words_were_wrong(self):
+        twin = self.twin()
+        before = json.loads(self.db.get_review(str(self.root), "Q"))
+        review.record(self.db, self.root, twin, (twin["correct"] + 1) % 3, LATER, sure=True)
+        self.assertEqual([row[0] for row in self.db.sure_but_wrong()], ["Q again"])
+        self.assertIsNone(self.db.get_review(str(self.root), "Q"))
+        review.reject(self.db, self.root, twin, "why", LATER)
+        waiting = [json.loads(card) for card in self.db.due_reviews(str(self.root))]
+        before.pop("twin")  # the wrong words are not used again
+        self.assertEqual(waiting, [before])
+        self.assertEqual([row[0] for row in self.db.sure_but_wrong()], ["Q"])
+        self.assertEqual(review.next_due(self.db, self.root, LATER)["question"], "Q")
+
+    def test_other_words_that_are_the_same_words_still_wait(self):
+        twin = self.twin("Q")
+        review.record(self.db, self.root, twin, twin["correct"], LATER, sure=True)
+        self.assertIsNotNone(review.next_due(self.db, self.root, LATER + 4 * DAY))
+        self.assertEqual(self.db.sure_but_wrong(), [])
+
     def test_a_repeat_keeps_the_hint_and_the_simpler_words(self):
         help_words = {"hint": "What survives a restart?", "simple": "Like a diary."}
         review.record(self.db, self.root, {**CARD, **help_words}, 1, START)

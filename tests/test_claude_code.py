@@ -146,6 +146,20 @@ class ClaudeCodeAdapterTest(unittest.TestCase):
         self.assertEqual((s.messages[0].text, s.title),
                          ("fix this ]52;c;aGk=error\n\tdetails", "T[2Jitle"))
 
+    def test_a_prompt_of_control_characters_only_is_no_prompt(self):
+        # Ctrl+V or Esc sent by accident: its session stopped every command.
+        self.assertIsNone(self.parse(user("\x16")))
+        s = self.parse(user("\x1b"), user("fix it"))
+        self.assertEqual((s.title, [m.text for m in s.messages]), ("fix it", ["fix it"]))
+
+    def test_half_an_emoji_is_dropped(self):
+        # A log cuts long output anywhere: half an emoji could be neither sent nor saved.
+        s = self.parse(user("go \U0001f600"),
+                       user([{"type": "tool_result", "content": "done \ud83d"}]))
+        self.assertEqual([m.text for m in s.messages], ["go \U0001f600", "done "])
+        for message in s.messages:
+            message.text.encode("utf-8")
+
     def test_session_without_prompts_is_none(self):
         self.assertIsNone(self.parse(assistant({"type": "text", "text": "hello"})))
 

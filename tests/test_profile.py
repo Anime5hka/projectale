@@ -106,6 +106,21 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual(self.levels(), {"React": "easy", "Web security": "easy",
                                          "TypeScript": "easy"})
 
+    def test_a_question_is_shown_with_a_file_that_uses_its_technology(self):
+        class OnlyReact(Model):
+            def __call__(self, prompt, **rest):  # it got the others wrong
+                data = json.loads(super().__call__(prompt, **rest))
+                lines = prompt.split("<wanted>\n")[1].split("\n")
+                return json.dumps({"questions": [
+                    q for q in data["questions"] if "React," in lines[q["line"] - 1]]})
+        material = self.material()
+        other = self.root / "job.py"
+        other.write_text("import fastapi\n" * 40, encoding="utf-8")
+        material.files.append(other)
+        with patch("projectale.exercises.pick_file", return_value=other):
+            made = quiz.make_choice(self.db, material, "m", OnlyReact())[1]()
+        self.assertEqual((made["technology"], made["file"]), ("React", "App.tsx"))
+
     def test_answers_move_the_level_and_the_next_questions_follow(self):
         model, material = Model(), self.material(text='import * as d3 from "d3"\n')
         for expected in ("easy", "medium"):

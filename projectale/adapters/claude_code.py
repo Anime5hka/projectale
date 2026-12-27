@@ -106,8 +106,8 @@ def _messages(record: dict, timestamp: str) -> list[Message]:
                 if origin not in (None, "human"):
                     continue
                 text = _typed_text(text)
-            if text.strip():
-                result.append(Message(role, "text", text.strip(), timestamp))
+            if text := printable(text).strip():
+                result.append(Message(role, "text", text, timestamp))
         elif kind == "tool_use":
             result.append(Message(role, "tool_use", _describe_tool(block.get("input", {})),
                                   timestamp, _text(block.get("name")), _text(block.get("id"))))

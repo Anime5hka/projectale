@@ -1037,6 +1037,12 @@ class TerminalQuestionTest(unittest.TestCase):
                 dispute.assert_called_once_with(1)
                 self.assertIn(words, out)
                 self.assertIn("Because.", out)
+            # The simpler words of a wrong question are not offered; those of a right one are.
+            self.CARD = {**self.CARD, "simple": "Like a diary."}
+            self.pick("2", "w", dispute=mock.Mock(return_value=(True, "Because.")))
+            self.assertIn("diary", self.pick(
+                "2", "w", "s", dispute=mock.Mock(return_value=(False, "Because.")))[1])
+            del self.CARD
             # Without an answer from the model the round goes on.
             dispute = mock.Mock(side_effect=LLMError("no answer"))
             self.assertNotIn("The question is", self.pick("2", "w", dispute=dispute)[1])

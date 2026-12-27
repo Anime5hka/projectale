@@ -143,7 +143,7 @@ def make_choice(db: Storage, material: Material, model: str, ask=ask_claude):
             verdicts = {tech: [] for tech in names}
             for tech, verdict in own.technology_answers():
                 verdicts.setdefault(tech, []).append(verdict)
-            old = {card["question"]: card for card in review.to_reword(own, root)}
+            old = review.to_reword(own, root)
             wanted = profile.plan(
                 person, here, names, own.count_ready(russian),
                 {tech for tech, given in verdicts.items() if technologies.climbing(given)},
@@ -155,16 +155,18 @@ def make_choice(db: Storage, material: Material, model: str, ask=ask_claude):
             for choice in exercises.ask_batch(
                     wanted, profile.for_model(person, about), material.samples, model=model,
                     ask=ask, asked=asked, known=own.concept_names(), topics=topics,
-                    again=list(old.values())):
+                    again=old):
                 if choice.again:
-                    review.reword(own, root, old[choice.again], vars(choice))
+                    review.reword(own, root, choice.again, vars(choice))
                 elif choice.question not in asked:
                     own.add_ready(vars(choice), russian)
             # The one for this file may be the one the model got wrong.
             card = _ready(own, person, here, russian) or _ready(own, person, names, russian)
         if card is None:
             raise LLMError("The model did not return a question on the level asked for.")
-        return {**card, "file": name}
+        # One made for another file is shown with that file
+        file = next((f for f, found in used.items() if card["technology"] in found), name)
+        return {**card, "file": file}
 
     return name, work
 
