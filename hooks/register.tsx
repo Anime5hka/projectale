@@ -54,7 +54,7 @@ const TEXTS = {
     consentCost: "Claude reads your recent prompts and parts of this project's code for them, which uses your limits. Nothing is sent to us.",
     consentHow: 'Type /projectale on to allow, or /projectale off to stop asking.',
     hint: 'Projectale: your last session here can be reviewed. Type /projectale analyze (it uses your limits).',
-    on: (folder: string) => `Questions are on for the folder ${folder}: short ones about the technologies in your code, while Claude works. They use your Claude limits. They start easy and get harder as you answer right. To choose the level yourself, type /projectale.`,
+    on: (folder: string) => `Questions are on for the folder ${folder}: short ones about the technologies in your code, while Claude works. Five questions take about 5,000 tokens of your Claude limits. They start easy and get harder as you answer right. To choose the level yourself, type /projectale.`,
     off: 'Questions are off for this project.',
     usage: 'Type /projectale to open the dashboard, or /projectale on, off, plan on, plan off or analyze.',
     planOn: 'From now on in this project, Claude first writes how it understood you, then works. If something important is not said, it asks you to add it. For a big task it waits for your yes.',
@@ -66,6 +66,7 @@ const TEXTS = {
     today: 'Topics today: ',
     score: (answered: number, right: number, back: number) => `. Answered ${answered}, right ${right}${back ? `, to repeat ${back} (wrong, or answered with the hint)` : ''}`,
     level: 'Level of questions: ',
+    sent: 'What is sent to Claude: https://github.com/Anime5hka/projectale/blob/main/docs/privacy.md',
     pastDone: (n: number, found: number, ideas: number) => `Past sessions reviewed: ${n}, findings: ${found}, ideas: ${ideas}`,
     unread: (n: number) => `Not reviewed yet: ${enSessions(n)}. To review the latest: /projectale analyze`,
     planIsOn: 'Plan before a task: on', planIsOff: 'Plan before a task: off. To turn it on: /projectale plan on',
@@ -88,7 +89,7 @@ const TEXTS = {
     consentCost: 'Для них Claude читает твои последние запросы и части кода этого проекта, это тратит твои лимиты. Нам ничего не отправляется.',
     consentHow: 'Напиши /projectale on, чтобы разрешить, или /projectale off, чтобы больше не спрашивать.',
     hint: 'Projectale: прошлую сессию здесь можно разобрать. Напиши /projectale analyze (тратит лимиты).',
-    on: (folder: string) => `Вопросы включены для папки ${folder}: короткие, о технологиях в твоём коде, пока Claude работает. Они тратят твои лимиты Claude. Сначала они лёгкие, от верных ответов становятся сложнее. Выбрать уровень можно самому: напиши /projectale.`,
+    on: (folder: string) => `Вопросы включены для папки ${folder}: короткие, о технологиях в твоём коде, пока Claude работает. Пять вопросов тратят около 5 тысяч токенов из твоих лимитов Claude. Сначала они лёгкие, от верных ответов становятся сложнее. Выбрать уровень можно самому: напиши /projectale.`,
     off: 'Вопросы для этого проекта выключены.',
     usage: 'Напиши /projectale, чтобы открыть дашборд, или /projectale on, off, plan on, plan off или analyze.',
     planOn: 'Теперь в этом проекте Claude сначала пишет, как он тебя понял, и только потом работает. Если не сказано что-то важное, он попросит дописать. Большую задачу он начинает только после твоего «да».',
@@ -100,6 +101,7 @@ const TEXTS = {
     today: 'Темы за сегодня: ',
     score: (answered: number, right: number, back: number) => `. Отвечено: ${answered}, верно: ${right}${back ? `, на повторение: ${back} (ошибка или ответ с подсказкой)` : ''}`,
     level: 'Уровень вопросов: ',
+    sent: 'Что отправляется Claude: https://github.com/Anime5hka/projectale/blob/main/docs/privacy.ru.md',
     pastDone: (n: number, found: number, ideas: number) => `Разобрано прошлых сессий: ${n}, замечаний: ${found}, идей: ${ideas}`,
     unread: (n: number) => `Ещё не ${ruForm(n, 'разобрана', 'разобраны', 'разобрано')} ${n} ${ruForm(n, 'сессия', 'сессии', 'сессий')}. Разобрать последнюю: /projectale analyze`,
     planIsOn: 'План перед задачей: включён', planIsOff: 'План перед задачей: выключен. Включить: /projectale plan on',
@@ -576,6 +578,7 @@ async function state($: EngineInterface, url: string) {
     ...(isOn ? [`${words.level}${url}/knowledge#profile`] : []),
     ...(past?.status === 'running' ? [words.reviewing(past.count)] : [...(pastReview ? [pastReview] : []), ...(done.sessions ? [words.unread(done.sessions)] : [])]),
     isPlan ? words.planIsOn : words.planIsOff,
+    words.sent,
   ].join('\n')
 }
 

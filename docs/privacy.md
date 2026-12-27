@@ -14,7 +14,7 @@ Nothing is sent to us. Projectale has no server, no accounts and no analytics. I
 
 ## What Claude reads
 
-The AI work is done by your Claude Code (`claude -p`), like any request you send it, so it uses your limits. It happens only in projects you have allowed. In Claude Code, typing `/projectale on` is your yes. In the terminal and the dashboard, Projectale shows you what Claude will read and asks first.
+The AI work is done by your Claude Code (`claude -p`), like any request you send it, so it uses your limits: about 5,000 tokens for five questions, [measured here](questions.md#your-profile). It happens only in projects you have allowed. In Claude Code, typing `/projectale on` is your yes. In the terminal and the dashboard, Projectale shows you what Claude will read and asks first.
 
 - **Session review** (`/projectale analyze`): a shortened copy of the session.
 - **Your profile**, `~/.projectale/profile.json`: your level in each technology, the concepts you know and your gaps. Projectale writes it on your computer from your answers, without a model. You can open it, change it or delete it.

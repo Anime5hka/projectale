@@ -313,6 +313,7 @@ for (const isOn of [true, false]) test(`/projectale says what is ${isOn ? 'on' :
   expect(text).toContain(isOn ? 'Questions: on' : 'Questions: off. To turn them on: /projectale on')
   if (isOn) expect(text).toContain('Questions: on, the next one comes while Claude works on your task. Answered 7, right 5, to repeat 2 (wrong, or answered with the hint)')
   expect(text).toContain('Topics today: …, Keys, Refs, Effects, Context, Props, State\n')
+  expect(text).toContain('What is sent to Claude: https://github.com/Anime5hka/projectale/blob/main/docs/privacy.md')
   expect(text!.includes('http://127.0.0.1:8765/knowledge#profile')).toBe(isOn)
   expect(text).toContain('Not reviewed yet: 3 sessions. To review the latest: /projectale analyze')
   expect(text).toContain(isOn ? 'Plan before a task: on' : 'To turn it on: /projectale plan on')
