@@ -2,9 +2,9 @@
 
 Notable changes to Projectale, newest first. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Projectale is in beta.
 
-v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0 and v0.14.0 went out as GitHub releases. The other versions are dated by their commits.
+v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.14.0 and v0.14.1 went out as GitHub releases. The other versions are dated by their commits.
 
-## [Unreleased]
+## [0.14.1] - 2026-12-27
 
 ### Fixed
 
@@ -16,6 +16,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0 and 
 - A doubted question about your code is checked against the lines it quotes. In a long file Claude often got another part.
 - On the dashboard, a check that ended after the round spoiled the score of the next one. Now it corrects the summary it belongs to.
 - A question could name a file that does not use its technology, and the terminal offered simpler words for a question just found wrong.
+- The same word in two languages, such as closures in JavaScript and in Go, was one point on the map, and an answer about one changed the other.
 
 ## [0.14.0] - 2026-12-27
 
@@ -285,6 +286,7 @@ Released on GitHub as a pre-release.
 - A local dashboard, a terminal menu, short exercises and a way to rate each finding.
 - Secrets are masked before anything goes to the model.
 
+[0.14.1]: https://github.com/Anime5hka/projectale/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/Anime5hka/projectale/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/Anime5hka/projectale/compare/v0.12.1...v0.13.0
 [0.12.1]: https://github.com/Anime5hka/projectale/compare/v0.12.0...v0.12.1

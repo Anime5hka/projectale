@@ -23,7 +23,7 @@
 
 Projectale — плагин для Claude Code, который учит разработке и постановке задач для ИИ на твоём же проекте.
 
-![Вопрос Projectale над строкой ввода в Claude Code](docs/assets/claude-code.png)
+![Вопрос Projectale над строкой ввода в Claude Code](docs/assets/claude-code-ru.png)
 
 ## Установка
 

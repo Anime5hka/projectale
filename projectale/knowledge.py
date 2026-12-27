@@ -44,15 +44,17 @@ def mastery(scores: list[float], times: list[str]) -> tuple[float, str]:
 
 def concepts(rows) -> list[Concept]:
     """From Storage.knowledge() rows, weakest first. Names that differ only in case are one concept;
-    the latest spelling and area win. All names of a topic in sources.json are one concept too."""
-    found: dict[str, Concept] = {}
+    the latest spelling and area win. All names of a topic in sources.json are one concept too, and
+    the same word in another language, such as closures in Go, is a concept of its own."""
+    found: dict[tuple[bool, str], Concept] = {}
     for name, area, project, file, answered_at, score in rows:
         name, area = name.strip(), area.strip()
         if not name:
             continue
-        if topic := sources.find(name, area):
+        topic = sources.find(name, area)
+        if topic:
             name, area = topic.name, topic.area
-        c = found.setdefault(name.casefold(), Concept(name, area))
+        c = found.setdefault((topic is not None, name.casefold()), Concept(name, area))
         c.name, c.area = name, area
         c.scores.append(score)
         c.times.append(answered_at)
@@ -67,7 +69,7 @@ def concepts(rows) -> list[Concept]:
 def progress(items: list[Concept], technology: str) -> tuple[int, int, int] | None:
     """(topics known well, topics asked about, all topics) of a technology; None without a list."""
     names = [topic.name for topic in sources.of(technology)]
-    levels = {c.name: c.level for c in items}
+    levels = {c.name: c.level for c in items if sources.find(c.name, c.area)}
     asked = [levels[name] for name in names if name in levels]
     return (asked.count("strong"), len(asked), len(names)) if names else None
 

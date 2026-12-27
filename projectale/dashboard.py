@@ -480,7 +480,7 @@ def read_link(topic) -> str:
 
 def topic_ids(items: list, ahead: list) -> dict[str, str]:
     return {**{t.name: f"topic-{n}" for n, t in enumerate(ahead, 1)},
-            **{c.name: concept_id(n) for n, c in enumerate(items)}}
+            **{c.name: concept_id(n) for n, c in enumerate(items) if sources.find(c.name, c.area)}}
 
 
 def concept_table(items: list, ids: dict[str, str]) -> str:
@@ -490,7 +490,7 @@ def concept_table(items: list, ids: dict[str, str]) -> str:
         linked[a].append(concept_id(b))
     after = {n: concept_id(earlier) for n, earlier in knowledge.path(items).items()}
     for number, c in enumerate(items):
-        topic = sources.topics().get(c.name)
+        topic = sources.find(c.name, c.area)
         if topic:
             on = built_on(topic, ids)
             after[number] = next(iter(on), "")
@@ -518,7 +518,7 @@ def concept_table(items: list, ids: dict[str, str]) -> str:
             f"<td><time>{escape(local_day(c.last))}</time></td>"
             f"<td dir='auto'>{area_name(c.area)}</td>"
             f"<td class='files'>{files}</td>"
-            f"<td>{read_link(sources.topics().get(c.name))}</td></tr>")
+            f"<td>{read_link(sources.find(c.name, c.area))}</td></tr>")
     head = "".join(f"<th scope='col' class='number'>{t(key)}</th>"
                    if key in ("col_answers", "col_recent")
                    else f"<th scope='col'>{t(key)}</th>"

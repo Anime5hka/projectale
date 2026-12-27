@@ -250,6 +250,20 @@ class ProgressTest(unittest.TestCase):
         self.assertEqual(knowledge.progress([], "React"), (0, 0, total))
         self.assertIsNone(knowledge.progress(items, "D3"))  # no list of topics
 
+    def test_the_same_word_in_another_language_is_no_topic(self):
+        items = knowledge.concepts([
+            ("Closures", "JavaScript", "/p", "a.js", "2026-12-01T10:00:00", 1),
+            ("Closures", "Go", "/p", "a.go", "2026-12-02T10:00:00", 0),
+            ("closures", "Go", "/p", "b.go", "2026-12-03T10:00:00", 0)])
+        self.assertEqual([(c.name, c.area, c.scores) for c in items],
+                         [("closures", "Go", [0, 0]), ("Closures", "JavaScript", [1])])
+        self.assertEqual(knowledge.progress(items, "JavaScript")[1], 1)
+        self.assertEqual(knowledge.progress(items[:1], "JavaScript")[1], 0)
+        ids = dashboard.topic_ids(items, [])
+        self.assertEqual(ids, {"Closures": dashboard.concept_id(1)})
+        table = dashboard.concept_table(items, ids)
+        self.assertEqual(table.count("target='_blank'"), 1)  # Read is only next to the topic
+
     def test_the_page_shows_it(self):
         entry = {"level": "easy", "knows": [], "gaps": []}
         with tempfile.TemporaryDirectory() as tmp, Storage(Path(tmp) / "k.db") as db:

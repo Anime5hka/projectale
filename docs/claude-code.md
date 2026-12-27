@@ -17,6 +17,8 @@ Every question has four answers, and one is right. Press the key in an **empty**
 
 The hint is there only before you answer. After your pick you see the right answer and how the thing works, sometimes with lines from your own code. `3` is there after a miss or a hint. [Questions and levels](questions.md) has the details.
 
+![The right answer, how it works, lines from the file, and the keys 1, 2, 3 and 0](assets/answer.png)
+
 A question closed with `0` before any answer comes back once, in place of the next one, so no limits go on a new question. It does not come back if you have changed the code it was about and the question no longer holds.
 
 A question appears when you send Claude a message and it has already edited code in this folder. A new, empty folder gets none yet. If there is such code when you run `/projectale on`, the first question comes right away. After that there is at most one every 20 minutes.
