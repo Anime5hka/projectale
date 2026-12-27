@@ -6,6 +6,7 @@ import type { Card, Doubt, FirstDay, Question } from '../types'
 const card = atom({ plugin: 'projectale', key: 'card' } as const, null)
 const firstDay = atom({ plugin: 'projectale', key: 'firstDay' } as const, null)
 const PAUSE = 20 * 60 * 1000 // between two questions: each one uses the person's Claude limits
+const TOPICS_SHOWN = 6 // the latest topics of today in /projectale
 const LOG_DELAY = 3000 // Claude Code has written the new file into the session's log by then
 let isNoCodeYet = false // the last try found nothing to ask about
 let isNoCodeSaid = false
@@ -569,7 +570,7 @@ async function state($: EngineInterface, url: string) {
     words.stops,
     '',
     isOn ? words.stateOn + (now?.status === 'loading' ? words.making : now?.status === 'asked' ? '' : wait > 0 ? words.wait(wait) : words.next) + (done.answered ? words.score(done.answered, done.right, done.back) : '') : words.stateOff,
-    ...(done.today.length ? [words.today + done.today.join(', ')] : []),
+    ...(done.today.length ? [words.today + (done.today.length > TOPICS_SHOWN ? '…, ' : '') + done.today.slice(-TOPICS_SHOWN).join(', ')] : []),
     ...(isOn ? [`${words.level}${url}/knowledge#profile`] : []),
     ...(past?.status === 'running' ? [words.reviewing(past.count)] : [...(pastReview ? [pastReview] : []), ...(done.sessions ? [words.unread(done.sessions)] : [])]),
     isPlan ? words.planIsOn : words.planIsOff,
