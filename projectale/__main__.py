@@ -268,7 +268,8 @@ def cmd_ask(args):
             root = Path(args.project).resolve()
             back = review.record(db, root, data, data["picked"],
                                  sure=sure if isinstance(sure, bool) else None)
-            print(json.dumps({"back": back, "level": review.raised(db, root, data)}))
+            print(json.dumps({"back": back, "level": review.raised(db, root, data),
+                              "changed": review.changed(root, data)}))
             return
         if args.dispute:
             data = json.loads(sys.stdin.buffer.read().decode("utf-8"))

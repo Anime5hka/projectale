@@ -432,7 +432,7 @@ test('the answer sends the whole card back, concept and area included', async ($
   on('store.set', () => ({ value: undefined }))
   on('process.run', (_, e) => {
     if (e.argv.includes('--save')) saved.push(e.init?.stdin ?? '')
-    return { value: { ...RAN, exitCode: 0, stdout: e.argv.includes('--save') ? '{"back": true, "level": "hard"}' : JSON.stringify(card) } }
+    return { value: { ...RAN, exitCode: 0, stdout: e.argv.includes('--save') ? '{"back": true, "level": "hard", "changed": true}' : JSON.stringify(card) } }
   })
   on('prompt.submit', (_, e) => ({ text: e.text }))
 
@@ -444,6 +444,7 @@ test('the answer sends the whole card back, concept and area included', async ($
   await ui.press({ key: 'option1' })
   expect(JSON.parse(saved[0] ?? '{}')).toEqual({ ...card, picked: 1, sure: true })
   expect(await ui.find({ type: 'Text', text: /^Right\. New level in FastAPI: hard\.$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^Claude has changed this code since/ })).toBeDefined()
   await ui.unmount()
 })
 

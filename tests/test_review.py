@@ -300,6 +300,21 @@ class ReviewTest(unittest.TestCase):
         review.record(self.db, self.root, {**card, "question": "New?"}, None, LATER)
         self.assertIsNotNone(review.next_due(self.db, self.root, LATER + 2 * DAY))
 
+    def test_a_project_question_does_not_come_back_when_claude_rewrote_the_file_before_the_answer(
+            self):
+        # It is made while Claude still works on the task, so the file may change on the screen.
+        made = review.version(self.root, "app.py")
+        for quote, stays in (("save(data)", True), ("", False)):  # the lines it is about are there
+            (self.root / "app.py").write_text("save(data)\n", encoding="utf-8")
+            card = {**CARD, "question": f"Q {quote}", "quote": quote, "made": made}
+            self.assertFalse(review.changed(self.root, card))
+            (self.root / "app.py").write_text("import json\nsave(data)\n", encoding="utf-8")
+            self.assertEqual(review.changed(self.root, card), not stays)
+            self.assertEqual(review.record(self.db, self.root, card, 1, START), stays)
+        self.assertFalse(review.changed(self.root, {**card, "concept": "File I/O"}))  # general
+        (self.root / "app.py").unlink()
+        self.assertTrue(review.changed(self.root, card))
+
     def test_an_architecture_question_still_needs_the_same_code(self):
         card = {**CARD, "concept": "Project architecture", "area": "Architecture", "quote": ""}
         review.record(self.db, self.root, card, None, START)

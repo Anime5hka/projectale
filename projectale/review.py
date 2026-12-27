@@ -62,6 +62,21 @@ def _general(card: dict) -> bool:
     return bool(card.get("concept")) and card["concept"] != ARCHITECTURE
 
 
+def version(root: Path, name: str) -> str:
+    """Which code a question is made from: Claude may still be working on that file."""
+    code = _read(root, name)
+    return "" if code is None else _digest(code)
+
+
+def changed(root: Path, card: dict) -> bool:
+    """Whether the code a question on the project was made from is no longer there."""
+    if _general(card) or not card.get("made"):
+        return False
+    code = _read(root, card["file"])
+    return code is None or _digest(code) != card["made"] and not (
+        card.get("quote") and find_quote(card["quote"], code))
+
+
 def verdict(right: bool, sure: bool | None) -> str:
     """A right guess is kept apart from a known answer: it is not known yet."""
     return "missed" if not right else "guessed" if sure is False else "good"
@@ -116,7 +131,7 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
         db.drop_review(str(root), card["question"])
         return False
     code = _read(root, card["file"])
-    if code is not None or _general(card):
+    if _general(card) or code is not None and not changed(root, card):
         stored = {k: card[k]
                   for k in ("file", "question", "options", "correct", "explanation", "quote")}
         stored.update(concept=card.get("concept") or "", area=card.get("area") or "")
@@ -127,7 +142,7 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
         db.save_review(str(root), card["question"], json.dumps(stored, ensure_ascii=False),
                        _stamp(now + min(wait, LEARNED)))
         return True
-    # The file is gone and the question was about it: there is nothing to ask again.
+    # The question was about code that is gone or was rewritten: there is nothing to ask again.
     db.drop_review(str(root), card["question"])
     return False
 

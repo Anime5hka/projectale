@@ -155,7 +155,8 @@ def make_choice(db: Storage, material: Material, model: str, ask=ask_claude):
     name, code, details = next_material(db, material)
     if exercises.pick_architecture():
         details.update(technology="", architecture=True)
-        return name, lambda: {"file": name, **vars(exercises.ask_choice(
+        made = review.version(material.root, name)
+        return name, lambda: {"file": name, "made": made, **vars(exercises.ask_choice(
             name, code, material.samples, model=model, ask=ask, **details))}
 
     root, russian = material.root, writes_russian(material.samples)

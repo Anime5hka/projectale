@@ -170,14 +170,14 @@ const isTask = (text: string) => !text.trim().startsWith('/') && (text.trim().sp
 // The question comes in the person's language; the words around it follow it.
 const LABELS = {
   en: {
-    again: 'Again: ', wasMissed: 'not known last time', wasKnown: 'to check you still remember', usedIn: 'used in ', difficulty: { easy: 'easy', medium: 'medium', hard: 'hard' }, close: 'Close', right: 'Right.', newLevel: ' New level in ', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
+    again: 'Again: ', wasMissed: 'not known last time', wasKnown: 'to check you still remember', usedIn: 'used in ', difficulty: { easy: 'easy', medium: 'medium', hard: 'hard' }, close: 'Close', right: 'Right.', newLevel: ' New level in ', changed: 'Claude has changed this code since the question was made, so the answer may be out of date.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
     comesBack: ' It comes back soon to make it stick.', hint: 'Hint', answers: 'Answers', back: 'Question', rightHint: 'Right, with the hint.', read: 'Read: ', simpler: 'Explain it more simply',
     chat: 'Ask in chat', noChat: 'The prompt is busy. Close the open window and press again.',
     doubt: 'Wrong question', doubting: 'Checking the question…', doubtGood: 'The question is right.', doubtBad: 'The question is wrong. Your answer does not count.',
     chatQuestion: 'Projectale question: ', chatFile: 'File: ', chatRight: 'Right answer: ', chatPicked: 'My answer: ', chatWhy: 'Why: ', chatAsk: 'Just explain, do not change any code. My question: ',
   },
   ru: {
-    again: 'Повтор: ', wasMissed: 'в прошлый раз не вышло', wasKnown: 'проверка, что помнишь', usedIn: 'используется в ', difficulty: { easy: 'лёгкий', medium: 'средний', hard: 'сложный' }, close: 'Закрыть', right: 'Верно.', newLevel: ' Новый уровень в ', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
+    again: 'Повтор: ', wasMissed: 'в прошлый раз не вышло', wasKnown: 'проверка, что помнишь', usedIn: 'используется в ', difficulty: { easy: 'лёгкий', medium: 'средний', hard: 'сложный' }, close: 'Закрыть', right: 'Верно.', newLevel: ' Новый уровень в ', changed: 'Claude изменил этот код после того, как вопрос был составлен, поэтому ответ мог устареть.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
     comesBack: ' Вопрос скоро вернётся, чтобы закрепить.', hint: 'Подсказка', answers: 'Ответы', back: 'Вопрос', rightHint: 'Верно, с подсказкой.', read: 'Почитать: ', simpler: 'Объясни проще',
     chat: 'Спросить в чате', noChat: 'Строка ввода занята. Закрой открытое окно и нажми ещё раз.',
     doubt: 'Вопрос неверный', doubting: 'Проверяю вопрос…', doubtGood: 'Вопрос верный.', doubtBad: 'Вопрос неверный. Ответ не считается.',
@@ -377,18 +377,20 @@ async function answer($: EngineInterface, question: Question, picked: number, hi
   // Whether it comes back: a question about a file that is gone does not.
   let back = false
   let level: '' | 'easy' | 'medium' | 'hard' = ''
+  let changed = false
   try {
     const ran = await projectale($, ['ask', '--project', await $.session.root(), '--save'], JSON.stringify({ ...question, picked, sure: !hinted }))
     if (ran.exitCode !== 0) throw new Error(failure(ran))
     const said = JSON.parse(ran.stdout)
     back = said.back === true
     level = said.level ?? ''
+    changed = said.changed === true
   } catch (error) {
     // Python gone or too slow: the answer still shows, only "comes back" is left out.
     // An older program prints nothing, which lands here too.
     if (!(error instanceof SyntaxError)) $.ui.log(`${TEXTS[await langOf($)].notSaved} (${error instanceof Error ? error.message : String(error)})`)
   }
-  await update($, card, current => (current?.status === 'answered' && current.question.question === question.question ? { ...current, back, level, saved: true } : current))
+  await update($, card, current => (current?.status === 'answered' && current.question.question === question.question ? { ...current, back, level, changed, saved: true } : current))
 }
 
 // The draft waits for the person's own question: nothing is sent until they press Enter.
@@ -838,7 +840,8 @@ export const register: Register = on => {
       ].join('   ')
       // Longer than the room there is: the buttons go first, since a key works only for one in sight,
       // and the simpler words take the place of the explanation.
-      const low = [verdict, explanation, keys, ...(failed ? [failed] : []), ...(current.simpler && simple ? [simple] : [])]
+      const isStale = current.changed === true && !checked
+      const low = [verdict, explanation, keys, ...(isStale ? [label.changed] : []), ...(failed ? [failed] : []), ...(current.simpler && simple ? [simple] : [])]
         .reduce((sum, text) => sum + rowsOf(text, e.props.bodyColumns), (isChecking ? 1 : 0) + (question.read?.url ? 1 : 0) + (quoted.length && quoted.length + 2)) > e.props.maxRows
       const buttons = (
         <Box flexWrap="wrap" columnGap={3}>
@@ -858,6 +861,7 @@ export const register: Register = on => {
           {isChecking ? <Text dimColor>{label.doubting}</Text> : null}
           {failed ? <Text color="warning">{failed}</Text> : null}
           {low && current.simpler && simple ? null : <Text>{explanation}</Text>}
+          {isStale ? <Text color="warning">{label.changed}</Text> : null}
           {current.simpler && simple ? <Text>{simple}</Text> : null}
           {question.read?.url && !low ? (
             <Text dimColor>{label.read}<Link href={question.read.url}>{question.read.name}</Link></Text>

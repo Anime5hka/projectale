@@ -34,6 +34,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 - Explanations of how your project is built sometimes ended with a guess about what a change would do, and the guess was wrong. In a test on 48 questions there were 6 such mistakes before and 1 after.
 - The Progress and Knowledge pages showed backticks in questions instead of code.
 - After the review of past sessions the plugin said there was nothing to fix even when it had ideas for next time. Now it counts them too.
+- A question about how your project is built could go out of date while Claude was still working on the file, and it came back later all the same. Now it does not come back, and the answer says that the code has changed.
 - Answers to repeated questions were missing from the numbers in `/projectale`.
 - A library file that the AI edited inside `node_modules` or `site-packages` is no longer asked about.
 
