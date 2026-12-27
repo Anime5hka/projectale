@@ -406,6 +406,62 @@ class BrowserQuizTest(unittest.TestCase):
             self.assertEqual(db.rejected_questions(str(self.root)), [self.CARD["question"]])
         self.assertEqual(self.post("/quiz/dispute", {"id": card_id}), 400)  # once is enough
 
+    def test_a_missed_question_can_be_repeated_before_its_day_as_practice(self):
+        project = {"project": str(self.root)}
+        self.assertEqual(self.post("/quiz/missed", project), {"missed": []})
+        self.missed()
+        [waiting] = self.post("/quiz/missed", project)["missed"]
+        self.assertEqual((waiting["question"], waiting["file"]),
+                         (self.CARD["question"], "app.py"))
+        self.assertGreaterEqual(waiting["days"], 0)
+        with Storage(self.db_path) as db:
+            before = (len(db.list_exercises()), db.waiting_reviews(str(self.root)))
+        asked = len(self.asked)
+
+        reply = self.post("/quiz/repeat", {**project, "question": waiting["question"]})
+        right = reply["card"]["options"].index(self.CARD["options"][0])
+        self.assertNotIn("correct", reply["card"])
+        result = self.post("/quiz/answer", {"id": reply["id"], "picked": right})
+        self.assertEqual((result["right"], result["back"]), (True, True))
+
+        self.assertEqual(len(self.asked), asked)  # no model call
+        with Storage(self.db_path) as db:  # nothing is written down, the day stays
+            self.assertEqual((len(db.list_exercises()), db.waiting_reviews(str(self.root))), before)
+
+    def test_a_due_question_repeated_from_the_list_counts(self):
+        self.missed()
+        with Storage(self.db_path) as db:
+            db.conn.execute("UPDATE reviews SET due_at = '2020-01-01T00:00:00+00:00'")
+            db.conn.commit()
+        project = {"project": str(self.root)}
+        [waiting] = self.post("/quiz/missed", project)["missed"]
+        self.assertEqual(waiting["days"], -1)
+        reply = self.post("/quiz/repeat", {**project, "question": waiting["question"]})
+        right = reply["card"]["options"].index(self.CARD["options"][0])
+        self.assertTrue(self.post("/quiz/answer", {"id": reply["id"], "picked": right})["right"])
+        with Storage(self.db_path) as db:
+            self.assertGreater(db.waiting_reviews(str(self.root))[0][1], "2020-01-02")
+
+    def test_a_past_git_question_is_shown_as_code_and_without_a_file(self):
+        from projectale import review
+        card = {**self.CARD, "correct": 0, "file": "app.py"}
+        with Storage(self.db_path) as db:
+            review.record(db, self.root, {**card, "question": "What does `git add` <do>?",
+                                          "technology": "Git", "difficulty": "easy"}, 1, sure=True)
+            for path in ("/", "/knowledge"):
+                page = urlopen(self.base + path).read().decode()
+                self.assertIn("What does <code>git add</code> &lt;do&gt;?", page)
+                self.assertNotIn("<span class='file'>app.py</span>", page)
+            review.record(db, self.root, card, 1, sure=True)
+        self.assertIn("<span class='file'>app.py</span>", urlopen(self.base + "/").read().decode())
+
+    def test_missed_questions_are_given_only_for_a_known_project(self):
+        self.missed()
+        for path in ("/quiz/missed", "/quiz/repeat"):
+            self.assertEqual(self.post(path, {"project": "/etc", "question": "x"}), 400)
+        self.assertEqual(self.post("/quiz/repeat", {"project": str(self.root), "question": "x"}),
+                         {"status": "gone"})
+
     def test_a_right_question_keeps_the_answer_and_a_failed_check_can_be_repeated(self):
         card_id = self.missed()
         with mock.patch("projectale.review.check", side_effect=LLMError("no answer")):
@@ -1268,6 +1324,32 @@ class RateAndFeedbackTest(unittest.TestCase):
         self.assertTrue(browser.call_args[0][0].startswith("https://github.com/"))
 
 
+class LevelBeforeTheFirstQuestionTest(unittest.TestCase):
+    def test_the_knowledge_page_offers_the_level_before_any_answer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve() / "shop"
+            root.mkdir()
+            (root / "app.py").write_text("import flask\n" * 30)
+            session = Session("s1", "claude_code", str(root), "2026-12-01", "2026-12-01", "Demo",
+                              [Message("user", "text", "add a cart"),
+                               Message("assistant", "tool_use", str(root / "app.py"),
+                                       tool_name="Write")])
+            with mock.patch("projectale.dashboard.folder_sessions", return_value=[session]):
+                server = make_server(Path(tmp) / "t.db", 0, project=str(root),
+                                     sessions=lambda: [session])
+                thread = threading.Thread(target=server.serve_forever, args=(0.02,))
+                thread.start()
+                try:
+                    page = urlopen(f"http://127.0.0.1:{server.server_address[1]}/knowledge"
+                                   ).read().decode()
+                finally:
+                    server.shutdown()
+                    server.server_close()
+                    thread.join()
+            self.assertIn("id='profile'", page)
+            self.assertIn("data-technology='Flask'", page)
+
+
 class PluginAskTest(unittest.TestCase):
     """projectale ask: what the plugin runs for each question, and the exit codes it relies on."""
 
@@ -1312,6 +1394,30 @@ class PluginAskTest(unittest.TestCase):
                 mock.patch.object(cli.exercises, "ask_choice") as model:
             self.assertEqual(self.ask(folder), {**due, "place": "a.py", "read": {}})
         model.assert_not_called()
+
+    def test_status_counts_the_answers_of_this_project_without_calling_the_model(self):
+        from projectale import __main__ as cli
+        from projectale import review
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            (root / "app.py").write_text("save(data)\n")
+            session = Session("s1", "claude_code", str(root), "2026-12-01", "2026-12-01", "Demo",
+                              [Message("user", "text", "save the data")])
+            card = {"file": "app.py", "question": "Where?", "options": ["file", "memory"],
+                    "correct": 0, "explanation": "A file.", "quote": "save(data)"}
+            with Storage(Path(folder) / "db") as db:
+                review.record(db, root, card, 1)
+                review.record(db, root, {**card, "question": "Why?"}, 0)
+            out = io.StringIO()
+            with mock.patch.object(cli.config, "DB_PATH", Path(folder) / "db"), \
+                    mock.patch.object(cli, "read_sessions", return_value=[session]), \
+                    mock.patch("projectale.llm.ask_claude") as model, redirect_stdout(out):
+                cli.cmd_status(mock.Mock(project=str(root), skip=""))
+                cli.cmd_status(mock.Mock(project=str(root), skip="s1"))  # the one going on now
+            model.assert_not_called()
+            first, second = map(json.loads, out.getvalue().splitlines())
+            self.assertEqual(first, {"answered": 2, "right": 1, "back": 1, "sessions": 1})
+            self.assertEqual(second["sessions"], 0)
 
     def test_a_failure_the_person_must_fix_exits_3_others_1(self):
         from projectale import __main__ as cli

@@ -24,6 +24,10 @@ const TEXT = {
     marks: { good: "Right", hinted: "Right, with a hint", missed: "Missed", wrong: "Wrong question" },
     comeBack: (n) => (n === 1 ? "1 question comes back soon." : `${n} questions come back soon.`),
     allKnown: "Nothing to repeat.",
+    missedTitle: "Coming back", repeat: "Repeat now",
+    missedNote: "Missed questions and ones answered with a hint. Repeating one before its day is practice: the day stays.",
+    comesIn: (days) => (days < 0 ? "now" : days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`),
+    others: (n) => `and ${n} more`,
     newTitle: "Not reviewed yet", review: "Review",
     newCount: (n) => (n === 1 ? "1 new session" : `${n} new sessions`),
     allow: "Allow and continue", cancel: "Not now",
@@ -55,6 +59,11 @@ const TEXT = {
     marks: { good: "Верно", hinted: "Верно, с подсказкой", missed: "Ошибка", wrong: "Вопрос неверный" },
     comeBack: (n) => `${n} ${["вопрос скоро вернётся", "вопроса скоро вернутся", "вопросов скоро вернутся"][ruForm(n)]}.`,
     allKnown: "Повторять нечего.",
+    missedTitle: "Вернутся", repeat: "Повторить сейчас",
+    missedNote: "Вопросы с ошибкой и те, где понадобилась подсказка. Повтор раньше срока только для тренировки: день не меняется.",
+    comesIn: (days) => (days < 0 ? "сейчас" : days === 0 ? "сегодня" : days === 1 ? "завтра"
+      : `через ${days} ${["день", "дня", "дней"][ruForm(days)]}`),
+    others: (n) => `и ещё ${n}`,
     newTitle: "Ещё не разобраны", review: "Разобрать",
     newCount: (n) => `${n} ${["новая сессия", "новые сессии", "новых сессий"][ruForm(n)]}`,
     allow: "Разрешить и продолжить", cancel: "Не сейчас",
@@ -299,7 +308,8 @@ function askConsent(project, reply, place) {
 
 const area = document.getElementById("quiz");
 if (area && token) {
-  const TOTAL = 3;
+  const NEW = 3; // questions in a round
+  const SHOWN = 5; // missed ones listed, and repeated in one go
   const select = document.getElementById("project");
   const start = element("button", "primary", area.dataset.start);
   // During a round the page is only the question: its number stands where the subtitle was.
@@ -307,6 +317,9 @@ if (area && token) {
   const subtitle = document.querySelector(".subtitle");
   const intro = subtitle.textContent;
   subtitle.setAttribute("role", "status");
+  const missed = document.getElementById("missed");
+  let total = NEW;
+  let queue = null; // the missed questions of this round; null while new ones are asked
   let number = 0;
   let onKey = null;
   let results = []; // this round: { question, explanation, mark }
@@ -320,14 +333,15 @@ if (area && token) {
 
   const show = (...nodes) => {
     onKey = null;
-    setup.hidden = true;
-    subtitle.textContent = text.questionOf(number, TOTAL);
+    setup.hidden = missed.hidden = true;
+    subtitle.textContent = text.questionOf(number, total);
     area.replaceChildren(...nodes);
   };
   const showWithSetup = (...nodes) => {
     show(...nodes);
     setup.hidden = false;
     subtitle.textContent = intro;
+    listMissed();
   };
 
   const failure = (message) => {
@@ -348,9 +362,15 @@ if (area && token) {
     const begun = Date.now();
     showWait(status, text.making, begun);
     const clock = setInterval(() => showWait(status, text.making, begun), 1000);
-    const left = TOTAL - number;
+    const left = queue ? 0 : total - number;
     try {
-      let reply = await post("/quiz/next", { project: select.value, left });
+      let reply = queue ? await post("/quiz/repeat", { project: select.value, question: queue[number - 1] })
+        : await post("/quiz/next", { project: select.value, left });
+      if (reply.status === "gone") { // its code has changed since: there is nothing to ask
+        queue.splice(number - 1, 1);
+        total = queue.length;
+        return number <= total ? ask() : results.length ? summary() : showWithSetup(start);
+      }
       if (reply.status === "consent") {
         clearInterval(clock);
         const yes = await askConsent(select.value, reply, (panel) => show(panel));
@@ -470,7 +490,7 @@ if (area && token) {
       if (result.back) panel.append(element("p", "muted", text.seeAgain));
     }
     if (outcome.mark !== "good") panel.append(doubtButton(id, result, outcome, panel));
-    const last = number >= TOTAL;
+    const last = number >= total;
     const go = element("button", "primary", last ? text.finish : text.next);
     go.type = "button";
     go.addEventListener("click", () => {
@@ -541,7 +561,7 @@ if (area && token) {
     const allGood = results.every((item) => item.mark === "good");
     const more = element("button", "primary", text.more);
     more.type = "button";
-    more.addEventListener("click", begin);
+    more.addEventListener("click", () => begin());
     panel.append(title, list,
       element("p", "muted", back ? text.comeBack(back) : allGood ? text.allKnown : ""), more);
     show(panel);
@@ -550,14 +570,46 @@ if (area && token) {
     more.focus();
   }
 
-  function begin() {
+  // The missed questions of the chosen project, with the day each comes back.
+  async function listMissed() {
+    const project = select.value;
+    let found;
+    try {
+      found = (await post("/quiz/missed", { project })).missed;
+    } catch {
+      return; // the list is an extra: the round itself says when the dashboard is gone
+    }
+    if (setup.hidden || project !== select.value) return; // a round began, or another project
+    missed.hidden = found.length === 0;
+    if (missed.hidden) return missed.replaceChildren();
+    const near = found.slice(0, SHOWN);
+    const list = element("ul", "rows", null);
+    for (const card of near) {
+      const row = element("li", "missed-row", null);
+      const question = withCode("p", "", card.question);
+      question.dir = "auto";
+      row.append(question, element("span", "when", text.comesIn(card.days)), about(card));
+      list.append(row);
+    }
+    const again = element("button", "", text.repeat);
+    again.type = "button";
+    again.addEventListener("click", () => begin(near.map((card) => card.question)));
+    missed.replaceChildren(element("h2", "", text.missedTitle), element("p", "muted", text.missedNote), list,
+      ...(found.length > SHOWN ? [element("p", "muted", text.others(found.length - SHOWN))] : []), again);
+  }
+
+  function begin(repeated = null) {
+    queue = repeated;
+    total = queue ? queue.length : NEW;
     number = 1;
     results = [];
     ask();
   }
 
-  start.addEventListener("click", begin);
+  start.addEventListener("click", () => begin());
+  select.addEventListener("change", listMissed);
   area.replaceChildren(start);
+  listMissed();
 }
 
 // New sessions on the progress page: review them without going back to the terminal.

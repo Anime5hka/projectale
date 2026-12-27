@@ -179,26 +179,60 @@ def reword(db: Storage, root: Path, question: str, twin: dict):
     db.change_review(str(root), question, data, json.dumps(card, ensure_ascii=False))
 
 
+def _again(db: Storage, root: Path, data: str, early: bool = False) -> dict | None:
+    """The stored question as it is asked again, with its options in a new order. None, and no
+    longer waiting, if the code it was about has changed: its answer may now be wrong."""
+    card = json.loads(data)
+    code = _read(root, card["file"])
+    digest = card.pop("digest")
+    if _general(card):  # only the quote must still be there to be shown
+        card["quote"] = find_quote(card["quote"], code) if code is not None else ""
+    still_true = _general(card) or code is not None and (
+        find_quote(card["quote"], code) if card["quote"] else _digest(code) == digest)
+    if not still_true:
+        db.drop_review(str(root), card["question"])
+        return None
+    card.pop("missed", None)
+    twin = card.pop("twin", None)
+    if early:  # the other words are kept for the day it counts
+        card["early"] = True
+    elif twin:
+        card = {**card, **twin, "quote": "", "first": card["question"]}
+    order = random.sample(range(len(card["options"])), len(card["options"]))
+    return {**card, "options": [card["options"][i] for i in order],
+            "correct": order.index(card["correct"]), "review": True}
+
+
 def next_due(db: Storage, root: Path, now: datetime | None = None) -> dict | None:
-    """The oldest missed question that is due, with its options in a new order."""
+    """The oldest missed question that is due."""
     now = now or datetime.now(timezone.utc)
     for data in db.due_reviews(str(root), _stamp(now)):
-        card = json.loads(data)
-        code = _read(root, card["file"])
-        # The code the question was about must still be there, or its answer may now be wrong.
-        digest = card.pop("digest")
-        if _general(card):  # only the quote must still be there to be shown
-            card["quote"] = find_quote(card["quote"], code) if code is not None else ""
-        still_true = _general(card) or code is not None and (
-            find_quote(card["quote"], code) if card["quote"] else _digest(code) == digest)
-        if not still_true:
-            db.drop_review(str(root), card["question"])
-            continue
-        card.pop("missed", None)
-        twin = card.pop("twin", None)
-        if twin:
-            card = {**card, **twin, "quote": "", "first": card["question"]}
-        order = random.sample(range(len(card["options"])), len(card["options"]))
-        return {**card, "options": [card["options"][i] for i in order],
-                "correct": order.index(card["correct"]), "review": True}
+        card = _again(db, root, data)
+        if card:
+            return card
+    return None
+
+
+def missed(db: Storage, root: Path, now: datetime | None = None) -> list[dict]:
+    """The missed questions that wait, the soonest first. days: until each comes back, by the
+    calendar; -1 if it is due now."""
+    now, found = now or datetime.now(timezone.utc), []
+    for data, due_at in db.waiting_reviews(str(root)):
+        card, due = json.loads(data), datetime.fromisoformat(due_at)
+        if card.get("missed"):
+            days = (due.astimezone().date() - now.astimezone().date()).days
+            found.append({"question": card["question"], "technology": card.get("technology") or "",
+                          "difficulty": card.get("difficulty") or "", "file": card["file"],
+                          "days": -1 if due <= now else days})
+    return found
+
+
+def repeat(db: Storage, root: Path, question: str, now: datetime | None = None) -> dict | None:
+    """A missed question the person wants again now. Before its day it is practice only ("early"):
+    a right answer minutes after reading it does not show that it is remembered, so nothing is
+    saved and the day stays. None if it no longer waits."""
+    now = now or datetime.now(timezone.utc)
+    for data, due_at in db.waiting_reviews(str(root)):
+        if json.loads(data)["question"] == question:
+            return _again(db, root, data, early=datetime.fromisoformat(due_at) > now)
     return None

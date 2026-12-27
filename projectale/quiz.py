@@ -118,6 +118,23 @@ def _profile(db: Storage, names: list[str]) -> dict:
     return profile.update(db.path.parent, names, db.technology_answers(), db.technology_concepts())
 
 
+def _technologies(material: Material, first: Path | None = None) -> dict[str, list[str]]:
+    """file -> its technologies, for the files questions come from, the first one first."""
+    files = [*([first] if first else []), *(f for f in material.files[:NEWEST] if f != first)]
+    return {f.relative_to(material.root).as_posix():
+            sources.with_subjects(technologies.used_in(f, material.root)) for f in files}
+
+
+def meet(db: Storage, sessions: list[Session], project: str):
+    """Put the technologies of a project into the profile before the first question, so that the
+    person can choose the level first."""
+    try:
+        used = _technologies(prepare(sessions, project))
+        _profile(db, list(dict.fromkeys(tech for found in used.values() for tech in found)))
+    except (NoMaterial, profile.ProfileError, OSError):
+        pass  # nothing to choose a level for yet, or the page says what is wrong
+
+
 def _ready(db: Storage, mine: dict, names: list[str], russian: bool,
            last: list[str] | None = None) -> dict | None:
     """A waiting question on one of these technologies, on the person's level in it. With last,
@@ -142,9 +159,7 @@ def make_choice(db: Storage, material: Material, model: str, ask=ask_claude):
             name, code, material.samples, model=model, ask=ask, **details))}
 
     root, russian = material.root, writes_russian(material.samples)
-    files = [root / name, *(f for f in material.files[:NEWEST] if f != root / name)]
-    used = {f.relative_to(root).as_posix(): sources.with_subjects(technologies.used_in(f, root))
-            for f in files}
+    used = _technologies(material, root / name)
     here = used[name]
     names = list(dict.fromkeys(tech for found in used.values() for tech in found))
     mine, last = _profile(db, names), _last(db, material)
@@ -252,6 +267,18 @@ class BrowserQuiz:
             self.jobs[job_id] = (project, job)
             return {"status": "working", "job": job_id}
 
+    def missed(self, project: str) -> dict:
+        with Storage(self.db_path) as db:
+            return {"missed": [{**card, "file": place(card)}
+                               for card in review.missed(db, Path(project).resolve())]}
+
+    def repeat(self, project: str, question: str) -> dict:
+        """A missed question again, without waiting for its day. No model call."""
+        root = Path(project).resolve()
+        with self.lock, Storage(self.db_path) as db:
+            card = review.repeat(db, root, question)
+            return self._hand_out(root, card) if card else {"status": "gone"}
+
     def poll(self, job_id: str, left: int) -> dict | None:
         with self.lock:
             project, job = self.jobs.get(job_id, (None, None))
@@ -278,8 +305,11 @@ class BrowserQuiz:
                 return None
             del self.cards[card_id]
             self.answered[card_id] = root, card, picked
-            with Storage(self.db_path) as db:
-                back = review.record(db, root, card, picked, sure=sure)
+            if card.get("early"):
+                back = True
+            else:
+                with Storage(self.db_path) as db:
+                    back = review.record(db, root, card, picked, sure=sure)
         return {"right": picked == card["correct"], "back": back,
                 "simple": card.get("simple") or "", "read": sources.read(card),
                 **{k: card[k] for k in ("correct", "explanation", "quote", "file")}}

@@ -296,6 +296,27 @@ test('/projectale dashboard starts the server once and gives its address', async
   expect(started[0]?.slice(-3)).toEqual(['dashboard', '--project', '/p'])
 })
 
+for (const isOn of [true, false]) test(`/projectale says what is ${isOn ? 'on' : 'off'} here and what to do next`, async ($, on) => {
+  engine(on, isOn ? { 'allow:/p': true, 'plan:/p': true } : {})
+  on('process.spawn', async function* () {
+    yield { stream: 'stdout' as const, text: 'Dashboard is running\nhttp://127.0.0.1:8765\n' }
+    await new Promise(() => {})
+    return { value: { code: 0, signal: null } }
+  })
+  on('process.run', (_, e) => {
+    expect(e.argv).toContain('status')
+    return { value: { exitCode: 0, stdout: '{"answered": 7, "right": 5, "back": 2, "sessions": 3}', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+  })
+
+  const { text } = await $.command.run({ command: 'projectale', args: '' } as never)
+  expect(text).toContain('http://127.0.0.1:8765\n')
+  expect(text).toContain(isOn ? 'Questions: on' : 'Questions: off. To turn them on: /projectale on')
+  if (isOn) expect(text).toContain('Answered 7, right 5, coming back 2')
+  expect(text!.includes('http://127.0.0.1:8765/knowledge#profile')).toBe(isOn)
+  expect(text).toContain('Not reviewed yet: 3 sessions. To review the latest: /projectale analyze')
+  expect(text).toContain(isOn ? 'Plan before a task: on' : 'To turn it on: /projectale plan on')
+})
+
 test('after a session with work in an allowed project, the next one offers analysis and runs nothing', async ($, on) => {
   const ran: string[] = []
   const stored: Record<string, unknown> = { 'allow:/p': true, 'worked:/p': 'before' }

@@ -222,6 +222,12 @@ article.panel .meta { margin-top: 0; color: var(--muted); }
 .verdict.good { color: var(--accent); }
 .verdict + p { margin-top: 0.375rem; }
 .quiz-card > .primary { display: block; }
+#missed { margin-top: 3rem; }
+#missed > .muted { max-width: 65ch; }
+#missed > button { margin-top: 1.25rem; }
+.missed-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1.5rem; padding: 0.875rem 0; }
+.missed-row p { margin: 0; }
+.missed-row .about { grid-column: 1; margin-top: 0.25rem; }
 .quiz-card.summary h2 { margin-bottom: 0.75rem; font-size: var(--title); }
 .summary li { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 0 1.5rem; padding: 0.75rem 0; border-top: 1px solid var(--line); }
 .summary li p { grid-column: 2; max-width: 65ch; margin: 0; }

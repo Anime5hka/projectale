@@ -27,7 +27,14 @@ from projectale.dashboard import make_server
 from projectale.i18n import LANG, count, t
 from projectale.llm import NEEDS_ACTION, LLMError, cause, friendly
 from projectale.models import SKILLS, Report, Session, local_day
-from projectale.sessions import MAX_NEW, is_new, pick_sessions, project_list, read_sessions
+from projectale.sessions import (
+    MAX_NEW,
+    is_new,
+    new_sessions,
+    pick_sessions,
+    project_list,
+    read_sessions,
+)
 from projectale.storage import Storage
 from projectale.techniques import load_frameworks, load_techniques
 
@@ -287,6 +294,21 @@ def cmd_ask(args):
         # Exit code 3 asks the mod to show the advice: the person has to do something about it.
         print(friendly(error), file=sys.stderr)
         sys.exit(3 if cause(error) in NEEDS_ACTION else 1)
+    finally:
+        db.close()
+
+
+def cmd_status(args):
+    """For the Claude Code mod: what /projectale shows about a project. No model call."""
+    root = str(Path(args.project).resolve())
+    db = Storage(config.DB_PATH)
+    try:
+        given = [e.verdict for e in db.list_exercises() if e.project == root]
+        found = [s for s in read_sessions(args.project) if s.id != args.skip]
+        print(json.dumps({
+            "answered": len(given), "right": len(given) - given.count("missed"),
+            "back": len(review.missed(db, Path(root))),
+            "sessions": len(new_sessions(db, found, args.project))}))
     finally:
         db.close()
 
@@ -661,6 +683,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--save", action="store_true")
     p.add_argument("--dispute", action="store_true")
     p.set_defaults(run=cmd_ask)
+
+    p = commands.add_parser("status")  # the same
+    p.add_argument("--project", type=folder, default=".")
+    p.add_argument("--skip", default="")
+    p.set_defaults(run=cmd_status)
 
     p = commands.add_parser("hook")  # only to switch off what version 0.2 installed
     p.add_argument("action", choices=("off", "run"))

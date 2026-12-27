@@ -49,12 +49,18 @@ const TEXTS = {
     consentCost: "Claude reads your recent prompts and parts of this project's code for them, which uses your limits. Nothing is sent to us.",
     consentHow: 'Type /projectale on to allow, or /projectale off to stop asking.',
     hint: 'Projectale: your last session here can be reviewed. Type /projectale analyze (it uses your limits).',
-    on: 'Questions are on for this project. They use your Claude limits.',
+    on: 'Questions are on for this project. They use your Claude limits. They start easy and get harder as you answer right. To choose the level yourself, type /projectale.',
     off: 'Questions are off for this project.',
     usage: 'Type /projectale to open the dashboard, or /projectale on, off, plan on, plan off or analyze.',
     planOn: 'From now on in this project, Claude first writes how it understood you, then works. If something important is not said, it asks you to add it. For a big task it waits for your yes.',
     planOff: 'Claude no longer writes how it understood you in this project.',
     running: 'The Projectale dashboard is running: ', stops: 'It stops when this Claude Code session ends.',
+    stateOn: 'Questions: on', stateOff: 'Questions: off. To turn them on: /projectale on',
+    wait: (minutes: number) => `, the next one in ${minutes} min or later`,
+    score: (answered: number, right: number, back: number) => `. Answered ${answered}, right ${right}${back ? `, coming back ${back}` : ''}`,
+    level: 'Level of questions: ',
+    unread: (n: number) => `Not reviewed yet: ${enSessions(n)}. To review the latest: /projectale analyze`,
+    planIsOn: 'Plan before a task: on', planIsOff: 'Plan before a task: off. To turn it on: /projectale plan on',
     stopped: 'the dashboard stopped.', noOutput: 'Projectale: no output.', loading: 'Projectale is preparing a question…',
     close: 'Close', later: 'Not now', noQuestion: 'no question', notSaved: 'answer not saved',
     offer: (n: number) => `Projectale: review ${n === 1 ? 'your last session' : `your last ${n} sessions`} here now, so the dashboard has findings today?`,
@@ -74,12 +80,18 @@ const TEXTS = {
     consentCost: 'Для них Claude читает твои последние запросы и части кода этого проекта, это тратит твои лимиты. Нам ничего не отправляется.',
     consentHow: 'Напиши /projectale on, чтобы разрешить, или /projectale off, чтобы больше не спрашивать.',
     hint: 'Projectale: прошлую сессию здесь можно разобрать. Напиши /projectale analyze (тратит лимиты).',
-    on: 'Вопросы для этого проекта включены. Они тратят твои лимиты Claude.',
+    on: 'Вопросы для этого проекта включены. Они тратят твои лимиты Claude. Сначала они лёгкие, от верных ответов становятся сложнее. Выбрать уровень можно самому: напиши /projectale.',
     off: 'Вопросы для этого проекта выключены.',
     usage: 'Напиши /projectale, чтобы открыть дашборд, или /projectale on, off, plan on, plan off или analyze.',
     planOn: 'Теперь в этом проекте Claude сначала пишет, как он тебя понял, и только потом работает. Если не сказано что-то важное, он попросит дописать. Большую задачу он начинает только после твоего «да».',
     planOff: 'Claude больше не пишет в этом проекте, как он тебя понял.',
     running: 'Дашборд Projectale работает: ', stops: 'Он остановится, когда закончится эта сессия Claude Code.',
+    stateOn: 'Вопросы: включены', stateOff: 'Вопросы: выключены. Включить: /projectale on',
+    wait: (minutes: number) => `, следующий не раньше чем через ${minutes} мин`,
+    score: (answered: number, right: number, back: number) => `. Отвечено: ${answered}, верно: ${right}${back ? `, вернутся: ${back}` : ''}`,
+    level: 'Уровень вопросов: ',
+    unread: (n: number) => `Ещё не ${ruForm(n, 'разобрана', 'разобраны', 'разобрано')} ${n} ${ruForm(n, 'сессия', 'сессии', 'сессий')}. Разобрать последнюю: /projectale analyze`,
+    planIsOn: 'План перед задачей: включён', planIsOff: 'План перед задачей: выключен. Включить: /projectale plan on',
     stopped: 'дашборд остановился.', noOutput: 'Projectale: программа ничего не вывела.', loading: 'Projectale готовит вопрос…',
     close: 'Закрыть', later: 'Не сейчас', noQuestion: 'вопроса нет', notSaved: 'ответ не сохранён',
     offer: (n: number) => `Projectale: разобрать ${n === 1 ? 'твою прошлую сессию' : `${n} ${ruForm(n, 'прошлую сессию', 'прошлые сессии', 'прошлых сессий')}`} здесь сейчас, чтобы в дашборде уже сегодня были замечания?`,
@@ -510,9 +522,34 @@ function openDashboard($: EngineInterface) {
   return opening
 }
 
+// Under the address: what is on in this project, how the answers go, and what can be done next.
+async function state($: EngineInterface, url: string) {
+  const words = TEXTS[await langOf($)]
+  const cwd = await $.session.root()
+  const isOn = (await $.store.get(`allow:${cwd}`)) === true
+  const isPlan = (await $.store.get(`plan:${cwd}`)) === true
+  let done = { answered: 0, right: 0, back: 0, sessions: 0 }
+  try {
+    const ran = await projectale($, ['status', '--project', cwd, '--skip', await $.session.id()], undefined, 15_000)
+    if (ran.exitCode === 0) done = { ...done, ...JSON.parse(ran.stdout) }
+  } catch {
+    // The numbers are an extra: the address and the rest are shown without them.
+  }
+  const wait = Math.ceil((Number((await $.store.get(`asked:${cwd}`)) ?? -Infinity) + PAUSE - (await $.clock.now())) / 60_000)
+  return [
+    words.running + url,
+    words.stops,
+    '',
+    isOn ? words.stateOn + (wait > 0 ? words.wait(wait) : '') + (done.answered ? words.score(done.answered, done.right, done.back) : '') : words.stateOff,
+    ...(isOn ? [`${words.level}${url}/knowledge#profile`] : []),
+    ...(done.sessions ? [words.unread(done.sessions)] : []),
+    isPlan ? words.planIsOn : words.planIsOff,
+  ].join('\n')
+}
+
 async function startDashboard($: EngineInterface) {
   const words = TEXTS[await langOf($)]
-  if (dashboardUrl) return words.running + dashboardUrl
+  if (dashboardUrl) return state($, dashboardUrl)
   const argv = ['dashboard', '--project', await $.session.root()]
   let home: string
   try {
@@ -539,7 +576,7 @@ async function startDashboard($: EngineInterface) {
           }
           dashboardUrl = undefined
         })()
-        return `${words.running}${url}\n${words.stops}`
+        return state($, url)
       }
     } catch {
       continue // this command does not exist on this computer

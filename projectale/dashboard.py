@@ -1,6 +1,7 @@
 """A local website with reports and progress. Listens on this computer only."""
 import json
 import os
+import re
 import secrets
 import sys
 from collections import Counter
@@ -24,7 +25,7 @@ from projectale.browser_analysis import BrowserAnalysis
 from projectale.i18n import count, t, word
 from projectale.llm import ask_claude
 from projectale.models import SKILLS, Report, Session, folder_key, local_day
-from projectale.quiz import BrowserQuiz, NoMaterial
+from projectale.quiz import BrowserQuiz, NoMaterial, meet
 from projectale.sessions import (
     folder_sessions,
     new_sessions,
@@ -277,19 +278,31 @@ def technique_list(pairs: list[tuple[Session, Report]]) -> str:
                                         key=lambda item: (item[1][1], -item[1][0]))])
 
 
+def with_code(text: str) -> str:
+    """Escaped, with `code` as code, like withCode() in dashboard.js."""
+    return re.sub(r"`([^`\n]+)`", r"<code>\1</code>", escape(text))
+
+
+def question_file(file: str, question: str, subjects: set[str]) -> str:
+    """No file next to a question about Git or Docker: it is not about the code of that file."""
+    return "" if question in subjects else f"<span class='file'>{escape(file)}</span>"
+
+
 def exercise_section(db: Storage, project: str | None = None) -> str:
     done = [e for e in db.list_exercises() if not project or same_folder(e.project, project)]
     if not done:
         return (f"<h2>{t('exercises')}</h2><p class='muted'>"
                 + t("exercises_empty", link=f"<a href='/quiz'>{t('nav_quiz')}</a>") + "</p>")
     good = sum(e.verdict == "good" for e in done)
+    subjects = db.questions_about(technologies.SUBJECTS)
     cards = rows([
-        f"<details><summary class='row'><span class='name' dir='auto'>{escape(e.question)}</span>"
-        f"<span class='file'>{escape(e.file)}</span><span class='count'>"
+        "<details><summary class='row'>"
+        f"<span class='name' dir='auto'>{with_code(e.question)}</span>"
+        f"{question_file(e.file, e.question, subjects)}<span class='count'>"
         + (t('verdict_' + e.verdict) if e.verdict in ('good', 'partial', 'guessed', 'missed')
            else escape(e.verdict))
-        + f"</span></summary>{quoted(t('your_answer_label'), e.answer)}"
-          f"<p dir='auto'>{escape(e.feedback)}</p></details>"
+        + f"</span></summary>{quoted(t('your_answer_label'), e.answer.replace('`', ''))}"
+          f"<p dir='auto'>{with_code(e.feedback)}</p></details>"
         for e in done[:20]])
     again_right, again = db.repeat_score(project)
     score = t("ex_score", good=good, count=len(done))
@@ -558,8 +571,8 @@ def knowledge_page(db: Storage) -> str:
     items = knowledge.concepts(db.knowledge())
     if not items:
         return page(t("nav_knowledge"), sure_but_wrong(db) + "<p class='muted'>"
-                    + t("knowledge_empty", link=f"<a href='/quiz'>{t('nav_quiz')}</a>") + "</p>",
-                    "/knowledge")
+                    + t("knowledge_empty", link=f"<a href='/quiz'>{t('nav_quiz')}</a>") + "</p>"
+                    + profile_form(db, items), "/knowledge")
     ahead = topics_ahead(db)
     ids = topic_ids(items, ahead)
     body = (f"{knowledge_map(items, ahead)}{sure_but_wrong(db)}"
@@ -623,11 +636,13 @@ def sure_but_wrong(db: Storage) -> str:
     rows = db.sure_but_wrong()
     if not rows:
         return ""
-    items = "".join(f"<li><span dir='auto'>{escape(question)}</span>"
-                    f" <span class='file'>{escape(file)}</span></li>"
+    subjects = db.questions_about(technologies.SUBJECTS)
+    items = "".join(f"<li><span dir='auto'>{with_code(question)}</span>"
+                    f" {question_file(file, question, subjects)}</li>"
                     for question, file, _ in rows)
+    how = t("sure_wrong_how", link=f"<a href='/quiz'>{t('nav_quiz')}</a>")
     return (f"<section class='panel sure-wrong'><h2>{t('sure_wrong_title')}</h2>"
-            f"<p class='muted'>{t('sure_wrong_how')}</p><ul>{items}</ul></section>")
+            f"<p class='muted'>{how}</p><ul>{items}</ul></section>")
 
 
 def weak_concepts(db: Storage) -> str:
@@ -719,7 +734,8 @@ def quiz_page(projects: list[str], chosen: str | None) -> str:
             f"<select id='project'>{options}</select>"
             f"<p class='muted'>{t('quiz_privacy')}</p>"
             f"<p class='needs-js muted'>{t('quiz_needs_js')}</p></section>"
-            f"<div id='quiz' aria-live='polite' data-start='{t('quiz_start')}'></div>")
+            f"<div id='quiz' aria-live='polite' data-start='{t('quiz_start')}'></div>"
+            "<section id='missed' hidden></section>")
     return page(t("quiz_title"), body, "/quiz", t("quiz_subtitle"))
 
 
@@ -821,6 +837,11 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
                 return questions.next(data["project"], left)
             except (NoMaterial, profile.ProfileError) as error:
                 return {"status": "error", "message": str(error)}
+        if path in ("/quiz/missed", "/quiz/repeat"):
+            if data.get("project") not in folders():
+                return None
+            return (questions.missed(data["project"]) if path == "/quiz/missed" else
+                    questions.repeat(data["project"], str(data.get("question", ""))))
         if path == "/quiz/poll":
             return questions.poll(str(data.get("job", "")), left)
         if path == "/quiz/answer":
@@ -853,6 +874,8 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
                 elif url.path == "/techniques":
                     html = techniques_page(db)
                 elif url.path == "/knowledge":
+                    if project and not db.knowledge():
+                        meet(db, folder_sessions(project), project)
                     html = knowledge_page(db)
                 elif url.path == "/feedback":
                     html = feedback_page(db, parse_qs(url.query))
@@ -882,7 +905,8 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
             path = urlparse(self.path).path
             if (not self.local_host()
                     or path not in ("/rate", "/quiz/next", "/quiz/poll", "/quiz/answer",
-                                    "/quiz/dispute", "/analyze/new", "/analyze/start",
+                                    "/quiz/dispute", "/quiz/missed", "/quiz/repeat",
+                                    "/analyze/new", "/analyze/start",
                                     "/analyze/poll", "/consent", "/profile")
                     or not secrets.compare_digest(
                         self.headers.get("X-Projectale-Token", "").encode(), token.encode())):

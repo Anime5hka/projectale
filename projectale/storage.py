@@ -389,6 +389,11 @@ class Storage:
                                  "ORDER BY due_at", (project, now)).fetchall()
         return [r[0] for r in rows]
 
+    def waiting_reviews(self, project: str) -> list[tuple[str, str]]:
+        """(card, when it comes back), the soonest first."""
+        return self.conn.execute("SELECT card, due_at FROM reviews WHERE project = ? "
+                                 "ORDER BY due_at", (project,)).fetchall()
+
     def save_repeat(self, created_at: str, project: str, question: str, correct: bool):
         with self.conn:
             self.conn.execute("INSERT INTO repeats VALUES (?, ?, ?, ?)",
@@ -462,6 +467,11 @@ class Storage:
         with self.conn:
             self.conn.execute("INSERT OR REPLACE INTO technologies VALUES (?, ?, ?, ?)",
                               (project, question, technology, difficulty))
+
+    def questions_about(self, names) -> set[str]:
+        """Questions whose technology is one of these, in all projects."""
+        return {question for question, technology in self.conn.execute(
+            "SELECT question, technology FROM technologies") if technology in names}
 
     def technology_answers(self) -> list[tuple[str, str]]:
         """(technology, verdict) of every first answer, in all projects, oldest first."""
