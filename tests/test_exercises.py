@@ -200,6 +200,15 @@ class ExercisesTest(unittest.TestCase):
                           messages=[Message("assistant", "tool_use", "sed -i x", stamp, "Bash")])
         self.assertEqual(edited_files([session], str(self.root)), [])
 
+    def test_an_installed_library_is_not_the_code_of_the_project(self):
+        own = self.write(self.root / "app.py")
+        library = [self.write(self.root / folder / "lib.py")
+                   for folder in ("node_modules/x", ".venv/lib/site-packages/x")]
+        session = Session("s", "claude_code", str(self.root), messages=[
+            Message("assistant", "tool_use", str(path), tool_name="Edit")
+            for path in (own, *library)])
+        self.assertEqual(edited_files([session], str(self.root)), [own])
+
     def test_a_flood_of_changed_files_is_cut_to_the_newest(self):
         # The AI cloned a repo into the project: thousands
         # of fresh files, and linking them is quadratic.
@@ -502,6 +511,11 @@ class PromptRulesTest(unittest.TestCase):
                 ask=lambda *_, **__: json.dumps({"questions": [card(**extra)]}))
             for found in (choice, *batch):
                 self.assertEqual((found.hint, found.simple), kept)
+
+    def test_an_explanation_of_the_architecture_keeps_to_the_code(self):
+        # Measured on 48 questions: 6 explanations with a false "if you change this" before, 1 after
+        self.assertIn("provable from that code", choice_prompt(True))
+        self.assertNotIn("provable from that code", choice_prompt(False, technology="CSS"))
 
     def test_architecture_questions_keep_their_form(self):
         self.assertNotIn(TASK_RULE, choice_prompt(True))

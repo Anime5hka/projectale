@@ -179,7 +179,9 @@ def choice_prompt(architecture: bool, russian: bool = False, technology: str = "
                   difficulty: str = "easy") -> str:
     if architecture:
         where = "Say which file or part you mean by name, so the question makes sense on its own."
-        explain = "Say how it works, naming the files involved, then what else depends on it."
+        explain = ("Say how it works, naming the files involved, then what in the code shown "
+                   "depends on it. Every sentence must be provable from that code: no general "
+                   "rule, and no guess about what a change would do.")
     else:
         where = "The question must make sense on its own, without the project's code."
         explain = ("Explain the concept simply, then how it shows up in the file of <code> and "
@@ -261,6 +263,8 @@ def is_safe_code(path: Path, root: Path) -> bool:
     return (path.is_relative_to(root) and path.is_file() and path.suffix.lower() in CODE_SUFFIXES
             # A bundle or generated file, too big to read for one question
             and path.stat().st_size <= MAX_FILE_BYTES and os.access(path, os.R_OK)
+            # An installed library is not the project's code, even when the AI edited it there
+            and not {"node_modules", "site-packages"} & set(path.relative_to(root).parts)
             # config/secrets/prod.js too: the folder can say it as well as the name
             and not any(word in part.lower()
                         for part in path.relative_to(root).parts for word in SECRET_NAMES))
