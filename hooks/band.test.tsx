@@ -1133,7 +1133,7 @@ async function hinted($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], s
   await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
   await clock.advance(5)
   await clock.advance(5)
-  return { saved, ui: await $.ui.mount({ ...BAND, props: { ...BAND.props, ...room }, surface: 'terminal' }) }
+  return { saved, clock, ui: await $.ui.mount({ ...BAND, props: { ...BAND.props, ...room }, surface: 'terminal' }) }
 }
 const ALLOWED = () => ({ 'allow:/p': true, 'asked:/p': -1e12, 'firstday:/p': 'no' })
 
@@ -1172,24 +1172,38 @@ test('someone who has answered before is not told how to answer', async ($, on) 
   await ui.unmount()
 })
 
-test('a lone digit in the prompt line stops the keys, and the question says so', async ($, on) => {
-  const { ui } = await hinted($, on, ALLOWED())
-  const type = (text: string) => $.prompt.edit({ text: '', cursor: 0, start: 0, end: 0, inputText: text, origin: { kind: 'composer' } } as never)
+test('digits left in the prompt line stop the keys, and the question says so', async ($, on) => {
+  let line = ''
+  on('prompt.read', () => ({ value: { text: line, cursor: line.length } }))
+  const { ui, clock } = await hinted($, on, ALLOWED())
+  const type = async (text: string) => {
+    line = text
+    await $.prompt.edit({ text: '', cursor: 0, start: 0, end: 0, inputText: text, origin: { kind: 'composer' } } as never)
+  }
   const note = () => ui.find({ type: 'Text', text: /^Clear the prompt line/ })
+  // Claude Code puts the digit into the line and a moment later gives it to the button, which has
+  // to be there: nothing changes in between.
   await type('5')
+  expect(await note()).toBeUndefined()
+  expect((await ui.find({ key: 'hint' }))?.props.hotkey).toBe('5')
+  line = ''
+  await clock.advance(1500)
+  expect(await note()).toBeUndefined() // the button took it
+  await type('55')
+  await clock.advance(1500)
   expect(await note()).toBeDefined()
-  expect(await ui.find({ key: 'hint' })).toBeUndefined()
-  await type('55') // pressed again
-  expect(await note()).toBeDefined()
+  expect((await ui.find({ key: 'hint' }))?.props.hotkey).toBe('5')
   await type('5 more things')
   expect(await note()).toBeUndefined()
   await type('')
   await ui.press({ key: 'option1' })
   expect(await note()).toBeUndefined()
   await type('4')
+  await clock.advance(1500)
   expect(await note()).toBeDefined()
-  await $.prompt.change({ text: '', cursor: 0, origin: { kind: 'clear' } } as never)
   expect((await ui.find({ key: 'close' }))?.props.hotkey).toBe('0')
+  await $.prompt.change({ text: '', cursor: 0, origin: { kind: 'clear' } } as never)
+  expect(await note()).toBeUndefined()
   await ui.unmount()
 })
 

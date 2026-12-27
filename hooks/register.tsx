@@ -399,14 +399,28 @@ async function answer($: EngineInterface, question: Question, picked: number, hi
 
 // The draft waits for the person's own question: nothing is sent until they press Enter.
 // A digit pressed when no button has it (a key hit twice) stays in the prompt line, and from then on
-// every key of the question types there too. The question says how to get out of it. Typing calls
-// this on every key, so the state is touched only when the answer changes.
-let wasStray: boolean | undefined
-async function noticeDigit($: EngineInterface, text: string) {
-  const isStray = /^\s*\d+\s*$/.test(text)
-  if (isStray === wasStray) return
-  wasStray = isStray
+// every key of the question types there too. The question says how to get out of it.
+//
+// Claude Code puts every digit into the line first and gives it to a button a moment later, so the
+// line is looked at again after a while. The buttons stay as they are the whole time: one taken away
+// in that moment is never pressed.
+const DIGITS = /^\s*\d+\s*$/
+const DIGIT_STAYS = 1000
+let isWaiting = false
+let isSaid: boolean | undefined // the state is written only when this changes: typing calls this on every key
+async function say($: EngineInterface, isStray: boolean) {
+  if (isStray === isSaid) return
+  isSaid = isStray
   await update($, stray, () => isStray)
+}
+async function noticeDigits($: EngineInterface, text: string) {
+  if (!DIGITS.test(text)) return say($, false)
+  if (isWaiting) return
+  isWaiting = true
+  $.clock.after(DIGIT_STAYS, async () => {
+    isWaiting = false
+    await say($, DIGITS.test((await $.prompt.read()).text))
+  })
 }
 
 async function askInChat($: EngineInterface, question: Question, picked: number, explanation: string, close: () => Promise<unknown>) {
@@ -679,11 +693,11 @@ export const register: Register = on => {
 
   on('prompt.edit', async ($, e, next) => { // typing
     const box = await next(e)
-    await noticeDigit($, box.text)
+    await noticeDigits($, box.text)
     return box
   })
   on('prompt.change', async ($, e, next) => { // the line sent, cleared or recalled
-    await noticeDigit($, e.text)
+    await noticeDigits($, e.text)
     return next(e)
   })
 
@@ -827,7 +841,7 @@ export const register: Register = on => {
         const tight = turns && taken > e.props.maxRows
         // Above the answers alone: what is asked, without the situation, if there is a row for it.
         const reminder = onlyAnswers && taken < e.props.maxRows ? question.question.split(/(?<=[.!?:])\s+/).pop() : ''
-        const controls = isStray ? <Text color="warning">{label.stray}</Text> : (
+        const controls = (
           <Box>
             {turns ? <Button key="turn" plain hotkey="9" label={onlyAnswers ? label.back : label.answers} onPress={() => turn(!onlyAnswers)} /> : null}
             {turns ? <Text>   </Text> : null}
@@ -854,7 +868,7 @@ export const register: Register = on => {
               <Button key={`option${index}`} plain hotkey={String(index + 1)} label={option} onPress={() => answer($, question, index, hinted)} />
             ))}
             {tight ? null : controls}
-            {isNew && !turns && rows + (about ? 2 : 1) <= e.props.maxRows ? <Text dimColor>{label.howTo}</Text> : null}
+            {(isStray || isNew) && !turns && rows + (about ? 2 : 1) <= e.props.maxRows ? <Text color={isStray ? 'warning' : undefined} dimColor={!isStray}>{isStray ? label.stray : label.howTo}</Text> : null}
           </Box>
         )
       }
@@ -882,7 +896,7 @@ export const register: Register = on => {
       const isStale = current.changed === true && !checked
       const low = [verdict, explanation, keys, ...(isStale ? [label.changed] : []), ...(failed ? [failed] : []), ...(current.simpler && simple ? [simple] : [])]
         .reduce((sum, text) => sum + rowsOf(text, e.props.bodyColumns), (isChecking ? 1 : 0) + (question.read?.url ? 1 : 0) + (quoted.length && quoted.length + 2)) > e.props.maxRows
-      const buttons = isStray ? <Text color="warning">{label.stray}</Text> : (
+      const buttons = (
         <Box flexWrap="wrap" columnGap={3}>
           {simple && !current.simpler ? <Button key="simpler" plain hotkey="1" label={label.simpler}
             onPress={() => update($, card, now => (now?.status === 'answered' ? { ...now, simpler: true } : now))} /> : null}
@@ -914,6 +928,7 @@ export const register: Register = on => {
             </Box>
           )}
           {low ? null : buttons}
+          {isStray && !low ? <Text color="warning">{label.stray}</Text> : null}
         </Box>
       )
     }
