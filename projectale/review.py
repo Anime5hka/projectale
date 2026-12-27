@@ -132,6 +132,19 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
     return False
 
 
+def raised(db: Storage, root: Path, card: dict) -> str:
+    """The level this answer, just recorded, took its technology up to; "" if it did not. Going
+    down is not announced: the next question is simply easier."""
+    technology = card.get("technology") or ""
+    before = not card.get("review") and db.level_before(str(root), card["question"], technology)
+    try:
+        now = profile.load(db.path.parent)["technologies"][technology]["level"] if before else ""
+    except (profile.ProfileError, KeyError, TypeError):  # no profile yet, or it is being edited
+        return ""
+    order = technologies.DIFFICULTIES
+    return now if before and order.index(now) > order.index(before) else ""
+
+
 def reject(db: Storage, root: Path, card: dict, why: str, now: datetime | None = None):
     """The question was wrong: its answers no longer count anywhere, and it does not come back. If
     it was another version of a missed one, that one waits again."""

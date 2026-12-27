@@ -308,12 +308,12 @@ class BrowserQuiz:
                 return None
             del self.cards[card_id]
             self.answered[card_id] = root, card, picked
-            if card.get("early"):
-                back = True
-            else:
+            back, level = True, ""
+            if not card.get("early"):
                 with Storage(self.db_path) as db:
                     back = review.record(db, root, card, picked, sure=sure)
-        return {"right": picked == card["correct"], "back": back,
+                    level = review.raised(db, root, card)
+        return {"right": picked == card["correct"], "back": back, "level": level,
                 "simple": card.get("simple") or "", "read": sources.read(card),
                 **{k: card[k] for k in ("correct", "explanation", "quote", "file")}}
 

@@ -53,7 +53,7 @@ const TEXTS = {
     consentCost: "Claude reads your recent prompts and parts of this project's code for them, which uses your limits. Nothing is sent to us.",
     consentHow: 'Type /projectale on to allow, or /projectale off to stop asking.',
     hint: 'Projectale: your last session here can be reviewed. Type /projectale analyze (it uses your limits).',
-    on: 'Questions are on for this project: short ones about the technologies in your code, while Claude works. They use your Claude limits. They start easy and get harder as you answer right. To choose the level yourself, type /projectale.',
+    on: (folder: string) => `Questions are on for the folder ${folder}: short ones about the technologies in your code, while Claude works. They use your Claude limits. They start easy and get harder as you answer right. To choose the level yourself, type /projectale.`,
     off: 'Questions are off for this project.',
     usage: 'Type /projectale to open the dashboard, or /projectale on, off, plan on, plan off or analyze.',
     planOn: 'From now on in this project, Claude first writes how it understood you, then works. If something important is not said, it asks you to add it. For a big task it waits for your yes.',
@@ -87,7 +87,7 @@ const TEXTS = {
     consentCost: 'Для них Claude читает твои последние запросы и части кода этого проекта, это тратит твои лимиты. Нам ничего не отправляется.',
     consentHow: 'Напиши /projectale on, чтобы разрешить, или /projectale off, чтобы больше не спрашивать.',
     hint: 'Projectale: прошлую сессию здесь можно разобрать. Напиши /projectale analyze (тратит лимиты).',
-    on: 'Вопросы для этого проекта включены: короткие, о технологиях в твоём коде, пока Claude работает. Они тратят твои лимиты Claude. Сначала они лёгкие, от верных ответов становятся сложнее. Выбрать уровень можно самому: напиши /projectale.',
+    on: (folder: string) => `Вопросы включены для папки ${folder}: короткие, о технологиях в твоём коде, пока Claude работает. Они тратят твои лимиты Claude. Сначала они лёгкие, от верных ответов становятся сложнее. Выбрать уровень можно самому: напиши /projectale.`,
     off: 'Вопросы для этого проекта выключены.',
     usage: 'Напиши /projectale, чтобы открыть дашборд, или /projectale on, off, plan on, plan off или analyze.',
     planOn: 'Теперь в этом проекте Claude сначала пишет, как он тебя понял, и только потом работает. Если не сказано что-то важное, он попросит дописать. Большую задачу он начинает только после твоего «да».',
@@ -169,14 +169,14 @@ const isTask = (text: string) => !text.trim().startsWith('/') && (text.trim().sp
 // The question comes in the person's language; the words around it follow it.
 const LABELS = {
   en: {
-    again: 'Again: ', wasMissed: 'not known last time', wasKnown: 'to check you still remember', usedIn: 'used in ', difficulty: { easy: 'easy', medium: 'medium', hard: 'hard' }, close: 'Close', right: 'Right.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
+    again: 'Again: ', wasMissed: 'not known last time', wasKnown: 'to check you still remember', usedIn: 'used in ', difficulty: { easy: 'easy', medium: 'medium', hard: 'hard' }, close: 'Close', right: 'Right.', newLevel: ' New level in ', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
     comesBack: ' It comes back soon to make it stick.', hint: 'Hint', answers: 'Answers', back: 'Question', rightHint: 'Right, with the hint.', read: 'Read: ', simpler: 'Explain it more simply',
     chat: 'Ask in chat', noChat: 'The prompt is busy. Close the open window and press again.',
     doubt: 'Wrong question', doubting: 'Checking the question…', doubtGood: 'The question is right.', doubtBad: 'The question is wrong. Your answer does not count.',
     chatQuestion: 'Projectale question: ', chatFile: 'File: ', chatRight: 'Right answer: ', chatPicked: 'My answer: ', chatWhy: 'Why: ', chatAsk: 'Just explain, do not change any code. My question: ',
   },
   ru: {
-    again: 'Повтор: ', wasMissed: 'в прошлый раз не вышло', wasKnown: 'проверка, что помнишь', usedIn: 'используется в ', difficulty: { easy: 'лёгкий', medium: 'средний', hard: 'сложный' }, close: 'Закрыть', right: 'Верно.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
+    again: 'Повтор: ', wasMissed: 'в прошлый раз не вышло', wasKnown: 'проверка, что помнишь', usedIn: 'используется в ', difficulty: { easy: 'лёгкий', medium: 'средний', hard: 'сложный' }, close: 'Закрыть', right: 'Верно.', newLevel: ' Новый уровень в ', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
     comesBack: ' Вопрос скоро вернётся, чтобы закрепить.', hint: 'Подсказка', answers: 'Ответы', back: 'Вопрос', rightHint: 'Верно, с подсказкой.', read: 'Почитать: ', simpler: 'Объясни проще',
     chat: 'Спросить в чате', noChat: 'Строка ввода занята. Закрой открытое окно и нажми ещё раз.',
     doubt: 'Вопрос неверный', doubting: 'Проверяю вопрос…', doubtGood: 'Вопрос верный.', doubtBad: 'Вопрос неверный. Ответ не считается.',
@@ -375,16 +375,19 @@ async function answer($: EngineInterface, question: Question, picked: number, hi
   if (!isFirst) return
   // Whether it comes back: a question about a file that is gone does not.
   let back = false
+  let level: '' | 'easy' | 'medium' | 'hard' = ''
   try {
     const ran = await projectale($, ['ask', '--project', await $.session.root(), '--save'], JSON.stringify({ ...question, picked, sure: !hinted }))
     if (ran.exitCode !== 0) throw new Error(failure(ran))
-    back = JSON.parse(ran.stdout).back === true
+    const said = JSON.parse(ran.stdout)
+    back = said.back === true
+    level = said.level ?? ''
   } catch (error) {
     // Python gone or too slow: the answer still shows, only "comes back" is left out.
     // An older program prints nothing, which lands here too.
     if (!(error instanceof SyntaxError)) $.ui.log(`${TEXTS[await langOf($)].notSaved} (${error instanceof Error ? error.message : String(error)})`)
   }
-  await update($, card, current => (current?.status === 'answered' && current.question.question === question.question ? { ...current, back, saved: true } : current))
+  await update($, card, current => (current?.status === 'answered' && current.question.question === question.question ? { ...current, back, level, saved: true } : current))
 }
 
 // The draft waits for the person's own question: nothing is sent until they press Enter.
@@ -645,7 +648,7 @@ export const register: Register = on => {
     }
     if (word !== 'on' && word !== 'off') return { text: words.usage }
     await setAllowed($, word === 'on')
-    return { text: word === 'on' ? words.on : words.off }
+    return { text: word === 'on' ? words.on((await $.session.root()).split(/[\\/]/).filter(Boolean).pop() ?? '') : words.off }
   })
 
   on('session.compact', async ($, e, next) => {
@@ -813,7 +816,7 @@ export const register: Register = on => {
       const right = current.picked === question.correct
       const checked = current.doubt?.status === 'checked' ? current.doubt : null
       const verdict = checked ? (checked.bad ? label.doubtBad : label.doubtGood)
-        : right ? (current.hinted ? label.rightHint + (current.back ? label.comesBack : '') : label.right)
+        : right ? (current.hinted ? label.rightHint + (current.back ? label.comesBack : '') : label.right + (current.level ? `${label.newLevel}${question.technology}: ${label.difficulty[current.level]}.` : ''))
           : label.wrong + question.options[question.correct]
       const explanation = checked ? checked.why : question.explanation
       // Nothing of a wrong question is worth reading on.

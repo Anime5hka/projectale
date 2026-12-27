@@ -31,7 +31,7 @@ export type Card =
   | { status: 'failed'; message: string } // the person has to act: log in, wait for limits
   | { status: 'loading' }
   | { status: 'asked'; question: Question; hinted?: boolean; returned?: boolean; answers?: boolean } // hinted: the hint is open; returned: closed unanswered once and asked again; answers: in a low window, the answers are shown in place of the question
-  | { status: 'answered'; question: Question; picked: number; hinted?: boolean; back?: boolean; simpler?: boolean; saved?: boolean; doubt?: Doubt } // back: it comes back later; simpler: the simpler words are open; saved: the answer is stored, so a wrong question can be taken back
+  | { status: 'answered'; question: Question; picked: number; hinted?: boolean; back?: boolean; level?: '' | 'easy' | 'medium' | 'hard'; simpler?: boolean; saved?: boolean; doubt?: Doubt } // level: the new one in its technology, if it went up; back: it comes back later; simpler: the simpler words are open; saved: the answer is stored, so a wrong question can be taken back
 
 // The review of past sessions offered once after /projectale on, so the dashboard has findings on day one.
 export type FirstDay =

@@ -44,10 +44,13 @@ class ReviewTest(unittest.TestCase):
     def test_an_answer_moves_the_level_of_its_own_technology(self):
         easy = {"level": "easy", "knows": [], "gaps": []}
         profile.save(self.root, {"technologies": {"React": dict(easy), "SQL": dict(easy)}})
+        raised = []
         for number, (technology, picked) in enumerate([("React", 0), ("SQL", 1), ("React", 0)]):
-            review.record(self.db, self.root, {
-                **CARD, "question": f"Q{number}", "concept": f"c{number}", "area": "Tools",
-                "technology": technology, "difficulty": "easy"}, picked, START)
+            card = {**CARD, "question": f"Q{number}", "concept": f"c{number}", "area": "Tools",
+                    "technology": technology, "difficulty": "easy"}
+            review.record(self.db, self.root, card, picked, START)
+            raised.append(review.raised(self.db, self.root, card))
+        self.assertEqual(raised, ["medium", "", "hard"])  # said under the answer
         found = profile.load(self.root)["technologies"]
         self.assertEqual((found["React"]["level"], found["React"]["knows"]),
                          ("hard", ["c0", "c2"]))
@@ -58,6 +61,7 @@ class ReviewTest(unittest.TestCase):
         again = review.next_due(self.db, self.root, LATER)
         self.assertEqual((again["technology"], again["difficulty"], again["area"]),
                          ("SQL", "easy", "Tools"))
+        self.assertEqual(review.raised(self.db, self.root, again), "")  # repeats move no level
 
     def answer(self, question, picked, level="medium", **card):
         card = {**CARD, "question": question, "concept": "joins", "area": "Databases",

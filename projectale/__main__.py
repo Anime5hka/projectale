@@ -147,10 +147,11 @@ def cmd_analyze(args):
         print(json.dumps({"sessions": len(todo), "findings": findings, "ideas": ideas}))
 
 
-def show_choice(name: str, card: dict, save, dispute) -> bool:
+def show_choice(name: str, card: dict, save, dispute, raised=str) -> bool:
     """Show a question with its options and save the answer with save(picked, sure), which says
     whether the question comes back. The hint is there only before the answer, and an answer after
-    it is not a sure one. dispute(picked) checks a question the person doubts: (is it wrong, why).
+    it is not a sure one. raised() names the level the answer took its technology up to, "" if it
+    did not. dispute(picked) checks a question the person doubts: (is it wrong, why).
     Returns whether to go on."""
     technology, file = card.get("technology"), quiz.place(card)
     about = " · ".join(filter(None, [
@@ -184,6 +185,9 @@ def show_choice(name: str, card: dict, save, dispute) -> bool:
             print(ui.code(card["quote"]))
         if back:
             print(ui.under(t("see_again"), ui.DIM))
+    if level := raised():
+        print(ui.under(t("new_level", technology=card["technology"],
+                         level=t("difficulty_" + level)), ui.DIM))
     if read := sources.read(card):
         print(ui.under(t("read_more", **read), ui.DIM))
     # Not after a sure right answer: it needs no extra key to go on. In either keyboard layout.
@@ -261,9 +265,10 @@ def cmd_ask(args):
         if args.save:
             data = json.loads(sys.stdin.buffer.read().decode("utf-8"))
             sure = data.get("sure")  # False after the hint; absent from older plugins
-            back = review.record(db, Path(args.project).resolve(), data, data["picked"],
+            root = Path(args.project).resolve()
+            back = review.record(db, root, data, data["picked"],
                                  sure=sure if isinstance(sure, bool) else None)
-            print(json.dumps({"back": back}))
+            print(json.dumps({"back": back, "level": review.raised(db, root, data)}))
             return
         if args.dispute:
             data = json.loads(sys.stdin.buffer.read().decode("utf-8"))
@@ -393,7 +398,8 @@ def cmd_quiz(args):
                         right -= picked == card["correct"]
                     return bad, why
 
-                if not show_choice(card["file"], card, save, dispute):
+                if not show_choice(card["file"], card, save, dispute,
+                                   lambda card=card: review.raised(db, root, card)):
                     break
     except LLMError as error:
         sys.exit(friendly(error))

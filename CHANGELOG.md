@@ -16,6 +16,8 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 
 ### Changed
 
+- `/projectale on` names the folder it was turned on for.
+- When a right answer takes you to a harder level, the line under it says so.
 - The search on the map finds topics by technology and by their name in the other language, says how many it found, and Enter goes through them. The legend explains the lines.
 - The line above a question says **used in App.tsx** instead of the file name alone: the example in the question is made up.
 - The Questions page says what will appear under **Coming back** while it is empty.

@@ -45,7 +45,7 @@ Projectale reads the imports in the file, plus `package.json`, `requirements.txt
 - **Medium**: what happens, or which way to use. "`count` is 0 and one click runs `setCount(count + 1)` twice. What is on the screen?"
 - **Hard**: trade-offs and typical bugs. "An effect with `setInterval` always sees the old `count`. Why?"
 
-Every technology starts at easy and moves on its own, so you can be on hard Python and easy React. Until your first miss or hint, every right answer takes you one level up, so you do not sit through easy questions about what you know. After that it takes two right answers in a row without the hint. A miss takes you one level down, and a right answer after the hint changes nothing. Only the first answer to a question counts here; when it comes back later, the level stays as it is.
+Every technology starts at easy and moves on its own, so you can be on hard Python and easy React. Until your first miss or hint, every right answer takes you one level up, so you do not sit through easy questions about what you know. After that it takes two right answers in a row without the hint. When the level goes up, the line under your answer says so. A miss takes you one level down, and a right answer after the hint changes nothing. Only the first answer to a question counts here; when it comes back later, the level stays as it is.
 
 If easy questions are not for you, pick the level yourself on the Knowledge page. You can do it before the first question: once the AI has edited code in the project, the page lists its technologies.
 

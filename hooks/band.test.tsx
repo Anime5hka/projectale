@@ -144,9 +144,9 @@ test('a failure the person must fix is shown; other failures stay quiet', async 
 const RAN = { stderr: '', isStdoutTruncated: false, isStderrTruncated: false }
 
 function engine(on: Parameters<TestBody>[1], stored: Record<string, unknown>, now = () => 0, id = () => 'now',
-  env: Record<string, string> = {}) {
+  env: Record<string, string> = {}, root = '/p') {
   on('clock.now', () => ({ value: now() }))
-  on('session.root', () => ({ value: '/p' }))
+  on('session.root', () => ({ value: root }))
   on('session.cwd', () => ({ value: '/p/web' })) // after a "cd web"
   on('session.id', () => ({ value: id() }))
   on('env.get', (_, e) => ({ value: env[e.name] ?? '/home/me' }))
@@ -421,7 +421,7 @@ test('a question may take as long as the program gives the model', async ($, on)
 })
 
 test('the answer sends the whole card back, concept and area included', async ($, on) => {
-  const card = { ...QUESTION, concept: 'File I/O', area: 'Python', technology: 'FastAPI', difficulty: 'medium', review: true, known: false }
+  const card = { ...QUESTION, concept: 'File I/O', area: 'Python', technology: 'FastAPI', difficulty: 'medium', review: true, known: false, correct: 1 }
   const saved: string[] = []
   const clock = mock.clock(on)
   on('session.root', () => ({ value: '/p' }))
@@ -432,7 +432,7 @@ test('the answer sends the whole card back, concept and area included', async ($
   on('store.set', () => ({ value: undefined }))
   on('process.run', (_, e) => {
     if (e.argv.includes('--save')) saved.push(e.init?.stdin ?? '')
-    return { value: { ...RAN, exitCode: 0, stdout: e.argv.includes('--save') ? '' : JSON.stringify(card) } }
+    return { value: { ...RAN, exitCode: 0, stdout: e.argv.includes('--save') ? '{"back": true, "level": "hard"}' : JSON.stringify(card) } }
   })
   on('prompt.submit', (_, e) => ({ text: e.text }))
 
@@ -443,6 +443,7 @@ test('the answer sends the whole card back, concept and area included', async ($
   expect(await ui.find({ type: 'Text', text: /^FastAPI · medium · not known last time$/ })).toBeDefined()
   await ui.press({ key: 'option1' })
   expect(JSON.parse(saved[0] ?? '{}')).toEqual({ ...card, picked: 1, sure: true })
+  expect(await ui.find({ type: 'Text', text: /^Right\. New level in FastAPI: hard\.$/ })).toBeDefined()
   await ui.unmount()
 })
 
@@ -1008,6 +1009,13 @@ test('yes reviews the five latest past sessions in the background, with the cons
   await settle()
   expect(counts()).toBe(1)
   await ui.unmount()
+})
+
+for (const [root, name] of [['/home/me/shop/web', 'web'], ['C:\\Users\\me\\shop', 'shop']] as const) test(`/projectale on names the folder ${name}, which may be a part of the repository`, async ($, on) => {
+  engine(on, {}, undefined, undefined, {}, root)
+  on('process.run', () => ({ value: { ...RAN, exitCode: 4, stdout: '' } }))
+  const { text } = await $.command.run({ command: 'projectale', args: 'on' } as never)
+  expect(text).toContain(`Questions are on for the folder ${name}: `)
 })
 
 test('0 turns the offer down for good in this project', async ($, on) => {
