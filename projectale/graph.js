@@ -18,6 +18,19 @@ const CLOSER = 1.25; // the same for a topic not asked about yet
 const NEAREST = 5;
 const SLOP = 4; // px the pointer may move and still click
 
+// Areas that lie side by side: 1 is the closest. The strong pairs are the ones whose technologies are
+// most often tagged together in the questions of Stack Overflow (December 2026). Where those are few
+// (Rust, Git, Security, System design), the pair is chosen by meaning.
+const NEIGHBOURS = [
+  ["Frontend", "JavaScript", 1], ["Web & HTTP", "Python", 0.7], ["Machine learning", "Python", 0.7],
+  ["Web & HTTP", "Databases", 0.7], ["Web & HTTP", "JavaScript", 0.7], ["Web & HTTP", "Tools", 0.4],
+  ["Databases", "Java", 0.4], ["Databases", "C#", 0.4], ["Databases", "Go", 0.3],
+  ["Testing", "JavaScript", 0.3], ["Testing", "C#", 0.3], ["Testing", "Java", 0.3],
+  ["Go", "Tools", 0.3], ["Git", "Tools", 0.3], ["Rust", "C++", 0.3], ["C++", "C#", 0.3],
+  ["Security", "Web & HTTP", 0.3], ["System design", "Databases", 0.3], ["System design", "Tools", 0.3],
+  ["System design", "Architecture", 0.3],
+];
+
 const nodes = [...document.querySelectorAll("tr[data-level]")].map((row) => ({
   row,
   id: row.id,
@@ -56,10 +69,47 @@ const areas = [...new Set(nodes.map((n) => n.area))].map((name) => {
 const shape = Math.min(2.4, Math.max(0.6, canvas.clientWidth / (canvas.clientHeight || 1)));
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+const called = new Map(areas.map((area) => [area.name, area]));
+const beside = NEIGHBOURS.filter(([a, b]) => called.has(a) && called.has(b))
+  .map(([a, b, how]) => [called.get(a), called.get(b), how]);
+for (const area of areas) area.size = 34 * Math.sqrt(area.nodes.length) + 20; // about its radius
+
+/** Places the areas alone, as circles: neighbours come together, the rest make room.
+ *  Returns how far apart the neighbours stayed. */
+function settle(start) {
+  areas.forEach((area, i) => {
+    const turn = (i * (start % 5 + 1) + start) * GOLDEN;
+    area.x = 150 * Math.sqrt(i) * Math.cos(turn);
+    area.y = 150 * Math.sqrt(i) * Math.sin(turn);
+  });
+  for (let i = 0; i < 300; i++) {
+    for (const [a, b, how] of beside) {
+      const dx = b.x - a.x, dy = b.y - a.y, far = Math.hypot(dx, dy) || 1;
+      const pull = (far - a.size - b.size) / far * 0.12 * how;
+      a.x += dx * pull; a.y += dy * pull; b.x -= dx * pull; b.y -= dy * pull;
+    }
+    // Early on the circles pass through each other, or one could stay locked behind a stranger.
+    const firm = 0.05 + 0.2 * i / 300;
+    for (const a of areas) {
+      for (const b of areas) {
+        if (a === b) continue;
+        const dx = b.x - a.x || 0.1, dy = b.y - a.y, far = Math.hypot(dx, dy);
+        const push = Math.max(0, a.size + b.size - far) / far * firm;
+        a.x -= dx * push; a.y -= dy * push; b.x += dx * push; b.y += dy * push;
+      }
+      a.x *= 0.995; a.y *= 0.995 - 0.004 * (shape - 1);
+    }
+  }
+  return beside.reduce((sum, [a, b, how]) =>
+    sum + how * Math.max(0, Math.hypot(b.x - a.x, b.y - a.y) - a.size - b.size), 0);
+}
+let best = 0, least = Infinity;
+for (let start = 0; start < 30; start++) {
+  const apart = settle(start);
+  if (apart < least - 1) { least = apart; best = start; }
+}
+settle(best);
 areas.forEach((area, i) => {
-  const far = 150 * Math.sqrt(i);
-  area.x = far * shape * Math.cos(i * GOLDEN);
-  area.y = far * Math.sin(i * GOLDEN);
   area.nodes.forEach((n, k) => {
     n.x = area.x + 30 * Math.sqrt(k) * Math.cos(k * GOLDEN + i);
     n.y = area.y + 30 * Math.sqrt(k) * Math.sin(k * GOLDEN + i);
@@ -78,6 +128,12 @@ function step(heat) {
       n.vx += ((area.x - n.x) * 0.012 - n.x * 0.013 / shape) * heat;
       n.vy += ((area.y - n.y) * 0.012 - n.y * 0.013 * shape) * heat;
     }
+  }
+  for (const [a, b, how] of beside) {
+    const dx = b.x - a.x, dy = b.y - a.y, far = Math.hypot(dx, dy) || 1;
+    const pull = Math.max(0, far - a.size - b.size) / far * 0.03 * how * heat;
+    for (const n of a.nodes) { n.vx += dx * pull; n.vy += dy * pull; }
+    for (const n of b.nodes) { n.vx -= dx * pull; n.vy -= dy * pull; }
   }
   for (const [a, b] of links) {
     const dx = b.x - a.x, dy = b.y - a.y;
@@ -194,10 +250,12 @@ function placeNames() {
     const x = area.nodes.reduce((sum, n) => sum + n.x, 0) / area.nodes.length * z;
     const top = Math.min(...area.nodes.map((n) => n.y)) * z - 14 - 12 * Math.min(1, z);
     const under = Math.max(...area.nodes.map((n) => n.y)) * z + 26;
-    const line = [0, 7, 14, 21, 28].flatMap((far) => [top - far, under + far])
-      .find((y) => free([x - half, y - 13, x + half, y + 6]));
-    area.at = line === undefined ? null : [x / z, line / z];
-    if (area.at) taken.push([x - half, line - 13, x + half, line + 6]);
+    // Right above or under the area; if that is taken, a little to the side.
+    const spot = [0, -22, 22, -44, 44].flatMap((aside) => [0, 7, 14, 21, 28]
+      .flatMap((far) => [[x + aside, top - far], [x + aside, under + far]]))
+      .find(([mid, y]) => free([mid - half, y - 13, mid + half, y + 6]));
+    area.at = spot ? [spot[0] / z, spot[1] / z] : null;
+    if (spot) taken.push([spot[0] - half, spot[1] - 13, spot[0] + half, spot[1] + 6]);
   }
   ctx.font = NAME_SIZE();
   const center = over ?? picked;

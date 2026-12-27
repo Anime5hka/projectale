@@ -4,6 +4,12 @@ Notable changes to Projectale, newest first. The format is based on [Keep a Chan
 
 v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.14.0 and v0.14.1 went out as GitHub releases. The other versions are dated by their commits.
 
+## [Unreleased]
+
+### Changed
+
+- Related areas lie side by side on the knowledge map: the frontend next to JavaScript, the web between JavaScript, Python and databases. Their places went by size alone before.
+
 ## [0.14.1] - 2026-12-27
 
 ### Fixed

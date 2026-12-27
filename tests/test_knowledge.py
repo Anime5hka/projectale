@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 from urllib.request import urlopen
 
-from projectale import dashboard, i18n, knowledge, profile, sources
+from projectale import dashboard, exercises, i18n, knowledge, profile, sources
 from projectale.dashboard import index_page, knowledge_page, make_server
 from projectale.exercises import Exercise
 from projectale.storage import Storage
@@ -169,6 +169,39 @@ console.log(JSON.stringify([Math.min(...far), Math.max(...far)]));
         nearest, furthest = json.loads(ran.stdout)
         self.assertGreater(nearest, 5)
         self.assertLess(furthest, 3000)
+
+    @unittest.skipUnless(shutil.which("node"), "needs Node.js")
+    def test_related_areas_lie_side_by_side_on_the_map(self):
+        # The places went by the size of an area alone, and the web lay across the map from databases.
+        script = Path(dashboard.__file__).with_name("graph.js").read_text(encoding="utf-8")
+        listed = script[script.index("const NEIGHBOURS"):script.index("const nodes")]
+        named = {name for pair in re.findall(r'\["([^"]+)", "([^"]+)"', listed) for name in pair}
+        self.assertLessEqual(named, {*exercises.AREAS, "Architecture",
+                                     *(topic.area for topic in sources.topics().values())})
+        sizes = {"Frontend": 40, "JavaScript": 30, "Databases": 25, "Security": 17, "Python": 28,
+                 "System design": 28, "Web & HTTP": 12, "Testing": 3, "Git": 2}
+        page = """
+const sizes = %s, wide = %d;
+const canvas0 = { getContext: () => ({}), clientWidth: wide, clientHeight: 600 };
+const map0 = { querySelector: () => canvas0 };
+const rows = Object.entries(sizes).flatMap(([area, count]) => Array.from({ length: count }, (_, i) => ({
+  id: area + i, cells: [{ textContent: area + i }], dataset: { level: "new", area, areaName: area,
+    answers: "0", links: "", first: "~", after: i ? area + Math.floor((i - 1) / 3) : "" } })));
+globalThis.document = { querySelector: () => map0, querySelectorAll: () => rows };
+globalThis.matchMedia = () => ({ matches: true });
+"""
+        end = """
+const gap = (a, b) => Math.min(...called.get(a).nodes.flatMap((p) =>
+  called.get(b).nodes.map((q) => Math.hypot(p.x - q.x, p.y - q.y))));
+console.log(JSON.stringify([gap("Frontend", "JavaScript"), gap("Web & HTTP", "JavaScript"),
+  gap("Web & HTTP", "Python"), gap("Web & HTTP", "Databases")]));
+"""
+        for wide in (1000, 390):  # a computer and a phone
+            ran = subprocess.run(["node", "-e", page % (json.dumps(sizes), wide)
+                                  + script[:script.index("let grown")] + end],
+                                 capture_output=True, text=True, timeout=60)
+            self.assertEqual(ran.returncode, 0, ran.stderr)
+            self.assertLess(max(json.loads(ran.stdout)), 200, (wide, ran.stdout))
 
     def test_the_map_script_reads_only_what_the_page_gives(self):
         # a renamed attribute would leave the map empty without any error on the server
