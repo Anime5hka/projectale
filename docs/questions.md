@@ -24,6 +24,19 @@ Under the answer, **Explain it more simply** compares the idea with something fr
 
 The hint and the simpler explanation are written together with the question, so these buttons do not use your limits.
 
+## When a question is wrong
+
+Claude writes the questions, and now and then one of them has two right answers or a false explanation. After a miss or a hint you can press **Wrong question**. Claude goes through the options once more, which takes one short request.
+
+- **The question is wrong.** It is removed together with your answer, so your level, the map and the repeats are as they were before. It is not asked again.
+- **The question is right.** You see why, and where the option you picked fails. Your answer still counts.
+
+The check is done by a model too, so it can also be mistaken. In a test with 12 questions it found all 6 planted mistakes and defended all 6 right questions.
+
+## Asking further
+
+In Claude Code, **Ask in chat** puts the question, the right answer and the explanation into your prompt. Add what you want to know and press Enter; nothing is sent before that. The text asks Claude to explain and to leave the code alone. Such a message does not bring up the next question, and session reviews do not judge it.
+
 ## Easy, medium, hard
 
 Projectale reads the imports in the file, plus `package.json`, `requirements.txt` and `pyproject.toml`, to see what your project is built with. In an `.html` page it also looks for scripts, styles and libraries used right there. Git counts if the project has a `.git` folder, and Docker if there is a Dockerfile or a compose file next to the code or above it. The line above the question names the technology and the level, like **React · medium**.
@@ -74,6 +87,8 @@ Questions about how your project is built are dropped when that code changes, be
 ## Levels of knowledge
 
 **Known well** needs right answers at least 3 days apart, so one lucky pick is not enough. A right answer after the hint counts half.
+
+The table of your technologies shows how far you are in each one. "7 of 26, 3 known well" means that you have been asked about 7 of its 26 topics and know 3 of them well. A technology without a [list of topics](#topics) has no number.
 
 Wrong answers given without opening the hint are listed on the Knowledge page as **Wrong without a hint**. Start with these gaps: often the answer seemed clear.
 

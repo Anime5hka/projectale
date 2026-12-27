@@ -174,7 +174,7 @@ def build_prompt(session: Session) -> str:
     return f"<session>\n{build_transcript(session)}\n</session>"
 
 
-# "Ask in the chat" of the plugin starts a prompt so (ABOUT_QUESTION in hooks/register.tsx).
+# "Ask in chat" of the plugin starts a prompt so (ABOUT_QUESTION in hooks/register.tsx).
 ABOUT_QUESTION = re.compile(r"^(Projectale question|Вопрос Projectale): ", re.MULTILINE)
 
 

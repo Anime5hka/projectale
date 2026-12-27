@@ -469,7 +469,7 @@ if (area && token) {
       if (result.quote) {
         panel.append(element("p", "label", `${text.from} ${result.file}`), element("pre", "quote code", result.quote));
       }
-      if (result.back) panel.append(element("p", "muted again", text.seeAgain));
+      if (result.back) panel.append(element("p", "muted", text.seeAgain));
     }
     if (outcome.mark !== "good") panel.append(doubtButton(id, result, outcome, panel));
     const last = number >= TOTAL;
@@ -507,7 +507,9 @@ if (area && token) {
       if (checked.bad) {
         if (result.right) right -= 1;
         Object.assign(outcome, { mark: "wrong", explanation: checked.why, back: false });
-        panel.querySelector(".again")?.remove();
+        // The marks and the explanation were wrong too.
+        for (const option of panel.querySelectorAll(".option")) option.classList.remove("correct", "wrong");
+        while (!status.previousElementSibling.querySelector(".option")) status.previousElementSibling.remove();
       }
       const why = withCode("p", "", checked.why);
       why.dir = "auto";

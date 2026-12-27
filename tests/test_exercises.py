@@ -524,7 +524,7 @@ class DoubtTest(unittest.TestCase):
 
     def test_the_model_sees_the_whole_question_and_what_was_picked(self):
         self.assertEqual(self.check(right=[2], verdict="Good", why="So."), (False, "So."))
-        for part in ("Where is data saved?", "4. cache", "<stored_answer>\nmemory",
+        for part in ("Where is data saved?", "4. cache", "<marked_as_right>\nmemory",
                      "<person_picked>\nfile", "It stays in memory.", "<technology>\nPython"):
             self.assertIn(part, self.prompts[0])
         self.assertNotIn("<code>", self.prompts[0])

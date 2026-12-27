@@ -10,12 +10,12 @@ Every question has four answers, and one is right. Press the key in an **empty**
 
 | Key | Before you answer | When the answer is shown |
 |---|---|---|
-| `1` `2` `3` `4` | Pick an answer | `1`: **Explain it more simply** |
+| `1` `2` `3` `4` | Pick an answer | `1`: **Explain it more simply**, `2`: **Ask in chat**, `3`: **Wrong question** |
 | `5` | Open the hint | |
 | `9` | In a low window: switch between the question and its answers | |
 | `0` | Close | Close |
 
-The hint is there only before you answer. After your pick you see the right answer and how the thing works, sometimes with lines from your own code. [Questions and levels](questions.md) has the details.
+The hint is there only before you answer. After your pick you see the right answer and how the thing works, sometimes with lines from your own code. `3` is there after a miss or a hint. [Questions and levels](questions.md) has the details.
 
 A question closed with `0` before any answer comes back once, in place of the next one, so no limits go on a new question. It does not come back if you have changed the code it was about and the question no longer holds.
 
@@ -64,6 +64,6 @@ Type `/projectale` and open the address it shows. Only your computer can reach i
 
 1. **Progress.** Press **Review** for new sessions. Each finding shows what you wrote, what was missing and a better prompt to copy. With plan mode on, the page also shows what you usually leave unsaid.
 2. **Questions.** Three questions at a time, with the same four answers. Keys `1` to `4` answer, and `5` opens the hint. The round ends with a short summary.
-3. **Knowledge.** What you know well, what you are still learning, and what you got wrong without a hint.
+3. **Knowledge.** What you know well, what you are still learning, what you got wrong without a hint, and how many topics of each technology you have been through.
 
 ![The Progress page with sample data](assets/dashboard.png)

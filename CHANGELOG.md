@@ -4,6 +4,14 @@ Notable changes to Projectale, newest first. The format is based on [Keep a Chan
 
 v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0 and v0.12.1 went out as GitHub releases. The other versions are dated by their commits.
 
+## [Unreleased]
+
+### Added
+
+- **Wrong question**: after a miss or a hint, Claude can check a question that seems wrong to you. A wrong one is removed with your answer, from your level, the map and the repeats, and is not asked again. If the question was right, you see why. Works in Claude Code, on the dashboard and in the terminal.
+- **Ask in chat**: puts the question and its explanation into the Claude Code prompt, so you can ask further. Nothing is sent until you press Enter.
+- The table of technologies shows how many topics of each one you have been asked about and how many you know well, such as "7 of 26, 3 known well".
+
 ## [0.13.0] - 2026-12-27
 
 ### Added

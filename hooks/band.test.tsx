@@ -1175,13 +1175,14 @@ test('a wrong question is taken back, and only closing is left', async ($, on) =
 })
 
 test('a question that was right says why, and is not checked again', async ($, on) => {
-  const { clock, ui } = await doubted($, on, { exitCode: 0, stdout: '{"bad": false, "why": "Memory is gone after a restart."}' })
+  const { filled, clock, ui } = await doubted($, on, { exitCode: 0, stdout: '{"bad": false, "why": "Memory is gone after a restart."}' })
   await ui.press({ key: 'doubt' })
   await clock.advance(5)
   expect(await ui.find({ type: 'Text', text: /The question is right/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /gone after a restart/ })).toBeDefined()
   expect(await ui.find({ key: 'doubt' })).toBeUndefined()
-  expect(await ui.find({ key: 'chat' })).toBeDefined()
+  await ui.press({ key: 'chat' }) // with the words the person has just read
+  expect(filled[0]?.text).toMatch(/Why: Memory is gone after a restart\./)
   await ui.unmount()
 })
 

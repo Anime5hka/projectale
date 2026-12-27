@@ -148,8 +148,8 @@ const isTask = (text: string) => !text.trim().startsWith('/') && (text.trim().sp
 const LABELS = {
   en: {
     again: 'Again: ', difficulty: { easy: 'easy', medium: 'medium', hard: 'hard' }, close: 'Close', right: 'Right.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
-    comesBack: ' It comes back soon to make it stick.', hint: 'Hint', answers: 'Answers', back: 'Question', rightHint: 'Right, with the hint.', read: 'Read: ', simpler: 'Simpler words',
-    chat: 'Ask in the chat', noChat: 'The prompt is busy. Close the open window and press again.',
+    comesBack: ' It comes back soon to make it stick.', hint: 'Hint', answers: 'Answers', back: 'Question', rightHint: 'Right, with the hint.', read: 'Read: ', simpler: 'Explain it more simply',
+    chat: 'Ask in chat', noChat: 'The prompt is busy. Close the open window and press again.',
     doubt: 'Wrong question', doubting: 'Checking the question…', doubtGood: 'The question is right.', doubtBad: 'The question is wrong. Your answer does not count.',
     chatQuestion: 'Projectale question: ', chatFile: 'File: ', chatRight: 'Right answer: ', chatPicked: 'My answer: ', chatWhy: 'Why: ', chatAsk: 'Just explain, do not change any code. My question: ',
   },
@@ -161,7 +161,7 @@ const LABELS = {
     chatQuestion: 'Вопрос Projectale: ', chatFile: 'Файл: ', chatRight: 'Правильный ответ: ', chatPicked: 'Мой ответ: ', chatWhy: 'Почему: ', chatAsk: 'Только объясни, код не меняй. Мой вопрос: ',
   },
 }
-// What "Ask in the chat" puts into the prompt starts so. projectale/analyzer.py knows it too.
+// What "Ask in chat" puts into the prompt starts so. projectale/analyzer.py knows it too.
 const ABOUT_QUESTION = /^(Projectale question|Вопрос Projectale): /m
 const labelsFor = (question: Question) => (/[а-яё]/i.test(question.question) ? LABELS.ru : LABELS.en)
 
@@ -355,14 +355,14 @@ async function answer($: EngineInterface, question: Question, picked: number, hi
 }
 
 // The draft waits for the person's own question: nothing is sent until they press Enter.
-async function askInChat($: EngineInterface, question: Question, picked: number, close: () => Promise<void>) {
+async function askInChat($: EngineInterface, question: Question, picked: number, explanation: string, close: () => Promise<unknown>) {
   const label = labelsFor(question)
   const lines = [
     label.chatQuestion + question.question,
     ...(question.quote === '' ? [] : [label.chatFile + question.file]),
     label.chatRight + question.options[question.correct],
     ...(picked === question.correct ? [] : [label.chatPicked + question.options[picked]]),
-    label.chatWhy + question.explanation,
+    label.chatWhy + explanation,
     '',
     label.chatAsk,
   ]
@@ -756,7 +756,7 @@ export const register: Register = on => {
         <Box flexWrap="wrap" columnGap={3}>
           {simple && !current.simpler ? <Button key="simpler" plain hotkey="1" label={label.simpler}
             onPress={() => update($, card, now => (now?.status === 'answered' ? { ...now, simpler: true } : now))} /> : null}
-          {isBad ? null : <Button key="chat" plain hotkey="2" label={label.chat} onPress={() => askInChat($, question, current.picked, close)} />}
+          {isBad ? null : <Button key="chat" plain hotkey="2" label={label.chat} onPress={() => askInChat($, question, current.picked, explanation, close)} />}
           {canDoubt ? <Button key="doubt" plain hotkey="3" label={label.doubt} onPress={() => doubt($, question, current.picked)} /> : null}
           <Button key="close" plain hotkey="0" label={label.close} onPress={close} />
         </Box>
