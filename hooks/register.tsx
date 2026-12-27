@@ -65,7 +65,7 @@ const TEXTS = {
     today: 'Topics today: ',
     score: (answered: number, right: number, back: number) => `. Answered ${answered}, right ${right}${back ? `, to repeat ${back} (wrong, or answered with the hint)` : ''}`,
     level: 'Level of questions: ',
-    pastDone: (n: number, found: number) => `Past sessions reviewed: ${n}, findings: ${found}`,
+    pastDone: (n: number, found: number, ideas: number) => `Past sessions reviewed: ${n}, findings: ${found}, ideas: ${ideas}`,
     unread: (n: number) => `Not reviewed yet: ${enSessions(n)}. To review the latest: /projectale analyze`,
     planIsOn: 'Plan before a task: on', planIsOff: 'Plan before a task: off. To turn it on: /projectale plan on',
     stopped: 'the dashboard stopped.', noOutput: 'Projectale: no output.', loading: 'Projectale is preparing a question…',
@@ -74,9 +74,9 @@ const TEXTS = {
     offerCost: 'It uses your Claude limits and takes a few minutes. You can keep working meanwhile.',
     offerYes: 'Review now', offerNo: 'No, thanks',
     reviewing: (n: number) => `Projectale is reviewing ${n === 1 ? 'your last session' : `your last ${n} sessions`}…`,
-    reviewed: (n: number, found: number) => (found === 0
-      ? `Projectale reviewed ${enSessions(n)}: nothing to fix. Type /projectale to see the reports.`
-      : `Projectale reviewed ${enSessions(n)}: ${found === 1 ? '1 finding' : `${found} findings`}. Type /projectale to open them.`),
+    reviewed: (n: number, found: number, ideas: number) => `Projectale reviewed ${enSessions(n)}: ${[
+      ...(found ? [found === 1 ? '1 finding' : `${found} findings`] : []), ...(ideas ? [ideas === 1 ? '1 idea for next time' : `${ideas} ideas for next time`] : []),
+    ].join(', ') || 'nothing to fix'}. Type /projectale to see the reports.`,
     reviewedNone: 'Projectale: those sessions were already reviewed. Type /projectale to see the reports.',
   },
   ru: {
@@ -99,7 +99,7 @@ const TEXTS = {
     today: 'Темы за сегодня: ',
     score: (answered: number, right: number, back: number) => `. Отвечено: ${answered}, верно: ${right}${back ? `, на повторение: ${back} (ошибка или ответ с подсказкой)` : ''}`,
     level: 'Уровень вопросов: ',
-    pastDone: (n: number, found: number) => `Разобрано прошлых сессий: ${n}, замечаний: ${found}`,
+    pastDone: (n: number, found: number, ideas: number) => `Разобрано прошлых сессий: ${n}, замечаний: ${found}, идей: ${ideas}`,
     unread: (n: number) => `Ещё не ${ruForm(n, 'разобрана', 'разобраны', 'разобрано')} ${n} ${ruForm(n, 'сессия', 'сессии', 'сессий')}. Разобрать последнюю: /projectale analyze`,
     planIsOn: 'План перед задачей: включён', planIsOff: 'План перед задачей: выключен. Включить: /projectale plan on',
     stopped: 'дашборд остановился.', noOutput: 'Projectale: программа ничего не вывела.', loading: 'Projectale готовит вопрос…',
@@ -108,9 +108,9 @@ const TEXTS = {
     offerCost: 'Это тратит твои лимиты Claude и занимает несколько минут. Работать можно дальше.',
     offerYes: 'Разобрать', offerNo: 'Не надо',
     reviewing: (n: number) => `Projectale разбирает ${n === 1 ? 'твою прошлую сессию' : `${n} ${ruForm(n, 'прошлую сессию', 'прошлые сессии', 'прошлых сессий')}`}…`,
-    reviewed: (n: number, found: number) => (found === 0
-      ? `Projectale разобрал ${ruSessions(n)}: исправлять нечего. Напиши /projectale, чтобы посмотреть отчёты.`
-      : `Projectale разобрал ${ruSessions(n)}: ${found} ${ruForm(found, 'замечание', 'замечания', 'замечаний')}. Напиши /projectale, чтобы их открыть.`),
+    reviewed: (n: number, found: number, ideas: number) => `Projectale разобрал ${ruSessions(n)}: ${[
+      ...(found ? [`${found} ${ruForm(found, 'замечание', 'замечания', 'замечаний')}`] : []), ...(ideas ? [`${ideas} ${ruForm(ideas, 'идея', 'идеи', 'идей')} на следующий раз`] : []),
+    ].join(', ') || 'исправлять нечего'}. Напиши /projectale, чтобы посмотреть отчёты.`,
     reviewedNone: 'Projectale: эти сессии уже разобраны. Напиши /projectale, чтобы посмотреть отчёты.',
   },
 }
@@ -505,11 +505,11 @@ async function reviewPast($: EngineInterface) {
   try {
     const ran = await projectaleToTheEnd($, [...(await firstDayArgs($, cwd)), '--summary', ...(await consent($, cwd))])
     if (ran.exitCode !== 0) throw new Error(reason(ran))
-    // The program's last line: {"sessions": reviewed, "findings": found}.
+    // The program's last line: {"sessions": reviewed, "findings": found, "ideas": for next time}.
     const summary = JSON.parse(ran.stdout.trim().split(/\r?\n/).pop() ?? '')
     const words = TEXTS[await langOf($)]
-    const text = summary.sessions > 0 ? words.reviewed(summary.sessions, summary.findings) : words.reviewedNone
-    if (summary.sessions > 0) pastReview = words.pastDone(summary.sessions, summary.findings)
+    const text = summary.sessions > 0 ? words.reviewed(summary.sessions, summary.findings, summary.ideas) : words.reviewedNone
+    if (summary.sessions > 0) pastReview = words.pastDone(summary.sessions, summary.findings, summary.ideas)
     done = { status: 'done', text }
   } catch (error) {
     const text = error instanceof NotInstalled ? TEXTS[await langOf($)].missing

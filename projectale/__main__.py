@@ -110,7 +110,7 @@ def cmd_analyze(args):
     if not sessions and not args.count:
         sys.exit(t("no_sessions_for", project=args.project))
     db = Storage(config.DB_PATH)
-    findings = 0
+    findings = ideas = 0
     try:
         # A session already analyzed and unchanged costs nothing to show again.
         todo = sessions if args.again else [s for s in sessions if is_new(db, s)]
@@ -136,6 +136,7 @@ def cmd_analyze(args):
             db.save_session(session)
             db.save_report(report)
             findings += len(report.findings)
+            ideas += len(report.tips)
             print_report(session, report)
     except LLMError as error:
         sys.exit(friendly(error))
@@ -143,7 +144,7 @@ def cmd_analyze(args):
         db.close()
     print("\n" + ui.color("  " + t("after_analyze"), ui.DIM))
     if args.summary:  # the last line, for the plugin
-        print(json.dumps({"sessions": len(todo), "findings": findings}))
+        print(json.dumps({"sessions": len(todo), "findings": findings, "ideas": ideas}))
 
 
 def show_choice(name: str, card: dict, save, dispute) -> bool:

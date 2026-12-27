@@ -913,7 +913,7 @@ function firstDay(on: Parameters<TestBody>[1], stored: Record<string, unknown>, 
   const clock = mock.clock(on)
   const runs: string[][] = []
   const spawned: string[][] = []
-  const review = { code: 0, stdout: 'Fix the streak\n...\n{"sessions": 2, "findings": 3}\n', stderr: '' }
+  const review = { code: 0, stdout: 'Fix the streak\n...\n{"sessions": 2, "findings": 3, "ideas": 1}\n', stderr: '' }
   on('session.root', () => ({ value: '/p' }))
   on('session.cwd', () => ({ value: '/p/web' })) // after a "cd web"
   on('session.id', () => ({ value: 'now' }))
@@ -999,11 +999,11 @@ test('yes reviews the five latest past sessions in the background, with the cons
   expect(spawned.length).toBe(1)
   expect(spawned[0]?.slice(-9)).toEqual([...REVIEW, '--summary', '--allow'])
   expect((await ui.find({ type: 'Text', text: /reviewed/ }))?.text)
-    .toBe('Projectale reviewed 2 sessions: 3 findings. Type /projectale to open them.')
+    .toBe('Projectale reviewed 2 sessions: 3 findings, 1 idea for next time. Type /projectale to see the reports.')
   // read by the next message; and not offered again in this project
   await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
   expect(await ui.find({ type: 'Text', text: /reviewed/ })).toBeUndefined()
-  expect(await status()).toContain('Past sessions reviewed: 2, findings: 3\n') // still found there
+  expect(await status()).toContain('Past sessions reviewed: 2, findings: 3, ideas: 1\n') // still found there
   await $.command.run({ command: 'projectale', args: 'on' } as never)
   await settle()
   expect(counts()).toBe(1)
@@ -1085,7 +1085,7 @@ test('a review that fails says what to do', async ($, on) => {
 
 test('the offer and its result speak Russian, with the right word forms', async ($, on) => {
   const { review, settle } = firstDay(on, { lang: 'ru' }, '5\n')
-  review.stdout = '{"sessions": 5, "findings": 1}\n'
+  review.stdout = '{"sessions": 5, "findings": 1, "ideas": 2}\n'
   await $.command.run({ command: 'projectale', args: 'on' } as never)
   await settle()
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
@@ -1094,7 +1094,7 @@ test('the offer and its result speak Russian, with the right word forms', async 
   expect(await ui.find({ type: 'Text', text: /разбирает 5 прошлых сессий/ })).toBeDefined()
   await settle()
   expect((await ui.find({ type: 'Text', text: /разобрал/ }))?.text)
-    .toBe('Projectale разобрал 5 сессий: 1 замечание. Напиши /projectale, чтобы их открыть.')
+    .toBe('Projectale разобрал 5 сессий: 1 замечание, 2 идеи на следующий раз. Напиши /projectale, чтобы посмотреть отчёты.')
   await ui.unmount()
 })
 

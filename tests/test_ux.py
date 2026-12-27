@@ -1239,10 +1239,10 @@ class TerminalAnalyzeTest(unittest.TestCase):
             printed, calls = self.run_analyze(folder, sessions, last=5, allow=True, summary=True)
             self.assertEqual(calls, 2)
             self.assertEqual(json.loads(printed.strip().splitlines()[-1]),
-                             {"sessions": 2, "findings": 2})
+                             {"sessions": 2, "findings": 2, "ideas": 2})
             printed, calls = self.run_analyze(folder, sessions, last=5, summary=True)
             self.assertEqual(json.loads(printed.strip().splitlines()[-1]),
-                             {"sessions": 0, "findings": 0})
+                             {"sessions": 0, "findings": 0, "ideas": 0})
 
     def test_the_hidden_plugin_flags_stay_out_of_the_help(self):
         from projectale import __main__ as cli
