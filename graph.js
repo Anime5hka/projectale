@@ -1,6 +1,7 @@
 // The map on /knowledge. It reads the concepts from the table under it, which stays its text version.
 // Every concept is a point of light: what is known well lights up the ground around it, a gap stays
-// dark. A line leads to the concept of the same area that was asked about earlier.
+// dark. A topic nobody asked about yet is a small dim dot. A line leads to what a topic builds on, or
+// to the concept of the same area that was asked about earlier.
 
 const map = document.querySelector(".map");
 const canvas = map.querySelector("canvas");
@@ -8,11 +9,12 @@ const ctx = canvas.getContext("2d");
 const card = map.querySelector(".map-card");
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const LIGHT = { weak: 0, learning: 0.05, strong: 0.105 }; // of one concept
+const LIGHT = { new: 0, weak: 0, learning: 0.05, strong: 0.105 }; // of one concept
 const GLOW = 190; // how far the light reaches
 const LINE = 74; // length of a line at rest
 const NAME = 12.5; // px on the screen, whatever the zoom
 const CLOSE = 0.8; // the zoom from which every concept may show its name
+const CLOSER = 1.25; // the same for a topic not asked about yet
 const NEAREST = 5;
 const SLOP = 4; // px the pointer may move and still click
 
@@ -20,10 +22,12 @@ const nodes = [...document.querySelectorAll("tr[data-level]")].map((row) => ({
   row,
   id: row.id,
   name: row.cells[0].textContent,
+  short: row.cells[0].textContent.replace(/^(.{36}).{4,}$/s, "$1…"), // on the map; the card has it all
   level: row.dataset.level,
   area: row.dataset.area,
-  r: 1.7 + 0.55 * Math.sqrt(Math.min(Number(row.dataset.answers), 9)),
+  r: row.dataset.level === "new" ? 2 : 1.7 + 0.55 * Math.sqrt(Math.min(Number(row.dataset.answers), 9)),
   near: new Set(),
+  ties: 0, // lines that end here
   x: 0, y: 0, vx: 0, vy: 0,
   lit: 1, // 0.25 when something else is looked at
   shown: 0, // of its name
@@ -33,7 +37,7 @@ const byId = new Map(nodes.map((n) => [n.id, n]));
 const links = []; // from the earlier concept to the later one
 for (const b of nodes) {
   const a = byId.get(b.row.dataset.after);
-  if (a) links.push([a, b]);
+  if (a) { links.push([a, b]); a.ties += 1; b.ties += 1; }
   for (const id of b.row.dataset.links.split(" ").filter(Boolean)) {
     b.near.add(byId.get(id));
     byId.get(id).near.add(b);
@@ -62,6 +66,10 @@ areas.forEach((area, i) => {
   });
 });
 
+// Dozens of lines pulling one concept at once (a project of one file) would throw it further away
+// with every step: together they pull no harder than eight.
+const share = (n) => Math.min(1, 8 / n.ties);
+
 function step(heat) {
   for (const area of areas) {
     area.x = area.nodes.reduce((sum, n) => sum + n.x, 0) / area.nodes.length;
@@ -75,8 +83,8 @@ function step(heat) {
     const dx = b.x - a.x, dy = b.y - a.y;
     const far = Math.hypot(dx, dy) || 1;
     const pull = (far - LINE) / far * 0.22 * heat;
-    a.vx += dx * pull; a.vy += dy * pull;
-    b.vx -= dx * pull; b.vy -= dy * pull;
+    a.vx += dx * pull * share(a); a.vy += dy * pull * share(a);
+    b.vx -= dx * pull * share(b); b.vy -= dy * pull * share(b);
   }
   for (let i = 0; i < nodes.length; i++) {
     const a = nodes[i];
@@ -154,6 +162,18 @@ function readLook() {
 const NAME_SIZE = () => `400 ${NAME}px ${look.font}`;
 const AREA_SIZE = () => `400 ${width < 600 ? 12 : 13.5}px ${look.font}`;
 
+/** Does the line from a to b pass through the box? Cut by each side in turn (Liang and Barsky). */
+function crosses(ax, ay, bx, by, [left, top, right, bottom]) {
+  let from = 0, to = 1;
+  for (const [way, room] of [[ax - bx, ax - left], [bx - ax, right - ax],
+    [ay - by, ay - top], [by - ay, bottom - ay]]) {
+    if (way === 0 && room < 0) return false;
+    if (way < 0) from = Math.max(from, room / way);
+    if (way > 0) to = Math.min(to, room / way);
+  }
+  return from <= to;
+}
+
 /** Which names fit: the areas first, then what's worth repeating, then what has more answers.
  *  From afar only the areas are named. */
 let placedFor = "";
@@ -181,7 +201,8 @@ function placeNames() {
   }
   ctx.font = NAME_SIZE();
   const center = over ?? picked;
-  const rank = { weak: 0, learning: 1, strong: 2 };
+  const lines = center ? [...links, ...[...center.near].map((n) => [center, n])] : links;
+  const rank = { weak: 0, learning: 1, strong: 2, new: 3 };
   const first = (n) => (n === over || n === picked ? -2 : center?.near.has(n) ? -1 : 0);
   // A name never reaches past the edge of the whole map.
   const wall = side() - 6;
@@ -189,14 +210,18 @@ function placeNames() {
   const right = Math.max(...nodes.map((n) => n.x)) * z + wall;
   const inTurn = (a, b) => first(a) - first(b) || rank[a.level] - rank[b.level] || b.r - a.r;
   for (const n of [...nodes].sort(inTurn)) {
-    const wide = (n.wide ??= ctx.measureText(n.name).width);
+    const wide = (n.wide ??= ctx.measureText(n.short).width);
     const r = n.r * mark() + (n === over || n === picked ? 11 : 7);
     const x = n.x * z, y = n.y * z;
     const asked = first(n) || ((level || wanted) && matches(n));
-    const sides = z >= CLOSE || asked
+    const sides = z >= (n.level === "new" ? CLOSER : CLOSE) || asked
       ? [[x - wide / 2, y + r + 9], [x + r, y + 4], [x - r - wide, y + 4], [x - wide / 2, y - r]] : [];
-    const side = sides.findIndex(([l, b]) => l > left && l + wide < right
+    const fits = sides.map(([l, b]) => l > left && l + wide < right
       && free([l - 7, b - 13, l + wide + 7, b + 6], n));
+    // Better where no line goes through it
+    const clear = sides.findIndex(([l, b], i) => fits[i]
+      && !lines.some(([p, q]) => crosses(p.x * z, p.y * z, q.x * z, q.y * z, [l, b - 10, l + wide, b + 3])));
+    const side = clear < 0 ? fits.indexOf(true) : clear;
     const found = sides[side] ?? (first(n) === -2 ? sides[0] : null);
     if (n.side !== side) n.shown = Math.min(n.shown, 0.2);
     n.side = side;
@@ -215,7 +240,7 @@ const side = () => Math.min(140, width * 0.16);
 /** A ring: worth repeating. A dot: learning. A bigger dot in its light: known well. */
 function drawMark(n) {
   const r = n.r * mark() * (n.level === "strong" ? 1.15 : 1), x = screenX(n.x), y = screenY(n.y);
-  ctx.globalAlpha = n.lit * risen(n);
+  ctx.globalAlpha = n.lit * risen(n) * (n.level === "new" ? 0.7 : 1);
   ctx.beginPath();
   if (n.level === "weak") {
     ctx.fillStyle = look.page; // the line ends at the ring
@@ -224,7 +249,7 @@ function drawMark(n) {
     ctx.lineWidth = 1.2;
     ctx.stroke();
   } else {
-    ctx.fillStyle = n.level === "strong" ? look.text : look.known;
+    ctx.fillStyle = { new: look.muted, strong: look.text }[n.level] ?? look.known;
     ctx.arc(x, y, r, 0, 7); ctx.fill();
   }
   if (n === picked || n === over) {
@@ -287,8 +312,11 @@ function draw() {
     ctx.stroke();
   };
   ctx.lineWidth = 0.75;
-  for (const [a, b] of links) line(a, b, 0.55 * Math.min(a.lit, b.lit), look.muted, risen(b));
-  // What was asked about in the same file shows only for the concept being looked at.
+  for (const [a, b] of links) {
+    const seen = a.level === "new" || b.level === "new" ? 0.3 : 0.55;
+    line(a, b, seen * Math.min(a.lit, b.lit), look.muted, risen(b));
+  }
+  // What else a concept is connected to shows only for the one being looked at.
   if (center) for (const n of center.near) line(center, n, 0.8 * n.lit, look.text);
   nodes.forEach(drawMark);
   ctx.textAlign = "left";
@@ -301,7 +329,7 @@ function draw() {
   ctx.font = NAME_SIZE();
   for (const n of nodes) {
     if (!n.label || n.shown < 0.02) continue;
-    write(n.name, screenX(n.x) + n.label[0], screenY(n.y) + n.label[1],
+    write(n.short, screenX(n.x) + n.label[0], screenY(n.y) + n.label[1],
       n === over || n === picked ? look.text : look.muted, n.shown * n.lit * risen(n));
   }
   ctx.font = AREA_SIZE();
@@ -374,15 +402,19 @@ function pick(node, fly = false) {
   card.hidden = !node;
   if (node) {
     const { cells } = node.row;
-    const heads = node.row.closest("table").rows[0].cells;
+    const table = node.row.closest("table");
+    const heads = table.rows[0].cells;
     const list = make("dl");
-    for (const i of [5, 2, 3, 4, 6]) {
+    for (const i of table.dataset.card.split(" ")) {
+      if (!cells[i].textContent) continue;
       const value = make("dd");
       value.append(...[...cells[i].childNodes].map((c) => c.cloneNode(true)));
       list.append(make("dt", heads[i].textContent), value);
     }
     const mark = make("p", "", "level");
-    mark.append(...[...cells[1].childNodes].map((c) => c.cloneNode(true)));
+    // The same mark and words as on the button that filters by this level
+    const same = map.querySelector(`[data-only="${node.level}"]`).childNodes;
+    mark.append(...[...same].slice(0, 2).map((c) => c.cloneNode(true)));
     const close = make("button", "", "map-close");
     close.type = "button";
     close.setAttribute("aria-label", map.dataset.close);
@@ -399,10 +431,16 @@ function pick(node, fly = false) {
       card.append(make("p", map.dataset.near, "label"), near);
     }
     if (fly) {
-      goal.zoom = Math.max(goal.zoom, 1.5);
-      // Beside the card, on a phone above it.
-      goal.x = node.x + (width < 600 ? 0 : 90 / goal.zoom);
-      goal.y = node.y + (width < 600 ? height * 0.27 / goal.zoom : 0);
+      const z = goal.zoom = Math.max(goal.zoom, 1.5);
+      // In the middle of the room beside the card, on a phone above it. A concept from the edge of
+      // the map stands off the middle, so that its area fills the view and not the emptiness.
+      const phone = width < 600;
+      const right = phone ? 0 : width - card.offsetLeft, below = phone ? height - card.offsetTop : 0;
+      const around = nodes.filter((n) => n.area === node.area || node.near.has(n));
+      const middle = (key) => around.reduce((sum, n) => sum + n[key], 0) / around.length;
+      const lean = (key, room) => Math.max(-room, Math.min(room, (middle(key) - node[key]) * z));
+      goal.x = node.x + (lean("x", (width - right) * 0.2) + right / 2) / z;
+      goal.y = node.y + (lean("y", (height - below) * 0.2) + below / 2) / z;
     }
   }
   wake();
