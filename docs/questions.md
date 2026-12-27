@@ -49,7 +49,7 @@ Every technology starts at easy and moves on its own, so you can be on hard Pyth
 
 If easy questions are not for you, pick the level yourself on the Knowledge page. You can do it before the first question: once the AI has edited code in the project, the page lists its technologies.
 
-Git, Docker, system design and security are about the whole project, so the line above such a question names no file. Each of them comes up at most once in seven questions, so Git does not crowd out the technologies of your code. If the project has nothing else to ask about, they come more often.
+Git, Docker, system design and security are about the whole project, so the line above such a question names no file. Each of them comes up at most once in seven questions, so Git does not crowd out the technologies of your code. The first three questions in a project are about its libraries and languages when such questions are ready. If the project has nothing else to ask about, they come more often.
 
 ## Topics
 

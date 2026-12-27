@@ -311,7 +311,7 @@ for (const isOn of [true, false]) test(`/projectale says what is ${isOn ? 'on' :
   const { text } = await $.command.run({ command: 'projectale', args: '' } as never)
   expect(text).toContain('http://127.0.0.1:8765\n')
   expect(text).toContain(isOn ? 'Questions: on' : 'Questions: off. To turn them on: /projectale on')
-  if (isOn) expect(text).toContain('Answered 7, right 5, coming back 2')
+  if (isOn) expect(text).toContain('Questions: on, the next one comes while Claude works on your task. Answered 7, right 5, to repeat 2 (wrong, or answered with the hint)')
   expect(text!.includes('http://127.0.0.1:8765/knowledge#profile')).toBe(isOn)
   expect(text).toContain('Not reviewed yet: 3 sessions. To review the latest: /projectale analyze')
   expect(text).toContain(isOn ? 'Plan before a task: on' : 'To turn it on: /projectale plan on')
@@ -563,6 +563,54 @@ test('a project with no code from the AI yet does not use up the pause', async (
   expect(deleted).toContain('asked:/p')
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect(await ui.find({ type: 'Text' })).toBeUndefined() // nothing to show for it
+  await ui.unmount()
+})
+
+test('in a new project the question comes after the first file Claude writes', async ($, on) => {
+  const stored: Record<string, unknown> = { 'allow:/p': true }
+  const clock = mock.clock(on)
+  on('session.root', () => ({ value: '/p' }))
+  on('session.id', () => ({ value: 'now' }))
+  on('env.get', () => ({ value: '/home/me' }))
+  on('store.get', (_, e) => ({ value: e.key.startsWith('asked:') && !(e.key in stored) ? -1e12 : stored[e.key] as never }))
+  on('store.set', (_, e) => {
+    stored[e.key] = e.value
+    return { value: undefined }
+  })
+  let hasCode = false
+  let asked = 0
+  on('store.delete', (_, e) => {
+    delete stored[e.key]
+    return { value: undefined }
+  })
+  on('process.run', () => {
+    asked += 1
+    return { value: hasCode ? { ...RAN, exitCode: 0, stdout: JSON.stringify(QUESTION) } : { ...RAN, exitCode: 4, stdout: '', stderr: 'No code written by the AI was found.' } }
+  })
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  on('tool.call', { tool: 'Write' }, (_, e) => {
+    if (e.file_path === '/p/denied.py') return { deny: 'no' }
+    hasCode = true
+    return { result: 'ok' } as never
+  })
+  const write = (file: string) => $.tool.call({ tool: 'Write', file_path: file, content: 'x = 1' })
+
+  await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
+  await clock.advance(5)
+  expect(asked).toBe(1)
+  await write('/p/denied.py')
+  await clock.advance(5000)
+  expect(asked).toBe(1) // nothing was written
+
+  await write('/p/app.py')
+  await write('/p/db.py')
+  await clock.advance(5000)
+  await clock.advance(5)
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /Where is data/ }))?.text).toBe('Where is data saved?')
+  await write('/p/more.py')
+  await clock.advance(5000)
+  expect(asked).toBe(2) // one question, however many files
   await ui.unmount()
 })
 

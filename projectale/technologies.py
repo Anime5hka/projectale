@@ -204,6 +204,7 @@ def used_in(path: Path, root: Path) -> list[str]:
 SUBJECTS = ("System design", "Web security", "Git", "Docker")
 BROAD = {*LANGUAGES.values(), *SUBJECTS}  # comes up less often than a library
 SUBJECT_GAP = 6  # questions after one on a subject before the next on the same
+SUBJECTS_AFTER = 3  # the first questions are on the libraries and languages, if one is ready
 
 
 def rested(names: list[str], last: list[str]) -> list[str]:

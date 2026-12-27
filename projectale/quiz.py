@@ -163,10 +163,13 @@ def make_choice(db: Storage, material: Material, model: str, ask=ask_claude):
     here = used[name]
     names = list(dict.fromkeys(tech for found in used.values() for tech in found))
     mine, last = _profile(db, names), _last(db, material)
-    for file, found in used.items():
-        card = _ready(db, mine, found, russian, last)
-        if card:
-            return file, lambda: {**card, "file": file}
+    # A question on Git among the first ones looks unrelated to the project. It is still better
+    # than one more request, so it is taken when nothing else is ready.
+    for before in ([], last) if len(last) < technologies.SUBJECTS_AFTER else (last,):
+        for file, found in used.items():
+            card = _ready(db, mine, found, russian, before)
+            if card:
+                return file, lambda: {**card, "file": file}
 
     def work():
         with Storage(db.path) as own:  # another thread: SQLite wants its own connection

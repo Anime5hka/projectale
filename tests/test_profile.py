@@ -109,6 +109,18 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual(self.levels(), {"React": "easy", "Web security": "easy",
                                          "TypeScript": "easy"})
 
+    def test_the_first_questions_are_on_the_code_and_subjects_come_later(self):
+        material = self.material()
+        with patch("projectale.technologies.pick", lambda names: max(names, default="")):
+            for given, wanted in (["React"], "TypeScript"), (["React"] * 3, "Web security"):
+                for tech in ("Web security", "TypeScript"):
+                    self.db.add_ready({**card(level="easy", concept=f"{tech} {len(given)}"),
+                                       "technology": tech}, False)
+                material.given = given
+                made = quiz.make_choice(self.db, material, "m", Model())[1]()
+                self.assertEqual(made["technology"], wanted)
+                self.db.take_ready("Web security", "easy", False)
+
     def test_a_request_for_one_technology_has_no_empty_places(self):
         person = {"technologies": {"CSS": {"level": "easy"}, "Git": {"level": "easy"}}}
         wanted = profile.plan(person, ["Git", "CSS"], ["Git", "CSS"], {}, {"CSS", "Git"})

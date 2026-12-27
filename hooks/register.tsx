@@ -6,6 +6,8 @@ import type { Card, Doubt, FirstDay, Question } from '../types'
 const card = atom({ plugin: 'projectale', key: 'card' } as const, null)
 const firstDay = atom({ plugin: 'projectale', key: 'firstDay' } as const, null)
 const PAUSE = 20 * 60 * 1000 // between two questions: each one uses the person's Claude limits
+const LOG_DELAY = 3000 // Claude Code has written the new file into the session's log by then
+let isNoCodeYet = false // the last try found nothing to ask about
 
 // The plugin ships the program: its Python code is in this plugin's folder, the same version as
 // these hooks, so nothing else has to be installed but Python. The code folder goes first on the
@@ -56,8 +58,9 @@ const TEXTS = {
     planOff: 'Claude no longer writes how it understood you in this project.',
     running: 'The Projectale dashboard is running: ', stops: 'It stops when this Claude Code session ends.',
     stateOn: 'Questions: on', stateOff: 'Questions: off. To turn them on: /projectale on',
+    making: ', one is being made', next: ', the next one comes while Claude works on your task',
     wait: (minutes: number) => `, the next one in ${minutes} min or later`,
-    score: (answered: number, right: number, back: number) => `. Answered ${answered}, right ${right}${back ? `, coming back ${back}` : ''}`,
+    score: (answered: number, right: number, back: number) => `. Answered ${answered}, right ${right}${back ? `, to repeat ${back} (wrong, or answered with the hint)` : ''}`,
     level: 'Level of questions: ',
     unread: (n: number) => `Not reviewed yet: ${enSessions(n)}. To review the latest: /projectale analyze`,
     planIsOn: 'Plan before a task: on', planIsOff: 'Plan before a task: off. To turn it on: /projectale plan on',
@@ -87,8 +90,9 @@ const TEXTS = {
     planOff: 'Claude больше не пишет в этом проекте, как он тебя понял.',
     running: 'Дашборд Projectale работает: ', stops: 'Он остановится, когда закончится эта сессия Claude Code.',
     stateOn: 'Вопросы: включены', stateOff: 'Вопросы: выключены. Включить: /projectale on',
+    making: ', один готовится', next: ', следующий появится, пока Claude выполняет задачу',
     wait: (minutes: number) => `, следующий не раньше чем через ${minutes} мин`,
-    score: (answered: number, right: number, back: number) => `. Отвечено: ${answered}, верно: ${right}${back ? `, вернутся: ${back}` : ''}`,
+    score: (answered: number, right: number, back: number) => `. Отвечено: ${answered}, верно: ${right}${back ? `, на повторение: ${back} (ошибка или ответ с подсказкой)` : ''}`,
     level: 'Уровень вопросов: ',
     unread: (n: number) => `Ещё не ${ruForm(n, 'разобрана', 'разобраны', 'разобрано')} ${n} ${ruForm(n, 'сессия', 'сессии', 'сессий')}. Разобрать последнюю: /projectale analyze`,
     planIsOn: 'План перед задачей: включён', planIsOff: 'План перед задачей: выключен. Включить: /projectale plan on',
@@ -333,7 +337,10 @@ async function fetchQuestion($: EngineInterface) {
   } catch (error) {
     // No question is not worth interrupting the person; a missing program or a step for them is.
     $.ui.log(`${TEXTS[await langOf($)].noQuestion} (${error instanceof Error ? error.message : error})`)
-    if (error instanceof NoMaterial) await $.store.delete(`asked:${await $.session.root()}`)
+    if (error instanceof NoMaterial) {
+      isNoCodeYet = true
+      await $.store.delete(`asked:${await $.session.root()}`)
+    }
     await update($, card, (current): Card | null => {
       if (current?.status !== 'loading') return current
       if (error instanceof NotInstalled) return { status: 'missing' }
@@ -535,12 +542,13 @@ async function state($: EngineInterface, url: string) {
   } catch {
     // The numbers are an extra: the address and the rest are shown without them.
   }
+  const now = await read($, card)
   const wait = Math.ceil((Number((await $.store.get(`asked:${cwd}`)) ?? -Infinity) + PAUSE - (await $.clock.now())) / 60_000)
   return [
     words.running + url,
     words.stops,
     '',
-    isOn ? words.stateOn + (wait > 0 ? words.wait(wait) : '') + (done.answered ? words.score(done.answered, done.right, done.back) : '') : words.stateOff,
+    isOn ? words.stateOn + (now?.status === 'loading' ? words.making : now?.status === 'asked' ? '' : wait > 0 ? words.wait(wait) : words.next) + (done.answered ? words.score(done.answered, done.right, done.back) : '') : words.stateOff,
     ...(isOn ? [`${words.level}${url}/knowledge#profile`] : []),
     ...(done.sessions ? [words.unread(done.sessions)] : []),
     isPlan ? words.planIsOn : words.planIsOff,
@@ -664,6 +672,22 @@ export const register: Register = on => {
 
     return result
   })
+
+  // In a new project there is no code when the first task is sent, so the question comes after the
+  // first file Claude writes, while it still works on the task.
+  for (const tool of ['Write', 'Edit'] as const) {
+    on('tool.call', { tool }, async ($, e, next) => {
+      const result = await next(e)
+      if (isNoCodeYet && result.deny === undefined && result.isError !== true) {
+        isNoCodeYet = false
+        $.clock.after(LOG_DELAY, async () => {
+          const isAllowed = (await $.store.get(`allow:${await $.session.root()}`)) === true
+          if (isAllowed && (await read($, card)) === null) await startQuestion($)
+        })
+      }
+      return result
+    })
+  }
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const current = await read($, card)

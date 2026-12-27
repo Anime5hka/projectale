@@ -21,7 +21,7 @@ The hint is there only before you answer. After your pick you see the right answ
 
 A question closed with `0` before any answer comes back once, in place of the next one, so no limits go on a new question. It does not come back if you have changed the code it was about and the question no longer holds.
 
-A question appears when you send Claude a message and it has already edited code in this folder. A new, empty folder gets none yet. If there is such code when you run `/projectale on`, the first question comes right away. After that there is at most one every 20 minutes.
+A question appears when you send Claude a message and it has already edited code in this folder. In a new, empty folder it comes after the first file Claude writes. If there is such code when you run `/projectale on`, the first question comes right away. After that there is at most one every 20 minutes.
 
 In a project where you have not chosen yet, "ask questions…?" sits above the prompt. `/projectale on` or `/projectale off` removes it for good, and `0` hides it for this session.
 
@@ -31,7 +31,7 @@ The plugin and the dashboard speak English or Russian, whichever you write to Cl
 
 | Command | What it does |
 |---|---|
-| `/projectale` | Starts the dashboard for this project and shows its address. Below it: whether questions and the plan are on here, how many answers were right, how many questions are coming back and how many sessions are not reviewed. This uses no limits. The dashboard stops when the Claude Code session ends. |
+| `/projectale` | Starts the dashboard for this project and shows its address. Below it: whether questions and the plan are on here, when the next question comes, how many answers were right, how many questions are coming back and how many sessions are not reviewed. This uses no limits. The dashboard stops when the Claude Code session ends. |
 | `/projectale on` / `off` | Turns questions on or off for this project. |
 | `/projectale plan on` / `off` | Claude first writes how it understood you: the goal, what it will do, what it assumes and how it will check. For a big task it waits for your yes. More below. |
 | `/projectale analyze` | Reviews the latest session here that has your own messages in it. It takes a few minutes and uses your limits. It can also suggest up to two ideas for next time, even when it finds no mistakes. The report also appears in the dashboard. |
