@@ -26,23 +26,23 @@ The hint and the simpler explanation are written together with the question, so 
 
 ## Easy, medium, hard
 
-Projectale reads the imports in the file, plus `package.json`, `requirements.txt` and `pyproject.toml`, to see what your project is built with. In an `.html` page it also looks for scripts, styles and libraries used right there. The line above the question names the technology and the level, like **React · medium**.
+Projectale reads the imports in the file, plus `package.json`, `requirements.txt` and `pyproject.toml`, to see what your project is built with. In an `.html` page it also looks for scripts, styles and libraries used right there. Git counts if the project has a `.git` folder, and Docker if there is a Dockerfile or a compose file next to the code or above it. The line above the question names the technology and the level, like **React · medium**.
 
 - **Easy**: the main job of a thing, in the simplest case. "What does `[x * 2 for x in [1, 2, 3]]` return?"
 - **Medium**: what happens, or which way to use. "`count` is 0 and one click runs `setCount(count + 1)` twice. What is on the screen?"
 - **Hard**: trade-offs and typical bugs. "An effect with `setInterval` always sees the old `count`. Why?"
 
-Every technology starts at easy and moves on its own, so you can be on hard Python and easy React. Two right answers in a row without the hint take you one level up. A miss takes you one level down, and a right answer after the hint changes nothing. Only the first answer to a question counts here; when it comes back later, the level stays as it is.
+Every technology starts at easy and moves on its own, so you can be on hard Python and easy React. Until your first miss or hint, every right answer takes you one level up, so you do not sit through easy questions about what you know. After that it takes two right answers in a row without the hint. A miss takes you one level down, and a right answer after the hint changes nothing. Only the first answer to a question counts here; when it comes back later, the level stays as it is.
 
 ## Topics
 
-The AI knows React or PostgreSQL well, but when it picks the topics itself it forgets whole parts, such as transactions. So Projectale keeps a list: 283 topics from the contents of good open repositories, such as [System Design Primer](https://github.com/donnemartin/system-design-primer), the React and PostgreSQL docs and the OWASP cheat sheets. The list says which topic builds on which, and new questions follow it.
+The AI knows React or PostgreSQL well, but when it picks the topics itself it forgets whole parts, such as transactions. So Projectale keeps a list: 428 topics from the contents of good open repositories and docs, such as [System Design Primer](https://github.com/donnemartin/system-design-primer), the React and PostgreSQL docs and the OWASP cheat sheets. The list says which topic builds on which, and new questions follow it.
 
 If your code has a server or a database, some questions are about system design: caching, queues, replication. If it has a website, some are about security. No import shows these subjects, so Projectale adds them itself.
 
 After the answer, **Read** opens the part of the source that explains the topic. In Russian it opens the Russian translation, if there is one.
 
-Not every technology has a list yet. For the others, such as pandas, the AI picks the topics. To add a repository, edit [`sources.json`](../projectale/sources.json); the [development guide](development.md#the-list-of-topics) says how.
+Not every technology has a list yet. For the others, such as Svelte or Three.js, the AI picks the topics. To add a repository, edit [`sources.json`](../projectale/sources.json); the [development guide](development.md#the-list-of-topics) says how.
 
 ## Your profile
 
@@ -65,7 +65,7 @@ If a level is off, change it on the Knowledge page. The rest you can edit in the
 
 ## Repeats
 
-A missed question comes back the next day. If you get it right, it returns after about 4 days, then after about 17, and then it is done. Another miss makes the waits shorter, so hard questions come up more often. A right answer after the hint comes back in about 2 days. A question you get right the first time without the hint comes back once, after about 4 days. A second right answer shows that you remembered it, and the question is done.
+A missed question comes back the next day, usually in other words: the same idea with another example, so that remembering the old answer is not enough. The new version is made together with new questions and costs no request of its own. Until it is ready, you see the old one. If you get it right, it returns after about 4 days, then after about 17, and then it is done. Another miss makes the waits shorter, so hard questions come up more often. A right answer after the hint comes back in about 2 days. A question you get right the first time without the hint comes back once, after about 4 days. A second right answer shows that you remembered it, and the question is done.
 
 The days are picked by [FSRS](https://github.com/open-spaced-repetition), the open algorithm built into Anki. A copy ships inside Projectale.
 

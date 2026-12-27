@@ -127,6 +127,16 @@ class TechnologiesTest(unittest.TestCase):
         self.assertEqual(used_in(self.write("main.dart", "import 'package:flutter/a.dart';\n"),
                                  self.root), ["Flutter", "Dart"])
 
+    def test_git_and_docker_come_from_the_project(self):
+        app = self.write("api/main.py", "import flask\n")
+        self.assertEqual(used_in(app, self.root), ["Flask", "Python"])
+        (self.root / ".git").mkdir()
+        self.write("api/Dockerfile", "FROM python\n")
+        self.assertEqual(used_in(app, self.root), ["Flask", "Git", "Docker", "Python"])
+        other = self.write("web/a.css", "a {}\n")
+        self.assertEqual(used_in(other, self.root), ["Git", "CSS"])
+        self.assertEqual(used_in(self.write("notes.txt", "x"), self.root), [])  # not code
+
     def test_pick(self):
         self.assertEqual(pick([]), "")
         self.assertEqual(pick(["Go"]), "Go")

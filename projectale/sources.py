@@ -13,7 +13,8 @@ from pathlib import Path
 from projectale import i18n
 from projectale.technologies import DIFFICULTIES
 
-LANGUAGE_AREAS = ("Python", "JavaScript", "Go", "Rust")  # where one name means different things
+# Where one name means different things.
+LANGUAGE_AREAS = ("Python", "JavaScript", "Go", "Rust", "Java", "C#", "C++")
 
 
 @dataclass(frozen=True)

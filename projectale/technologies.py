@@ -88,6 +88,8 @@ JSX = re.compile(r"(?:\breturn\b|=>|\()\s{0,99}<[A-Za-z>]")
 NEXT_FILES = {"page", "layout", "route", "loading", "error", "not-found", "template"}
 JS_IMPORT = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\(\s*)['"]([^'"\n]+)['"]""")
 
+DOCKER_FILES = ("Dockerfile", "compose.yaml", "compose.yml", "docker-compose.yml",
+                "docker-compose.yaml")
 
 def _read(path: Path) -> str:
     try:
@@ -170,8 +172,17 @@ def _scripts(path: Path, root: Path, code: str) -> list[str]:
     return found
 
 
+def _around(path: Path, root: Path) -> list[str]:
+    """What the project is kept and started with. Only whether the files are there is looked at."""
+    found = ["Git"] if (root / ".git").exists() else []
+    if any((folder / name).is_file() for folder in _folders(path, root) for name in DOCKER_FILES):
+        found.append("Docker")
+    return found
+
+
 def used_in(path: Path, root: Path) -> list[str]:
-    """Technologies a file uses: its libraries first, its language last."""
+    """Technologies a file uses: its libraries first, then what the whole project uses, its language
+    last."""
     code, suffix = _read(path), path.suffix.lower()
     found = []
     if suffix == ".py":
@@ -183,18 +194,23 @@ def used_in(path: Path, root: Path) -> list[str]:
             found += [name for pattern, name in patterns.items() if re.search(pattern, code)]
     if suffix == ".html":  # a whole app is often one page
         found += [name for name, pattern in INLINE.items() if pattern.search(code)]
-    return list(dict.fromkeys([*found, *filter(None, [LANGUAGES.get(suffix)])]))
+    language = [LANGUAGES[suffix]] if suffix in LANGUAGES else []
+    if found or language:
+        found += _around(path, root)
+    return list(dict.fromkeys([*found, *language]))
 
 
-SUBJECTS = ("System design", "Web security")  # what sources.json adds to a file's technologies
-BROAD = {*LANGUAGES.values(), *SUBJECTS}      # comes up less often than a library
+# No line of the file shows them: sources.json adds the first two, _around the others.
+SUBJECTS = ("System design", "Web security", "Git", "Docker")
+BROAD = {*LANGUAGES.values(), *SUBJECTS}  # comes up less often than a library
 
 
 def pick(names: list[str]) -> str:
     """One technology to ask about, "" if there is none."""
     if not names:
         return ""
-    return random.choices(names, [1 if n in BROAD else FRAMEWORK_WEIGHT for n in names])[0]
+    return random.choices(names, [0.5 if n in SUBJECTS else 1 if n in BROAD else FRAMEWORK_WEIGHT
+                                  for n in names])[0]
 
 
 def climbing(verdicts: list[str]) -> bool:

@@ -31,9 +31,10 @@ class ListTest(unittest.TestCase):
                     self.assertRegex(link, r"^https://[^\s{}'\"<>]+$")
                 self.assertIs(sources.find(topic.name, topic.area), topic)
         for entry in data["subjects"].values():
-            self.assertLessEqual({*entry.get("for", ()), *entry.get("with", ())}, KNOWN)
-        self.assertEqual({name for name, entry in data["subjects"].items() if "with" in entry},
-                         {*technologies.SUBJECTS})
+            self.assertLessEqual({*entry.get("for", ()), *entry.get("with", ())},
+                                 KNOWN | {"Git", "Docker"})
+        self.assertEqual({name for name, entry in data["subjects"].items() if "with" in entry}
+                         | {"Git", "Docker"}, {*technologies.SUBJECTS})
 
     def test_no_topic_builds_on_itself_through_others(self):
         def below(name, way=()):
@@ -73,7 +74,7 @@ class ChoiceTest(unittest.TestCase):
         self.assertEqual(names("easy")[:2], ["Primary key", "JSONB"])  # SQL, then its own
 
     def test_a_request_never_repeats_a_topic_and_leaves_room_for_a_gap(self):
-        wanted = [("React", "easy"), ("React", "easy"), ("React", "medium"), ("pandas", "easy")]
+        wanted = [("React", "easy"), ("React", "easy"), ("React", "medium"), ("D3", "easy")]
         plain = sources.assign(wanted, {}, {"Components"})
         self.assertEqual(len({t.name for t in plain[:3]}), 3)
         self.assertNotIn("Components", [t.name for t in plain[:3]])

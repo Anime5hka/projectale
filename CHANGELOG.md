@@ -4,17 +4,21 @@ Notable changes to Projectale, newest first. The format is based on [Keep a Chan
 
 v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0 and v0.12.1 went out as GitHub releases. The other versions are dated by their commits.
 
-## [Unreleased]
+## [0.13.0] - 2026-12-27
 
 ### Added
 
-- A list of 283 topics from 21 open repositories, such as System Design Primer, the React and PostgreSQL docs and the OWASP cheat sheets. Questions follow it, so whole parts of a technology are no longer forgotten.
+- A list of 428 topics from 33 open repositories and docs, such as System Design Primer, the React and PostgreSQL docs and the OWASP cheat sheets. Questions follow it, so whole parts of a technology are no longer forgotten.
 - Questions about system design for code with a server or a database, and about web security for websites.
+- Questions about Git and Docker in projects that use them.
+- A question you missed comes back in other words, so that remembering the old answer is not enough. This costs no extra request.
 - The knowledge map shows topics nobody asked you about yet, and its lines lead to what a topic builds on.
 - After an answer, a link to the part of the source that explains the topic.
 
 ### Changed
 
+- Your level is found faster: until the first miss or hint, every right answer takes you one level up.
+- The right option stands out less: wrong ones are made from it, and no option explains itself.
 - A session review sends about 44% less text of its own. The model gets the signs of each practice and when it is fine; the summary and the example are for you. In 84 made-up sessions with one mistake each, and in real ones, it found as much as before.
 - With `/projectale plan on`, the full instructions go to Claude once per session and again after a compaction. Later tasks get a short reminder, so they fill less of the conversation.
 
