@@ -168,7 +168,7 @@ class AnalyzerTest(unittest.TestCase):
         self.assertIn("make it work", first)
         self.assertIn("add a login page", second)
         for technique in load_techniques():
-            self.assertIn(f"\n{technique.id}: {technique.summary}", rules)
+            self.assertIn(f"\n{technique.id}: {technique.signs}", rules)
             self.assertIn(technique.not_a_problem_when, rules)
 
     def test_secrets_are_hidden(self):

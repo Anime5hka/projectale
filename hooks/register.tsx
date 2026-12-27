@@ -136,6 +136,9 @@ If the project itself may fill the gap (which button, which file), read it first
 Then one line: they can add it, or tell you to go on as you see fit. In Russian the label is **Не сказано:**.
 Do this at most once for a task. After the person's next message about it, work with what you have; if they told you to go on, first say in the full block what you assume.
 Leave the block out when the message only answers you, confirms or says to continue, or is a question that needs no work.`
+// The whole note once per session: it stays in the conversation, and a copy with every task would
+// fill it. The later ones are reminded in short; after a compaction the whole note goes again.
+const PLAN_REMINDER = `Projectale "how I understood you" is still on, by the rules given earlier in this conversation. If this message asks you to do or change something, first write the block (**How I understood it:**, **I will:**, **I'm assuming:**, **I'll check:**; in Russian **Понял так:**, **Сделаю:**, **Предполагаю:**, **Проверю:**) before any tool call, and stop after it if the work is large or an assumption could change the result. If something the result depends on is missing and the project does not tell, write only **How I understood it:** and **Not said:** (**Не сказано:**) with the gap, suggest no answers, and stop: once per task. No block for an answer, a confirmation or a plain question.`
 // Chinese and Japanese are written without spaces, and each sign takes two columns.
 const WIDE = /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\uff00-\uff60]/g
 const wide = (text: string) => text.match(WIDE)?.length ?? 0
@@ -343,6 +346,14 @@ async function answer($: EngineInterface, question: Question, picked: number, hi
   await update($, card, current => (current?.status === 'answered' && current.question.question === question.question ? { ...current, back } : current))
 }
 
+async function planNote($: EngineInterface) {
+  const key = `plannote:${await $.session.root()}`
+  const id = await $.session.id()
+  if ((await $.store.get(key)) === id) return PLAN_REMINDER
+  await $.store.set(key, id)
+  return PLAN_NOTE
+}
+
 // Each question uses the person's Claude limits, so at most one per PAUSE in a project.
 async function startQuestion($: EngineInterface) {
   const key = `asked:${await $.session.root()}`
@@ -530,10 +541,17 @@ export const register: Register = on => {
     return { text: word === 'on' ? words.on : words.off }
   })
 
+  on('session.compact', async ($, e, next) => {
+    const result = await next(e)
+    // The summary does not keep the note. A subagent's own compaction leaves the conversation as it is.
+    if (e.agentId === undefined) await $.store.delete(`plannote:${await $.session.root()}`)
+    return result
+  })
+
   on('prompt.submit', async ($, e, next) => {
     const plan = !e.command && PLAN_FROM.includes(e.origin.kind) && isTask(e.text)
       && (await $.store.get(`plan:${await $.session.root()}`)) === true
-    const result = await next(plan ? { ...e, context: [...(e.context ?? []), PLAN_NOTE] } : e)
+    const result = await next(plan ? { ...e, context: [...(e.context ?? []), await planNote($)] } : e)
     if (e.command || NOT_THE_PERSON.includes(e.origin.kind)) return result
     // The result of the first-day review has been read by now.
     await update($, firstDay, current => (current?.status === 'done' ? null : current))

@@ -157,10 +157,10 @@ def _language(session: Session) -> str:
 def build_rules(session: Session, techniques: list[Technique],
                 frameworks: list[Framework]) -> str:
     """What every review starts with: the same for all sessions in one language."""
-    # Plain lines, not JSON: the base is most of a review, and the key names alone were a sixth.
-    # The examples stay: without them reviews missed more of the prompts that were corrected later.
-    base = "\n".join(f"{t.id}: {t.summary} Signs: {t.signs} Fine when: {t.not_a_problem_when}"
-                     f" Example: {t.example}" for t in techniques)
+    # Only what tells a mistake from a normal message: the base is most of what a review costs.
+    # The summaries and examples are for the person. Without them the same mistakes were found, in
+    # 84 made-up sessions with one mistake each and in real ones, for almost half the text.
+    base = "\n".join(f"{t.id}: {t.signs} Fine when: {t.not_a_problem_when}" for t in techniques)
     ways = "\n".join(f"{f.id}: {f.how} Use when: {f.use_when}" for f in frameworks)
     return "\n\n".join([
         INSTRUCTIONS.format(max_findings=MAX_FINDINGS, max_tips=MAX_TIPS,

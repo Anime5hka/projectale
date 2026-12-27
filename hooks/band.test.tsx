@@ -562,14 +562,20 @@ test('with plan on, a task gets the "how I understood you" note; short replies a
   const seen: (readonly string[] | undefined)[] = []
   mock.clock(on)
   let cwd = '/p'
+  let id = 'now'
   on('session.root', () => ({ value: cwd }))
-  on('session.id', () => ({ value: 'now' }))
+  on('session.id', () => ({ value: id }))
   on('env.get', () => ({ value: '/home/me' }))
   on('store.get', (_, e) => ({ value: stored[e.key] as never }))
   on('store.set', (_, e) => {
     stored[e.key] = e.value
     return { value: undefined }
   })
+  on('store.delete', (_, e) => {
+    delete stored[e.key]
+    return { value: undefined }
+  })
+  on('session.compact', () => ({ skip: 'test' }))
   on('process.run', () => ({ value: { exitCode: 1, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }))
   on('prompt.submit', (_, e) => {
     seen.push(e.context)
@@ -583,11 +589,21 @@ test('with plan on, a task gets the "how I understood you" note; short replies a
   expect(seen[1]).toBeUndefined()
   await $.prompt.submit({ text: '添加导出CSV的按钮', wait: false, origin: { kind: 'composer' } }) // no spaces to count words by
   expect(seen[2]?.some(block => block.includes('How I understood it'))).toBe(true)
+  // The whole note went with the first task, and it is still in the conversation.
+  expect(seen[2]!.join('').length).toBeLessThan(seen[0]!.join('').length / 3)
   await $.prompt.submit({ text: '好的', wait: false, origin: { kind: 'composer' } })
   expect(seen[3]).toBeUndefined()
   cwd = '/other'
   await $.prompt.submit({ text: 'add CSV export to the stats screen', wait: false, origin: { kind: 'composer' } })
   expect(seen[4]).toBeUndefined()
+
+  cwd = '/p'
+  id = 'later' // a new session has not seen the note
+  await $.prompt.submit({ text: 'add CSV export to the stats screen', wait: false, origin: { kind: 'composer' } })
+  expect(seen[5]).toEqual(seen[0])
+  await $.session.compact({ trigger: 'manual', messages: [{ role: 'user', text: 'hi', toolUses: [], toolResults: [] }] } as never) // and a summary does not keep it
+  await $.prompt.submit({ text: 'add CSV export to the stats screen', wait: false, origin: { kind: 'composer' } })
+  expect(seen[6]).toEqual(seen[0])
 })
 
 test('/projectale plan on and off are kept per project', async ($, on) => {
