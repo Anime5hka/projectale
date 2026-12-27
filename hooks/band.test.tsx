@@ -1156,6 +1156,22 @@ test('the hint opens with 5 before the answer; a right answer after it says so a
 })
 
 // The engine arms a digit only for a button in sight, so in a low window the last answers had no key.
+test('until the first answer the question says how to answer', async ($, on) => {
+  const stored = ALLOWED()
+  const { ui } = await hinted($, on, stored)
+  expect(await ui.find({ type: 'Text', text: /^Press the digit of your answer, without Enter\.$/ })).toBeDefined()
+  await ui.press({ key: 'option0' })
+  expect(stored).toMatchObject({ answered: true })
+  await ui.unmount()
+})
+
+test('someone who has answered before is not told how to answer', async ($, on) => {
+  const { ui } = await hinted($, on, { ...ALLOWED(), answered: true })
+  expect(await ui.find({ key: 'option0' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^Press the digit/ })).toBeUndefined()
+  await ui.unmount()
+})
+
 test('a lone digit in the prompt line stops the keys, and the question says so', async ($, on) => {
   const { ui } = await hinted($, on, ALLOWED())
   const type = (text: string) => $.prompt.edit({ text: '', cursor: 0, start: 0, end: 0, inputText: text, origin: { kind: 'composer' } } as never)

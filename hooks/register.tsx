@@ -174,14 +174,14 @@ const isTask = (text: string) => !text.trim().startsWith('/') && (text.trim().sp
 const LABELS = {
   en: {
     again: 'Again: ', wasMissed: 'not known last time', wasKnown: 'to check you still remember', wasClosed: 'closed without an answer last time', usedIn: 'used in ', difficulty: { easy: 'easy', medium: 'medium', hard: 'hard' }, close: 'Close', right: 'Right.', technology: {} as Record<string, string>, newLevel: ' New level in ', changed: 'Claude has changed this code since the question was made, so the answer may be out of date.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
-    comesBack: ' It comes back soon to make it stick.', hint: 'Hint', hideHint: 'Hide the hint', stray: 'Clear the prompt line: these keys work only when it is empty.', answers: 'Answers', back: 'Question', rightHint: 'Right, with the hint.', read: 'Read: ', simpler: 'Explain it more simply',
+    comesBack: ' It comes back soon to make it stick.', hint: 'Hint', hideHint: 'Hide the hint', howTo: 'Press the digit of your answer, without Enter.', stray: 'Clear the prompt line: these keys work only when it is empty.', answers: 'Answers', back: 'Question', rightHint: 'Right, with the hint.', read: 'Read: ', simpler: 'Explain it more simply',
     chat: 'Ask in chat', noChat: 'The prompt is busy. Close the open window and press again.',
     doubt: 'Wrong question', doubting: 'Checking the question…', doubtGood: 'The question is right.', doubtBad: 'The question is wrong. Your answer does not count.',
     chatQuestion: 'Projectale question: ', chatFile: 'File: ', chatRight: 'Right answer: ', chatPicked: 'My answer: ', chatWhy: 'Why: ', chatAsk: 'Just explain, do not change any code. My question: ',
   },
   ru: {
     again: 'Повтор: ', wasMissed: 'в прошлый раз не вышло', wasKnown: 'проверка, что помнишь', wasClosed: 'в прошлый раз закрыт без ответа', usedIn: 'используется в ', difficulty: { easy: 'лёгкий', medium: 'средний', hard: 'сложный' }, close: 'Закрыть', right: 'Верно.', technology: { 'System design': 'Системный дизайн', 'Web security': 'Веб-безопасность' } as Record<string, string>, newLevel: ' Новый уровень в ', changed: 'Claude изменил этот код после того, как вопрос был составлен, поэтому ответ мог устареть.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
-    comesBack: ' Вопрос скоро вернётся, чтобы закрепить.', hint: 'Подсказка', hideHint: 'Убрать подсказку', stray: 'Очисти строку ввода: клавиши работают, только когда она пустая.', answers: 'Ответы', back: 'Вопрос', rightHint: 'Верно, с подсказкой.', read: 'Почитать: ', simpler: 'Объясни проще',
+    comesBack: ' Вопрос скоро вернётся, чтобы закрепить.', hint: 'Подсказка', hideHint: 'Убрать подсказку', howTo: 'Нажми цифру ответа, без Enter.', stray: 'Очисти строку ввода: клавиши работают, только когда она пустая.', answers: 'Ответы', back: 'Вопрос', rightHint: 'Верно, с подсказкой.', read: 'Почитать: ', simpler: 'Объясни проще',
     chat: 'Спросить в чате', noChat: 'Строка ввода занята. Закрой открытое окно и нажми ещё раз.',
     doubt: 'Вопрос неверный', doubting: 'Проверяю вопрос…', doubtGood: 'Вопрос верный.', doubtBad: 'Вопрос неверный. Ответ не считается.',
     chatQuestion: 'Вопрос Projectale: ', chatFile: 'Файл: ', chatRight: 'Правильный ответ: ', chatPicked: 'Мой ответ: ', chatWhy: 'Почему: ', chatAsk: 'Только объясни, код не меняй. Мой вопрос: ',
@@ -377,6 +377,7 @@ async function answer($: EngineInterface, question: Question, picked: number, hi
     return isFirst ? { status: 'answered', question, picked, hinted } : current
   })
   if (!isFirst) return
+  await $.store.set('answered', true)
   // Whether it comes back: a question about a file that is gone does not.
   let back = false
   let level: '' | 'easy' | 'medium' | 'hard' = ''
@@ -745,6 +746,7 @@ export const register: Register = on => {
     if (e.props.hasSurvey || (current === null && first === null)) return next(e)
     const words = TEXTS[await langOf($)]
     const isStray = await read($, stray)
+    const isNew = (await $.store.get('answered')) !== true // never answered a question here
 
     const { Box, Button, Link, Text } = $.ui.resolve(e)
 
@@ -852,6 +854,7 @@ export const register: Register = on => {
               <Button key={`option${index}`} plain hotkey={String(index + 1)} label={option} onPress={() => answer($, question, index, hinted)} />
             ))}
             {tight ? null : controls}
+            {isNew && !turns && rows + (about ? 2 : 1) <= e.props.maxRows ? <Text dimColor>{label.howTo}</Text> : null}
           </Box>
         )
       }
