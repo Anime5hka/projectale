@@ -191,6 +191,13 @@ def plan(profile: dict, here: list[str], others: list[str],
                 slot = (name, DIFFICULTIES[step])
                 enough = 1 if name in SUBJECTS or name in climbing else PER_LEVEL
                 wanted += [slot] * max(0, enough - ready.get(slot, 0))
+    # With one or two technologies there is room left: a request with fewer questions costs nearly
+    # as much, and the next one would come sooner.
+    for name in order:
+        slot = (name, profile["technologies"][name]["level"])
+        if name not in SUBJECTS:
+            have = ready.get(slot, 0) + wanted.count(slot)
+            wanted += [slot] * max(0, PER_LEVEL - have)
     first, rest = wanted[:room], wanted[room:]
     # Three libraries take every place, and system design would never come up.
     left_out = [slot for slot in rest if slot[0] in SUBJECTS]

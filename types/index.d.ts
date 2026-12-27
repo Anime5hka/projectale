@@ -1,5 +1,6 @@
 export type Question = {
   file: string
+  place?: string // the file to show with it; empty where the question is not about any file
   question: string
   options: string[]
   correct: number

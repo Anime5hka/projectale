@@ -718,7 +718,7 @@ export const register: Register = on => {
         )
         return (
           <Box flexDirection="column">
-            {question.technology && question.difficulty && rows + 1 <= e.props.maxRows ? <Text dimColor>{`${question.technology} · ${label.difficulty[question.difficulty]} · ${question.file}`}</Text> : null}
+            {question.technology && question.difficulty && rows + 1 <= e.props.maxRows ? <Text dimColor>{[question.technology, label.difficulty[question.difficulty], question.place ?? question.file].filter(Boolean).join(' · ')}</Text> : null}
             {tight ? controls : null}
             {onlyAnswers ? null : <Text bold>{asked}</Text>}
             {hinted && !onlyAnswers ? <Text color="warning">{label.hint}: {question.hint}</Text> : null}

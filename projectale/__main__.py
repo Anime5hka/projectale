@@ -144,9 +144,11 @@ def show_choice(name: str, card: dict, save, dispute) -> bool:
     whether the question comes back. The hint is there only before the answer, and an answer after
     it is not a sure one. dispute(picked) checks a question the person doubts: (is it wrong, why).
     Returns whether to go on."""
-    about = ([(f"{card['technology']} · {t('difficulty_' + card['difficulty'])}", ui.DIM)]
-             if card.get("technology") else [])
-    print("\n" + ui.box([*about, (card["question"], ui.BOLD)]) + "\n")
+    about = " · ".join(filter(None, [
+        card.get("technology"), card.get("difficulty") and t("difficulty_" + card["difficulty"]),
+        quiz.place(card)]))
+    print("\n" + ui.box([*([(about, ui.DIM)] if about else []), (card["question"], ui.BOLD)])
+          + "\n")
     for number, option in enumerate(card["options"], 1):
         # Wrap first, then color the number, so color codes do not count as width.
         line = ui.wrap(option, "     ", f"  {number}. ")
@@ -235,6 +237,12 @@ def wait(job: quiz.Background, text: str):
 NO_MATERIAL = 4
 
 
+def print_card(card: dict):
+    """One question for the mod. It sends "file" back with the answer and shows "place"."""
+    print(json.dumps({**card, "place": quiz.place(card), "read": sources.read(card)},
+                     ensure_ascii=False))
+
+
 def cmd_ask(args):
     """For the Claude Code mod: print one question as JSON. With --save store the answer from
     stdin, with --dispute check the question it was given to."""
@@ -258,7 +266,7 @@ def cmd_ask(args):
             return
         again = review.next_due(db, Path(args.project).resolve())
         if again:  # no model call needed
-            print(json.dumps({**again, "read": sources.read(again)}, ensure_ascii=False))
+            print_card(again)
             return
         # The mod runs this only in projects where the person typed /projectale on: that is consent.
         if consent.needed(db, args.project):
@@ -266,7 +274,7 @@ def cmd_ask(args):
         # NoMaterial is answered below
         material = quiz.prepare(read_sessions(args.project, enough=quiz.RECENT), args.project)
         card = quiz.make_choice(db, material, args.model)[1]()
-        print(json.dumps({**card, "read": sources.read(card)}, ensure_ascii=False))
+        print_card(card)
     except quiz.NoMaterial as error:
         # Exit code 4: nothing to ask about yet, and no
         # model was called; the plugin may try again soon.
@@ -307,8 +315,8 @@ def cmd_quiz(args):
             job = None
             if card is None:
                 job, ahead = ahead or start(), None
-            print(ui.bullet(t("question_of", number=number, count=args.count),
-                            t("asked_again", file=card["file"]) if card else job.name), flush=True)
+            note = t("asked_again") if card else job.name if args.open else ""
+            print(ui.bullet(t("question_of", number=number, count=args.count), note), flush=True)
             if job:
                 result = wait(job, t("making_question"))
                 if args.open:
@@ -318,6 +326,7 @@ def cmd_quiz(args):
                 else:
                     card, question = result, result["question"]
                 material.asked.append(question)
+                material.given.append(technology if args.open else card.get("technology", ""))
             # Make the next one now, unless it will be a
             # missed question asked again (no model needed).
             due = 0 if args.open else quiz.due_count(db, root)

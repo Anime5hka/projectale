@@ -8,7 +8,7 @@ from unittest.mock import patch
 from projectale import quiz, review
 from projectale.exercises import ask_choice
 from projectale.storage import Storage
-from projectale.technologies import difficulties, pick, used_in
+from projectale.technologies import difficulties, pick, rested, used_in
 
 REPLY = json.dumps({"question": "What is useState for?",
                     "options": ["state", "styles", "routes", "tests"],
@@ -136,6 +136,29 @@ class TechnologiesTest(unittest.TestCase):
         other = self.write("web/a.css", "a {}\n")
         self.assertEqual(used_in(other, self.root), ["Git", "CSS"])
         self.assertEqual(used_in(self.write("notes.txt", "x"), self.root), [])  # not code
+
+    def test_git_does_not_take_every_third_question(self):
+        names = ["Git", "CSS"]
+        self.assertEqual(rested(names, []), ["CSS"])  # the first one is about their own code
+        self.assertEqual(rested(names, ["CSS"]), names)
+        self.assertEqual(rested(names, ["Git", *["CSS"] * 5]), ["CSS"])
+        self.assertEqual(rested(names, ["Git", *["CSS"] * 6]), names)
+
+    def test_a_question_on_git_names_no_file(self):
+        card = {"file": "a.css", "technology": "CSS"}
+        self.assertEqual(quiz.place(card), "a.css")
+        self.assertEqual(quiz.place({**card, "technology": "Git"}), "")
+        self.assertEqual(quiz.place({"file": "a.css", "technology": ""}), "a.css")
+
+    def test_the_question_on_the_screen_counts_as_asked(self):
+        (self.root / ".git").mkdir()
+        app = self.write("a.css", "a { color: red }\n" * 20)
+        with Storage(self.root / "db" / "p.db") as db, \
+                patch("projectale.technologies.pick", lambda names: names[0]):
+            material = quiz.Material(self.root, [app], {}, "hi", given=["CSS"])
+            self.assertEqual(quiz.next_material(db, material)[2]["technology"], "Git")
+            material.given.append("Git")
+            self.assertEqual(quiz.next_material(db, material)[2]["technology"], "CSS")
 
     def test_pick(self):
         self.assertEqual(pick([]), "")

@@ -29,6 +29,7 @@ class Material:
     samples: str  # a few of the person's own messages, so the question comes in their language
     used: list = field(default_factory=list)   # files asked about in this run
     asked: list = field(default_factory=list)  # questions of this run, which may not be saved yet
+    given: list = field(default_factory=list)  # their technologies
 
 
 def prepare(sessions: list[Session], project: str) -> Material:
@@ -40,6 +41,16 @@ def prepare(sessions: list[Session], project: str) -> Material:
                          if m.role == "user" and m.kind == "text"
                          and not m.text.startswith(("/", "<"))][-4:])
     return Material(Path(project).resolve(), files, exercises.find_links(files), samples)
+
+
+def place(card: dict) -> str:
+    """The file shown next to a question: none where no line of it is about the question."""
+    return "" if card.get("technology") in technologies.SUBJECTS else card["file"]
+
+
+def _last(db: Storage, material: Material) -> list[str]:
+    """Technologies of the questions so far, oldest first. The one on the screen counts too."""
+    return [name for name, _ in db.technology_answers()] + material.given
 
 
 def next_material(db: Storage, material: Material):
@@ -62,7 +73,8 @@ def next_material(db: Storage, material: Material):
     material.used.append(name)
     earlier = list(dict.fromkeys([*reversed(material.asked), *db.rejected_questions(str(root)),
                                   *(e.question for e in done)]))
-    technology = technologies.pick(technologies.used_in(path, root))
+    used = technologies.used_in(path, root)
+    technology = technologies.pick(technologies.rested(used, _last(db, material)) or used)
     mine = profile.load(db.path.parent)
     difficulty = (mine["technologies"].get(technology, {}).get("level", "easy") if mine else
                   technologies.difficulties(db.technology_answers()).get(technology, "easy"))
@@ -106,8 +118,12 @@ def _profile(db: Storage, names: list[str]) -> dict:
     return profile.update(db.path.parent, names, db.technology_answers(), db.technology_concepts())
 
 
-def _ready(db: Storage, mine: dict, names: list[str], russian: bool) -> dict | None:
-    """A waiting question on one of these technologies, on the person's level in it."""
+def _ready(db: Storage, mine: dict, names: list[str], russian: bool,
+           last: list[str] | None = None) -> dict | None:
+    """A waiting question on one of these technologies, on the person's level in it. With last,
+    not on a subject that came up lately."""
+    if last is not None:
+        names = technologies.rested(names, last)
     waiting = db.count_ready(russian)
     levels = {name: mine["technologies"][name]["level"] for name in names
               if name in mine["technologies"]}
@@ -131,9 +147,9 @@ def make_choice(db: Storage, material: Material, model: str, ask=ask_claude):
             for f in files}
     here = used[name]
     names = list(dict.fromkeys(tech for found in used.values() for tech in found))
-    mine = _profile(db, names)
+    mine, last = _profile(db, names), _last(db, material)
     for file, found in used.items():
-        card = _ready(db, mine, found, russian)
+        card = _ready(db, mine, found, russian, last)
         if card:
             return file, lambda: {**card, "file": file}
 
@@ -161,7 +177,9 @@ def make_choice(db: Storage, material: Material, model: str, ask=ask_claude):
                 elif choice.question not in asked:
                     own.add_ready(vars(choice), russian)
             # The one for this file may be the one the model got wrong.
-            card = _ready(own, person, here, russian) or _ready(own, person, names, russian)
+            card = (_ready(own, person, here, russian, last)
+                    or _ready(own, person, names, russian, last)
+                    or _ready(own, person, names, russian))
         if card is None:
             raise LLMError("The model did not return a question on the level asked for.")
         # One made for another file is shown with that file
@@ -194,7 +212,8 @@ class BrowserQuiz:
     def _hand_out(self, root: Path, card: dict) -> dict:
         card_id = secrets.token_urlsafe(12)
         self.cards[card_id] = (root, card)
-        return {"status": "done", "id": card_id, "card": {k: card.get(k) for k in PUBLIC}}
+        return {"status": "done", "id": card_id, "card": {
+            **{k: card.get(k) for k in PUBLIC}, "file": place(card)}}
 
     def _prefetch(self, db: Storage, project: str, left: int, reviewing: bool):
         """Make the next question now, unless none is wanted or it will be a missed one asked
@@ -245,6 +264,7 @@ class BrowserQuiz:
                 return {"status": "error", "message": explain(job.error)}
             material = self.materials[project][1]
             material.asked.append(job.result["question"])
+            material.given.append(job.result.get("technology", ""))
             with Storage(self.db_path) as db:
                 reply = self._hand_out(material.root, job.result)
                 self._prefetch(db, project, left, reviewing=False)

@@ -987,7 +987,7 @@ class OpenQuizTest(unittest.TestCase):
 
 
 class TerminalQuestionTest(unittest.TestCase):
-    CARD = {"question": "Where is data saved?",
+    CARD = {"file": "app.py", "question": "Where is data saved?",
             "options": ["In a file", "In memory", "Nowhere", "In a cache"],
             "correct": 0, "explanation": "It writes a file.", "quote": ""}
 
@@ -1306,11 +1306,11 @@ class PluginAskTest(unittest.TestCase):
 
     def test_a_due_question_comes_back_without_calling_the_model(self):
         from projectale import __main__ as cli
-        due = {"question": "Again?", "options": ["a", "b", "c"], "correct": 0}
+        due = {"file": "a.py", "question": "Again?", "options": ["a", "b", "c"], "correct": 0}
         with tempfile.TemporaryDirectory() as folder, \
                 mock.patch.object(cli.review, "next_due", return_value=due), \
                 mock.patch.object(cli.exercises, "ask_choice") as model:
-            self.assertEqual(self.ask(folder), {**due, "read": {}})
+            self.assertEqual(self.ask(folder), {**due, "place": "a.py", "read": {}})
         model.assert_not_called()
 
     def test_a_failure_the_person_must_fix_exits_3_others_1(self):

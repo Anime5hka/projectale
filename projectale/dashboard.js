@@ -375,7 +375,7 @@ if (area && token) {
   // What the question is about, under its words.
   function about(card) {
     const line = element("p", "about", null);
-    line.append(element("span", "file", card.file));
+    if (card.file) line.append(element("span", "file", card.file));
     const more = card.technology ? [card.technology, text.difficulty[card.difficulty]] : [];
     if (card.review) more.push(text.again);
     if (more.length) line.append(element("span", "", more.join(", ")));

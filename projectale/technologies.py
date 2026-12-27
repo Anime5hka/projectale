@@ -203,6 +203,14 @@ def used_in(path: Path, root: Path) -> list[str]:
 # No line of the file shows them: sources.json adds the first two, _around the others.
 SUBJECTS = ("System design", "Web security", "Git", "Docker")
 BROAD = {*LANGUAGES.values(), *SUBJECTS}  # comes up less often than a library
+SUBJECT_GAP = 6  # questions after one on a subject before the next on the same
+
+
+def rested(names: list[str], last: list[str]) -> list[str]:
+    """Without the subjects asked about lately. In a project with one or two technologies they
+    would take every third question. The very first one is about the person's own code too.
+    last: technologies of the questions so far, oldest first."""
+    return [n for n in names if n not in SUBJECTS or last and n not in last[-SUBJECT_GAP:]]
 
 
 def pick(names: list[str]) -> str:

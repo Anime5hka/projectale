@@ -98,13 +98,22 @@ class ProfileTest(unittest.TestCase):
 
     def test_one_request_for_several_questions_and_none_for_the_profile(self):
         model, material = Model(), self.material()
-        cards = [quiz.make_choice(self.db, material, "m", model)[1]() for _ in range(3)]
+        cards = []
+        for _ in range(3):
+            cards.append(quiz.make_choice(self.db, material, "m", model)[1]())
+            material.given.append(cards[-1]["technology"])
         self.assertEqual(len(model.prompts), 1)
         self.assertEqual(len({card["question"] for card in cards}), 3)
         self.assertEqual({card["file"] for card in cards}, {"App.tsx"})
         self.assertNotIn("SECRET_CODE", "".join(model.prompts))  # no code is sent
         self.assertEqual(self.levels(), {"React": "easy", "Web security": "easy",
                                          "TypeScript": "easy"})
+
+    def test_a_request_for_one_technology_has_no_empty_places(self):
+        person = {"technologies": {"CSS": {"level": "easy"}, "Git": {"level": "easy"}}}
+        wanted = profile.plan(person, ["Git", "CSS"], ["Git", "CSS"], {}, {"CSS", "Git"})
+        self.assertEqual(sorted(wanted), [("CSS", "easy")] * 2 + [("CSS", "medium"),
+                                          ("Git", "easy"), ("Git", "medium")])
 
     def test_a_question_is_shown_with_a_file_that_uses_its_technology(self):
         class OnlyReact(Model):
@@ -131,8 +140,9 @@ class ProfileTest(unittest.TestCase):
             review.record(self.db, self.root, made, made["correct"], sure=True)
         self.assertEqual(self.levels()["D3"], "hard")
         self.assertEqual(len(model.prompts), 1)  # the medium one was made ahead
-        # Two of a level only once something went wrong: one is enough to go up until then.
-        self.assertEqual(len(re.findall(r"^\d\. D3, easy", model.prompts[0], re.M)), 1)
+        # Two of a level only once something went wrong, or where the request has room left: one is
+        # enough to go up until then.
+        self.assertEqual(re.findall(r"^(\d)\. D3, easy", model.prompts[0], re.M)[1:], ["5"])
 
     def test_a_missed_question_comes_back_in_other_words(self):
         model, material, missed = Model(), self.material(), card()
