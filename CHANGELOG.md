@@ -19,7 +19,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 - In a low window the answers now stand under the last sentence of the question, so you see what is asked.
 - In Russian, "System design" and "Web security" above a question and on the Knowledge page are now in Russian too.
 - `5` now also hides the hint. A second press used to put a 5 into the prompt line, and the answer keys stopped working.
-- If a digit gets into the prompt line, the keys of a question stop working. The question now says so and tells you to clear the line.
+- If a digit gets into the prompt line, the keys of a question stop working. The question now says so and how to get out of it.
 - A review with no findings now says what it looked at: how you set tasks and checked results.
 - A question you closed without an answer comes back once, as before, and the line above it now says so.
 - Until your first answer, the question says how to answer: press the digit, without Enter.

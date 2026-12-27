@@ -1180,7 +1180,7 @@ test('digits left in the prompt line stop the keys, and the question says so', a
     line = text
     await $.prompt.edit({ text: '', cursor: 0, start: 0, end: 0, inputText: text, origin: { kind: 'composer' } } as never)
   }
-  const note = () => ui.find({ type: 'Text', text: /^Clear the prompt line/ })
+  const note = () => ui.find({ type: 'Text', text: /^Delete the digit below/ })
   // Claude Code puts the digit into the line and a moment later gives it to the button, which has
   // to be there: nothing changes in between.
   await type('5')
