@@ -444,7 +444,7 @@ test('the answer sends the whole card back, concept and area included', async ($
   expect(await ui.find({ type: 'Text', text: /^FastAPI · medium · not known last time$/ })).toBeDefined()
   await ui.press({ key: 'option1' })
   expect(JSON.parse(saved[0] ?? '{}')).toEqual({ ...card, picked: 1, sure: true })
-  expect(await ui.find({ type: 'Text', text: /^Right\. New level in FastAPI: hard\.$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^Right\. New level: FastAPI, hard\.$/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /^Claude has changed this code since/ })).toBeDefined()
   await ui.unmount()
 })

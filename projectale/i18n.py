@@ -106,7 +106,7 @@ STRINGS = {
     "not_quite": ("Not quite, and that is fine. It is {number}.",
                   "Не совсем, и это нормально. Правильно: {number}."),
     "from_file": ("From {file}", "Из {file}"),
-    "new_level": ("New level in {technology}: {level}.", "Новый уровень в {technology}: {level}."),
+    "new_level": ("New level: {technology}, {level}.", "Новый уровень: {technology}, {level}."),
     "see_again": ("You will see this one again soon.", "Этот вопрос скоро вернётся."),
     "your_answer": ("Your answer (empty to stop)", "Твой ответ (пусто — закончить)"),
     "checking": ("Checking", "Проверяю"),
