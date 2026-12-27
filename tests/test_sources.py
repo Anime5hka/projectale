@@ -36,6 +36,18 @@ class ListTest(unittest.TestCase):
         self.assertEqual({name for name, entry in data["subjects"].items() if "with" in entry}
                          | {"Git", "Docker"}, {*technologies.SUBJECTS})
 
+    def test_topics_that_meet_are_of_two_areas_and_do_not_change_what_is_asked(self):
+        pairs = json.loads(Path(sources.__file__).with_name("sources.json")
+                           .read_text("utf-8"))["near"]
+        self.assertEqual(len({frozenset(pair) for pair in pairs}), len(pairs))
+        for a, b in pairs:
+            with self.subTest(f"{a}, {b}"):
+                one, other = sources.topics()[a], sources.topics()[b]
+                self.assertNotEqual(one.area, other.area)
+                self.assertFalse({a, b} & {*one.after, *other.after})
+        with patch.object(sources, "near", side_effect=AssertionError):
+            self.assertTrue(sources.next_topics("React", "medium", set(), 30))
+
     def test_no_topic_builds_on_itself_through_others(self):
         def below(name, way=()):
             self.assertNotIn(name, way)
@@ -130,6 +142,9 @@ class PageTest(unittest.TestCase):
         self.assertNotIn("Primary key", names)  # no database in this profile
         # The answered topic is tied to what it builds on, though nobody asked about that yet.
         self.assertRegex(page, f"id='concept-1'[^>]* data-after='{names['Props']}'")
+        # All it builds on, not only the first one.
+        self.assertRegex(page, f"id='{names['Controlled inputs']}'[^>]*"
+                               f" data-after='concept-1 {names['Event handlers']}'")
         self.assertIn(f"<b>{len(names)}</b>", page)
         with patch.object(i18n, "LANG", "ru"):
             russian = knowledge_page(self.db)

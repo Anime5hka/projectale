@@ -92,7 +92,7 @@ The table of your technologies shows how far you are in each one. "7 of 26, 3 kn
 
 Wrong answers given without opening the hint are listed on the Knowledge page as **Wrong without a hint**. Start with these gaps: often the answer seemed clear.
 
-The map on this page shows every concept as a point. What you know well lights up the space around it, and a gap is an empty ring. Small dim dots are topics nobody asked you about yet, up to one level above yours. A line connects a topic to what it builds on. If a concept is not in the list of topics, the line only leads to one you were asked about earlier in the same area. Click a point to see your answers, what it is connected to and where to read about it.
+The map on this page shows every concept as a point. What you know well lights up the space around it, and a gap is an empty ring. Small dim dots are topics nobody asked you about yet, up to one level above yours. A line connects a topic to what it builds on. A concept that is not in the list of topics has no lines. Areas that are often used together lie side by side: the frontend next to JavaScript, the web between JavaScript, Python and databases. Click a point to see your answers, where to read about it and what it is connected to, including topics of other technologies: closures in JavaScript lead to state in React.
 
 ![The Knowledge page with sample data](assets/knowledge.png)
 

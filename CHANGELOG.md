@@ -9,6 +9,14 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 ### Changed
 
 - Related areas lie side by side on the knowledge map: the frontend next to JavaScript, the web between JavaScript, Python and databases. Their places went by size alone before.
+- A concept on the map also shows the topics of other technologies it meets in practice, such as closures in JavaScript for state in React. This changes only the map, not what you are asked.
+- pandas and machine learning are in the area **Data & ML** instead of **Machine learning**.
+
+### Fixed
+
+- Lines on the map that meant nothing: a concept outside the list of topics was tied to the one asked before it, and **Connected** listed neighbours by alphabet from the same file.
+- A topic that builds on two others had a line to only one of them.
+- An area whose name found no room on the map was left without one, most often on a phone.
 
 ## [0.14.1] - 2026-12-27
 

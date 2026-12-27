@@ -54,25 +54,6 @@ class MasteryTest(unittest.TestCase):
         self.assertEqual(list(items[2].files), [("/a", "s.js"), ("/b", "t.js")])
         self.assertEqual(items[2].last, "2026-12-05")
 
-    def test_every_concept_follows_an_earlier_one_of_its_area(self):
-        rows = [("headers", "Web", "/p", "server.py", "2026-12-01", 1.0),
-                ("SQL", "DB", "/p", "db.py", "2026-12-02", 1.0),
-                ("REST", "Web", "/p", "api.py", "2026-12-03", 1.0),
-                ("caching rules", "Web", "/p", "server.py", "2026-12-04", 1.0),
-                ("signed links", "Web", "/p", "auth.py", "2026-12-05", 1.0)]
-        items = knowledge.concepts(rows)
-        names = {items[b].name: items[a].name for b, a in knowledge.path(items).items()}
-        # caching rules go to headers, from the same file; the others to the one asked about just
-        # before
-        self.assertEqual(names, {"REST": "headers", "caching rules": "headers",
-                                 "signed links": "caching rules"})
-
-    def test_many_concepts_of_one_file_are_linked_in_a_chain(self):
-        # every pair linked made 190 lines for 20 concepts: a gray disc
-        rows = [(f"concept {n:02d}", "Python", "/p", "big.py", "2026-12-01", 1.0)
-                for n in range(20)]
-        self.assertEqual(len(knowledge.links(knowledge.concepts(rows))), 19)
-
 
 class KnowledgePageTest(unittest.TestCase):
     def setUp(self):
@@ -124,11 +105,12 @@ class KnowledgePageTest(unittest.TestCase):
         self.assertIn("<script src='/graph.js' type='module'></script>", page)
         # graph.js takes everything it draws from the rows of the table
         drawn = re.findall(r"data-level='(\w+)' data-area='(\w+)' data-area-name='\w+'"
-                           r" data-first='([\d-]+)\S*' data-after='([^']*)' data-answers='(\d)'"
-                           r" data-links='([^']*)'", page)
-        self.assertEqual(drawn, [("weak", "Python", "2026-12-01", "", "2", "concept-2"),
-                                 ("learning", "Python", "2026-12-02", "concept-1", "1", ""),
-                                 ("strong", "Web", "2026-12-04", "", "2", "")])
+                           r" data-first='([\d-]+)\S*' data-answers='(\d)'"
+                           r" data-after='([^']*)' data-near='([^']*)'", page)
+        # One was asked after the other in one file: that ties nothing, there is no line.
+        self.assertEqual(drawn, [("weak", "Python", "2026-12-01", "2", "", ""),
+                                 ("learning", "Python", "2026-12-02", "1", "", ""),
+                                 ("strong", "Web", "2026-12-04", "2", "", "")])
         for level in knowledge.LEVELS:
             self.assertRegex(page, f"data-only='{level}'.*?<b>1</b>")
         rows = re.findall(r"<tr id='(concept-\d)'[^>]*><td dir='auto'>([^<]+)</td>"
@@ -153,7 +135,7 @@ class KnowledgePageTest(unittest.TestCase):
 const canvas0 = { getContext: () => ({}), clientWidth: 1000, clientHeight: 600 };
 const map0 = { querySelector: () => canvas0 };
 const rows = Array.from({ length: 60 }, (_, i) => ({ id: `c${i}`, cells: [{ textContent: `c${i}` }],
-  dataset: { level: "weak", area: "Web", areaName: "Web", answers: "1", links: "",
+  dataset: { level: "weak", area: "Web", areaName: "Web", answers: "1", near: "",
     first: String(100 + i), after: i ? "c0" : "" } }));
 globalThis.document = { querySelector: () => map0, querySelectorAll: () => rows };
 globalThis.matchMedia = () => ({ matches: true });
@@ -172,7 +154,7 @@ console.log(JSON.stringify([Math.min(...far), Math.max(...far)]));
 
     @unittest.skipUnless(shutil.which("node"), "needs Node.js")
     def test_related_areas_lie_side_by_side_on_the_map(self):
-        # The places went by the size of an area alone, and the web lay across the map from databases.
+        # Their places went by size alone: the web lay across the map from databases.
         script = Path(dashboard.__file__).with_name("graph.js").read_text(encoding="utf-8")
         listed = script[script.index("const NEIGHBOURS"):script.index("const nodes")]
         named = {name for pair in re.findall(r'\["([^"]+)", "([^"]+)"', listed) for name in pair}
@@ -182,11 +164,14 @@ console.log(JSON.stringify([Math.min(...far), Math.max(...far)]));
                  "System design": 28, "Web & HTTP": 12, "Testing": 3, "Git": 2}
         page = """
 const sizes = %s, wide = %d;
+const key = (area, i) => area.replace(/\\W/g, "") + i;
 const canvas0 = { getContext: () => ({}), clientWidth: wide, clientHeight: 600 };
 const map0 = { querySelector: () => canvas0 };
-const rows = Object.entries(sizes).flatMap(([area, count]) => Array.from({ length: count }, (_, i) => ({
-  id: area + i, cells: [{ textContent: area + i }], dataset: { level: "new", area, areaName: area,
-    answers: "0", links: "", first: "~", after: i ? area + Math.floor((i - 1) / 3) : "" } })));
+const rows = Object.entries(sizes).flatMap(([area, count]) =>
+  Array.from({ length: count }, (_, i) => ({
+  id: key(area, i), cells: [{ textContent: area + i }],
+  dataset: { level: "new", area, areaName: area,
+    answers: "0", near: "", first: "~", after: i ? key(area, Math.floor((i - 1) / 3)) : "" } })));
 globalThis.document = { querySelector: () => map0, querySelectorAll: () => rows };
 globalThis.matchMedia = () => ({ matches: true });
 """

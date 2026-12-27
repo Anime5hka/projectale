@@ -418,7 +418,7 @@ def writes_russian(samples: str) -> bool:
 AREAS_RU = {"Databases": "Базы данных", "Web & HTTP": "Веб и HTTP", "Security": "Безопасность",
             "Testing": "Тестирование", "Frontend": "Фронтенд", "Software design": "Проектирование",
             "Tools": "Инструменты", "Architecture": "Архитектура",
-            "System design": "Системный дизайн", "Machine learning": "Машинное обучение"}
+            "System design": "Системный дизайн", "Data & ML": "Данные и ML"}
 
 
 # The one concept Projectale names itself (exercises.ARCHITECTURE); the others are the model's.

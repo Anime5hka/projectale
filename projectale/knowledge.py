@@ -1,4 +1,4 @@
-"""What the person knows: mastery per concept from their answers, and what belongs together."""
+"""What the person knows: mastery per concept from their answers."""
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
@@ -72,30 +72,3 @@ def progress(items: list[Concept], technology: str) -> tuple[int, int, int] | No
     levels = {c.name: c.level for c in items if sources.find(c.name, c.area)}
     asked = [levels[name] for name in names if name in levels]
     return (asked.count("strong"), len(asked), len(names)) if names else None
-
-
-def links(items: list[Concept]) -> list[tuple[int, int]]:
-    """Pairs of positions in items: concepts asked about in the same file, one after another with
-    those of one area side by side. Every pair would make a gray disc of a big file."""
-    by_file: dict = {}
-    for number in sorted(range(len(items)), key=lambda n: (items[n].area.casefold(),
-                                                           items[n].name.casefold())):
-        for place in items[number].files:
-            by_file.setdefault(place, []).append(number)
-    return sorted({tuple(sorted(pair)) for together in by_file.values()
-                   for pair in zip(together, together[1:])})
-
-
-def path(items: list[Concept]) -> dict[int, int]:
-    """Position -> position of the concept of the same area it follows on the map: the first one
-    asked about in the same file, else the one asked about just before it. For concepts that are no
-    topic of sources.json: a topic follows what it builds on."""
-    result = {}
-    met: dict[str, list[int]] = {}
-    for number in sorted(range(len(items)), key=lambda n: (items[n].times[0], n)):
-        earlier = met.setdefault(items[number].area.casefold(), [])
-        if earlier:
-            result[number] = next((n for n in earlier if items[n].files.keys()
-                                   & items[number].files.keys()), earlier[-1])
-        earlier.append(number)
-    return result

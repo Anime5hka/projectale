@@ -468,9 +468,13 @@ def knowledge_map(items: list, ahead: list) -> str:
             "<aside class='map-card' aria-live='polite' hidden></aside></div></figure>")
 
 
-def built_on(topic, ids: dict[str, str]) -> list[str]:
-    """Anchors of the topics this one builds on, of those that stand on the map."""
-    return [ids[name] for name in topic.after if name in ids] if topic else []
+def ties(topic, ids: dict[str, str]) -> str:
+    """What the map ties a topic to, of what stands on it: the topics it builds on, and those of
+    other technologies it meets in practice. A concept of the model's own has no ties: which ones
+    it was asked next to says nothing about its meaning."""
+    after, near = (topic.after, sources.near().get(topic.name, ())) if topic else ((), ())
+    return "".join(f" data-{key}='{' '.join(ids[name] for name in names if name in ids)}'"
+                   for key, names in (("after", after), ("near", near)))
 
 
 def read_link(topic) -> str:
@@ -485,17 +489,8 @@ def topic_ids(items: list, ahead: list) -> dict[str, str]:
 
 def concept_table(items: list, ids: dict[str, str]) -> str:
     rows = []
-    linked = {n: [] for n in range(len(items))}
-    for a, b in knowledge.links(items):
-        linked[a].append(concept_id(b))
-    after = {n: concept_id(earlier) for n, earlier in knowledge.path(items).items()}
     for number, c in enumerate(items):
         topic = sources.find(c.name, c.area)
-        if topic:
-            on = built_on(topic, ids)
-            after[number] = next(iter(on), "")
-            linked[number] += [other for other in on if other not in linked[number]]
-    for number, c in enumerate(items):
         places = list(reversed(c.files))  # latest first
         names = [file for _, file in places]
         # The same file name in two projects is told apart by the project's folder.
@@ -508,9 +503,8 @@ def concept_table(items: list, ids: dict[str, str]) -> str:
         rows.append(
             f"<tr id='{concept_id(number)}' data-level='{c.level}' data-area='{escape(c.area)}'"
             f" data-area-name='{area_name(c.area)}'"
-            f" data-first='{escape(c.times[0])}'"
-            f" data-after='{after.get(number, '')}'"
-            f" data-answers='{len(c.scores)}' data-links='{' '.join(linked[number])}'>"
+            f" data-first='{escape(c.times[0])}' data-answers='{len(c.scores)}'"
+            f"{ties(topic, ids)}>"
             f"<td dir='auto'>{escape(sources.title(c.name, c.area))}</td>"
             f"<td class='level'>{level_key(c.level)}{t('level_' + c.level)}</td>"
             f"<td class='number'>{len(c.scores)}</td>"
@@ -518,7 +512,7 @@ def concept_table(items: list, ids: dict[str, str]) -> str:
             f"<td><time>{escape(local_day(c.last))}</time></td>"
             f"<td dir='auto'>{area_name(c.area)}</td>"
             f"<td class='files'>{files}</td>"
-            f"<td>{read_link(sources.find(c.name, c.area))}</td></tr>")
+            f"<td>{read_link(topic)}</td></tr>")
     head = "".join(f"<th scope='col' class='number'>{t(key)}</th>"
                    if key in ("col_answers", "col_recent")
                    else f"<th scope='col'>{t(key)}</th>"
@@ -536,8 +530,7 @@ def ahead_table(ahead: list, ids: dict[str, str]) -> str:
     rows = "".join(
         f"<tr id='{ids[x.name]}' data-level='new' data-area='{escape(x.area)}'"
         f" data-area-name='{area_name(x.area)}' data-first='~' data-answers='0'"
-        f" data-after='{next(iter(built_on(x, ids)), '')}'"
-        f" data-links='{' '.join(built_on(x, ids))}'>"
+        f"{ties(x, ids)}>"
         f"<td>{escape(sources.title(x.name, x.area))}</td><td>{t('difficulty_' + x.level)}</td>"
         f"<td>{area_name(x.area)}</td>"
         f"<td>{escape(', '.join(sources.title(name) for name in x.after))}</td>"

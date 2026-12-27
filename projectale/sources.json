@@ -346,7 +346,7 @@
    {"name": "Mutation testing", "ru": "Мутационное тестирование", "level": "hard", "source": "jstest", "at": "#-️-43-measure-logical-coverage-using-mutation-testing", "after": ["Test coverage"]},
    {"name": "Contract tests", "ru": "Контрактные тесты", "level": "hard", "source": "jstest", "at": "#-️23-ensure-new-releases-dont-break-the-api-using-contract-tests", "after": ["Unit and integration tests"], "also": ["contract testing"]}
   ]},
-  "Machine learning": {"area": "Machine learning", "for": ["scikit-learn", "PyTorch", "TensorFlow", "Transformers"], "topics": [
+  "Machine learning": {"area": "Data & ML", "for": ["scikit-learn", "PyTorch", "TensorFlow", "Transformers"], "topics": [
    {"name": "Training and test data", "ru": "Обучающие и проверочные данные", "level": "easy", "source": "ml", "at": "1-Introduction/4-techniques-of-ML", "also": ["train/test split", "train-test split"]},
    {"name": "Linear regression", "ru": "Линейная регрессия", "level": "easy", "source": "ml", "at": "2-Regression/3-Linear", "after": ["Training and test data"]},
    {"name": "Data cleaning", "ru": "Очистка данных", "level": "easy", "source": "ml", "at": "2-Regression/2-Data", "also": ["missing data", "missing values"]},
@@ -417,7 +417,7 @@
    {"name": "MongoDB transactions", "ru": "Транзакции MongoDB", "level": "hard", "source": "mongo", "at": "core/transactions/", "after": ["Atomicity of one document"]},
    {"name": "Write concern", "ru": "Подтверждение записи", "level": "hard", "source": "mongo", "at": "reference/write-concern/", "after": ["MongoDB updates"]}
   ]},
-  "pandas": {"area": "Machine learning", "for": ["pandas", "NumPy"], "topics": [
+  "pandas": {"area": "Data & ML", "for": ["pandas", "NumPy"], "topics": [
    {"name": "DataFrame and Series", "ru": "DataFrame и Series", "level": "easy", "source": "pandas", "at": "dsintro.html", "also": ["dataframe", "series"]},
    {"name": "Selecting rows and columns", "ru": "Выбор строк и столбцов", "level": "easy", "source": "pandas", "at": "indexing.html", "after": ["DataFrame and Series"], "also": ["loc and iloc", "loc vs iloc", "boolean indexing"]},
    {"name": "Reading CSV files", "ru": "Чтение CSV", "level": "easy", "source": "pandas", "at": "io.html#csv-text-files", "after": ["DataFrame and Series"], "also": ["read_csv"]},
@@ -525,5 +525,55 @@
    {"name": "Smart pointers", "ru": "Умные указатели", "level": "hard", "source": "cpp", "at": "stdunique_ptr", "after": ["Stack and heap"], "also": ["unique_ptr", "shared_ptr"]},
    {"name": "Function templates", "ru": "Шаблоны функций", "level": "hard", "source": "cpp", "at": "function-templates", "also": ["C++ templates"]}
   ]}
- }
+ },
+ "near": [
+  ["Closures", "State as a snapshot"],
+  ["Object references", "Immutable state updates"],
+  ["Array methods", "List keys"],
+  ["Event bubbling", "Event handlers"],
+  ["Code splitting", "Suspense"],
+  ["Interfaces and type aliases", "Props"],
+  ["Event loop", "Blocking the event loop"],
+  ["Handling promise errors", "Centralized error handling"],
+  ["Runtime validation", "Input validation"],
+  ["Array methods", "Lists and keys in Vue"],
+  ["Object references", "How Vue tracks changes"],
+  ["Browser form validation", "Input validation"],
+  ["Browser storage", "Session cookies"],
+  ["Coroutines", "async def and def routes"],
+  ["Type hints", "Request body models"],
+  ["Exceptions", "Status codes and errors"],
+  ["Context managers", "Dependencies with yield"],
+  ["Decorators", "Flask routes"],
+  ["Class and instance attributes", "Models"],
+  ["Input validation", "Request body models"],
+  ["Cross-site scripting", "Jinja templates and escaping"],
+  ["Session cookies", "Flask sessions"],
+  ["File upload security", "File uploads in Flask"],
+  ["Error messages and leaks", "Debug mode in production"],
+  ["Secrets management", "Environment configuration"],
+  ["Secrets management", "Settings from the environment"],
+  ["Secrets management", "Bot token"],
+  ["Secrets management", "Removing a secret from history"],
+  ["Secrets management", "Build secrets"],
+  ["Broken access control", "Row-level security"],
+  ["Rate limiting", "Telegram sending limits"],
+  ["Transactions", "Atomic blocks"],
+  ["N+1 queries", "select_related and prefetch_related"],
+  ["Schema migrations", "Django migrations"],
+  ["Cache-aside", "Key expiration"],
+  ["Message queues", "Redis lists as queues"],
+  ["Message queues", "Background tasks and queues"],
+  ["Sharding", "Table partitioning"],
+  ["Database replication", "Write concern"],
+  ["Denormalization", "Embedding vs referencing"],
+  ["Horizontal vs vertical scaling", "Using all CPU cores"],
+  ["Stateless servers", "JWT"],
+  ["Service discovery", "Networking between containers"],
+  ["Dependency lock files", "Image layers and the build cache"],
+  ["Mocks, stubs and spies", "Dependency injection"],
+  ["Mocks, stubs and spies", "Dependency injection in Go"],
+  ["Copying objects", "Views and copies of arrays"],
+  ["Generators in Python", "Large tables and memory"]
+ ]
 }

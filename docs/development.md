@@ -60,7 +60,7 @@ projectale/
   fonts/           — Geologica and JetBrains Mono (OFL), for the local website
   browser_analysis.py — reviews sessions from the dashboard in the background
   i18n.py          — English and Russian texts
-  knowledge.py     — mastery per concept and which concepts are connected on the map
+  knowledge.py     — mastery per concept, from the answers
   __main__.py      — commands
 .claude-plugin/    — the plugin manifest and the marketplace that lists it
 hooks/             — the plugin's hooks: questions above the prompt, /projectale commands, plan mode

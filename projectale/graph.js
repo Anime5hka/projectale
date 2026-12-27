@@ -1,7 +1,7 @@
 // The map on /knowledge. It reads the concepts from the table under it, which stays its text version.
 // Every concept is a point of light: what is known well lights up the ground around it, a gap stays
-// dark. A topic nobody asked about yet is a small dim dot. A line leads to what a topic builds on, or
-// to the concept of the same area that was asked about earlier.
+// dark. A topic nobody asked about yet is a small dim dot. A line leads to what a topic builds on.
+// Topics of two technologies that meet in practice are joined while one of them is looked at.
 
 const map = document.querySelector(".map");
 const canvas = map.querySelector("canvas");
@@ -22,13 +22,13 @@ const SLOP = 4; // px the pointer may move and still click
 // most often tagged together in the questions of Stack Overflow (December 2026). Where those are few
 // (Rust, Git, Security, System design), the pair is chosen by meaning.
 const NEIGHBOURS = [
-  ["Frontend", "JavaScript", 1], ["Web & HTTP", "Python", 0.7], ["Machine learning", "Python", 0.7],
+  ["Frontend", "JavaScript", 1], ["Web & HTTP", "Python", 0.7], ["Data & ML", "Python", 0.7],
   ["Web & HTTP", "Databases", 0.7], ["Web & HTTP", "JavaScript", 0.7], ["Web & HTTP", "Tools", 0.4],
   ["Databases", "Java", 0.4], ["Databases", "C#", 0.4], ["Databases", "Go", 0.3],
   ["Testing", "JavaScript", 0.3], ["Testing", "C#", 0.3], ["Testing", "Java", 0.3],
   ["Go", "Tools", 0.3], ["Git", "Tools", 0.3], ["Rust", "C++", 0.3], ["C++", "C#", 0.3],
   ["Security", "Web & HTTP", 0.3], ["System design", "Databases", 0.3], ["System design", "Tools", 0.3],
-  ["System design", "Architecture", 0.3],
+  ["System design", "Architecture", 0.3], ["Software design", "Architecture", 0.3],
 ];
 
 const nodes = [...document.querySelectorAll("tr[data-level]")].map((row) => ({
@@ -47,15 +47,17 @@ const nodes = [...document.querySelectorAll("tr[data-level]")].map((row) => ({
   first: row.dataset.first,
 }));
 const byId = new Map(nodes.map((n) => [n.id, n]));
-const links = []; // from the earlier concept to the later one
+const links = []; // from what a topic builds on to the topic
+const bridges = []; // between two technologies
+const named = (ids) => ids.split(" ").filter(Boolean).map((id) => byId.get(id));
 for (const b of nodes) {
-  const a = byId.get(b.row.dataset.after);
-  if (a) { links.push([a, b]); a.ties += 1; b.ties += 1; }
-  for (const id of b.row.dataset.links.split(" ").filter(Boolean)) {
-    b.near.add(byId.get(id));
-    byId.get(id).near.add(b);
+  for (const a of named(b.row.dataset.after)) { links.push([a, b]); a.ties += 1; b.ties += 1; }
+  for (const a of named(b.row.dataset.near)) if (!b.near.has(a)) {
+    bridges.push([a, b]);
+    a.near.add(b); b.near.add(a);
   }
 }
+for (const [a, b] of links) { a.near.add(b); b.near.add(a); }
 // In the order they were first asked about: the lights come on in it.
 [...nodes].sort((a, b) => (a.first < b.first ? -1 : 1))
   .forEach((n, i) => { n.turn = i / nodes.length; });
@@ -72,7 +74,8 @@ const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 const called = new Map(areas.map((area) => [area.name, area]));
 const beside = NEIGHBOURS.filter(([a, b]) => called.has(a) && called.has(b))
   .map(([a, b, how]) => [called.get(a), called.get(b), how]);
-for (const area of areas) area.size = 34 * Math.sqrt(area.nodes.length) + 20; // about its radius
+// About its radius. A single concept needs room for the name of its area too.
+for (const area of areas) area.size = Math.max(100, 34 * Math.sqrt(area.nodes.length) + 20);
 
 /** Places the areas alone, as circles: neighbours come together, the rest make room.
  *  Returns how far apart the neighbours stayed. */
@@ -134,6 +137,12 @@ function step(heat) {
     const pull = Math.max(0, far - a.size - b.size) / far * 0.03 * how * heat;
     for (const n of a.nodes) { n.vx += dx * pull; n.vy += dy * pull; }
     for (const n of b.nodes) { n.vx -= dx * pull; n.vy -= dy * pull; }
+  }
+  // Topics of two technologies turn towards each other, but each stays in its area.
+  for (const [a, b] of bridges) {
+    const dx = b.x - a.x, dy = b.y - a.y, far = Math.hypot(dx, dy) || 1;
+    const pull = Math.max(0, far - 2 * LINE) / far * 0.004 * heat;
+    a.vx += dx * pull; a.vy += dy * pull; b.vx -= dx * pull; b.vy -= dy * pull;
   }
   for (const [a, b] of links) {
     const dx = b.x - a.x, dy = b.y - a.y;
@@ -242,7 +251,7 @@ function placeNames() {
     const r = n.r * mark() + 3;
     return [n.x * z - r, n.y * z - r, n.x * z + r, n.y * z + r, n];
   });
-  const free = (b, own) => taken.every((t) => (own && t[4] === own)
+  const free = (b, own, dim) => taken.every((t) => (own && t[4] === own) || (dim && t[4]?.level === "new")
     || b[2] < t[0] || b[0] > t[2] || b[3] < t[1] || b[1] > t[3]);
   ctx.font = AREA_SIZE();
   for (const area of areas) {
@@ -250,10 +259,16 @@ function placeNames() {
     const x = area.nodes.reduce((sum, n) => sum + n.x, 0) / area.nodes.length * z;
     const top = Math.min(...area.nodes.map((n) => n.y)) * z - 14 - 12 * Math.min(1, z);
     const under = Math.max(...area.nodes.map((n) => n.y)) * z + 26;
-    // Right above or under the area; if that is taken, a little to the side.
-    const spot = [0, -22, 22, -44, 44].flatMap((aside) => [0, 7, 14, 21, 28]
-      .flatMap((far) => [[x + aside, top - far], [x + aside, under + far]]))
-      .find(([mid, y]) => free([mid - half, y - 13, mid + half, y + 6]));
+    const level = area.nodes.reduce((sum, n) => sum + n.y, 0) / area.nodes.length * z + 4;
+    const left = Math.min(...area.nodes.map((n) => n.x)) * z - half - 6;
+    const right = Math.max(...area.nodes.map((n) => n.x)) * z + half + 6;
+    // Right above or under the area; if that is taken, a little aside, then at its left or right.
+    const spots = [0, -22, 22, -44, 44].flatMap((aside) => [0, 7, 14, 21, 28]
+      .flatMap((far) => [[x + aside, top - far], [x + aside, under + far]]));
+    spots.push([right, level], [left, level]);
+    const fits = (dim) => ([mid, y]) => free([mid - half, y - 13, mid + half, y + 6], null, dim);
+    // On a small screen a name may cover the dim dots of topics not asked about yet.
+    const spot = spots.find(fits(false)) ?? spots.find(fits(true));
     area.at = spot ? [spot[0] / z, spot[1] / z] : null;
     if (spot) taken.push([spot[0] - half, spot[1] - 13, spot[0] + half, spot[1] + 6]);
   }
@@ -374,7 +389,7 @@ function draw() {
     const seen = a.level === "new" || b.level === "new" ? 0.3 : 0.55;
     line(a, b, seen * Math.min(a.lit, b.lit), look.muted, risen(b));
   }
-  // What else a concept is connected to shows only for the one being looked at.
+  // All the lines between technologies at once would make a net of the map.
   if (center) for (const n of center.near) line(center, n, 0.8 * n.lit, look.text);
   nodes.forEach(drawMark);
   ctx.textAlign = "left";

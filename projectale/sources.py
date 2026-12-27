@@ -34,6 +34,17 @@ class Topic:
         return self.links[i18n.LANG == "ru"]
 
 
+@cache
+def near() -> dict[str, tuple[str, ...]]:
+    """Topics of two technologies that meet in practice, such as closures and the state of React.
+    Only the map shows them: what to ask next goes by what a topic builds on."""
+    found: dict[str, tuple[str, ...]] = {}
+    for a, b in _data()["near"]:
+        found[a] = (*found.get(a, ()), b)
+        found[b] = (*found.get(b, ()), a)
+    return found
+
+
 def _link(template: str, at: str) -> str:
     page, mark, part = at.partition("#")
     return template.format(page) + mark + part
