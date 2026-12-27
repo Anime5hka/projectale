@@ -307,8 +307,10 @@ def cmd_status(args):
         given = [e.verdict for e in db.list_exercises() if e.project == root]
         found = [s for s in read_sessions(args.project) if s.id != args.skip]
         now = local_day(datetime.now(timezone.utc).isoformat())
+        right, repeated = db.repeat_score(root)
         print(json.dumps({
-            "answered": len(given), "right": len(given) - given.count("missed"),
+            "answered": len(given) + repeated,
+            "right": len(given) - given.count("missed") + right,
             "today": list(dict.fromkeys(
                 sources.title(concept, area) for concept, area, project, _, at, _ in db.knowledge()
                 if project == root and local_day(at) == now)),

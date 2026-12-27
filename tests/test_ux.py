@@ -1410,6 +1410,7 @@ class PluginAskTest(unittest.TestCase):
                 review.record(db, root, card, 1)
                 review.record(db, root, {**card, "question": "Why?"}, 0)
                 review.record(db, root / "other", {**card, "concept": "Props"}, 0)
+                db.save_repeat("2026-12-02T10:00:00+00:00", str(root), "Where?", True)
             out = io.StringIO()
             with mock.patch.object(cli.config, "DB_PATH", Path(folder) / "db"), \
                     mock.patch.object(cli, "read_sessions", return_value=[session]), \
@@ -1418,7 +1419,7 @@ class PluginAskTest(unittest.TestCase):
                 cli.cmd_status(mock.Mock(project=str(root), skip="s1"))  # the one going on now
             model.assert_not_called()
             first, second = map(json.loads, out.getvalue().splitlines())
-            self.assertEqual(first, {"answered": 2, "right": 1, "today": ["State"], "back": 1,
+            self.assertEqual(first, {"answered": 3, "right": 2, "today": ["State"], "back": 1,
                                      "sessions": 1})
             self.assertEqual(second["sessions"], 0)
 
