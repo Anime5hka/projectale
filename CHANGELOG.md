@@ -264,6 +264,7 @@ Released on GitHub as a pre-release.
 - A local dashboard, a terminal menu, short exercises and a way to rate each finding.
 - Secrets are masked before anything goes to the model.
 
+[0.13.0]: https://github.com/Anime5hka/projectale/compare/v0.12.1...v0.13.0
 [0.12.1]: https://github.com/Anime5hka/projectale/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/Anime5hka/projectale/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/Anime5hka/projectale/compare/v0.10.0...v0.11.0
