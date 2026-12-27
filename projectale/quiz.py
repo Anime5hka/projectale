@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
-from projectale import exercises, profile, review, sources, technologies
+from projectale import exercises, i18n, profile, review, sources, technologies
 from projectale.i18n import t, writes_russian
 from projectale.llm import LLMError, ask_claude, friendly
 from projectale.models import Session
@@ -232,7 +232,8 @@ class BrowserQuiz:
         card_id = secrets.token_urlsafe(12)
         self.cards[card_id] = (root, card)
         return {"status": "done", "id": card_id, "card": {
-            **{k: card.get(k) for k in PUBLIC}, "file": place(card)}}
+            **{k: card.get(k) for k in PUBLIC}, "file": place(card),
+            "technology": i18n.technology(card.get("technology") or "")}}
 
     def _prefetch(self, db: Storage, project: str, left: int, reviewing: bool):
         """Make the next question now, unless none is wanted or it will be a missed one asked

@@ -530,8 +530,10 @@ def read_link(topic) -> str:
 
 def words(topic) -> str:
     """What else the map finds a topic by: its technology and its other names."""
-    names = (topic.subject, topic.name, topic.ru, *topic.also) if topic else ()
-    return f" data-words='{escape(' '.join(names))}'"
+    if not topic:
+        return " data-words=''"
+    names = (topic.subject, i18n.technology(topic.subject), topic.name, topic.ru, *topic.also)
+    return f" data-words='{escape(' '.join(dict.fromkeys(names)))}'"
 
 
 def topic_ids(items: list, ahead: list) -> dict[str, str]:
@@ -647,8 +649,8 @@ def profile_form(db: Storage, items: list) -> str:
         return escape(", ".join(sources.title(c) for c in entry.get(key, [])[:-6:-1]))
 
     rows = "".join(
-        f"<tr><td>{escape(name)}</td>{topics_cell(items, name)}"
-        f"<td><select aria-label='{escape(name)}'"
+        f"<tr><td>{escape(i18n.technology(name))}</td>{topics_cell(items, name)}"
+        f"<td><select aria-label='{escape(i18n.technology(name))}'"
         f" data-technology='{escape(name)}'>" + "".join(
             f"<option value='{level}'{' selected' if level == entry['level'] else ''}>"
             f"{t('difficulty_' + level)}</option>" for level in technologies.DIFFICULTIES)

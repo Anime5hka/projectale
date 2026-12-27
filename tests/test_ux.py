@@ -13,7 +13,7 @@ from unittest import mock
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from projectale import i18n, profile, review
+from projectale import i18n, profile, review, technologies
 from projectale.__main__ import is_new, suggestion
 from projectale.dashboard import (
     index_page,
@@ -49,6 +49,13 @@ class LanguageTest(unittest.TestCase):
             self.assertTrue(i18n.writes_russian(text), text)
         for text in ("make a todo list", "", "123", "fix the страница in app.py"):
             self.assertFalse(i18n.writes_russian(text), text)
+
+    def test_subjects_have_russian_names_and_products_keep_theirs(self):
+        self.assertEqual(i18n.technology("Web security"), "Web security")
+        with mock.patch.object(i18n, "LANG", "ru"):
+            self.assertEqual([i18n.technology(name) for name in ("Web security", "Git", "")],
+                             ["Веб-безопасность", "Git", ""])
+            self.assertLessEqual(set(i18n.TECHNOLOGIES_RU), set(technologies.SUBJECTS))
 
     def test_russian_word_forms(self):
         with mock.patch.object(i18n, "LANG", "ru"):

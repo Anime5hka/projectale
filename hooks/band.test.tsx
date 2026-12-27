@@ -1150,6 +1150,13 @@ test('the hint opens with 5 before the answer; a right answer after it says so a
 })
 
 // The engine arms a digit only for a button in sight, so in a low window the last answers had no key.
+test('above a Russian question its subject is named in Russian', async ($, on) => {
+  const question = { ...HINTED, question: 'Что увидит посетитель?', technology: 'Web security', difficulty: 'easy' }
+  const { ui } = await hinted($, on, ALLOWED(), {}, question)
+  expect(await ui.find({ type: 'Text', text: /^Веб-безопасность · лёгкий/ })).toBeDefined()
+  await ui.unmount()
+})
+
 test('in a low window the question and its answers take turns', async ($, on) => {
   const { saved, ui } = await hinted($, on, ALLOWED(), { maxRows: 5 })
   expect(await ui.find({ type: 'Text', text: HINTED.question })).toBeDefined()

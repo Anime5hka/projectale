@@ -170,14 +170,14 @@ const isTask = (text: string) => !text.trim().startsWith('/') && (text.trim().sp
 // The question comes in the person's language; the words around it follow it.
 const LABELS = {
   en: {
-    again: 'Again: ', wasMissed: 'not known last time', wasKnown: 'to check you still remember', usedIn: 'used in ', difficulty: { easy: 'easy', medium: 'medium', hard: 'hard' }, close: 'Close', right: 'Right.', newLevel: ' New level in ', changed: 'Claude has changed this code since the question was made, so the answer may be out of date.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
+    again: 'Again: ', wasMissed: 'not known last time', wasKnown: 'to check you still remember', usedIn: 'used in ', difficulty: { easy: 'easy', medium: 'medium', hard: 'hard' }, close: 'Close', right: 'Right.', technology: {} as Record<string, string>, newLevel: ' New level in ', changed: 'Claude has changed this code since the question was made, so the answer may be out of date.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
     comesBack: ' It comes back soon to make it stick.', hint: 'Hint', answers: 'Answers', back: 'Question', rightHint: 'Right, with the hint.', read: 'Read: ', simpler: 'Explain it more simply',
     chat: 'Ask in chat', noChat: 'The prompt is busy. Close the open window and press again.',
     doubt: 'Wrong question', doubting: 'Checking the question…', doubtGood: 'The question is right.', doubtBad: 'The question is wrong. Your answer does not count.',
     chatQuestion: 'Projectale question: ', chatFile: 'File: ', chatRight: 'Right answer: ', chatPicked: 'My answer: ', chatWhy: 'Why: ', chatAsk: 'Just explain, do not change any code. My question: ',
   },
   ru: {
-    again: 'Повтор: ', wasMissed: 'в прошлый раз не вышло', wasKnown: 'проверка, что помнишь', usedIn: 'используется в ', difficulty: { easy: 'лёгкий', medium: 'средний', hard: 'сложный' }, close: 'Закрыть', right: 'Верно.', newLevel: ' Новый уровень в ', changed: 'Claude изменил этот код после того, как вопрос был составлен, поэтому ответ мог устареть.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
+    again: 'Повтор: ', wasMissed: 'в прошлый раз не вышло', wasKnown: 'проверка, что помнишь', usedIn: 'используется в ', difficulty: { easy: 'лёгкий', medium: 'средний', hard: 'сложный' }, close: 'Закрыть', right: 'Верно.', technology: { 'System design': 'Системный дизайн', 'Web security': 'Веб-безопасность' } as Record<string, string>, newLevel: ' Новый уровень в ', changed: 'Claude изменил этот код после того, как вопрос был составлен, поэтому ответ мог устареть.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
     comesBack: ' Вопрос скоро вернётся, чтобы закрепить.', hint: 'Подсказка', answers: 'Ответы', back: 'Вопрос', rightHint: 'Верно, с подсказкой.', read: 'Почитать: ', simpler: 'Объясни проще',
     chat: 'Спросить в чате', noChat: 'Строка ввода занята. Закрой открытое окно и нажми ещё раз.',
     doubt: 'Вопрос неверный', doubting: 'Проверяю вопрос…', doubtGood: 'Вопрос верный.', doubtBad: 'Вопрос неверный. Ответ не считается.',
@@ -807,7 +807,7 @@ export const register: Register = on => {
         )
         return (
           <Box flexDirection="column">
-            {question.technology && question.difficulty && rows + 1 <= e.props.maxRows ? <Text dimColor>{[question.technology, label.difficulty[question.difficulty], question.review ? (question.known ? label.wasKnown : label.wasMissed) : usedIn(question, label.usedIn)].filter(Boolean).join(' · ')}</Text> : null}
+            {question.technology && question.difficulty && rows + 1 <= e.props.maxRows ? <Text dimColor>{[label.technology[question.technology] ?? question.technology, label.difficulty[question.difficulty], question.review ? (question.known ? label.wasKnown : label.wasMissed) : usedIn(question, label.usedIn)].filter(Boolean).join(' · ')}</Text> : null}
             {tight ? controls : null}
             {onlyAnswers ? null : <Text bold>{asked}</Text>}
             {reminder ? <Text dimColor wrap="truncate">{reminder}</Text> : null}
@@ -823,7 +823,7 @@ export const register: Register = on => {
       const right = current.picked === question.correct
       const checked = current.doubt?.status === 'checked' ? current.doubt : null
       const verdict = checked ? (checked.bad ? label.doubtBad : label.doubtGood)
-        : right ? (current.hinted ? label.rightHint + (current.back ? label.comesBack : '') : label.right + (current.level ? `${label.newLevel}${question.technology}: ${label.difficulty[current.level]}.` : ''))
+        : right ? (current.hinted ? label.rightHint + (current.back ? label.comesBack : '') : label.right + (current.level ? `${label.newLevel}${label.technology[question.technology] ?? question.technology}: ${label.difficulty[current.level]}.` : ''))
           : label.wrong + question.options[question.correct]
       const explanation = checked ? checked.why : question.explanation
       // Nothing of a wrong question is worth reading on.

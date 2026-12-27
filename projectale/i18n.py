@@ -443,6 +443,14 @@ def concept(name: str) -> str:
     return CONCEPTS_RU.get(name, name) if LANG == "ru" else name
 
 
+# Two technologies are subjects rather than names of products; the rest read the same in Russian.
+TECHNOLOGIES_RU = {"System design": "Системный дизайн", "Web security": "Веб-безопасность"}
+
+
+def technology(name: str) -> str:
+    return TECHNOLOGIES_RU.get(name, name) if LANG == "ru" else name
+
+
 def area(name: str) -> str:
     """An area's name in the interface language; unknown areas stay as the model wrote them."""
     return AREAS_RU.get(name, name) if LANG == "ru" else name

@@ -16,6 +16,7 @@ from projectale import (
     exercises,
     feedback,
     hook,
+    i18n,
     profile,
     quiz,
     review,
@@ -155,7 +156,8 @@ def show_choice(name: str, card: dict, save, dispute, raised=str) -> bool:
     Returns whether to go on."""
     technology, file = card.get("technology"), quiz.place(card)
     about = " · ".join(filter(None, [
-        technology, card.get("difficulty") and t("difficulty_" + card["difficulty"]),
+        i18n.technology(technology or ""),
+        card.get("difficulty") and t("difficulty_" + card["difficulty"]),
         t("used_in", file=file) if technology and file else file]))
     print("\n" + ui.box([*([(about, ui.DIM)] if about else []), (card["question"], ui.BOLD)])
           + "\n")
@@ -186,7 +188,7 @@ def show_choice(name: str, card: dict, save, dispute, raised=str) -> bool:
         if back:
             print(ui.under(t("see_again"), ui.DIM))
     if level := raised():
-        print(ui.under(t("new_level", technology=card["technology"],
+        print(ui.under(t("new_level", technology=i18n.technology(card["technology"]),
                          level=t("difficulty_" + level)), ui.DIM))
     if read := sources.read(card):
         print(ui.under(t("read_more", **read), ui.DIM))
