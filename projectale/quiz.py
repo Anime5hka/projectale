@@ -211,7 +211,7 @@ def start_choice(db: Storage, material: Material, model: str, ask=ask_claude) ->
     return Background(*make_choice(db, material, model, ask))
 
 
-PUBLIC = ("file", "question", "options", "hint", "review", "technology", "difficulty")
+PUBLIC = ("file", "question", "options", "hint", "review", "known", "technology", "difficulty")
 
 
 class BrowserQuiz:

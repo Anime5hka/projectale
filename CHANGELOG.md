@@ -19,6 +19,8 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 - The search on the map finds topics by technology and by their name in the other language, says how many it found, and Enter goes through them. The legend explains the lines.
 - The line above a question says **used in App.tsx** instead of the file name alone: the example in the question is made up.
 - The Questions page says what will appear under **Coming back** while it is empty.
+- A question that comes back says why: it was not known last time, or it checks that you still remember.
+- `/projectale` also shows how the review of your past sessions goes and what it found. Its line above the prompt was easy to miss.
 - Git, Docker, system design and security come up at most once in seven questions each. In a one-file Python project almost half of the questions were about Git. These questions no longer name a file they have nothing to do with, and they rarely come among the first three.
 - Questions with a made-up example no longer call it "your app" or "your code". In a test this happened in 13 questions of 60 before and in 1 after.
 
@@ -27,6 +29,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 - In a new project the first task brought no question, because there was no code yet when you sent it. Now the question comes after the first file Claude writes.
 - Explanations of how your project is built sometimes ended with a guess about what a change would do, and the guess was wrong. In a test on 48 questions there were 6 such mistakes before and 1 after.
 - The Progress and Knowledge pages showed backticks in questions instead of code.
+- Answers to repeated questions were missing from the numbers in `/projectale`.
 - A library file that the AI edited inside `node_modules` or `site-packages` is no longer asked about.
 
 ## [0.14.2] - 2026-12-27

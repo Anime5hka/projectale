@@ -8,7 +8,7 @@ const TEXT = {
     isRight: "Is this finding right?", yes: "Yes", no: "No",
     better: "Which version is better?", version: "Version", saved: "Saved, thank you",
     failed: "Not saved. Is the dashboard still running in the terminal?",
-    questionOf: (n, total) => `Question ${n} of ${total}`, again: "asked again",
+    questionOf: (n, total) => `Question ${n} of ${total}`, again: "again: not known last time", againKnown: "again: to check you still remember",
     difficulty: { easy: "easy", medium: "medium", hard: "hard" },
     making: "Making a question, usually under a minute",
     right: "Right", notQuite: (n) => `Not quite. It is ${n}.`, from: "From",
@@ -44,7 +44,7 @@ const TEXT = {
     isRight: "Замечание верное?", yes: "Да", no: "Нет",
     better: "Какой вариант лучше?", version: "Вариант", saved: "Сохранено, спасибо",
     failed: "Не сохранилось. Дашборд ещё запущен в терминале?",
-    questionOf: (n, total) => `Вопрос ${n} из ${total}`, again: "повтор",
+    questionOf: (n, total) => `Вопрос ${n} из ${total}`, again: "повтор: в прошлый раз не вышло", againKnown: "повтор: проверка, что помнишь",
     difficulty: { easy: "лёгкий", medium: "средний", hard: "сложный" },
     making: "Готовлю вопрос, обычно меньше минуты",
     right: "Верно", notQuite: (n) => `Не совсем. Правильно: ${n}.`, from: "Из",
@@ -400,7 +400,7 @@ if (area && token) {
     // A question on a technology is not about the lines of the file, which only uses it.
     const file = card.technology ? text.usedIn + card.file : card.file;
     const more = card.technology ? [card.technology, text.difficulty[card.difficulty]] : [];
-    if (card.review) more.push(text.again);
+    if (card.review) more.push(card.known ? text.againKnown : text.again);
     if (more.length) line.append(element("span", "", more.join(", ")));
     if (card.file) line.append(element("span", "file", file));
     return line;

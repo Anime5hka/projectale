@@ -9,6 +9,7 @@ const PAUSE = 20 * 60 * 1000 // between two questions: each one uses the person'
 const LOG_DELAY = 3000 // Claude Code has written the new file into the session's log by then
 let isNoCodeYet = false // the last try found nothing to ask about
 let isNoCodeSaid = false
+let pastReview = '' // how the review of past sessions ended: its line above the prompt is gone by the next message
 
 // The plugin ships the program: its Python code is in this plugin's folder, the same version as
 // these hooks, so nothing else has to be installed but Python. The code folder goes first on the
@@ -64,11 +65,12 @@ const TEXTS = {
     today: 'Topics today: ',
     score: (answered: number, right: number, back: number) => `. Answered ${answered}, right ${right}${back ? `, to repeat ${back} (wrong, or answered with the hint)` : ''}`,
     level: 'Level of questions: ',
+    pastDone: (n: number, found: number) => `Past sessions reviewed: ${n}, findings: ${found}`,
     unread: (n: number) => `Not reviewed yet: ${enSessions(n)}. To review the latest: /projectale analyze`,
     planIsOn: 'Plan before a task: on', planIsOff: 'Plan before a task: off. To turn it on: /projectale plan on',
     stopped: 'the dashboard stopped.', noOutput: 'Projectale: no output.', loading: 'Projectale is preparing a question…',
     close: 'Close', later: 'Not now', noQuestion: 'no question', noCodeYet: 'the first question comes when Claude writes code here', notSaved: 'answer not saved',
-    offer: (n: number) => `Projectale: review ${n === 1 ? 'your last session' : `your last ${n} sessions`} here now, so the dashboard has findings today?`,
+    offer: (n: number) => `Projectale: review ${n === 1 ? 'your last session' : `your last ${n} sessions`} here now? The dashboard will show what you could have said or checked better.`,
     offerCost: 'It uses your Claude limits and takes a few minutes. You can keep working meanwhile.',
     offerYes: 'Review now', offerNo: 'No, thanks',
     reviewing: (n: number) => `Projectale is reviewing ${n === 1 ? 'your last session' : `your last ${n} sessions`}…`,
@@ -97,11 +99,12 @@ const TEXTS = {
     today: 'Темы за сегодня: ',
     score: (answered: number, right: number, back: number) => `. Отвечено: ${answered}, верно: ${right}${back ? `, на повторение: ${back} (ошибка или ответ с подсказкой)` : ''}`,
     level: 'Уровень вопросов: ',
+    pastDone: (n: number, found: number) => `Разобрано прошлых сессий: ${n}, замечаний: ${found}`,
     unread: (n: number) => `Ещё не ${ruForm(n, 'разобрана', 'разобраны', 'разобрано')} ${n} ${ruForm(n, 'сессия', 'сессии', 'сессий')}. Разобрать последнюю: /projectale analyze`,
     planIsOn: 'План перед задачей: включён', planIsOff: 'План перед задачей: выключен. Включить: /projectale plan on',
     stopped: 'дашборд остановился.', noOutput: 'Projectale: программа ничего не вывела.', loading: 'Projectale готовит вопрос…',
     close: 'Закрыть', later: 'Не сейчас', noQuestion: 'вопроса нет', noCodeYet: 'первый вопрос появится, когда Claude напишет здесь код', notSaved: 'ответ не сохранён',
-    offer: (n: number) => `Projectale: разобрать ${n === 1 ? 'твою прошлую сессию' : `${n} ${ruForm(n, 'прошлую сессию', 'прошлые сессии', 'прошлых сессий')}`} здесь сейчас, чтобы в дашборде уже сегодня были замечания?`,
+    offer: (n: number) => `Projectale: разобрать ${n === 1 ? 'твою прошлую сессию' : `${n} ${ruForm(n, 'прошлую сессию', 'прошлые сессии', 'прошлых сессий')}`} здесь сейчас? В дашборде будет видно, что можно было лучше сказать или проверить.`,
     offerCost: 'Это тратит твои лимиты Claude и занимает несколько минут. Работать можно дальше.',
     offerYes: 'Разобрать', offerNo: 'Не надо',
     reviewing: (n: number) => `Projectale разбирает ${n === 1 ? 'твою прошлую сессию' : `${n} ${ruForm(n, 'прошлую сессию', 'прошлые сессии', 'прошлых сессий')}`}…`,
@@ -166,14 +169,14 @@ const isTask = (text: string) => !text.trim().startsWith('/') && (text.trim().sp
 // The question comes in the person's language; the words around it follow it.
 const LABELS = {
   en: {
-    again: 'Again: ', usedIn: 'used in ', difficulty: { easy: 'easy', medium: 'medium', hard: 'hard' }, close: 'Close', right: 'Right.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
+    again: 'Again: ', wasMissed: 'not known last time', wasKnown: 'to check you still remember', usedIn: 'used in ', difficulty: { easy: 'easy', medium: 'medium', hard: 'hard' }, close: 'Close', right: 'Right.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
     comesBack: ' It comes back soon to make it stick.', hint: 'Hint', answers: 'Answers', back: 'Question', rightHint: 'Right, with the hint.', read: 'Read: ', simpler: 'Explain it more simply',
     chat: 'Ask in chat', noChat: 'The prompt is busy. Close the open window and press again.',
     doubt: 'Wrong question', doubting: 'Checking the question…', doubtGood: 'The question is right.', doubtBad: 'The question is wrong. Your answer does not count.',
     chatQuestion: 'Projectale question: ', chatFile: 'File: ', chatRight: 'Right answer: ', chatPicked: 'My answer: ', chatWhy: 'Why: ', chatAsk: 'Just explain, do not change any code. My question: ',
   },
   ru: {
-    again: 'Повтор: ', usedIn: 'используется в ', difficulty: { easy: 'лёгкий', medium: 'средний', hard: 'сложный' }, close: 'Закрыть', right: 'Верно.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
+    again: 'Повтор: ', wasMissed: 'в прошлый раз не вышло', wasKnown: 'проверка, что помнишь', usedIn: 'используется в ', difficulty: { easy: 'лёгкий', medium: 'средний', hard: 'сложный' }, close: 'Закрыть', right: 'Верно.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
     comesBack: ' Вопрос скоро вернётся, чтобы закрепить.', hint: 'Подсказка', answers: 'Ответы', back: 'Вопрос', rightHint: 'Верно, с подсказкой.', read: 'Почитать: ', simpler: 'Объясни проще',
     chat: 'Спросить в чате', noChat: 'Строка ввода занята. Закрой открытое окно и нажми ещё раз.',
     doubt: 'Вопрос неверный', doubting: 'Проверяю вопрос…', doubtGood: 'Вопрос верный.', doubtBad: 'Вопрос неверный. Ответ не считается.',
@@ -506,10 +509,12 @@ async function reviewPast($: EngineInterface) {
     const summary = JSON.parse(ran.stdout.trim().split(/\r?\n/).pop() ?? '')
     const words = TEXTS[await langOf($)]
     const text = summary.sessions > 0 ? words.reviewed(summary.sessions, summary.findings) : words.reviewedNone
+    if (summary.sessions > 0) pastReview = words.pastDone(summary.sessions, summary.findings)
     done = { status: 'done', text }
   } catch (error) {
     const text = error instanceof NotInstalled ? TEXTS[await langOf($)].missing
       : `Projectale: ${error instanceof Error ? error.message : error}`
+    pastReview = text
     done = { status: 'done', text, failed: true }
   }
   await update($, firstDay, () => done)
@@ -554,6 +559,7 @@ async function state($: EngineInterface, url: string) {
     // The numbers are an extra: the address and the rest are shown without them.
   }
   const now = await read($, card)
+  const past = await read($, firstDay)
   const wait = Math.ceil((Number((await $.store.get(`asked:${cwd}`)) ?? -Infinity) + PAUSE - (await $.clock.now())) / 60_000)
   return [
     words.running + url,
@@ -562,7 +568,7 @@ async function state($: EngineInterface, url: string) {
     isOn ? words.stateOn + (now?.status === 'loading' ? words.making : now?.status === 'asked' ? '' : wait > 0 ? words.wait(wait) : words.next) + (done.answered ? words.score(done.answered, done.right, done.back) : '') : words.stateOff,
     ...(done.today.length ? [words.today + done.today.join(', ')] : []),
     ...(isOn ? [`${words.level}${url}/knowledge#profile`] : []),
-    ...(done.sessions ? [words.unread(done.sessions)] : []),
+    ...(past?.status === 'running' ? [words.reviewing(past.count)] : [...(pastReview ? [pastReview] : []), ...(done.sessions ? [words.unread(done.sessions)] : [])]),
     isPlan ? words.planIsOn : words.planIsOff,
   ].join('\n')
 }
@@ -792,7 +798,7 @@ export const register: Register = on => {
         )
         return (
           <Box flexDirection="column">
-            {question.technology && question.difficulty && rows + 1 <= e.props.maxRows ? <Text dimColor>{[question.technology, label.difficulty[question.difficulty], usedIn(question, label.usedIn)].filter(Boolean).join(' · ')}</Text> : null}
+            {question.technology && question.difficulty && rows + 1 <= e.props.maxRows ? <Text dimColor>{[question.technology, label.difficulty[question.difficulty], question.review ? (question.known ? label.wasKnown : label.wasMissed) : usedIn(question, label.usedIn)].filter(Boolean).join(' · ')}</Text> : null}
             {tight ? controls : null}
             {onlyAnswers ? null : <Text bold>{asked}</Text>}
             {hinted && !onlyAnswers ? <Text color="warning">{label.hint}: {question.hint}</Text> : null}

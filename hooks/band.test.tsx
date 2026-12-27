@@ -421,7 +421,7 @@ test('a question may take as long as the program gives the model', async ($, on)
 })
 
 test('the answer sends the whole card back, concept and area included', async ($, on) => {
-  const card = { ...QUESTION, concept: 'File I/O', area: 'Python', technology: 'FastAPI', difficulty: 'medium', review: true }
+  const card = { ...QUESTION, concept: 'File I/O', area: 'Python', technology: 'FastAPI', difficulty: 'medium', review: true, known: false }
   const saved: string[] = []
   const clock = mock.clock(on)
   on('session.root', () => ({ value: '/p' }))
@@ -440,26 +440,26 @@ test('the answer sends the whole card back, concept and area included', async ($
   await clock.advance(5)
   await clock.advance(5)
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  expect(await ui.find({ type: 'Text', text: /^FastAPI · medium · used in app\.py$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^FastAPI · medium · not known last time$/ })).toBeDefined()
   await ui.press({ key: 'option1' })
   expect(JSON.parse(saved[0] ?? '{}')).toEqual({ ...card, picked: 1, sure: true })
   await ui.unmount()
 })
 
-test('a question on Git shows no file: no line of it is about the question', async ($, on) => {
+for (const [technology, line] of [['Git', /^Git · easy$/], ['FastAPI', /^FastAPI · easy · used in app\.py$/]] as const) test(`a question on ${technology} says which file uses it, if one does`, async ($, on) => {
   const clock = mock.clock(on)
   on('session.root', () => ({ value: '/p' }))
   on('session.id', () => ({ value: 'now' }))
   on('env.get', () => ({ value: '/home/me' }))
   on('store.get', (_, e) => ({ value: e.key.startsWith('allow:') ? true : -1e12 }))
   on('store.set', () => ({ value: undefined }))
-  on('process.run', () => ({ value: { ...RAN, exitCode: 0, stdout: JSON.stringify({ ...QUESTION, quote: '', technology: 'Git', difficulty: 'easy', place: '' }) } }))
+  on('process.run', () => ({ value: { ...RAN, exitCode: 0, stdout: JSON.stringify({ ...QUESTION, quote: '', technology, difficulty: 'easy', place: technology === 'Git' ? '' : 'app.py' }) } }))
   on('prompt.submit', (_, e) => ({ text: e.text }))
   await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
   await clock.advance(5)
   await clock.advance(5)
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  expect(await ui.find({ type: 'Text', text: /^Git · easy$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: line })).toBeDefined()
   await ui.unmount()
 })
 
@@ -938,6 +938,10 @@ function firstDay(on: Parameters<TestBody>[1], stored: Record<string, unknown>, 
     return { value: { ...RAN, exitCode: 4, stdout: '', stderr: 'No code written by the AI was found.' } } // no question
   })
   on('process.spawn', async function* (_, e) {
+    if (e.argv.includes('dashboard')) {
+      yield { stream: 'stdout' as const, text: 'http://127.0.0.1:8765\n' }
+      return { value: { code: 0, signal: null } } // a server that runs on would stop the test's clock
+    }
     spawned.push([...e.argv])
     if (review.stdout) yield { stream: 'stdout' as const, text: review.stdout }
     if (review.stderr) yield { stream: 'stderr' as const, text: review.stderr }
@@ -965,7 +969,7 @@ test('after /projectale on, past sessions are offered for review, and nothing is
 
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
   expect((await ui.find({ type: 'Text', text: /review your last/ }))?.text)
-    .toBe('Projectale: review your last 2 sessions here now, so the dashboard has findings today?')
+    .toBe('Projectale: review your last 2 sessions here now? The dashboard will show what you could have said or checked better.')
   expect(await ui.find({ type: 'Text', text: /uses your Claude limits and takes a few minutes/ })).toBeDefined()
   // prompts go on, the offer stays, and still nothing starts by itself
   await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
@@ -987,6 +991,8 @@ test('yes reviews the five latest past sessions in the background, with the cons
   await ui.press({ key: 'review' })
   expect((await ui.find({ type: 'Text', text: /reviewing/ }))?.text).toBe('Projectale is reviewing your last 2 sessions…')
   expect(await ui.find({ key: 'review' })).toBeUndefined() // no second press to start it twice
+  const status = async () => (await $.command.run({ command: 'projectale', args: '' } as never)).text
+  expect(await status()).toContain('Projectale is reviewing your last 2 sessions…')
   expect(stored['firstday:/p']).toBe('yes')
 
   await settle()
@@ -997,6 +1003,7 @@ test('yes reviews the five latest past sessions in the background, with the cons
   // read by the next message; and not offered again in this project
   await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
   expect(await ui.find({ type: 'Text', text: /reviewed/ })).toBeUndefined()
+  expect(await status()).toContain('Past sessions reviewed: 2, findings: 3\n') // still found there
   await $.command.run({ command: 'projectale', args: 'on' } as never)
   await settle()
   expect(counts()).toBe(1)

@@ -83,7 +83,8 @@ STRINGS = {
                    "В сессиях Claude Code этой папки нет кода, который написал ИИ.\n"
                    "Вопросы появятся, когда ИИ поправит здесь код (или укажи --project <папка>)."),
     "question_of": ("Question {number} of {count}", "Вопрос {number} из {count}"),
-    "asked_again": ("asked again", "повтор"),
+    "asked_again": ("again: not known last time", "повтор: в прошлый раз не вышло"),
+    "asked_known": ("again: to check you still remember", "повтор: проверка, что помнишь"),
     "making_question": ("Making a question", "Готовлю вопрос"),
     "choice": ("1-{last} to answer   (q = quit)", "1–{last} — ответ   (q — выход)"),
     "choice_hint": ("1-{last} to answer   (5 = hint, q = quit)",

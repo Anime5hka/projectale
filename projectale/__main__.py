@@ -344,7 +344,8 @@ def cmd_quiz(args):
             job = None
             if card is None:
                 job, ahead = ahead or start(), None
-            note = t("asked_again") if card else job.name if args.open else ""
+            note = (t("asked_known" if card["known"] else "asked_again") if card else
+                    job.name if args.open else "")
             print(ui.bullet(t("question_of", number=number, count=args.count), note), flush=True)
             if job:
                 result = wait(job, t("making_question"))

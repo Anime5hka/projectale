@@ -31,6 +31,7 @@ class ReviewTest(unittest.TestCase):
         self.assertIsNone(review.next_due(self.db, self.root, START))
         again = review.next_due(self.db, self.root, LATER)
         self.assertTrue(again["review"])
+        self.assertFalse(again["known"])  # said next to it: why it is asked again
         self.assertEqual(again["options"][again["correct"]], "file")
         review.record(self.db, self.root, again, again["correct"], LATER)
         # Right once: the next wait is longer.
@@ -187,6 +188,7 @@ class ReviewTest(unittest.TestCase):
         self.assertIsNone(review.next_due(self.db, self.root, START + timedelta(days=3)))
         later = START + timedelta(days=5)
         again = review.next_due(self.db, self.root, later)
+        self.assertTrue(again["known"])
         self.assertFalse(review.record(self.db, self.root, again, again["correct"], later,
                                        sure=True))  # remembered: done
         self.assertIsNone(review.next_due(self.db, self.root, later + timedelta(days=300)))

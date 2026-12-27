@@ -13,7 +13,8 @@ export type Question = {
   hint?: string // a leading question, shown before the answer if the person asks for it
   simple?: string // the explanation in everyday words
   read?: { name?: string; url?: string } // where to read about it; empty if no source has it
-  review?: boolean // asked again after a miss
+  review?: boolean // asked again
+  known?: boolean // and why: false after a miss or a hint, true to check it is remembered
   memory?: object // what the scheduler knows about a repeated question; sent back with the answer
 }
 

@@ -92,7 +92,7 @@ If a level is off, change it on the Knowledge page. The rest you can edit in the
 
 ## Repeats
 
-A missed question comes back the next day, usually in other words: the same idea with another example, so that remembering the old answer is not enough. The new version is made together with new questions and costs no request of its own. Until it is ready, you see the old one. If you get it right, it returns after about 4 days, then after about 17, and then it is done. Another miss makes the waits shorter, so hard questions come up more often. A right answer after the hint comes back in about 2 days. A question you get right the first time without the hint comes back once, after about 4 days. A second right answer shows that you remembered it, and the question is done.
+A missed question comes back the next day, usually in other words: the same idea with another example, so that remembering the old answer is not enough. The new version is made together with new questions and costs no request of its own. Until it is ready, you see the old one. If you get it right, it returns after about 4 days, then after about 17, and then it is done. Another miss makes the waits shorter, so hard questions come up more often. A right answer after the hint comes back in about 2 days. A question you get right the first time without the hint comes back once, after about 4 days. A second right answer shows that you remembered it, and the question is done. The line above a repeated question says which of the two it is: **not known last time** or **to check you still remember**.
 
 The days are picked by [FSRS](https://github.com/open-spaced-repetition), the open algorithm built into Anki. A copy ships inside Projectale.
 

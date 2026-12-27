@@ -38,7 +38,7 @@ The plugin and the dashboard speak English or Russian, whichever you write to Cl
 
 Where questions are on, a new session that follows one with real work offers `/projectale analyze`. A review never starts on its own.
 
-In a project that already has sessions, `/projectale on` offers to review the last few of them (up to five), so the dashboard has findings on the first day. Press `1` in an empty prompt to start, or `0` to decline; it does not ask again in that project. The review runs in the background, takes a few minutes and uses your limits. A line above the prompt then says how many findings there are. Sessions that were already reviewed are not sent again, and the current session is left out.
+In a project that already has sessions, `/projectale on` offers to review the last few of them (up to five), so the dashboard has findings on the first day. Press `1` in an empty prompt to start, or `0` to decline; it does not ask again in that project. The review runs in the background, takes a few minutes and uses your limits. A line above the prompt then says how many findings there are, and `/projectale` shows the same. Sessions that were already reviewed are not sent again, and the current session is left out.
 
 Without Python 3.10 or later, the commands tell you where to get it.
 

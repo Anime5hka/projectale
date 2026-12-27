@@ -192,7 +192,7 @@ def _again(db: Storage, root: Path, data: str, early: bool = False) -> dict | No
     if not still_true:
         db.drop_review(str(root), card["question"])
         return None
-    card.pop("missed", None)
+    card["known"] = not card.pop("missed", True)  # said next to it: why it is asked again
     twin = card.pop("twin", None)
     if early:  # the other words are kept for the day it counts
         card["early"] = True
