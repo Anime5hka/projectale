@@ -394,6 +394,17 @@ class Storage:
         return self.conn.execute("SELECT card, due_at FROM reviews WHERE project = ? "
                                  "ORDER BY due_at", (project,)).fetchall()
 
+    def first_versions(self, project: str) -> dict[str, str]:
+        """question -> the one it is another version of."""
+        return dict(self.conn.execute("SELECT question, first FROM versions WHERE project = ?",
+                                      (project,)))
+
+    def repeats(self, project: str) -> list[tuple[str, bool]]:
+        """(question, was it right) of every repeat, oldest first."""
+        return [(question, bool(correct)) for question, correct in self.conn.execute(
+            "SELECT question, correct FROM repeats WHERE project = ? ORDER BY created_at, rowid",
+            (project,))]
+
     def save_repeat(self, created_at: str, project: str, question: str, correct: bool):
         with self.conn:
             self.conn.execute("INSERT INTO repeats VALUES (?, ?, ?, ?)",

@@ -768,6 +768,17 @@ class ChartTest(unittest.TestCase):
         self.assertNotIn("<b>3</b>", chart)
         self.assertEqual(chart.count("class='bar'"), 3)
 
+    def test_sessions_without_findings_show_no_empty_chart_and_name_their_ideas(self):
+        from projectale.dashboard import session_list
+        pairs = [(Session(f"s{n}", "claude_code", "C:/p", f"2026-12-0{n}", "", f"Task {n}"),
+                  Report(f"s{n}", "now", "m", [], tips)) for n, tips in
+                 ((1, []), (2, [Tip(0, "definition-of-done", "w", "e")]), (3, []))]
+        html = session_list(pairs, "<svg></svg>")
+        self.assertNotIn("<svg>", html)
+        self.assertNotIn("legend", html)
+        self.assertIn("<span class='count'>1 idea</span>", html)
+        self.assertEqual(html.count("<span class='count'>no findings</span>"), 2)
+
 
 class ConsentTest(unittest.TestCase):
     def test_terminal_asks_once_per_project(self):

@@ -149,6 +149,18 @@ class ReviewTest(unittest.TestCase):
         review.record(self.db, self.root, twin, twin["correct"], LATER, sure=True)
         self.assertEqual(self.db.sure_but_wrong(), [])
 
+    def test_the_progress_page_says_what_became_of_a_missed_question(self):
+        from projectale.dashboard import exercise_section
+        page = exercise_section(self.db) if self.db.list_exercises() else ""
+        self.assertNotIn("then right", page)
+        twin = self.twin()
+        self.assertIn("Comes back", exercise_section(self.db))
+        review.record(self.db, self.root, twin, twin["correct"], LATER, sure=True)
+        page = exercise_section(self.db)  # the other words were answered, the first ones are shown
+        self.assertIn("Not yet, then right</span>", page)
+        due = self.db.waiting_reviews(str(self.root))[0][1]
+        self.assertEqual(review.later(self.db, str(self.root)), ({"Q": due}, {"Q": True}))
+
     def test_a_question_waits_again_when_its_other_words_were_wrong(self):
         twin = self.twin()
         before = json.loads(self.db.get_review(str(self.root), "Q"))

@@ -20,6 +20,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 - The line above a question says **used in App.tsx** instead of the file name alone: the example in the question is made up.
 - The Questions page says what will appear under **Coming back** while it is empty.
 - A question that comes back says why: it was not known last time, or it checks that you still remember.
+- The Progress page says when an answered question comes back, and whether it was right later. A session with ideas but no findings shows the ideas, and there is no empty chart when nothing was found.
 - `/projectale` also shows how the review of your past sessions goes and what it found. Its line above the prompt was easy to miss.
 - Git, Docker, system design and security come up at most once in seven questions each. In a one-file Python project almost half of the questions were about Git. These questions no longer name a file they have nothing to do with, and they rarely come among the first three.
 - Questions with a made-up example no longer call it "your app" or "your code". In a test this happened in 13 questions of 60 before and in 1 after.

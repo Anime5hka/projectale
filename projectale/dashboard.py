@@ -18,6 +18,7 @@ from projectale import (
     i18n,
     knowledge,
     profile,
+    review,
     sources,
     technologies,
 )
@@ -185,18 +186,31 @@ def next_step(pairs: list[tuple[Session, Report]]) -> str:
     return ""
 
 
+def legend(totals: dict[str, int], chart: str) -> str:
+    # The squares are the key to the columns, so without them they would mean nothing.
+    return "".join((f"<li><span class='swatch {s}'></span>" if chart else "<li>")
+                   + f"{skill_name(s)} <b>{totals[s]}</b></li>" for s in SKILLS)
+
+
 def session_list(pairs: list[tuple[Session, Report]], chart: str = "") -> str:
     """Newest first."""
     totals = {s: sum(f.skill == s for _, r in pairs for f in r.findings) for s in SKILLS}
-    # The squares are the key to the columns, so without them they would mean nothing.
-    legend = "".join((f"<li><span class='swatch {s}'></span>" if chart else "<li>")
-                     + f"{skill_name(s)} <b>{totals[s]}</b></li>" for s in SKILLS)
-    return f"<ul class='legend'>{legend}</ul>{chart}" + rows([
+    key = ""
+    if any(totals.values()):  # four zeros and an empty chart say nothing
+        key = f"<ul class='legend'>{legend(totals, chart)}</ul>{chart}"
+    return key + rows([
         f"<a class='row' href='{session_link(session)}'>"
         f"<span class='name' dir='auto'>{escape(session_name(session))}</span>"
         f"<time>{escape(local_day(session.started_at))}</time>"
-        f"<span class='count'>{count(len(report.findings), 'finding')}</span></a>"
+        f"<span class='count'>{found(report)}</span></a>"
         for session, report in reversed(pairs)])
+
+
+def found(report: Report) -> str:
+    """'3 findings, 1 idea': an idea is there also when nothing was wrong."""
+    parts = [count(len(items), key) for items, key in
+             ((report.findings, "finding"), (report.tips, "idea")) if items]
+    return ", ".join(parts) or t("no_findings")
 
 
 CHART_SESSIONS = 20  # the latest ones: more would make the columns too thin to read
@@ -295,14 +309,31 @@ def exercise_section(db: Storage, project: str | None = None) -> str:
                 + t("exercises_empty", link=f"<a href='/quiz'>{t('nav_quiz')}</a>") + "</p>")
     good = sum(e.verdict == "good" for e in done)
     subjects = db.questions_about(technologies.SUBJECTS)
+    later = {name: review.later(db, name) for name in {e.project for e in done[:20]}}
+    now = datetime.now(timezone.utc)
+
+    def then(e) -> str:
+        right = later[e.project][1].get(e.question)
+        if right is None or right == (e.verdict == "good"):  # nothing new
+            return ""
+        return t("then_right" if right else "then_missed")
+
+    def comes(e) -> str:
+        due = later[e.project][0].get(e.question)
+        if not due:
+            return ""
+        due = datetime.fromisoformat(due)
+        when = t("comes_next") if due <= now else t("comes_on", date=due.astimezone().date())
+        return f"<p class='muted'>{when}</p>"
+
     cards = rows([
         "<details><summary class='row'>"
         f"<span class='name' dir='auto'>{with_code(e.question)}</span>"
         f"{question_file(e.file, e.question, subjects)}<span class='count'>"
         + (t('verdict_' + e.verdict) if e.verdict in ('good', 'partial', 'guessed', 'missed')
-           else escape(e.verdict))
+           else escape(e.verdict)) + then(e)
         + f"</span></summary>{quoted(t('your_answer_label'), e.answer.replace('`', ''))}"
-          f"<p dir='auto'>{with_code(e.feedback)}</p></details>"
+          f"<p dir='auto'>{with_code(e.feedback)}</p>{comes(e)}</details>"
         for e in done[:20]])
     again_right, again = db.repeat_score(project)
     score = t("ex_score", good=good, count=len(done))

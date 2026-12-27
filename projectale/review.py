@@ -227,6 +227,22 @@ def missed(db: Storage, root: Path, now: datetime | None = None) -> list[dict]:
     return found
 
 
+def later(db: Storage, project: str) -> tuple[dict[str, str], dict[str, bool]]:
+    """What became of the questions answered in a project, by the words they had first: when each
+    comes back, and whether its last repeat was right."""
+    versions = db.first_versions(project)
+
+    def first(question: str) -> str:
+        seen = set()
+        while question in versions and question not in seen:
+            seen.add(question)
+            question = versions[question]
+        return question
+
+    return ({first(json.loads(data)["question"]): due for data, due in db.waiting_reviews(project)},
+            {first(question): right for question, right in db.repeats(project)})
+
+
 def repeat(db: Storage, root: Path, question: str, now: datetime | None = None) -> dict | None:
     """A missed question the person wants again now. Before its day it is practice only ("early"):
     a right answer minutes after reading it does not show that it is remembered, so nothing is
