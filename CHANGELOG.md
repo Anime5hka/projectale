@@ -2,9 +2,9 @@
 
 Notable changes to Projectale, newest first. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Projectale is in beta.
 
-v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.14.0 and v0.14.1 went out as GitHub releases. The other versions are dated by their commits.
+v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.14.0, v0.14.1 and v0.14.2 went out as GitHub releases. The other versions are dated by their commits.
 
-## [Unreleased]
+## [0.14.2] - 2026-12-27
 
 ### Changed
 
@@ -16,6 +16,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 
 - Lines on the map that meant nothing: a concept outside the list of topics was tied to the one asked before it, and **Connected** listed neighbours by alphabet from the same file.
 - A topic that builds on two others had a line to only one of them.
+- Five topics built on something unrelated, such as goroutines on structs and interfaces. The order of questions in Go, Java, Python, Node.js and system design changes a little.
 - An area whose name found no room on the map was left without one, most often on a phone.
 
 ## [0.14.1] - 2026-12-27
@@ -300,6 +301,7 @@ Released on GitHub as a pre-release.
 - A local dashboard, a terminal menu, short exercises and a way to rate each finding.
 - Secrets are masked before anything goes to the model.
 
+[0.14.2]: https://github.com/Anime5hka/projectale/compare/v0.14.1...v0.14.2
 [0.14.1]: https://github.com/Anime5hka/projectale/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/Anime5hka/projectale/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/Anime5hka/projectale/compare/v0.12.1...v0.13.0
