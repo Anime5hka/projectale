@@ -370,10 +370,11 @@ def project_context(path: Path, links: dict[Path, list[Path]], root: Path) -> st
     neighbors = links.get(path, []) + [f for f, used in links.items() if path in used]
     parts = [f"<project_map>\n{chr(10).join(rows)[:3000]}\n</project_map>"]
     for other in list(dict.fromkeys(neighbors))[:MAX_RELATED]:
-        code = _text(other)
-        outline = "\n".join(line.rstrip() for line in code.splitlines()
+        outline = "\n".join(line.rstrip() for line in _text(other).splitlines()
                             if OUTLINE_LINE.search(line))
-        shown = redact_start(outline or code, MAX_OUTLINE)[:MAX_OUTLINE]
+        if not outline:  # a stylesheet or a page: the map names it, its code is not sent
+            continue
+        shown = redact_start(outline, MAX_OUTLINE)[:MAX_OUTLINE]
         parts.append(f"<related file={json.dumps(name(other))}>\n{shown}\n</related>")
     return "\n\n".join(parts)
 

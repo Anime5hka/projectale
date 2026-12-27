@@ -78,6 +78,10 @@ class ExercisesTest(unittest.TestCase):
         self.assertIn("app.py uses: store.py", context)
         self.assertIn("def save(x):", context)
         self.assertNotIn("qwerty", context)
+        # docs/privacy.md promises only declarations from connected files, never their code
+        context = project_context(page, links, self.root)
+        self.assertIn("page.py uses: page.css", context)
+        self.assertNotIn("a {}", context)
 
     def test_only_safe_code_files_inside_the_project(self):
         good = self.write(self.root / "app.py")

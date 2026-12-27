@@ -32,7 +32,7 @@ Projectale reads the imports in the file, plus `package.json`, `requirements.txt
 - **Medium**: what happens, or which way to use. "`count` is 0 and one click runs `setCount(count + 1)` twice. What is on the screen?"
 - **Hard**: trade-offs and typical bugs. "An effect with `setInterval` always sees the old `count`. Why?"
 
-Every technology starts at easy and moves on its own, so you can be on hard Python and easy React. Two right answers in a row without the hint take you one level up. A miss takes you one level down, and a right answer after the hint changes nothing.
+Every technology starts at easy and moves on its own, so you can be on hard Python and easy React. Two right answers in a row without the hint take you one level up. A miss takes you one level down, and a right answer after the hint changes nothing. Only the first answer to a question counts here; when it comes back later, the level stays as it is.
 
 ## Your profile
 

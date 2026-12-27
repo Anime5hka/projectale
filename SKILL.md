@@ -51,7 +51,7 @@ To update, run `claude plugin update projectale@projectale` in a terminal and re
 
 - Plugin: in Claude Code, `/projectale` starts the dashboard for the project and shows its address. Open it; it is reachable only from this computer.
 - pip: `python -m projectale --help` (with pipx: `projectale --help`) prints the commands.
-- Questions: after `/projectale on`, the first question comes when the user sends Claude a message and Claude has already edited code in that folder. A new empty folder has none yet. After that, at most one question in 20 minutes.
+- Questions: after `/projectale on`, the first question comes right away if Claude has already edited code in that folder. A new empty folder has none yet; there it comes with a message to Claude after the first edits. After that, at most one question in 20 minutes.
 
 ## Commands
 

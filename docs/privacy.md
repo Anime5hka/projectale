@@ -18,12 +18,12 @@ The AI work is done by your Claude Code (`claude -p`), like any request you send
 - **Session review** (`/projectale analyze`): a shortened copy of the session.
 - **Your profile**, `~/.projectale/profile.json`: your level in each technology, the concepts you know and your gaps. Projectale writes it on your computer from your answers, without a model. You can open it, change it or delete it.
 - **Questions about technologies** (about four in five): the profile's part about those technologies, a few of your recent prompts (so the question is in your language), names of concepts you have been asked about and earlier questions. **Your code is not sent.** Projectale finds the technologies on your computer, from imports and dependency lists.
-- **Questions about how your project is built** (about one in five) and questions you answer in your own words (`quiz --open`): part of one code file the AI edited, which of those files use each other, function names from up to 3 connected files, a few of your recent prompts, earlier questions and your answer if you typed one.
+- **Questions about how your project is built** (about one in five) and questions you answer in your own words (`quiz --open`): part of one code file the AI edited, which of those files use each other, the lines that declare functions and classes in up to 3 connected files, a few of your recent prompts, earlier questions and your answer if you typed one.
 - Before that, common kinds of keys, passwords and email addresses are masked, and files with `secret`, `credential`, `.env` or `id_rsa` in their path are never asked about, nor files over 2 MB. This is pattern matching, so it can miss an unusual key.
 
 ## Feedback
 
-`feedback` and the link at the bottom of the dashboard open a GitHub issue page with the text filled in (your ratings and comments, the version and your system). The texts of the findings you rated can quote your prompts, so they are added only if you ask for it. You see the whole text first. Nothing leaves until you press Submit there. The issue is public.
+`feedback` and the link at the bottom of the dashboard open a GitHub issue page with the text filled in (your ratings and comments, the version and your system). The texts of the findings you rated can quote your prompts, so they are added only if you ask for it. You see the whole text first. The text is part of the link, so GitHub receives it when the page opens. The issue is created, and becomes public, only when you press Submit there.
 
 ## Uninstall
 
