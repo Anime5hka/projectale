@@ -602,6 +602,9 @@ test('in a new project the question comes after the first file Claude writes', a
   await write('/p/denied.py')
   await clock.advance(5000)
   expect(asked).toBe(1) // nothing was written
+  await $.tool.call({ tool: 'Write', file_path: '/p/sub.py', content: 'x = 1', agentId: 'a1' })
+  await clock.advance(5000)
+  expect(asked).toBe(1) // a subagent's work is not in this session's log
 
   await write('/p/app.py')
   await write('/p/db.py')

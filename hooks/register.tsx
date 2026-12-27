@@ -690,7 +690,8 @@ export const register: Register = on => {
   for (const tool of ['Write', 'Edit'] as const) {
     on('tool.call', { tool }, async ($, e, next) => {
       const result = await next(e)
-      if (isNoCodeYet && result.deny === undefined && result.isError !== true) {
+      // A subagent keeps a log of its own, which the program does not read.
+      if (isNoCodeYet && e.agentId === undefined && result.deny === undefined && result.isError !== true) {
         isNoCodeYet = false
         $.clock.after(LOG_DELAY, async () => {
           const isAllowed = (await $.store.get(`allow:${await $.session.root()}`)) === true

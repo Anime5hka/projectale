@@ -78,6 +78,16 @@ Only your answers fill it. A right answer without the hint puts the concept in `
 
 Questions about technologies are made from this file, about five in one request. Most of them therefore appear at once, and your code is not sent for them. New questions go back to your gaps and skip what you already know.
 
+How much it takes, measured with Sonnet in December 2026:
+
+| Request | Tokens read | Tokens written |
+| --- | --- | --- |
+| Five questions about technologies | about 2,500 | 2,000 to 3,000 |
+| One question about how your project is built | about 4,500 | about 1,500 |
+| The review of a short session | about 10,000 | about 1,000 |
+
+A long session takes more. A question that comes back, the hint and the simpler explanation need no request of their own.
+
 If a level is off, change it on the Knowledge page. The rest you can edit in the file. If the file has a typo, Projectale names the line and does not change the file.
 
 ## Repeats
