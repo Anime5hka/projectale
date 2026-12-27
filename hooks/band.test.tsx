@@ -1141,7 +1141,9 @@ test('the hint opens with 5 before the answer; a right answer after it says so a
   expect(await ui.find({ type: 'Text', text: /What survives/ })).toBeUndefined()
   await ui.press({ key: 'hint' })
   expect(await ui.find({ type: 'Text', text: /^Hint: What survives/ })).toBeDefined()
-  expect(await ui.find({ key: 'hint' })).toBeUndefined()
+  expect((await ui.find({ key: 'hint' }))?.props).toMatchObject({ hotkey: '5', label: 'Hide the hint' }) // a second 5 stays out of the prompt line
+  await ui.press({ key: 'hint' })
+  expect(await ui.find({ type: 'Text', text: /What survives/ })).toBeUndefined()
   expect(saved.length).toBe(0)
   await ui.press({ key: 'option0' })
   expect(await ui.find({ type: 'Text', text: /Right, with the hint. It comes back/ })).toBeDefined()
@@ -1170,6 +1172,10 @@ test('in a low window the question and its answers take turns', async ($, on) =>
   await ui.press({ key: 'hint' }) // the hint is by the question
   expect(await ui.find({ type: 'Text', text: /^Hint: What survives/ })).toBeDefined()
   expect(await ui.find({ key: 'option0' })).toBeUndefined()
+  await ui.press({ key: 'turn' })
+  expect((await ui.find({ key: 'hint' }))?.props.label).toBe('Hint') // by the answers it is out of sight
+  await ui.press({ key: 'hint' })
+  expect(await ui.find({ type: 'Text', text: /^Hint: What survives/ })).toBeDefined()
   await ui.press({ key: 'turn' })
   await ui.press({ key: 'option0' })
   expect(saved.length).toBe(1)

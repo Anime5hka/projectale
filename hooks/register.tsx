@@ -173,14 +173,14 @@ const isTask = (text: string) => !text.trim().startsWith('/') && (text.trim().sp
 const LABELS = {
   en: {
     again: 'Again: ', wasMissed: 'not known last time', wasKnown: 'to check you still remember', usedIn: 'used in ', difficulty: { easy: 'easy', medium: 'medium', hard: 'hard' }, close: 'Close', right: 'Right.', technology: {} as Record<string, string>, newLevel: ' New level in ', changed: 'Claude has changed this code since the question was made, so the answer may be out of date.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
-    comesBack: ' It comes back soon to make it stick.', hint: 'Hint', answers: 'Answers', back: 'Question', rightHint: 'Right, with the hint.', read: 'Read: ', simpler: 'Explain it more simply',
+    comesBack: ' It comes back soon to make it stick.', hint: 'Hint', hideHint: 'Hide the hint', answers: 'Answers', back: 'Question', rightHint: 'Right, with the hint.', read: 'Read: ', simpler: 'Explain it more simply',
     chat: 'Ask in chat', noChat: 'The prompt is busy. Close the open window and press again.',
     doubt: 'Wrong question', doubting: 'Checking the question…', doubtGood: 'The question is right.', doubtBad: 'The question is wrong. Your answer does not count.',
     chatQuestion: 'Projectale question: ', chatFile: 'File: ', chatRight: 'Right answer: ', chatPicked: 'My answer: ', chatWhy: 'Why: ', chatAsk: 'Just explain, do not change any code. My question: ',
   },
   ru: {
     again: 'Повтор: ', wasMissed: 'в прошлый раз не вышло', wasKnown: 'проверка, что помнишь', usedIn: 'используется в ', difficulty: { easy: 'лёгкий', medium: 'средний', hard: 'сложный' }, close: 'Закрыть', right: 'Верно.', technology: { 'System design': 'Системный дизайн', 'Web security': 'Веб-безопасность' } as Record<string, string>, newLevel: ' Новый уровень в ', changed: 'Claude изменил этот код после того, как вопрос был составлен, поэтому ответ мог устареть.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
-    comesBack: ' Вопрос скоро вернётся, чтобы закрепить.', hint: 'Подсказка', answers: 'Ответы', back: 'Вопрос', rightHint: 'Верно, с подсказкой.', read: 'Почитать: ', simpler: 'Объясни проще',
+    comesBack: ' Вопрос скоро вернётся, чтобы закрепить.', hint: 'Подсказка', hideHint: 'Убрать подсказку', answers: 'Ответы', back: 'Вопрос', rightHint: 'Верно, с подсказкой.', read: 'Почитать: ', simpler: 'Объясни проще',
     chat: 'Спросить в чате', noChat: 'Строка ввода занята. Закрой открытое окно и нажми ещё раз.',
     doubt: 'Вопрос неверный', doubting: 'Проверяю вопрос…', doubtGood: 'Вопрос верный.', doubtBad: 'Вопрос неверный. Ответ не считается.',
     chatQuestion: 'Вопрос Projectale: ', chatFile: 'Файл: ', chatRight: 'Правильный ответ: ', chatPicked: 'Мой ответ: ', chatWhy: 'Почему: ', chatAsk: 'Только объясни, код не меняй. Мой вопрос: ',
@@ -780,16 +780,17 @@ export const register: Register = on => {
       const label = labelsFor(question)
       if (current.status === 'asked') {
         const hinted = current.hinted === true
+        const isOpen = hinted && current.hidden !== true
         const asked = `${question.review ? label.again : ''}${question.question}`
         // The engine shows as many rows as there is room for, and a digit works only for a button
         // in sight. In a low window (80x24 is one) the last answers would be neither: the first
         // line goes, and if that is not enough, the question and its answers take turns.
-        const rows = [asked, ...(hinted ? [`${label.hint}: ${question.hint}`] : []), ...question.options.map(option => `1: ${option}`)]
+        const rows = [asked, ...(isOpen ? [`${label.hint}: ${question.hint}`] : []), ...question.options.map(option => `1: ${option}`)]
           .reduce((sum, text) => sum + rowsOf(text, e.props.bodyColumns), 1)
         const turns = rows > e.props.maxRows
         const onlyAnswers = turns && current.answers === true
         const turn = (answers: boolean) => update($, card, now => (now?.status === 'asked' ? { ...now, answers } : now))
-        const shown = onlyAnswers ? question.options.map(option => `1: ${option}`) : [asked, ...(hinted ? [`${label.hint}: ${question.hint}`] : [])]
+        const shown = onlyAnswers ? question.options.map(option => `1: ${option}`) : [asked, ...(isOpen ? [`${label.hint}: ${question.hint}`] : [])]
         const taken = shown.reduce((sum, text) => sum + rowsOf(text, e.props.bodyColumns), 1)
         const tight = turns && taken > e.props.maxRows
         // Above the answers alone: what is asked, without the situation, if there is a row for it.
@@ -798,9 +799,11 @@ export const register: Register = on => {
           <Box>
             {turns ? <Button key="turn" plain hotkey="9" label={onlyAnswers ? label.back : label.answers} onPress={() => turn(!onlyAnswers)} /> : null}
             {turns ? <Text>   </Text> : null}
-            {question.hint && !hinted ? <Button key="hint" plain hotkey="5" label={label.hint}
-              onPress={() => update($, card, now => (now?.status === 'asked' ? { ...now, hinted: true, answers: false } : now))} /> : null}
-            {question.hint && !hinted ? <Text>   </Text> : null}
+            {/* The key stays after the hint is open: a second 5 would land in the prompt line, and
+                with anything there the digits stop working. */}
+            {question.hint ? <Button key="hint" plain hotkey="5" label={isOpen && !onlyAnswers ? label.hideHint : label.hint}
+              onPress={() => update($, card, now => (now?.status === 'asked' ? { ...now, hinted: true, hidden: isOpen && !onlyAnswers, answers: false } : now))} /> : null}
+            {question.hint ? <Text>   </Text> : null}
             <Button key="close" plain hotkey="0" label={label.close} onPress={async () => {
               await close()
               // Unanswered: it comes back once, at the next question. Closed again, it is dropped.
@@ -814,7 +817,7 @@ export const register: Register = on => {
             {tight ? controls : null}
             {onlyAnswers ? null : <Text bold>{asked}</Text>}
             {reminder ? <Text dimColor wrap="truncate">{reminder}</Text> : null}
-            {hinted && !onlyAnswers ? <Text color="warning">{label.hint}: {question.hint}</Text> : null}
+            {isOpen && !onlyAnswers ? <Text color="warning">{label.hint}: {question.hint}</Text> : null}
             {(turns && !onlyAnswers ? [] : question.options).map((option, index) => (
               <Button key={`option${index}`} plain hotkey={String(index + 1)} label={option} onPress={() => answer($, question, index, hinted)} />
             ))}
