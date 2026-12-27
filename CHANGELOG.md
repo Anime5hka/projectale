@@ -19,6 +19,8 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 - In a low window the answers now stand under the last sentence of the question, so you see what is asked.
 - In Russian, "System design" and "Web security" above a question and on the Knowledge page are now in Russian too.
 - `5` now also hides the hint. A second press used to put a 5 into the prompt line, and the answer keys stopped working.
+- If a digit gets into the prompt line, the keys of a question stop working. The question now says so and tells you to clear the line.
+- A review with no findings now says what it looked at: how you set tasks and checked results.
 - `/projectale on` names the folder it was turned on for and says how many tokens the questions take. `/projectale` links to the page on what is sent to Claude.
 - When a right answer takes you to a harder level, the line under it says so.
 - The search on the map finds topics by technology and by their name in the other language, says how many it found, and Enter goes through them. The legend explains the lines.

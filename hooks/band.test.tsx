@@ -1116,6 +1116,8 @@ async function hinted($: Parameters<TestBody>[0], on: Parameters<TestBody>[1], s
   on('session.root', () => ({ value: '/p' }))
   on('session.cwd', () => ({ value: '/p/web' })) // after a "cd web"
   on('session.id', () => ({ value: 'now' }))
+  on('prompt.change', (_, e) => ({ text: e.text }))
+  on('prompt.edit', (_, e) => ({ text: e.inputText, cursor: e.inputText.length }))
   on('env.get', () => ({ value: '/home/me' }))
   on('store.get', (_, e) => ({ value: stored[e.key] as never }))
   on('store.set', (_, e) => {
@@ -1153,6 +1155,27 @@ test('the hint opens with 5 before the answer; a right answer after it says so a
 })
 
 // The engine arms a digit only for a button in sight, so in a low window the last answers had no key.
+test('a lone digit in the prompt line stops the keys, and the question says so', async ($, on) => {
+  const { ui } = await hinted($, on, ALLOWED())
+  const type = (text: string) => $.prompt.edit({ text: '', cursor: 0, start: 0, end: 0, inputText: text, origin: { kind: 'composer' } } as never)
+  const note = () => ui.find({ type: 'Text', text: /^Clear the prompt line/ })
+  await type('5')
+  expect(await note()).toBeDefined()
+  expect(await ui.find({ key: 'hint' })).toBeUndefined()
+  await type('55') // pressed again
+  expect(await note()).toBeDefined()
+  await type('5 more things')
+  expect(await note()).toBeUndefined()
+  await type('')
+  await ui.press({ key: 'option1' })
+  expect(await note()).toBeUndefined()
+  await type('4')
+  expect(await note()).toBeDefined()
+  await $.prompt.change({ text: '', cursor: 0, origin: { kind: 'clear' } } as never)
+  expect((await ui.find({ key: 'close' }))?.props.hotkey).toBe('0')
+  await ui.unmount()
+})
+
 test('above a Russian question its subject is named in Russian', async ($, on) => {
   const question = { ...HINTED, question: 'Что увидит посетитель?', technology: 'Web security', difficulty: 'easy' }
   const { ui } = await hinted($, on, ALLOWED(), {}, question)
