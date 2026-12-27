@@ -29,6 +29,8 @@ const NEIGHBOURS = [
   ["Go", "Tools", 0.3], ["Git", "Tools", 0.3], ["Rust", "C++", 0.3], ["C++", "C#", 0.3],
   ["Security", "Web & HTTP", 0.3], ["System design", "Databases", 0.3], ["System design", "Tools", 0.3],
   ["System design", "Architecture", 0.3], ["Software design", "Architecture", 0.3],
+  ["PHP", "Web & HTTP", 0.7], ["PHP", "Databases", 0.7], ["Kotlin", "Java", 0.7],
+  ["Flutter", "Kotlin", 0.5], ["Flutter", "Swift", 0.3],
 ];
 
 const nodes = [...document.querySelectorAll("tr[data-level]")].map((row) => ({

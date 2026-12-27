@@ -53,13 +53,13 @@ Git, Docker, system design and security are about the whole project, so the line
 
 ## Topics
 
-The AI knows React or PostgreSQL well, but when it picks the topics itself it forgets whole parts, such as transactions. So Projectale keeps a list: 428 topics from the contents of good open repositories and docs, such as [System Design Primer](https://github.com/donnemartin/system-design-primer), the React and PostgreSQL docs and the OWASP cheat sheets. The list says which topic builds on which, and new questions follow it.
+The AI knows React or PostgreSQL well, but when it picks the topics itself it forgets whole parts, such as transactions. So Projectale keeps a list: 535 topics from the contents of good open repositories and docs, such as [System Design Primer](https://github.com/donnemartin/system-design-primer), the React and PostgreSQL docs and the OWASP cheat sheets. The list says which topic builds on which, and new questions follow it.
 
 If your code has a server or a database, some questions are about system design: caching, queues, replication. If it has a website, some are about security. No import shows these subjects, so Projectale adds them itself.
 
 After the answer, **Read** opens the part of the source that explains the topic. In Russian it opens the Russian translation, if there is one.
 
-Not every technology has a list yet. For the others, such as Svelte or Three.js, the AI picks the topics. To add a repository, edit [`sources.json`](../projectale/sources.json); the [development guide](development.md#the-list-of-topics) says how.
+Not every technology has a list yet. For the others, such as Electron or Unity, the AI picks the topics. To add a repository, edit [`sources.json`](../projectale/sources.json); the [development guide](development.md#the-list-of-topics) says how.
 
 ## Your profile
 

@@ -10,6 +10,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 
 - The **Questions** page lists the questions that are coming back, with the day, and **Repeat now** asks them at once. Before the day it is practice, and the day stays.
 - `/projectale` also says whether questions and the plan are on here, how your answers go, how many questions are coming back and how many sessions are not reviewed.
+- Topics for Svelte, Angular, Three.js, Tailwind CSS, PHP, Laravel, Kotlin, Swift, Flutter and Dart: 107 more, 535 in all, from ten more open repositories. Questions about these technologies now go through a list, and **Read** opens the page of the docs.
 - You can choose the level of each technology on the Knowledge page before the first question. `/projectale on` says so.
 
 ### Changed

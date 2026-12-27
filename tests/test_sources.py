@@ -12,7 +12,8 @@ from projectale.storage import Storage
 from tests.test_knowledge import answer
 
 KNOWN = {*technologies.PYTHON.values(), *technologies.NPM.values(),
-         *technologies.LANGUAGES.values()}
+         *technologies.LANGUAGES.values(),
+         *(name for found in technologies.OTHERS.values() for name in found.values())}
 
 
 class ListTest(unittest.TestCase):
