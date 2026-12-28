@@ -592,7 +592,8 @@ Test general knowledge of the technology that helps in many projects. Every ques
 its own. Each one is about a different concept. Its situation is an example you make up, never the person's own
 project or what they did ("your app", "you changed"): they would look for it in their code. One that names a
 site, page or app starts with "Imagine" ("Imagine a shop's page with..."), in Russian with «Представь»; a line
-of code or "Someone runs..." starts without it.
+of code or "Someone runs..." starts without it. If <person_writes> shows what they build, make the example of
+the same kind, but somebody else's: for a bakery's site, a café's menu page.
 Levels:
 - """ + "\n- ".join(DIFFICULTY_RULES.values()).replace("{technology}", "the technology") + """
 A line may name a topic after "about". Then its question tests exactly that topic, on the line's level.
