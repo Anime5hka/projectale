@@ -266,7 +266,7 @@ def missed(db: Storage, root: Path, now: datetime | None = None) -> list[dict]:
     now, found = now or datetime.now(timezone.utc), []
     for data, due_at in db.waiting_reviews(str(root)):
         card, due = json.loads(data), datetime.fromisoformat(due_at)
-        if card.get("missed"):
+        if _is_missed(data):
             days = (due.astimezone().date() - now.astimezone().date()).days
             found.append({"question": card["question"], "technology": card.get("technology") or "",
                           "difficulty": card.get("difficulty") or "", "file": card["file"],

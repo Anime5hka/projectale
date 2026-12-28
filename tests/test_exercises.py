@@ -474,6 +474,10 @@ class PromptRulesTest(unittest.TestCase):
             self.assertIn(TASK_RULE, prompt)
             self.assertIn(OPTIONS_RULE, prompt)
 
+    def test_a_made_up_example_is_called_one_in_both_languages(self):
+        for words in ('"your app"', "Imagine a shop's page", "«Представь»"):
+            self.assertIn(words, BATCH_PROMPT)
+
     def test_some_medium_and_hard_questions_are_in_interview_style(self):
         sent = []
 

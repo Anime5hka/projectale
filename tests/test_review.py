@@ -41,6 +41,15 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual([e.verdict for e in self.db.list_exercises()], ["missed"])
         self.assertEqual(self.db.repeat_score(), (1, 1))
 
+    def test_a_question_saved_before_the_mark_missed_existed_counts_as_missed_everywhere(self):
+        review.record(self.db, self.root, CARD, 1, START)
+        for data, _ in self.db.waiting_reviews(str(self.root)):
+            card = json.loads(data)
+            del card["missed"]
+            self.db.conn.execute("UPDATE reviews SET card = ?", (json.dumps(card),))
+        self.assertEqual(len(review.missed(self.db, self.root)), 1)  # listed as coming back
+        self.assertFalse(review.next_due(self.db, self.root, LATER)["known"])
+
     def test_checks_of_known_answers_take_turns_with_new_questions(self):
         for name, picked in (("known 1", 0), ("known 2", 0), ("missed", 1)):
             review.record(self.db, self.root, {**CARD, "question": name}, picked, START, sure=True)

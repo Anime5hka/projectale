@@ -939,7 +939,7 @@ export const register: Register = on => {
       const buttons = (
         <Box flexWrap="wrap" columnGap={3}>
           {simple ? <Button key="simpler" plain hotkey="1" label={current.simpler ? label.hideSimpler : label.simpler}
-            onPress={() => update($, card, now => (now?.status === 'answered' ? { ...now, simpler: !current.simpler } : now))} /> : null}
+            onPress={() => update($, card, now => (now?.status === 'answered' ? { ...now, simpler: !now.simpler } : now))} /> : null}
           {isBad ? null : <Button key="chat" plain hotkey="2" label={label.chat} onPress={() => askInChat($, question, current.picked, explanation, close)} />}
           {canDoubt ? <Button key="doubt" plain hotkey="3" label={label.doubt} onPress={() => doubt($, question, current.picked)} /> : null}
           <Button key="close" plain hotkey="0" label={label.close} onPress={close} />
