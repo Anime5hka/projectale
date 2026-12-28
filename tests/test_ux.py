@@ -1687,3 +1687,33 @@ class TerminalMenuTest(unittest.TestCase):
             # "9" is not a folder and asks again; "2" picks the second folder listed
             self.assertEqual(ran, [("analyze", str(b)), ("rate",)])
             self.assertIn(i18n.t("menu_wrong", count=len(cli.MENU)), out.getvalue())
+
+    def test_the_menu_answers_while_its_dashboard_is_open(self):
+        # The server held the terminal: the menu was on the screen and ignored what was typed.
+        from projectale import __main__ as cli
+        with tempfile.TemporaryDirectory() as tmp:
+            session = Session("s1", "claude_code", tmp, "2026-12-01", "2026-12-01",
+                              messages=[Message("user", "text", "build")])
+            ran, servers, seen = [], [], []
+
+            def server(*args, **more):
+                servers.append(make_server(args[0], 0, sessions=lambda: [session]))
+                return servers[-1]
+
+            def look(url):
+                with urlopen(url, timeout=5) as page:
+                    seen.append((url, page.status))
+            with mock.patch.object(cli.config, "DB_PATH", Path(tmp) / "db"), \
+                    mock.patch.object(cli, "read_sessions", return_value=[session]), \
+                    mock.patch.object(cli.os, "getcwd", return_value=tmp), \
+                    mock.patch.object(cli, "make_server", side_effect=server), \
+                    mock.patch.object(cli.webbrowser, "open", side_effect=look), \
+                    mock.patch.object(cli, "cmd_rate", side_effect=lambda args: ran.append(1)), \
+                    mock.patch.object(cli.ui, "ask", side_effect=["", "3", "", "q"]), \
+                    redirect_stdout(io.StringIO()):
+                cli.cmd_menu(cli.build_parser())
+            servers[0].shutdown()
+            servers[0].server_close()
+            self.assertEqual(ran, [1])
+            self.assertEqual(len(servers), 1)  # the second Enter opens the same page
+            self.assertEqual([status for _, status in seen], [200, 200])

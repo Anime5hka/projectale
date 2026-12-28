@@ -222,6 +222,7 @@ STRINGS = {
                      "Порт {port} и ещё 9 следующих заняты. "
                      "Закрой другой дашборд или укажи --port."),
     "dash_stop": ("Ctrl+C to stop", "Ctrl+C — остановить"),
+    "dash_beside": ("It works until you leave this menu", "Работает, пока ты не выйдешь из меню"),
     "dash_more": ("Other commands: projectale --help", "Другие команды: projectale --help"),
     "nav_progress": ("Progress", "Прогресс"),
     "nav_techniques": ("Techniques", "Техники"),

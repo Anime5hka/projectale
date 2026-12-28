@@ -6,6 +6,7 @@ import os
 import signal
 import sqlite3
 import sys
+import threading
 import webbrowser
 from datetime import datetime, timezone
 from pathlib import Path
@@ -530,7 +531,8 @@ def cmd_feedback(args):
         print(ui.under(t("fb_too_long", path=path)))
 
 
-def cmd_dashboard(args):
+def start_dashboard(args):
+    """(server, its address); the caller lets it serve."""
     Storage(config.DB_PATH).close()  # a damaged database is told about here, not on every page
     server = None
     for port in range(args.port, min(args.port + 10, 65536)):  # another may hold the port
@@ -541,7 +543,11 @@ def cmd_dashboard(args):
             continue
     if server is None:
         sys.exit(t("dash_no_port", port=args.port))
-    url = f"http://127.0.0.1:{server.server_address[1]}"
+    return server, f"http://127.0.0.1:{server.server_address[1]}"
+
+
+def cmd_dashboard(args):
+    server, url = start_dashboard(args)
     print("\n" + ui.box([(t("dash_running"), ui.BOLD), (url, ui.ACCENT), (t("dash_stop"), ui.DIM),
                          (t("dash_more"), ui.DIM)]), flush=True)
     webbrowser.open(url)
@@ -551,6 +557,18 @@ def cmd_dashboard(args):
         print()
     finally:
         server.server_close()
+
+
+def dashboard_beside(args, opened: dict[str, str]):
+    """Opened from the menu, the dashboard works next to it. When it held the terminal, the menu
+    was still on the screen and swallowed every number typed. opened: project -> address."""
+    if args.project not in opened:
+        server, opened[args.project] = start_dashboard(args)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = opened[args.project]
+    print("\n" + ui.box([(t("dash_running"), ui.BOLD), (url, ui.ACCENT),
+                         (t("dash_beside"), ui.DIM)]), flush=True)
+    webbrowser.open(url)
 
 
 # (command, label key, takes --project)
@@ -608,6 +626,7 @@ def cmd_menu(parser: argparse.ArgumentParser):
         if project is None:
             return
     shown = None  # the folder named in the last header
+    opened: dict[str, str] = {}
     while True:
         db = Storage(config.DB_PATH)
         try:
@@ -646,7 +665,7 @@ def cmd_menu(parser: argparse.ArgumentParser):
             continue
         args = parser.parse_args(argv)
         try:
-            args.run(args)
+            args.run(args) if reply else dashboard_beside(args, opened)
         except SystemExit as error:  # a command's error message must not close the menu
             if error.code not in (None, 0):
                 print(error)
