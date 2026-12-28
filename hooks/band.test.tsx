@@ -1325,6 +1325,20 @@ test('a permission window waits a second while the person may be answering, and 
   await ui.unmount()
 })
 
+test('Escape in the second before a permission window does not leave the line on the screen', async ($, on) => {
+  on('tool.check', () => ({ decision: 'ask' }) as const)
+  // The hook ends where it stands: its sleep never comes back.
+  const stopped = ((event: string, ...rest: unknown[]) =>
+    (on as (...all: unknown[]) => void)(event, ...(event === 'clock.sleep' ? [() => new Promise(() => {})] : rest))) as typeof on
+  const { clock, ui } = await hinted($, stopped, ALLOWED())
+  const soon = { type: 'Text', text: /about to ask for permission/ } as const
+  void $.tool.check({ tool: 'Bash', input: { command: 'ls' }, approver: 'person' } as never)
+  await clock.advance(1)
+  expect(await ui.find(soon)).toBeDefined()
+  await clock.advance(1000)
+  expect(await ui.find(soon)).toBeUndefined()
+})
+
 test('a question closed at its hint was not answered: it comes back once', async ($, on) => {
   const stored: Record<string, unknown> = ALLOWED()
   const { saved, ui } = await hinted($, on, stored)

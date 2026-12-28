@@ -439,8 +439,9 @@ async function warnOfWindow($: EngineInterface, tool: string) {
   if (NO_WINDOW.includes(mode) && !ALWAYS_WINDOW.includes(tool)) return
   if (seen === '' || (await $.clock.now()) - seenAt > FRESH) return
   await update($, asks, () => true)
+  // Escape in this second ends the hook where it stands: the line is taken down by a timer.
+  $.clock.after(HANDS_OFF, () => update($, asks, () => false))
   await $.clock.sleep(HANDS_OFF)
-  await update($, asks, () => false)
 }
 
 async function askInChat($: EngineInterface, question: Question, picked: number, explanation: string, close: () => Promise<unknown>) {
