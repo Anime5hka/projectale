@@ -61,7 +61,7 @@ If your code has a server or a database, some questions are about system design:
 
 After the answer, **Read** opens the part of the source that explains the topic. In Russian it opens the Russian translation, if there is one.
 
-Not every technology has a list yet. For the others, such as Electron or Unity, the AI picks the topics. To add a repository, edit [`sources.json`](../projectale/sources.json); the [development guide](development.md#the-list-of-topics) says how.
+Not every technology has a list yet. For the others, such as Redux or pygame, the AI picks the topics. To add a repository, edit [`sources.json`](../projectale/sources.json); the [development guide](development.md#the-list-of-topics) says how.
 
 ## Your profile
 
