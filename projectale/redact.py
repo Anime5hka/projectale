@@ -78,7 +78,11 @@ WORD = (r"""(?:password|passwd|(?<![a-z])pass(?![a-z])|secret|token"""
        r"""[A-Z0-9_\-]{0,40}""")
 NAME = "(?i)(" + WORD
 # also os.environ["TOKEN"] = , password := , password: string =
-KEY = NAME + (r"""["']?\]?\s*(?::\s*(?:str|string)\s*=|:=|[:=]|=>|(?<=["'])\s*,)\s*"""
+# After "," no next name (type: "password", id: "x"); on the next line only a quoted value or one
+# that stands there alone: "if not token:" is followed by code.
+KEY = NAME + (r"""["']?\]?\s*(?::\s*(?:str|string)\s*=|:=|[:=]|=>"""
+              r"""|(?<=["']),(?![ \t]*(?:\n|["']?\w+["']?\s*[:=])))"""
+              r"""(?:[ \t]*(?!\s)|\s*(?=["']|[^\s"'=(]+[ \t]*(?:\n|$)))"""
               r"""(?:[|>][+-]?\s*\n\s*)?""")
 # A default for a missing setting: SECRET = process.env.SECRET || "...", get("KEY", "...")
 DEFAULT = re.compile(NAME + r"""["']?\s*[:=][^\n"']{1,80}(?:["'][^"'\n]{1,60}["'][)\]]*\s*)?"""
@@ -86,12 +90,16 @@ DEFAULT = re.compile(NAME + r"""["']?\s*[:=][^\n"']{1,80}(?:["'][^"'\n]{1,60}["'
 TAG = re.compile(NAME + r"""(?:\s[^<>\n]{0,80})?>)(?!\{)[^<>\s]{6,}(?=</)""")
 # A quoted value may have spaces: hide all of it.
 QUOTED_ASSIGNMENT = re.compile(KEY + r"""(["']))[^"'\n]{6,}(?=\2)""")
-# Not a secret but code: a setting read from the environment, the name of a type, and after "= "
-# (.env files have no space there) a call. Hidden, they looked to the model like a key in the code.
-CODE = (r"""(?!(?:os\.(?:environ|getenv)|process\.env|import\.meta\.env)\b"""
-        r"""|(?:string|boolean|number|optional\[\w+\]|secretstr)\??(?=[\s,;)}|=]|$)"""
-        r"""|(?<==[ ])(?:await[ ])?[a-z_]{3,}(?:\.[a-z_]{2,})*"""
-        r"""\((?:["'\[{]|[a-z_.]+,[ ]|[a-z_.]*\)(?=[\s.,;)]|$)))""")
+# Not a secret but code: the next line after "if not token:", a setting read from the environment,
+# the name of a type, another variable (self.token) and, after "= " (.env files have no space
+# there), a call. Hidden, they looked to the model like a key in the code.
+CODE = (r"""(?!(?:return|continue)\b"""
+        r"""|(?:os\.(?:environ|getenv)|process\.env|import\.meta\.env)\b"""
+        r"""|(?:(?:string|boolean|number|optional\[\w+\]|secretstr)\??"""
+        r"""|(?:[a-z_]+\.)+(?:password|passwd|token|secret|[a-z_]*key)"""
+        r"""|(?:api|access|auth|secret|max)_?(?:key|tokens?))(?=[\s,;)}\]|=]|$)"""
+        r"""|(?<==[ ])(?:await[ ])?[a-z_]{2,}(?:\.[a-z_]{2,})*"""
+        r"""\((?:["'\[{]|[a-z_.]+,[ ]|(?:[a-z_.]*|\d{1,3})\)(?=[\s.,;)]|$)))""")
 # token = create("..."): a value with a digit in the call, but not the name of a setting (AUTH0_KEY)
 CALLED = re.compile(NAME + r"""\s*[:=]\s*[\w.]{1,60}\(\s*(["']))(?!(?-i:[A-Z][A-Z0-9_]*)["'])"""
                     r"""(?=[^\s"']*\d)(?=[^\s"']*[a-z])[^\s"']{6,}(?=\2)""")

@@ -218,7 +218,13 @@ class AnalyzerTest(unittest.TestCase):
                      "const token = await getToken(user)", "password = input('Password: ')",
                      "const [password, setPassword] = useState('')", "token = secrets.token_hex()",
                      "password: string;", "token?: string | null", "password: String,",
-                     "token = os.getenv('AUTH0_KEY')"):
+                     "token = os.getenv('AUTH0_KEY')", "pwd = os.getcwd()",
+                     "if not token:\n    return None", "case 'token':\n      continue;",
+                     '["api_key",\n "base_url"]', '{"type": "secret",\n "severity": "low"}',
+                     "connect(password=self.password, api_key=api_key)",
+                     "if not token:\n    logged_in = False", "if (!token)\n  logout()",
+                     "if not token:\n    logout()", "if not token:\n    raise Forbidden(401)",
+                     "{ type: 'password', placeholder: 'Your name' }"):
             self.assertEqual(redact(text), text)
         for text, secret in {
                 "PASSWORD=qwerty(uiop": "qwerty", "password: string1234": "string1234",
@@ -226,6 +232,9 @@ class AnalyzerTest(unittest.TestCase):
                 "SECRET = process.env.SECRET || 'S3cr3tPw'": "S3cr3tPw",
                 "key = os.environ.get('API_KEY', 'S3cr3tPw')": "S3cr3tPw",
                 "password: string = 'S3cr3tPw'": "S3cr3tPw",
+                "const token =\n  'S3cr3tPw'": "S3cr3tPw", "password:\n  S3cr3tPw": "S3cr3tPw",
+                "PASSWORD=return1234": "return1234", "PASSWORD=api_key_77": "api_key_77",
+                "define('DB_PASS', 'S3cr3tPw')": "S3cr3tPw",
                 "token = create('S3cr3tPw')": "S3cr3tPw"}.items():
             self.assertNotIn(secret, redact(text), text)
 
