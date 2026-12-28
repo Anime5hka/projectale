@@ -856,6 +856,41 @@ class EnoughSessionsTest(unittest.TestCase):
             self.assertEqual(parse.call_count, 2)
             self.assertEqual(len(sessions.read_sessions("/p")), 5)  # without enough, every log
 
+    def test_code_edited_before_a_run_of_sessions_with_only_talk_is_still_asked_about(self):
+        from projectale import __main__ as cli
+        from projectale import config, quiz, sessions
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(config, "CLAUDE_LOGS_DIR", Path(tmp) / "logs"), \
+                mock.patch.dict(sessions._parsed, clear=True), \
+                mock.patch("projectale.adapters.claude_code.parse_session",
+                           wraps=sessions.claude_code.parse_session) as parse:
+            root = Path(tmp).resolve() / "p"
+            folder = Path(tmp) / "logs" / "elsewhere"
+            root.mkdir(), folder.mkdir(parents=True)
+            (root / "app.py").write_text("x = 1\n" * 50)
+
+            def log(number, *blocks):
+                rows = [("user", "hello")] + [("assistant", [b]) for b in blocks]
+                path = folder / f"s{number}.jsonl"
+                path.write_text("".join(json.dumps(
+                    {"type": kind, "cwd": str(root), "timestamp": f"2026-12-{number:02}T10:00:00Z",
+                     "message": {"role": kind, "content": content}}) + "\n"
+                    for kind, content in rows))
+                os.utime(path, (10 ** 9 + number, 10 ** 9 + number))
+
+            edit = {"type": "tool_use", "id": "t", "name": "Edit",
+                    "input": {"file_path": str(root / "app.py"), "new_string": ""}}
+            for number in range(1, 10):
+                log(number, *([edit] if number in (1, 2) else []))
+            self.assertEqual(cli.material_of(str(root)).files, [root / "app.py"])
+            self.assertEqual(quiz.prepare(sessions.read_sessions(), str(root)).files,
+                             [root / "app.py"])  # the dashboard has read them all
+            log(10, edit)
+            sessions._parsed.clear()
+            parse.reset_mock()
+            self.assertEqual(cli.material_of(str(root)).files, [root / "app.py"])
+            self.assertEqual(parse.call_count, quiz.RECENT)  # no need to look further back
+
 
 class StaleFilesTest(unittest.TestCase):
     @mock.patch("projectale.exercises.pick_architecture", lambda: True)  # those read the code

@@ -232,9 +232,16 @@ def run_open(question: str, code: str, model: str) -> tuple | None:
     return question, reply, verdict, feedback
 
 
-def prepare_quiz(project: str) -> quiz.Material:
+def material_of(project: str) -> quiz.Material:
     try:
         return quiz.prepare(read_sessions(project, enough=quiz.RECENT), project)
+    except quiz.NoMaterial:  # nothing was edited in the last few: older logs are read only then
+        return quiz.prepare(read_sessions(project, enough=quiz.OLDER), project)
+
+
+def prepare_quiz(project: str) -> quiz.Material:
+    try:
+        return material_of(project)
     except quiz.NoMaterial as error:
         sys.exit(str(error))
 
@@ -289,7 +296,7 @@ def cmd_ask(args):
         if consent.needed(db, args.project):
             db.allow(args.project, quiz.now_stamp())
         try:
-            material = quiz.prepare(read_sessions(args.project, enough=quiz.RECENT), args.project)
+            material = material_of(args.project)
             card = quiz.make_choice(db, material, args.model)[1]()
         except (quiz.NoMaterial, LLMError):  # answered below, unless an old question can be asked
             card = review.next_due(db, Path(args.project).resolve(), fresh=False)

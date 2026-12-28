@@ -37,6 +37,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 
 ### Fixed
 
+- After five sessions in a row with only talk and no edits, questions stopped and Projectale said that no code by the AI was found. It now looks further back, at up to 40 sessions.
 - A digit pressed for a question could approve a command: Claude Code asks for permission with the same digits, and its window takes one the moment it opens. Now, while a question is fresh, Projectale says that the window is coming and it opens a second later. In automatic modes nothing waits.
 - In a new project the first task brought no question, because there was no code yet when you sent it. Now the question comes after the first file Claude writes.
 - Explanations of how your project is built sometimes ended with a guess about what a change would do, and the guess was wrong. In a test on 48 questions there were 6 such mistakes before and 1 after.

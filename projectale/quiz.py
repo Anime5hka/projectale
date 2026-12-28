@@ -15,6 +15,7 @@ from projectale.storage import Storage
 
 NEWEST = 10  # files whose technologies are asked about
 RECENT = 5  # sessions of the project whose edited files questions come from
+OLDER = 40  # as many are looked through when nothing was edited in the recent ones: only talk
 
 
 class NoMaterial(Exception):
@@ -34,7 +35,8 @@ class Material:
 
 def prepare(sessions: list[Session], project: str) -> Material:
     recent = pick_sessions(sessions, project, RECENT)
-    files = exercises.edited_files(recent, project)
+    files = (exercises.edited_files(recent, project)
+             or exercises.edited_files(pick_sessions(sessions, project, OLDER), project))
     if not files:
         raise NoMaterial(t("no_ai_code"))
     samples = "\n".join([m.text[:150] for m in recent[0].messages
