@@ -288,6 +288,9 @@ article.panel .meta { margin-top: 0; color: var(--muted); }
 .map-open { overflow: hidden; }
 table.concepts th, table.concepts td { padding-right: 1rem; }
 table.concepts .level, table.concepts time { white-space: nowrap; }
+/* Under a link the row stands lower than the edge, with the rows before it in sight. */
+table.concepts tr { scroll-margin-top: 9rem; }
+details { scroll-margin-top: 2rem; }
 table.concepts tr:target td { background: var(--accent-soft); }
 /* The day of the last answer makes room for the links; the card on the map still shows it. */
 @media (max-width: 74rem) { table.concepts :is(th, td):nth-child(5) { display: none; } }

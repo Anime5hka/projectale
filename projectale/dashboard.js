@@ -745,3 +745,14 @@ if (groups.length) {
   openTarget();
   window.addEventListener("hashchange", openTarget);
 }
+
+// Opened at the lower edge of the window, a block showed nothing but its turned arrow.
+document.addEventListener("click", (event) => {
+  const box = event.target.closest("summary")?.parentElement;
+  if (!box || box.open) return; // it is being closed
+  setTimeout(() => {
+    if (box.querySelector("summary").getBoundingClientRect().bottom > innerHeight * 0.75) {
+      box.scrollIntoView({ block: "start" });
+    }
+  });
+});
