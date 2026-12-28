@@ -1013,6 +1013,19 @@ class DamagedDatabaseTest(unittest.TestCase):
                 self.assertIn(str(path), said.getvalue())
                 self.assertEqual(said.getvalue().count("\n"), 1)
 
+    def test_the_dashboard_says_so_on_the_page(self):
+        # The connection closed without a word: the browser showed its own empty error page.
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "projectale.db"
+            server = make_server(path, 0, sessions=lambda: [])
+            path.write_text("not a database, " * 10, encoding="utf-8")
+            threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True).start()
+            self.addCleanup(server.server_close)
+            self.addCleanup(server.shutdown)
+            for address in ("/", "/quiz", "/knowledge"):
+                with urlopen(f"http://127.0.0.1:{server.server_address[1]}{address}") as reply:
+                    self.assertIn(str(path), reply.read().decode())
+
     def test_a_damaged_database_is_not_left_open(self):
         import sqlite3
         opened, connect = [], sqlite3.connect

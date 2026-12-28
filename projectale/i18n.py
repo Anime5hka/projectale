@@ -48,6 +48,7 @@ STRINGS = {
                         "Projectale не может открыть свою базу {path} ({error}). Проверь, что в "
                         "эту папку можно писать. Если файл повреждён, переименуй его, и Projectale "
                         "создаст новый."),
+    "no_database": ("The database did not open", "База не открылась"),
     # analyze
     "no_sessions_for": ("No Claude Code sessions for {project} "
                         "yet. Work on it with Claude Code first.\n"

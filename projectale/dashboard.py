@@ -3,6 +3,7 @@ import json
 import os
 import re
 import secrets
+import sqlite3
 import sys
 from collections import Counter
 from datetime import datetime, timezone
@@ -907,30 +908,11 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
                 return self.reply(SCRIPTS[url.path].read_bytes(), "text/javascript")
             if url.path in FONTS:
                 return self.reply(FONTS[url.path].read_bytes(), "font/woff2")
-            db = Storage(db_path)
             try:
-                if url.path == "/":
-                    chosen = parse_qs(url.query).get("project", [""])[0] or None
-                    html = index_page(db, chosen, project, folder_sessions)
-                elif url.path == "/techniques":
-                    html = techniques_page(db)
-                elif url.path == "/knowledge":
-                    if project and not db.knowledge():
-                        meet(db, folder_sessions(project), project)
-                    html = knowledge_page(db)
-                elif url.path == "/feedback":
-                    html = feedback_page(db, parse_qs(url.query))
-                elif url.path == "/quiz":
-                    known["sessions"] = None  # Claude Code may have written more since
-                    found = folders()
-                    html = quiz_page(found, next((p for p in found
-                                                  if project and same_folder(p, project)), None))
-                elif url.path == "/session":
-                    html = session_page(db, parse_qs(url.query).get("id", [""])[0])
-                else:
-                    html = None
-            finally:
-                db.close()
+                html = self.html(url)
+            except sqlite3.Error as error:  # not an empty page: the browser says nothing useful
+                html = page(t("no_database"), "<p>" + escape(
+                    t("database_failed", path=db_path, error=error)) + "</p>")
             if html is None:
                 return self.send_error(404)
             # Dark unless the person chose light. A cookie, not localStorage: the port changes.
@@ -939,6 +921,28 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
             # The slot is in <head>, before any text from sessions.
             self.reply(html.replace(TOKEN_SLOT, token, 1).encode("utf-8", errors="replace"),
                        "text/html")
+
+        def html(self, url) -> str | None:
+            with Storage(db_path) as db:
+                if url.path == "/":
+                    chosen = parse_qs(url.query).get("project", [""])[0] or None
+                    return index_page(db, chosen, project, folder_sessions)
+                if url.path == "/techniques":
+                    return techniques_page(db)
+                if url.path == "/knowledge":
+                    if project and not db.knowledge():
+                        meet(db, folder_sessions(project), project)
+                    return knowledge_page(db)
+                if url.path == "/feedback":
+                    return feedback_page(db, parse_qs(url.query))
+                if url.path == "/quiz":
+                    known["sessions"] = None  # Claude Code may have written more since
+                    found = folders()
+                    return quiz_page(found, next((p for p in found
+                                                  if project and same_folder(p, project)), None))
+                if url.path == "/session":
+                    return session_page(db, parse_qs(url.query).get("id", [""])[0])
+            return None
 
         def do_POST(self):
             # Other sites cannot read the token, and a custom
