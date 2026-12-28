@@ -47,7 +47,7 @@ def prepare(sessions: list[Session], project: str, wanted=exercises.is_code) -> 
 
 def place(card: dict) -> str:
     """The file shown next to a question: none where no line of it is about the question."""
-    return "" if card.get("technology") in technologies.SUBJECTS else card["file"]
+    return "" if card.get("technology") in technologies.NO_FILE else card["file"]
 
 
 def _last(db: Storage, material: Material) -> list[str]:
@@ -68,8 +68,7 @@ def next_material(db: Storage, material: Material):
     try:
         path = exercises.pick_file(material.files, {e.file for e in done} | set(material.used),
                                    root, material.links)
-        # What is in a Dockerfile or a compose file is never sent.
-        code = "" if exercises.is_docker(path) else exercises.read_code(path)
+        code = "" if exercises.is_setup(path) else exercises.read_code(path)
     except OSError:  # gone or locked at this very moment
         raise NoMaterial(t("no_ai_code"))
     name = path.relative_to(root).as_posix()
@@ -117,11 +116,14 @@ def _profile(db: Storage, names: list[str]) -> dict:
     return profile.update(db.path.parent, names, db.technology_answers(), db.technology_concepts())
 
 
-def _technologies(material: Material, first: Path | None = None) -> dict[str, list[str]]:
-    """file -> its technologies, for the files questions come from, the first one first."""
+def _technologies(material: Material, first: Path | None = None,
+                  programs: list[str] | None = None) -> dict[str, list[str]]:
+    """file -> its technologies, for the files questions come from, the first one first. Programs
+    the person uses come with every file: no code shows them."""
     files = [*([first] if first else []), *(f for f in material.files[:NEWEST] if f != first)]
     return {f.relative_to(material.root).as_posix():
-            sources.with_subjects(technologies.used_in(f, material.root)) for f in files}
+            list(dict.fromkeys([*(programs or []), *sources.with_subjects(
+                technologies.used_in(f, material.root))])) for f in files}
 
 
 def meet(db: Storage, sessions: list[Session], project: str):
@@ -159,7 +161,7 @@ def make_choice(db: Storage, material: Material, model: str, ask=ask_claude):
             name, code, material.samples, model=model, ask=ask, **details))}
 
     root, russian = material.root, writes_russian(material.samples)
-    used = _technologies(material, root / name)
+    used = _technologies(material, root / name, profile.programs(db.path.parent))
     here = used[name]
     names = list(dict.fromkeys(tech for found in used.values() for tech in found))
     mine, last = _profile(db, names), _last(db, material)

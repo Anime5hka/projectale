@@ -16,6 +16,7 @@ from projectale.redact import redact
 from projectale.technologies import (
     BROAD,
     DIFFICULTIES,
+    PROGRAMS,
     SUBJECTS,
     difficulties,
     next_level,
@@ -58,6 +59,9 @@ def load(folder: Path) -> dict | None:
             if not isinstance(concepts, list) or not all(isinstance(c, str) for c in concepts):
                 raise ProfileError(t("profile_bad_list", file=file, name=name, field=key))
         entry.pop("note", None)  # the model wrote these three in older versions
+    chosen = data.get("programs", [])
+    if not isinstance(chosen, list) or not all(isinstance(p, str) for p in chosen):
+        raise ProfileError(t("profile_bad_programs", file=file))
     data.pop("style", None)
     data.pop("goal", None)
     return data
@@ -176,10 +180,18 @@ def forget(folder: Path, technology: str, concept: str, left: list[tuple[str, fl
         pass  # e.g. open in an editor on Windows: the next answers put it right
 
 
+def programs(folder: Path) -> list[str]:
+    """Programs the person said they use, such as Wireshark: no code of a project shows them."""
+    profile = load(folder) or {}
+    return [name for name in PROGRAMS if name in profile.get("programs", [])]
+
+
 def change(folder: Path, data: dict) -> bool:
-    """Save the levels the person set on the Knowledge page. False if they make no sense."""
-    profile, levels = load(folder), data.get("levels")
+    """Save the levels and the programs the person set on the Knowledge page. False if they make no
+    sense."""
+    profile, levels, chosen = load(folder), data.get("levels"), data.get("programs", [])
     if (not profile or not isinstance(levels, dict)
+            or not isinstance(chosen, list) or not all(name in PROGRAMS for name in chosen)
             or not all(name in profile["technologies"] and level in DIFFICULTIES
                        for name, level in levels.items())):
         return False
@@ -188,6 +200,10 @@ def change(folder: Path, data: dict) -> bool:
         if entry["level"] != level:
             entry.pop("start", None)
         entry["level"] = level
+    if "programs" in data:
+        profile["programs"] = [name for name in PROGRAMS if name in chosen]
+        for name in chosen:  # its level can be set from now on
+            profile["technologies"].setdefault(name, {"level": "easy", "start": True})
     save(folder, profile)
     return True
 

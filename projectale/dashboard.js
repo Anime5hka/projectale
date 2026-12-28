@@ -66,7 +66,10 @@ const TEXT = {
     missedNote: "Вопросы с ошибкой и те, где понадобилась подсказка. Повтор раньше срока только для тренировки: день не меняется.",
     comesIn: (days) => (days < 0 ? "сейчас" : days === 0 ? "сегодня" : days === 1 ? "завтра"
       : `через ${days} ${["день", "дня", "дней"][ruForm(days)]}`),
-    technology: { "System design": "Системный дизайн", "Web security": "Веб-безопасность" }, // as in i18n.py
+    technology: { // as in i18n.py
+      "System design": "Системный дизайн", "Web security": "Веб-безопасность",
+      "Vector databases": "Векторные базы", "Chrome extensions": "Расширения Chrome",
+    },
     others: (n) => `Ещё ${n}`,
     newTitle: "Ещё не разобраны", review: "Разобрать",
     newCount: (n) => `${n} ${["новая сессия", "новые сессии", "новых сессий"][ruForm(n)]}`,
@@ -263,7 +266,9 @@ profileForm?.addEventListener("submit", async (event) => {
     levels[select.dataset.technology] = select.value;
   }
   try {
-    await post("/profile", { levels });
+    const boxes = profileForm.querySelectorAll("[data-program]:checked");
+    const programs = [...boxes].map((box) => box.dataset.program);
+    await post("/profile", { levels, programs });
     status.textContent = text.saved;
   } catch {
     status.textContent = text.failed;

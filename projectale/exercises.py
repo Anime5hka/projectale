@@ -248,8 +248,10 @@ def is_code(path: Path) -> bool:
     return path.suffix.lower() in CODE_SUFFIXES
 
 
-def is_docker(path: Path) -> bool:
-    return path.name in technologies.DOCKER_FILES
+def is_setup(path: Path) -> bool:
+    """A Dockerfile, a compose file or a Terraform file: they often hold passwords, so it only
+    counts that they are there, and what is in them is never sent."""
+    return path.name in technologies.DOCKER_FILES or path.suffix.lower() == technologies.TERRAFORM
 
 
 def edited_files(sessions: list[Session], project: str, wanted=is_code) -> list[Path]:

@@ -313,7 +313,7 @@ def exercise_section(db: Storage, project: str | None = None) -> str:
         return (f"<h2>{t('exercises')}</h2><p class='muted'>"
                 + t("exercises_empty", link=f"<a href='/quiz'>{t('nav_quiz')}</a>") + "</p>")
     good = sum(e.verdict == "good" for e in done)
-    subjects = db.questions_about(technologies.SUBJECTS)
+    subjects = db.questions_about(technologies.NO_FILE)
     later = {name: review.later(db, name) for name in {e.project for e in done[:20]}}
     now = datetime.now(timezone.utc)
 
@@ -673,6 +673,11 @@ def profile_form(db: Storage, items: list) -> str:
         + "</tr>"
         for name, entry in sorted(mine["technologies"].items(), key=lambda x: -counts[x[0]]))
     where = f"<code>{escape(str(profile.path(db.path.parent)))}</code>"
+    chosen = mine.get("programs", [])
+    boxes = "".join(
+        f"<label><input type='checkbox' data-program='{escape(name)}'"
+        f"{' checked' if name in chosen else ''}>{escape(name)}</label>"
+        for name in technologies.PROGRAMS)
     return (f"<h2>{t('technologies_title')}</h2><p class='muted'>{t('technologies_how')}</p>"
             "<form class='panel' id='profile'><div class='scroll'><table class='technologies'><tr>"
             f"<th scope='col'>{t('col_technology')}</th>"
@@ -681,6 +686,8 @@ def profile_form(db: Storage, items: list) -> str:
             f"<th scope='col' class='number'>{t('col_answers')}</th>"
             f"<th scope='col'>{t('col_knows')}</th><th scope='col'>{t('col_gaps')}</th></tr>"
             f"{rows}</table></div>"
+            f"<fieldset class='programs'><legend>{t('programs_title')}</legend>"
+            f"<p class='muted'>{t('programs_how')}</p><div>{boxes}</div></fieldset>"
             f"<button class='primary' type='submit'>{t('profile_save')}</button>"
             f" <span class='muted' role='status'></span>"
             f"<p class='muted'>{t('profile_file', file=where)}</p></form>")
@@ -691,7 +698,7 @@ def sure_but_wrong(db: Storage) -> str:
     rows = db.sure_but_wrong()
     if not rows:
         return ""
-    subjects = db.questions_about(technologies.SUBJECTS)
+    subjects = db.questions_about(technologies.NO_FILE)
     items = "".join(f"<li><span dir='auto'>{with_code(question)}</span>"
                     f" {question_file(file, question, subjects)}</li>"
                     for question, file, _ in rows)

@@ -12,7 +12,8 @@ from projectale.storage import Storage
 from tests.test_knowledge import answer
 
 KNOWN = {*technologies.PYTHON.values(), *technologies.NPM.values(),
-         *technologies.LANGUAGES.values(),
+         *technologies.NPM_SCOPES.values(), *technologies.LANGUAGES.values(),
+         *technologies.COMMANDS.values(), *technologies.AROUND, "Jupyter",
          *(name for found in technologies.OTHERS.values() for name in found.values())}
 
 
@@ -33,9 +34,11 @@ class ListTest(unittest.TestCase):
                 self.assertIs(sources.find(topic.name, topic.area), topic)
         for entry in data["subjects"].values():
             self.assertLessEqual({*entry.get("for", ()), *entry.get("with", ())},
-                                 KNOWN | {"Git", "Docker"})
+                                 KNOWN | {"Git"} | {*technologies.PROGRAMS})
         self.assertEqual({name for name, entry in data["subjects"].items() if "with" in entry}
-                         | {"Git", "Docker"}, {*technologies.SUBJECTS})
+                         | {"Git", *technologies.AROUND}, {*technologies.SUBJECTS})
+        for name in (*technologies.SUBJECTS, *technologies.PROGRAMS):
+            self.assertTrue(sources.of(name), name)
 
     def test_topics_that_meet_are_of_two_areas_and_do_not_change_what_is_asked(self):
         pairs = json.loads(Path(sources.__file__).with_name("sources.json")

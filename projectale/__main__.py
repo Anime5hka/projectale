@@ -246,7 +246,7 @@ def material_of(project: str) -> quiz.Material:
         try:
             return quiz.prepare(sessions, project)
         except quiz.NoMaterial:  # a project of containers only: questions on Docker
-            return quiz.prepare(sessions, project, exercises.is_docker)
+            return quiz.prepare(sessions, project, exercises.is_setup)
 
 
 def prepare_quiz(project: str) -> quiz.Material:
@@ -352,7 +352,7 @@ def cmd_status(args):
 
 def cmd_quiz(args):
     material = prepare_quiz(args.project)
-    if args.open and exercises.is_docker(material.files[0]):  # it needs code to show
+    if args.open and exercises.is_setup(material.files[0]):  # it needs code to show
         sys.exit(t("no_ai_code"))
     root = material.root
     db = Storage(config.DB_PATH)

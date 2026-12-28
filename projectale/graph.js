@@ -31,7 +31,8 @@ const NEIGHBOURS = [
   ["System design", "Architecture", 0.3], ["Software design", "Architecture", 0.3],
   ["PHP", "Web & HTTP", 0.7], ["PHP", "Databases", 0.7], ["Kotlin", "Java", 0.7],
   ["Flutter", "Kotlin", 0.5], ["Flutter", "Swift", 0.3], ["C", "C++", 1], ["C", "Rust", 0.3],
-  ["Unity", "C#", 1],
+  ["Unity", "C#", 1], ["Godot", "Unity", 0.7], ["Hardware", "C++", 0.7], ["Hardware", "C", 0.4],
+  ["Hardware", "Python", 0.3], ["Blockchain", "JavaScript", 0.3], ["Blockchain", "Security", 0.3],
 ];
 
 const nodes = [...document.querySelectorAll("tr[data-level]")].map((row) => ({

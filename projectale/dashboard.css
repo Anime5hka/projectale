@@ -297,6 +297,12 @@ table.concepts td > button:hover { color: var(--accent); }
 /* The day of the last answer makes room for the links; the card on the map still shows it. */
 @media (max-width: 74rem) { table.concepts :is(th, td):nth-child(5) { display: none; } }
 table.technologies td { vertical-align: middle; }
+.programs { margin: 1.5rem 0 0; padding: 0; border: 0; }
+.programs legend { padding: 0; font-weight: 500; }
+.programs p { margin: 0.25rem 0 0.75rem; }
+.programs div { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+.programs label { display: inline-flex; align-items: center; gap: 0.5rem; }
+.programs input { margin: 0; }
 table.technologies .topics { min-width: 8.5rem; white-space: nowrap; }
 .topics .track { display: flex; height: 0.25rem; margin-top: 0.375rem; border-radius: 0.125rem; background: var(--line); overflow: hidden; }
 .topics .track i { background: var(--accent); }

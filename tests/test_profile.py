@@ -293,6 +293,28 @@ class ProfileTest(unittest.TestCase):
         for bad in ({"levels": {"Go": "easy"}}, {"levels": {"C++": "expert"}}, {"levels": 1}, {}):
             self.assertFalse(profile.change(self.data, bad))
 
+    def test_programs_the_person_chose_are_asked_about(self):
+        profile.save(self.data, {"technologies": {"React": entry("easy", [], [])}})
+        self.assertNotIn("checked", dashboard.profile_form(self.db, []))
+        self.assertFalse(profile.change(self.data, {"levels": {}, "programs": ["Paint"]}))
+        self.assertFalse(profile.change(self.data, {"levels": {}, "programs": "nmap"}))
+        self.assertTrue(profile.change(self.data, {"levels": {}, "programs": ["Burp Suite"]}))
+        page = dashboard.profile_form(self.db, [])
+        self.assertIn("data-program='Burp Suite' checked", page)
+        self.assertIn("data-technology='Burp Suite'", page)  # its level can be set
+        with patch("projectale.technologies.pick",
+                   lambda names: "Burp Suite" if "Burp Suite" in names else ""):
+            made = quiz.make_choice(self.db, self.material(), "m", Model())[1]()
+        self.assertEqual((made["technology"], quiz.place(made)), ("Burp Suite", ""))
+        # Taken back, it is not asked about any more; levels alone change nothing here.
+        self.assertTrue(profile.change(self.data, {"levels": {"Burp Suite": "hard"}}))
+        self.assertEqual(profile.programs(self.data), ["Burp Suite"])
+        self.assertTrue(profile.change(self.data, {"levels": {}, "programs": []}))
+        self.assertEqual(profile.programs(self.data), [])
+        self.write('{"technologies": {}, "programs": "nmap"}')
+        with self.assertRaises(profile.ProfileError):
+            profile.load(self.data)
+
     def test_plan(self):
         mine = {"technologies": {name: {"level": level} for name, level in
                                  (("React", "easy"), ("Python", "hard"), ("Vue", "easy"))}}

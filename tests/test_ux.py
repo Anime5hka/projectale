@@ -62,7 +62,8 @@ class LanguageTest(unittest.TestCase):
         with mock.patch.object(i18n, "LANG", "ru"):
             self.assertEqual([i18n.technology(name) for name in ("Web security", "Git", "")],
                              ["Веб-безопасность", "Git", ""])
-            self.assertLessEqual(set(i18n.TECHNOLOGIES_RU), set(technologies.SUBJECTS))
+            self.assertLessEqual(set(i18n.TECHNOLOGIES_RU), {
+                *technologies.SUBJECTS, "Vector databases", "Chrome extensions"})
 
     def test_russian_word_forms(self):
         with mock.patch.object(i18n, "LANG", "ru"):

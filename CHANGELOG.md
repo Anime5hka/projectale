@@ -6,6 +6,12 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 
 ## [Unreleased]
 
+### Added
+
+- 331 more topics, 952 in all, on what open projects really use: 4,465 repositories in 23 fields were counted. New are Vite, Express, MySQL, GraphQL, gRPC, nginx, pytest, Vitest, Playwright, NumPy, Jupyter, scikit-learn, PyTorch, Hugging Face, MCP, the APIs of AI models, vector search, Kubernetes, Terraform, Prometheus, AWS, Electron, Tauri, Chrome extensions, Godot, GLSL, FFmpeg, Arduino, ROS, OpenCV, Solidity, CMake and Tokio.
+- Topics for eight security programs: nmap, Wireshark, Burp Suite, sqlmap, Metasploit, Ghidra, YARA and Frida. Code rarely shows them, so you tick the ones you use on the Knowledge page.
+- Projectale notices programs that a script starts, such as `ffmpeg`, and what a project is built with by its files, such as `nginx.conf`. What is in Docker and Terraform files is still never sent.
+
 ## [0.15.1] - 2026-12-28
 
 ### Fixed

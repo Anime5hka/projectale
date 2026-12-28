@@ -1,8 +1,8 @@
 """What a project is built with, and how hard the next question about each technology should be.
 
-Technologies come from the imports of a file and the project's lists of dependencies. No model
-call. Every technology has its own difficulty: somebody can be on hard questions about Python and
-on easy ones about React.
+Technologies come from the imports of a file, the programs it starts and the project's lists of
+dependencies. No model call. Every technology has its own difficulty: somebody can be on hard
+questions about Python and on easy ones about React.
 """
 import json
 import random
@@ -25,7 +25,9 @@ LANGUAGES = {
     ".hpp": "C++", ".cs": "C#", ".php": "PHP", ".rb": "Ruby", ".swift": "Swift", ".dart": "Dart",
     ".html": "HTML", ".css": "CSS", ".scss": "CSS", ".sass": "CSS", ".less": "CSS", ".sql": "SQL",
     ".sh": "Shell", ".bash": "Shell", ".ps1": "PowerShell", ".vue": "Vue", ".svelte": "Svelte",
-    ".lua": "Lua", ".gd": "GDScript", ".r": "R"}
+    ".lua": "Lua", ".gd": "GDScript", ".r": "R", ".ino": "C++", ".sol": "Solidity",
+    ".proto": "gRPC", ".graphql": "GraphQL", ".gql": "GraphQL", ".glsl": "GLSL",
+    ".frag": "GLSL", ".vert": "GLSL", ".yar": "YARA", ".yara": "YARA"}
 SCRIPTS = {".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".vue", ".svelte"}
 
 # Import name -> what people call it. Other imports count when the project lists them as a
@@ -40,7 +42,18 @@ PYTHON = {
     "pygame": "pygame", "pytest": "pytest", "unittest": "unittest", "asyncio": "asyncio",
     "tkinter": "Tkinter", "bs4": "Beautiful Soup", "selenium": "Selenium", "redis": "Redis",
     "celery": "Celery", "psycopg2": "PostgreSQL", "psycopg": "PostgreSQL", "asyncpg": "PostgreSQL",
-    "pymongo": "MongoDB", "cv2": "OpenCV", "PIL": "Pillow"}
+    "pymongo": "MongoDB", "cv2": "OpenCV", "PIL": "Pillow", "openai": "OpenAI API",
+    "anthropic": "Claude API", "langchain": "LangChain", "langchain_core": "LangChain",
+    "langgraph": "LangChain", "mcp": "MCP", "fastmcp": "MCP", "chromadb": "Vector databases",
+    "qdrant_client": "Vector databases", "pinecone": "Vector databases",
+    "weaviate": "Vector databases", "faiss": "Vector databases", "lancedb": "Vector databases",
+    "pgvector": "Vector databases", "diffusers": "Hugging Face", "datasets": "Hugging Face",
+    "peft": "Hugging Face", "accelerate": "Hugging Face", "tokenizers": "Hugging Face",
+    "huggingface_hub": "Hugging Face", "boto3": "AWS", "botocore": "AWS", "grpc": "gRPC",
+    "strawberry": "GraphQL", "graphene": "GraphQL", "ariadne": "GraphQL", "pymysql": "MySQL",
+    "MySQLdb": "MySQL", "aiomysql": "MySQL", "mysql": "MySQL", "playwright": "Playwright",
+    "prometheus_client": "Prometheus", "kubernetes": "Kubernetes", "rclpy": "ROS",
+    "rospy": "ROS", "ffmpeg": "FFmpeg", "nmap": "nmap", "yara": "YARA", "frida": "Frida"}
 NPM = {
     "react": "React", "react-dom": "React", "next": "Next.js", "vue": "Vue", "svelte": "Svelte",
     "@angular/core": "Angular", "express": "Express", "@nestjs/common": "NestJS",
@@ -53,7 +66,18 @@ NPM = {
     "@supabase/supabase-js": "Supabase", "firebase": "Firebase", "vite": "Vite",
     "vitest": "Vitest", "jest": "Jest", "@jest/globals": "Jest", "electron": "Electron",
     "phaser": "Phaser", "telegraf": "Telegraf", "discord.js": "discord.js",
-    "tailwindcss": "Tailwind CSS", "typescript": "TypeScript"}
+    "tailwindcss": "Tailwind CSS", "typescript": "TypeScript", "openai": "OpenAI API",
+    "@anthropic-ai/sdk": "Claude API", "ai": "Vercel AI SDK", "langchain": "LangChain",
+    "@modelcontextprotocol/sdk": "MCP", "chromadb": "Vector databases",
+    "@pinecone-database/pinecone": "Vector databases",
+    "@qdrant/js-client-rest": "Vector databases", "@huggingface/transformers": "Hugging Face",
+    "@playwright/test": "Playwright", "playwright": "Playwright", "graphql": "GraphQL",
+    "graphql-tag": "GraphQL", "urql": "GraphQL", "@grpc/grpc-js": "gRPC", "mysql": "MySQL",
+    "mysql2": "MySQL", "aws-sdk": "AWS", "prom-client": "Prometheus",
+    "fluent-ffmpeg": "FFmpeg", "frida": "Frida"}
+# Every package of these families.
+NPM_SCOPES = {"@aws-sdk": "AWS", "@tauri-apps": "Tauri", "@langchain": "LangChain",
+              "@ai-sdk": "Vercel AI SDK", "@apollo": "GraphQL"}
 # One function each: there is nothing to understand in them.
 TRIFLES = {
     "clsx", "classnames", "tailwind-merge", "class-variance-authority", "dotenv", "uuid", "nanoid",
@@ -66,17 +90,26 @@ OTHERS = {
     (".java", ".kt", ".kts"): {r"org\.springframework": "Spring", r"android[x]?\.": "Android",
                                r"androidx\.compose": "Jetpack Compose"},
     (".go",): {r"gin-gonic/gin": "Gin", r"labstack/echo": "Echo", r"gorm\.io": "GORM",
-               r'"net/http"': "net/http"},
+               r'"net/http"': "net/http", r"google\.golang\.org/grpc": "gRPC",
+               r"aws/aws-sdk-go": "AWS", r'"k8s\.io/': "Kubernetes", r"99designs/gqlgen": "GraphQL",
+               r"go-sql-driver/mysql": "MySQL", r"prometheus/client_golang": "Prometheus"},
     (".rs",): {r"use tokio": "Tokio", r"use axum": "Axum", r"use actix_web": "Actix Web",
-               r"use serde": "Serde"},
-    (".cs",): {r"using UnityEngine": "Unity", r"using Microsoft\.AspNetCore": "ASP.NET Core",
+               r"use serde": "Serde", r"\btauri::": "Tauri", r"\btonic::": "gRPC"},
+    (".cs",): {r"using UnityEngine": "Unity", r"using Godot": "Godot",
+               r"using Microsoft\.AspNetCore": "ASP.NET Core",
                r"using Microsoft\.EntityFrameworkCore": "Entity Framework"},
+    (".ino", ".cpp", ".cc", ".h", ".hpp"): {
+        r"#include\s*[<\"]Arduino\.h|^void\s+setup\s*\(\s*\)": "Arduino",
+        r"#include\s*[<\"]opencv2/": "OpenCV", r"#include\s*[<\"](rclcpp|ros)/": "ROS"},
     (".php",): {r"use Illuminate\\": "Laravel", r"use Symfony\\": "Symfony"},
     (".rb",): {r"ActiveRecord|ApplicationRecord|ApplicationController": "Rails"},
     (".swift",): {r"import SwiftUI": "SwiftUI", r"import UIKit": "UIKit"},
     (".dart",): {r"package:flutter/": "Flutter"},
     (".html",): {r"cdn\.tailwindcss\.com": "Tailwind CSS", r"bootstrap[\w.@/-]*\.css": "Bootstrap",
                  r"\bhx-(get|post|target)=": "htmx"},
+    (".js", ".mjs", ".jsx", ".ts", ".tsx", ".vue", ".svelte", ".html"): {
+        r"\bimport\.meta\.(env|hot)\b": "Vite", r"\bgl_(FragColor|Position)\b": "GLSL",
+        r"\bchrome\.(runtime|tabs|storage|action|scripting|contextMenus)\.": "Chrome extensions"},
     # Loaded with a <script> tag, a library is never imported: its global name says it is used.
     (".html", ".js"): {
         r"\bTHREE\.\w": "Three.js", r"\bnew Chart\(": "Chart.js", r"\bd3\.\w+\(": "D3",
@@ -100,6 +133,40 @@ JS_IMPORT = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\(\s*)['"]([^
 
 DOCKER_FILES = ("Dockerfile", "compose.yaml", "compose.yml", "docker-compose.yml",
                 "docker-compose.yaml")
+TERRAFORM = ".tf"
+# What a project is kept and started with, by the names of its files and folders.
+AROUND = {
+    "Docker": DOCKER_FILES,
+    "Vite": ("vite.config.ts", "vite.config.js", "vite.config.mts", "vite.config.mjs"),
+    "CMake": ("CMakeLists.txt",),
+    "nginx": ("nginx.conf", "nginx/nginx.conf", "nginx/default.conf"),
+    "Terraform": ("main.tf", "terraform"),
+    "Kubernetes": ("k8s", "kubernetes", "helm", "Chart.yaml", "kustomization.yaml"),
+    "Prometheus": ("prometheus.yml", "prometheus/prometheus.yml", "monitoring/prometheus.yml")}
+# Programs that code rarely shows: the person can name them on the Knowledge page.
+PROGRAMS = ("nmap", "Wireshark", "Burp Suite", "sqlmap", "Metasploit", "Ghidra", "YARA", "Frida")
+# Commands of a shell script. The first group is also looked for in other languages, where a program
+# is started by a text with its name: run(["ffmpeg", "-i", name]).
+STARTED = {
+    "nmap": "nmap", "tshark": "Wireshark", "dumpcap": "Wireshark", "sqlmap": "sqlmap",
+    "msfconsole": "Metasploit", "msfvenom": "Metasploit", "analyzeHeadless": "Ghidra",
+    "yara": "YARA", "frida": "Frida", "frida-trace": "Frida", "ffmpeg": "FFmpeg",
+    "ffprobe": "FFmpeg", "kubectl": "Kubernetes", "terraform": "Terraform"}
+COMMANDS = STARTED | {
+    "helm": "Kubernetes", "tofu": "Terraform", "aws": "AWS", "docker": "Docker",
+    "docker-compose": "Docker", "nginx": "nginx", "cmake": "CMake", "psql": "PostgreSQL",
+    "mysql": "MySQL", "mysqldump": "MySQL", "sqlite3": "SQLite", "redis-cli": "Redis",
+    "pytest": "pytest", "ros2": "ROS", "colcon": "ROS", "arduino-cli": "Arduino"}
+
+
+def _names(commands: dict) -> str:
+    return "|".join(sorted(map(re.escape, commands), key=len, reverse=True))
+
+
+COMMAND = re.compile(r"(?:^|[|;&(`]|\b(?:sudo|exec|time|then|do|else|RUN))[ \t]*(?:[\w./~-]+/)?"
+                     rf"({_names(COMMANDS)})(?=\s|$)", re.M)
+IN_TEXT = re.compile(rf"""['"`]({_names(STARTED)})(?:['"`]\s*[,\])]|\s+-)""")
+
 
 def _read(path: Path) -> str:
     try:
@@ -166,6 +233,8 @@ def _scripts(path: Path, root: Path, code: str) -> list[str]:
         package = "/".join(parts[:2]) if source.startswith("@") else parts[0]
         if package in NPM:
             found.append(NPM[package])
+        elif parts[0] in NPM_SCOPES:
+            found.append(NPM_SCOPES[parts[0]])
         elif source.startswith("node:") or package in NODE:
             found.append("Node.js")
         elif package in listed and package not in TRIFLES:
@@ -186,9 +255,19 @@ def _scripts(path: Path, root: Path, code: str) -> list[str]:
 def _around(path: Path, root: Path) -> list[str]:
     """What the project is kept and started with. Only whether the files are there is looked at."""
     found = ["Git"] if (root / ".git").exists() else []
-    if any((folder / name).is_file() for folder in _folders(path, root) for name in DOCKER_FILES):
-        found.append("Docker")
-    return found
+    folders = _folders(path, root)
+    return found + [technology for technology, names in AROUND.items()
+                    if any((folder / name).exists() for folder in folders for name in names)]
+
+
+def _started(path: Path, code: str) -> list[str]:
+    """Programs the file runs."""
+    language = LANGUAGES.get(path.suffix.lower())
+    shell = language in ("Shell", "PowerShell") or path.name in DOCKER_FILES
+    if not shell and language in (None, "HTML", "CSS"):
+        return []
+    return [(COMMANDS if shell else STARTED)[name]
+            for name in (COMMAND if shell else IN_TEXT).findall(code)]
 
 
 # A header may belong to either language. C has none of this.
@@ -208,23 +287,29 @@ def used_in(path: Path, root: Path) -> list[str]:
         found = _scripts(path, root, code)
     for suffixes, patterns in OTHERS.items():
         if suffix in suffixes:
-            found += [name for pattern, name in patterns.items() if re.search(pattern, code)]
+            found += [name for pattern, name in patterns.items() if re.search(pattern, code, re.M)]
+    found += _started(path, code)
+    if suffix == NOTEBOOK:
+        found.append("Jupyter")
     if suffix == ".html":  # a whole app is often one page
         found += [name for name, pattern in INLINE.items() if pattern.search(code)]
     language = [LANGUAGES[suffix]] if suffix in LANGUAGES else []
     if suffix == ".h" and CPP_HEADER.search(code):
         language = ["C++"]
+    if suffix == TERRAFORM:
+        found.append("Terraform")
     if found or language or path.name in DOCKER_FILES:
         found += _around(path, root)
     return list(dict.fromkeys([*found, *language]))
 
 
 # No line of the file shows them: sources.json adds the first two, _around the others.
-SUBJECTS = ("System design", "Web security", "Git", "Docker")
+SUBJECTS = ("System design", "Web security", "Git", *AROUND)
+NO_FILE = (*SUBJECTS, *PROGRAMS)  # a question about these is shown without a file of the project
 BROAD = {*LANGUAGES.values(), *SUBJECTS}  # comes up less often than a library
 # The others are named as in the project's list of dependencies: anything from a big framework to a
 # tiny helper.
-FRAMEWORKS = {*PYTHON.values(), *NPM.values(), "Node.js",
+FRAMEWORKS = {*PYTHON.values(), *NPM.values(), *NPM_SCOPES.values(), "Node.js",
               *(name for names in OTHERS.values() for name in names.values())}
 SUBJECT_GAP = 6  # questions after one on a subject before the next on the same
 SUBJECTS_AFTER = 3  # the first questions are on the libraries and languages, if one is ready
@@ -241,7 +326,9 @@ def pick(names: list[str]) -> str:
     """One technology to ask about, "" if there is none."""
     if not names:
         return ""
-    return random.choices(names, [0.5 if n in SUBJECTS else
+    # A project with many of them must not be asked about little else.
+    subject = min(0.5, 2 / max(1, sum(n in SUBJECTS for n in names)))
+    return random.choices(names, [subject if n in SUBJECTS else
                                   FRAMEWORK_WEIGHT if n in FRAMEWORKS - BROAD else 1
                                   for n in names])[0]
 

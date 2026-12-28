@@ -258,6 +258,13 @@ STRINGS = {
                           "{file}: уровень у {name} должен быть easy, medium или hard."),
     "profile_bad_list": ("{file}: \"{field}\" of {name} must be a list of texts in quotes.",
                          "{file}: \"{field}\" у {name} должен быть списком строк в кавычках."),
+    "profile_bad_programs": ("{file}: \"programs\" must be a list of names in quotes.",
+                             "{file}: \"programs\" — это список названий в кавычках."),
+    "programs_title": ("Security programs", "Программы безопасности"),
+    "programs_how": ("Code rarely shows them. Tick the ones you use, and questions about them come "
+                     "up too.",
+                     "По коду их почти не видно. Отметь те, которыми пользуешься, и вопросы "
+                     "будут и о них."),
     "profile_save": ("Save", "Сохранить"),
     "profile_file": ("Questions are made from this. File: {file}",
                      "По этому составляются вопросы. Файл: {file}"),
@@ -462,7 +469,8 @@ def writes_russian(samples: str) -> bool:
 AREAS_RU = {"Databases": "Базы данных", "Web & HTTP": "Веб и HTTP", "Security": "Безопасность",
             "Testing": "Тестирование", "Frontend": "Фронтенд", "Software design": "Проектирование",
             "Tools": "Инструменты", "Architecture": "Архитектура",
-            "System design": "Системный дизайн", "Data & ML": "Данные и ML"}
+            "System design": "Системный дизайн", "Data & ML": "Данные и ML",
+            "Hardware": "Железо", "Blockchain": "Блокчейн"}
 
 
 # The one concept Projectale names itself (exercises.ARCHITECTURE); the others are the model's.
@@ -474,7 +482,8 @@ def concept(name: str) -> str:
 
 
 # Two technologies are subjects rather than names of products; the rest read the same in Russian.
-TECHNOLOGIES_RU = {"System design": "Системный дизайн", "Web security": "Веб-безопасность"}
+TECHNOLOGIES_RU = {"System design": "Системный дизайн", "Web security": "Веб-безопасность",
+                   "Vector databases": "Векторные базы", "Chrome extensions": "Расширения Chrome"}
 
 
 def technology(name: str) -> str:

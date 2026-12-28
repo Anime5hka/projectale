@@ -52,10 +52,57 @@
   "bash": {"name": "Bash manual", "url": "https://www.gnu.org/software/bash/manual/html_node/{}.html"},
   "shellcheck": {"name": "ShellCheck wiki", "repo": "koalaman/shellcheck", "url": "https://www.shellcheck.net/wiki/{}"},
   "unity": {"name": "Unity manual", "url": "https://docs.unity3d.com/Manual/{}.html"},
-  "bgc": {"name": "Beej's Guide to C", "repo": "beejjorgensen/bgc", "url": "https://beej.us/guide/bgc/html/split/{}.html"}
+  "bgc": {"name": "Beej's Guide to C", "repo": "beejjorgensen/bgc", "url": "https://beej.us/guide/bgc/html/split/{}.html"},
+  "vite": {"name": "Vite docs", "repo": "vitejs/vite", "url": "https://vite.dev/{}"},
+  "express": {"name": "Express docs", "repo": "expressjs/express", "url": "https://expressjs.com/en/{}/"},
+  "mysql": {"name": "MySQL manual", "url": "https://docs.oracle.com/cd/E17952_01/mysql-8.4-en/{}.html"},
+  "graphql": {"name": "GraphQL docs", "repo": "graphql/graphql.github.io", "url": "https://graphql.org/learn/{}/"},
+  "grpc": {"name": "gRPC docs", "repo": "grpc/grpc.io", "url": "https://grpc.io/docs/{}/"},
+  "protobuf": {"name": "Protocol Buffers docs", "repo": "protocolbuffers/protocolbuffers.github.io", "url": "https://protobuf.dev/{}/"},
+  "nginx": {"name": "nginx docs", "url": "https://nginx.org/en/docs/{}.html"},
+  "pytest": {"name": "pytest docs", "repo": "pytest-dev/pytest", "url": "https://docs.pytest.org/en/stable/{}.html"},
+  "vitest": {"name": "Vitest docs", "repo": "vitest-dev/vitest", "url": "https://vitest.dev/{}"},
+  "playwright": {"name": "Playwright docs", "repo": "microsoft/playwright", "url": "https://playwright.dev/docs/{}"},
+  "jupyter": {"name": "Jupyter docs", "repo": "jupyter/notebook", "url": "https://jupyter-notebook.readthedocs.io/en/stable/{}.html"},
+  "ipython": {"name": "IPython docs", "repo": "ipython/ipython", "url": "https://ipython.readthedocs.io/en/stable/interactive/{}.html"},
+  "sklearn": {"name": "scikit-learn guide", "repo": "scikit-learn/scikit-learn", "url": "https://scikit-learn.org/stable/{}.html"},
+  "torch": {"name": "PyTorch tutorials", "repo": "pytorch/tutorials", "url": "https://docs.pytorch.org/tutorials/{}.html"},
+  "torchdoc": {"name": "PyTorch docs", "repo": "pytorch/pytorch", "url": "https://docs.pytorch.org/docs/stable/{}.html"},
+  "hf": {"name": "Hugging Face docs", "repo": "huggingface/transformers", "url": "https://huggingface.co/docs/{}"},
+  "mcp": {"name": "Model Context Protocol docs", "repo": "modelcontextprotocol/modelcontextprotocol", "url": "https://modelcontextprotocol.io/{}"},
+  "claudeapi": {"name": "Claude API docs", "url": "https://platform.claude.com/docs/en/{}"},
+  "pgvector": {"name": "pgvector", "repo": "pgvector/pgvector", "url": "https://github.com/pgvector/pgvector{}"},
+  "chroma": {"name": "Chroma docs", "repo": "chroma-core/chroma", "url": "https://docs.trychroma.com/{}"},
+  "k8s": {"name": "Kubernetes docs", "repo": "kubernetes/website", "url": "https://kubernetes.io/docs/{}/"},
+  "terraform": {"name": "Terraform docs", "repo": "hashicorp/terraform", "url": "https://developer.hashicorp.com/terraform/{}"},
+  "prometheus": {"name": "Prometheus docs", "repo": "prometheus/docs", "url": "https://prometheus.io/docs/{}/"},
+  "aws": {"name": "AWS docs", "url": "https://docs.aws.amazon.com/{}.html"},
+  "electron": {"name": "Electron docs", "repo": "electron/electron", "url": "https://www.electronjs.org/docs/latest/{}"},
+  "tauri": {"name": "Tauri docs", "repo": "tauri-apps/tauri-docs", "url": "https://v2.tauri.app/{}/"},
+  "chromeext": {"name": "Chrome extensions docs", "repo": "GoogleChrome/chrome-extensions-samples", "url": "https://developer.chrome.com/docs/extensions/{}"},
+  "godot": {"name": "Godot docs", "repo": "godotengine/godot-docs", "url": "https://docs.godotengine.org/en/stable/{}.html"},
+  "shaders": {"name": "The Book of Shaders", "repo": "patriciogonzalezvivo/thebookofshaders", "url": "https://thebookofshaders.com/{}/", "ru": "https://thebookofshaders.com/{}/?lan=ru"},
+  "webgl": {"name": "WebGL Fundamentals", "repo": "gfxfundamentals/webgl-fundamentals", "url": "https://webglfundamentals.org/webgl/lessons/{}.html", "ru": "https://webglfundamentals.org/webgl/lessons/ru/{}.html"},
+  "ffmpeg": {"name": "FFmpeg docs", "url": "https://ffmpeg.org/{}.html"},
+  "arduino": {"name": "Arduino docs", "repo": "arduino/docs-content", "url": "https://github.com/arduino/docs-content/blob/main/content/{}.md"},
+  "arduinoref": {"name": "Arduino reference", "repo": "arduino/reference-en", "url": "https://github.com/arduino/reference-en/blob/master/Language/{}.adoc"},
+  "metasploitable": {"name": "Metasploitable 2 guide", "url": "https://docs.rapid7.com/metasploit/{}/"},
+  "ros": {"name": "ROS 2 docs", "repo": "ros2/ros2_documentation", "url": "https://github.com/ros2/ros2_documentation/blob/jazzy/source/{}.rst"},
+  "opencv": {"name": "OpenCV tutorials", "repo": "opencv/opencv", "url": "https://docs.opencv.org/4.x/{}.html"},
+  "solidity": {"name": "Solidity docs", "repo": "ethereum/solidity", "url": "https://docs.soliditylang.org/en/latest/{}.html"},
+  "cmake": {"name": "CMake docs", "repo": "Kitware/CMake", "url": "https://cmake.org/cmake/help/latest/{}.html"},
+  "tokio": {"name": "Tokio tutorial", "repo": "tokio-rs/website", "url": "https://tokio.rs/tokio/{}"},
+  "nmap": {"name": "Nmap book", "repo": "nmap/nmap", "url": "https://nmap.org/book/{}.html"},
+  "wireshark": {"name": "Wireshark guide", "url": "https://www.wireshark.org/docs/wsug_html_chunked/{}.html"},
+  "burp": {"name": "Burp Suite docs", "url": "https://portswigger.net/burp/documentation/desktop/{}"},
+  "sqlmap": {"name": "sqlmap wiki", "repo": "sqlmapproject/sqlmap", "url": "https://github.com/sqlmapproject/sqlmap/wiki/{}"},
+  "msf": {"name": "Metasploit docs", "repo": "rapid7/metasploit-framework", "url": "https://docs.metasploit.com/docs/{}.html"},
+  "ghidra": {"name": "Ghidra course", "repo": "NationalSecurityAgency/ghidra", "url": "https://ghidra.re/ghidra_docs/GhidraClass/{}.html"},
+  "yara": {"name": "YARA docs", "repo": "VirusTotal/yara", "url": "https://yara.readthedocs.io/en/stable/{}.html"},
+  "frida": {"name": "Frida docs", "repo": "frida/frida-website", "url": "https://frida.re/docs/{}/"}
  },
  "subjects": {
-  "System design": {"area": "System design", "with": ["Express", "NestJS", "Next.js", "Socket.IO", "FastAPI", "Django", "Flask", "aiohttp", "SQLAlchemy", "PostgreSQL", "MongoDB", "Redis", "Celery", "Supabase", "Firebase", "Prisma", "Drizzle", "Laravel", "Spring", "ASP.NET Core", "Rails"], "topics": [
+  "System design": {"area": "System design", "with": ["Express", "NestJS", "Next.js", "Socket.IO", "FastAPI", "Django", "Flask", "aiohttp", "SQLAlchemy", "PostgreSQL", "MongoDB", "Redis", "Celery", "Supabase", "Firebase", "Prisma", "Drizzle", "Laravel", "Spring", "ASP.NET Core", "Rails", "MySQL", "gRPC", "GraphQL"], "topics": [
    {"name": "Performance vs scalability", "ru": "Скорость и масштабируемость", "level": "easy", "source": "primer", "at": "#performance-vs-scalability", "also": ["scalability"]},
    {"name": "Latency vs throughput", "ru": "Задержка и пропускная способность", "level": "easy", "source": "primer", "at": "#latency-vs-throughput", "after": ["Performance vs scalability"], "also": ["latency", "throughput"]},
    {"name": "Client-server model", "ru": "Клиент и сервер", "level": "easy", "source": "primer", "at": "#communication"},
@@ -198,7 +245,7 @@
    {"name": "Using all CPU cores", "ru": "Работа на всех ядрах", "level": "hard", "source": "node", "at": "production/utilizecpu", "after": ["Blocking the event loop"], "also": ["cluster mode"]},
    {"name": "Request tracing", "ru": "Отслеживание запроса", "level": "hard", "source": "node", "at": "production/assigntransactionid", "after": ["Structured logging"], "also": ["correlation ID"]}
   ]},
-  "SQL": {"area": "Databases", "for": ["SQL", "PostgreSQL", "SQLite", "Supabase", "SQLAlchemy", "Prisma", "Drizzle"], "topics": [
+  "SQL": {"area": "Databases", "for": ["SQL", "PostgreSQL", "SQLite", "MySQL", "Supabase", "SQLAlchemy", "Prisma", "Drizzle"], "topics": [
    {"name": "Primary key", "ru": "Первичный ключ", "level": "easy", "source": "pg", "at": "ddl-constraints#DDL-CONSTRAINTS-PRIMARY-KEYS", "also": ["primary keys"]},
    {"name": "Foreign keys", "ru": "Внешние ключи", "level": "easy", "source": "pg", "at": "tutorial-fk", "after": ["Primary key"], "also": ["foreign key", "referential integrity"]},
    {"name": "Joins", "ru": "Соединение таблиц", "level": "easy", "source": "pg", "at": "tutorial-join", "after": ["Foreign keys"], "also": ["join", "SQL joins", "INNER JOIN", "LEFT JOIN", "INNER JOIN vs LEFT JOIN", "SQL JOIN"]},
@@ -352,7 +399,7 @@
    {"name": "Stacking context", "ru": "Контекст наложения", "level": "hard", "source": "mdn", "at": "Web/CSS/Guides/Positioned_layout/Stacking_context", "after": ["Positioning"], "also": ["z-index", "stacking contexts"]},
    {"name": "Layout and paint cost", "ru": "Цена перерисовки", "level": "hard", "source": "mdn", "at": "Web/Performance/Guides/CSS_JavaScript_animation_performance", "after": ["Positioning"], "also": ["reflow", "layout thrashing"]}
   ]},
-  "Testing": {"area": "Testing", "for": ["Jest", "Vitest", "pytest", "unittest"], "topics": [
+  "Testing": {"area": "Testing", "for": ["Jest", "Vitest", "pytest", "unittest", "Playwright"], "topics": [
    {"name": "Arrange, act, assert", "ru": "Подготовка, действие, проверка", "level": "easy", "source": "jstest", "at": "#-️-12-structure-tests-by-the-aaa-pattern", "also": ["AAA pattern", "arrange-act-assert"]},
    {"name": "Clear test names", "ru": "Понятные имена тестов", "level": "easy", "source": "jstest", "at": "#-️-11-include-3-parts-in-each-test-name"},
    {"name": "Realistic test data", "ru": "Похожие на правду данные", "level": "easy", "source": "jstest", "at": "#-️16-dont-foo-use-realistic-input-data", "after": ["Arrange, act, assert"]},
@@ -406,7 +453,10 @@
    {"name": "Multi-stage builds", "ru": "Многоэтапная сборка", "level": "hard", "source": "docker", "at": "build/building/multi-stage/", "after": ["Image layers and the build cache"], "also": ["multi-stage build"]},
    {"name": "Startup order and health checks", "ru": "Порядок запуска и проверки готовности", "level": "hard", "source": "docker", "at": "compose/how-tos/startup-order/", "after": ["Docker Compose"], "also": ["docker healthcheck", "depends_on"]},
    {"name": "Build secrets", "ru": "Секреты при сборке", "level": "hard", "source": "docker", "at": "build/building/secrets/", "after": ["Image layers and the build cache"], "also": ["docker secrets"]},
-   {"name": "Container resource limits", "ru": "Ограничение ресурсов контейнера", "level": "hard", "source": "docker", "at": "engine/containers/resource_constraints/", "after": ["Images and containers"]}
+   {"name": "Container resource limits", "ru": "Ограничение ресурсов контейнера", "level": "hard", "source": "docker", "at": "engine/containers/resource_constraints/", "after": ["Images and containers"]},
+   {"name": "Several Compose files", "ru": "Несколько файлов Compose", "level": "medium", "source": "docker", "at": "compose/how-tos/multiple-compose-files/merge/", "after": ["Docker Compose"], "also": ["compose override", "docker-compose.override.yml"]},
+   {"name": "Compose profiles", "ru": "Профили Compose", "level": "medium", "source": "docker", "at": "compose/how-tos/profiles/", "after": ["Docker Compose"], "also": ["docker compose profiles"]},
+   {"name": "Compose in production", "ru": "Compose в продакшене", "level": "hard", "source": "docker", "at": "compose/how-tos/production/", "after": ["Several Compose files"], "also": ["restart policy"]}
   ]},
   "Redis": {"area": "Databases", "for": ["Redis"], "topics": [
    {"name": "Redis keys and values", "ru": "Ключи и значения Redis", "level": "easy", "source": "redis", "at": "develop/using-commands/keyspace/", "also": ["redis keys", "keyspace"]},
@@ -437,20 +487,17 @@
    {"name": "MongoDB transactions", "ru": "Транзакции MongoDB", "level": "hard", "source": "mongo", "at": "core/transactions/", "after": ["Atomicity of one document"]},
    {"name": "Write concern", "ru": "Подтверждение записи", "level": "hard", "source": "mongo", "at": "reference/write-concern/", "after": ["MongoDB updates"]}
   ]},
-  "pandas": {"area": "Data & ML", "for": ["pandas", "NumPy"], "topics": [
+  "pandas": {"area": "Data & ML", "for": ["pandas"], "topics": [
    {"name": "DataFrame and Series", "ru": "DataFrame и Series", "level": "easy", "source": "pandas", "at": "dsintro.html", "also": ["dataframe", "series"]},
    {"name": "Selecting rows and columns", "ru": "Выбор строк и столбцов", "level": "easy", "source": "pandas", "at": "indexing.html", "after": ["DataFrame and Series"], "also": ["loc and iloc", "loc vs iloc", "boolean indexing"]},
    {"name": "Reading CSV files", "ru": "Чтение CSV", "level": "easy", "source": "pandas", "at": "io.html#csv-text-files", "after": ["DataFrame and Series"], "also": ["read_csv"]},
    {"name": "Missing values in pandas", "ru": "Пропуски в таблицах pandas", "level": "easy", "source": "pandas", "at": "missing_data.html", "after": ["DataFrame and Series"], "also": ["NaN"]},
-   {"name": "Array shapes and axes", "ru": "Форма массива и оси", "level": "easy", "source": "numpy", "at": "absolute_beginners.html", "also": ["array shape", "axis"]},
    {"name": "Grouping rows", "ru": "Группировка строк", "level": "medium", "source": "pandas", "at": "groupby.html", "after": ["DataFrame and Series"], "also": ["groupby", "split-apply-combine"]},
    {"name": "Merging tables", "ru": "Объединение таблиц", "level": "medium", "source": "pandas", "at": "merging.html", "after": ["Selecting rows and columns"], "also": ["pandas merge", "merge and join"]},
    {"name": "Duplicate labels", "ru": "Повторяющиеся метки", "level": "medium", "source": "pandas", "at": "duplicates.html", "after": ["DataFrame and Series"]},
    {"name": "Vectorized operations", "ru": "Операции над всем столбцом сразу", "level": "medium", "source": "pandas", "at": "basics.html", "after": ["DataFrame and Series"], "also": ["vectorization"]},
-   {"name": "Broadcasting", "ru": "Растягивание массивов (broadcasting)", "level": "medium", "source": "numpy", "at": "basics.broadcasting.html", "after": ["Array shapes and axes"], "also": ["numpy broadcasting"]},
    {"name": "Dates and time series", "ru": "Даты и временные ряды", "level": "medium", "source": "pandas", "at": "timeseries.html", "after": ["DataFrame and Series"], "also": ["resampling"]},
    {"name": "Copy-on-Write", "ru": "Копия при записи", "level": "hard", "source": "pandas", "at": "copy_on_write.html", "after": ["Selecting rows and columns"], "also": ["chained assignment", "SettingWithCopyWarning"]},
-   {"name": "Views and copies of arrays", "ru": "Представления и копии массивов", "level": "hard", "source": "numpy", "at": "basics.copies.html", "after": ["Array shapes and axes"], "also": ["numpy views"]},
    {"name": "Large tables and memory", "ru": "Большие таблицы и память", "level": "hard", "source": "pandas", "at": "scale.html", "after": ["Reading CSV files"]}
   ]},
   "Vue": {"area": "Frontend", "for": ["Vue"], "topics": [
@@ -769,6 +816,419 @@
    {"name": "Bitwise operations", "ru": "Битовые операции", "level": "medium", "source": "bgc", "at": "bitwise-operations", "also": ["bit masks", "bitwise operators"]},
    {"name": "Function pointers", "ru": "Указатели на функции", "level": "hard", "source": "bgc", "at": "pointers-iii-pointers-to-pointers-and-more", "after": ["C pointers"], "also": ["callbacks in c"]},
    {"name": "Threads in C", "ru": "Потоки в C", "level": "hard", "source": "bgc", "at": "multithreading", "after": ["malloc and free"], "also": ["threads.h", "mutexes in c"]}
+  ]},
+  "Vite": {"area": "Frontend", "for": ["Vite"], "topics": [
+   {"name": "Vite dev server", "ru": "Сервер разработки Vite", "level": "easy", "source": "vite", "at": "guide/", "also": ["vite", "npm run dev"]},
+   {"name": "Hot module replacement", "ru": "Горячая замена модулей", "level": "easy", "source": "vite", "at": "guide/features#hot-module-replacement", "after": ["Vite dev server"], "also": ["hmr", "hot reload"]},
+   {"name": "Static files in Vite", "ru": "Статические файлы в Vite", "level": "easy", "source": "vite", "at": "guide/assets", "also": ["public folder", "static asset handling"]},
+   {"name": "Building for production with Vite", "ru": "Сборка для публикации в Vite", "level": "easy", "source": "vite", "at": "guide/build", "after": ["Vite dev server"], "also": ["vite build", "dist folder"]},
+   {"name": "Environment variables in Vite", "ru": "Переменные окружения в Vite", "level": "medium", "source": "vite", "at": "guide/env-and-mode", "also": ["import.meta.env", "VITE_ prefix", "vite modes"]},
+   {"name": "Base path of a site", "ru": "Базовый путь сайта", "level": "medium", "source": "vite", "at": "guide/build#public-base-path", "after": ["Building for production with Vite"], "also": ["vite base", "public base path"]},
+   {"name": "Dev proxy to the server", "ru": "Прокси к серверу при разработке", "level": "medium", "source": "vite", "at": "config/server-options#server-proxy", "after": ["Vite dev server"], "also": ["server.proxy", "vite proxy"]},
+   {"name": "Vite plugins", "ru": "Плагины Vite", "level": "medium", "source": "vite", "at": "guide/using-plugins", "also": ["vite.config", "vite config"]},
+   {"name": "Dependency pre-bundling", "ru": "Предварительная сборка зависимостей", "level": "hard", "source": "vite", "at": "guide/dep-pre-bundling", "after": ["Vite dev server"], "also": ["optimizeDeps"]}
+  ]},
+  "Express": {"area": "Web & HTTP", "for": ["Express"], "topics": [
+   {"name": "Express routes", "ru": "Маршруты Express", "level": "easy", "source": "express", "at": "guide/routing", "also": ["express routing", "app.get", "express router", "route parameters in express"]},
+   {"name": "Middleware in Express", "ru": "Промежуточные обработчики Express", "level": "easy", "source": "express", "at": "guide/using-middleware", "after": ["Express routes"], "also": ["app.use", "next()", "express.json"]},
+   {"name": "Serving static files in Express", "ru": "Раздача файлов в Express", "level": "easy", "source": "express", "at": "starter/static-files", "also": ["express.static"]},
+   {"name": "Order of middleware", "ru": "Порядок обработчиков", "level": "medium", "source": "express", "at": "guide/writing-middleware", "after": ["Middleware in Express"], "also": ["next() in express"]},
+   {"name": "Error handlers in Express", "ru": "Обработчики ошибок Express", "level": "medium", "source": "express", "at": "guide/error-handling", "after": ["Middleware in Express"], "also": ["express error handling", "error-handling middleware"]},
+   {"name": "Express behind a proxy", "ru": "Express за прокси", "level": "medium", "source": "express", "at": "guide/behind-proxies", "also": ["trust proxy"]},
+   {"name": "Security settings of Express", "ru": "Настройки безопасности Express", "level": "medium", "source": "express", "at": "security", "after": ["Middleware in Express"], "also": ["helmet"]},
+   {"name": "Express in production", "ru": "Express в продакшене", "level": "hard", "source": "express", "at": "advanced/best-practice-performance", "after": ["Error handlers in Express"], "also": ["node_env production"]}
+  ]},
+  "MySQL": {"area": "Databases", "for": ["MySQL"], "topics": [
+   {"name": "MySQL column types", "ru": "Типы столбцов MySQL", "level": "easy", "source": "mysql", "at": "data-types", "also": ["mysql data types", "varchar"]},
+   {"name": "Auto-increment keys", "ru": "Ключи с автоувеличением", "level": "easy", "source": "mysql", "at": "example-auto-increment", "also": ["auto_increment"]},
+   {"name": "utf8mb4 and collations", "ru": "utf8mb4 и правила сравнения", "level": "medium", "source": "mysql", "at": "charset-unicode-utf8mb4", "after": ["MySQL column types"], "also": ["utf8mb4", "mysql charset", "collation"]},
+   {"name": "How MySQL uses indexes", "ru": "Как MySQL использует индексы", "level": "medium", "source": "mysql", "at": "mysql-indexes", "also": ["mysql indexes"]},
+   {"name": "Multiple-column indexes in MySQL", "ru": "Составные индексы MySQL", "level": "medium", "source": "mysql", "at": "multiple-column-indexes", "after": ["How MySQL uses indexes"], "also": ["leftmost prefix", "composite index in mysql"]},
+   {"name": "Reading EXPLAIN in MySQL", "ru": "Чтение EXPLAIN в MySQL", "level": "medium", "source": "mysql", "at": "explain-output", "after": ["How MySQL uses indexes"], "also": ["mysql explain"]},
+   {"name": "Insert or update in MySQL", "ru": "Вставить или обновить в MySQL", "level": "medium", "source": "mysql", "at": "insert-on-duplicate", "after": ["Auto-increment keys"], "also": ["on duplicate key update"]},
+   {"name": "Clustered index of InnoDB", "ru": "Кластерный индекс InnoDB", "level": "hard", "source": "mysql", "at": "innodb-index-types", "after": ["How MySQL uses indexes"], "also": ["innodb clustered index", "secondary index"]},
+   {"name": "Isolation levels of InnoDB", "ru": "Уровни изоляции InnoDB", "level": "hard", "source": "mysql", "at": "innodb-transaction-isolation-levels", "also": ["repeatable read in mysql"]},
+   {"name": "Deadlocks in InnoDB", "ru": "Взаимные блокировки InnoDB", "level": "hard", "source": "mysql", "at": "innodb-deadlocks", "after": ["Isolation levels of InnoDB"], "also": ["mysql deadlock"]}
+  ]},
+  "GraphQL": {"area": "Web & HTTP", "for": ["GraphQL"], "topics": [
+   {"name": "GraphQL queries", "ru": "Запросы GraphQL", "level": "easy", "source": "graphql", "at": "queries", "also": ["graphql query", "graphql fields"]},
+   {"name": "GraphQL schema and types", "ru": "Схема и типы GraphQL", "level": "easy", "source": "graphql", "at": "schema", "after": ["GraphQL queries"], "also": ["graphql schema", "graphql types", "non-null in graphql"]},
+   {"name": "GraphQL mutations", "ru": "Мутации GraphQL", "level": "easy", "source": "graphql", "at": "mutations", "after": ["GraphQL queries"], "also": ["graphql mutation", "input types"]},
+   {"name": "Resolvers", "ru": "Резолверы", "level": "medium", "source": "graphql", "at": "execution", "after": ["GraphQL schema and types"], "also": ["graphql resolvers", "graphql execution"]},
+   {"name": "Errors in a GraphQL response", "ru": "Ошибки в ответе GraphQL", "level": "medium", "source": "graphql", "at": "response", "after": ["GraphQL queries"], "also": ["graphql errors", "partial response"]},
+   {"name": "Cursor pagination in GraphQL", "ru": "Постраничная выдача в GraphQL", "level": "medium", "source": "graphql", "at": "pagination", "after": ["GraphQL schema and types"], "also": ["graphql connections", "relay connections"]},
+   {"name": "Authorization in GraphQL", "ru": "Права доступа в GraphQL", "level": "medium", "source": "graphql", "at": "authorization", "after": ["Resolvers"], "also": ["graphql authorization"]},
+   {"name": "DataLoader and batching", "ru": "DataLoader и пакетная загрузка", "level": "hard", "source": "graphql", "at": "performance", "after": ["Resolvers"], "also": ["dataloader", "n+1 in graphql"]},
+   {"name": "Limits on GraphQL queries", "ru": "Ограничения запросов GraphQL", "level": "hard", "source": "graphql", "at": "security", "after": ["Resolvers"], "also": ["query depth limit", "query complexity"]},
+   {"name": "GraphQL subscriptions", "ru": "Подписки GraphQL", "level": "hard", "source": "graphql", "at": "subscriptions", "after": ["GraphQL queries"], "also": ["graphql subscription"]}
+  ]},
+  "gRPC": {"area": "Web & HTTP", "for": ["gRPC"], "topics": [
+   {"name": "Messages in a .proto file", "ru": "Сообщения в .proto", "level": "easy", "source": "protobuf", "at": "programming-guides/proto3", "also": ["protobuf", "protocol buffers", ".proto files"]},
+   {"name": "gRPC services", "ru": "Сервисы gRPC", "level": "easy", "source": "grpc", "at": "what-is-grpc/introduction", "after": ["Messages in a .proto file"], "also": ["rpc methods", "grpc stubs"]},
+   {"name": "Field numbers in protobuf", "ru": "Номера полей в protobuf", "level": "medium", "source": "protobuf", "at": "best-practices/dos-donts", "after": ["Messages in a .proto file"], "also": ["protobuf field numbers", "backward compatibility in protobuf"]},
+   {"name": "Deadlines in gRPC", "ru": "Предельное время в gRPC", "level": "medium", "source": "grpc", "at": "guides/deadlines", "after": ["gRPC services"], "also": ["grpc deadline", "grpc timeout"]},
+   {"name": "gRPC status codes", "ru": "Коды ответа gRPC", "level": "medium", "source": "grpc", "at": "guides/status-codes", "after": ["gRPC services"], "also": ["grpc errors"]},
+   {"name": "Streaming in gRPC", "ru": "Потоки в gRPC", "level": "medium", "source": "grpc", "at": "what-is-grpc/core-concepts", "after": ["gRPC services"], "also": ["server streaming", "bidirectional streaming"]},
+   {"name": "Metadata and authentication in gRPC", "ru": "Метаданные и вход в gRPC", "level": "medium", "source": "grpc", "at": "guides/auth", "after": ["gRPC services"], "also": ["grpc metadata", "grpc auth"]},
+   {"name": "Interceptors", "ru": "Перехватчики gRPC", "level": "hard", "source": "grpc", "at": "guides/interceptors", "after": ["Metadata and authentication in gRPC"], "also": ["grpc interceptors"]},
+   {"name": "Load balancing in gRPC", "ru": "Балансировка в gRPC", "level": "hard", "source": "grpc", "at": "guides/custom-load-balancing", "after": ["gRPC services"], "also": ["grpc load balancing"]}
+  ]},
+  "nginx": {"area": "Web & HTTP", "for": ["nginx"], "topics": [
+   {"name": "Server blocks in nginx", "ru": "Блоки server в nginx", "level": "easy", "source": "nginx", "at": "http/request_processing", "also": ["virtual hosts", "server_name"]},
+   {"name": "Serving files with nginx", "ru": "Раздача файлов через nginx", "level": "easy", "source": "nginx", "at": "beginners_guide", "also": ["root directive", "nginx static files"]},
+   {"name": "nginx as a reverse proxy", "ru": "nginx как обратный прокси", "level": "easy", "source": "nginx", "at": "http/ngx_http_proxy_module", "after": ["Server blocks in nginx"], "also": ["proxy_pass", "nginx reverse proxy"]},
+   {"name": "How nginx picks a location", "ru": "Как nginx выбирает location", "level": "medium", "source": "nginx", "at": "http/ngx_http_core_module#location", "after": ["Server blocks in nginx"], "also": ["location block", "location matching"]},
+   {"name": "try_files and single-page apps", "ru": "try_files и одностраничные приложения", "level": "medium", "source": "nginx", "at": "http/ngx_http_core_module#try_files", "after": ["How nginx picks a location"], "also": ["try_files"]},
+   {"name": "HTTPS in nginx", "ru": "HTTPS в nginx", "level": "medium", "source": "nginx", "at": "http/configuring_https_servers", "after": ["Server blocks in nginx"], "also": ["ssl_certificate", "nginx ssl"]},
+   {"name": "WebSocket through nginx", "ru": "WebSocket через nginx", "level": "medium", "source": "nginx", "at": "http/websocket", "after": ["nginx as a reverse proxy"], "also": ["upgrade header", "nginx websocket"]},
+   {"name": "Limiting requests in nginx", "ru": "Ограничение запросов в nginx", "level": "medium", "source": "nginx", "at": "http/ngx_http_limit_req_module", "after": ["nginx as a reverse proxy"], "also": ["limit_req", "nginx rate limiting"]},
+   {"name": "Load balancing with nginx", "ru": "Балансировка через nginx", "level": "hard", "source": "nginx", "at": "http/load_balancing", "after": ["nginx as a reverse proxy"], "also": ["upstream block"]},
+   {"name": "Caching replies in nginx", "ru": "Кэш ответов в nginx", "level": "hard", "source": "nginx", "at": "http/ngx_http_proxy_module#proxy_cache", "after": ["nginx as a reverse proxy"], "also": ["proxy_cache"]}
+  ]},
+  "pytest": {"area": "Testing", "for": ["pytest"], "topics": [
+   {"name": "Writing a pytest test", "ru": "Тест на pytest", "level": "easy", "source": "pytest", "at": "getting-started", "also": ["assert in pytest", "pytest test discovery"]},
+   {"name": "Fixtures in pytest", "ru": "Фикстуры pytest", "level": "easy", "source": "pytest", "at": "how-to/fixtures", "after": ["Writing a pytest test"], "also": ["pytest.fixture"]},
+   {"name": "Testing for exceptions", "ru": "Проверка исключений в тесте", "level": "easy", "source": "pytest", "at": "how-to/assert", "after": ["Writing a pytest test"], "also": ["pytest.raises"]},
+   {"name": "Parametrized tests", "ru": "Тесты с параметрами", "level": "medium", "source": "pytest", "at": "how-to/parametrize", "after": ["Writing a pytest test"], "also": ["pytest.mark.parametrize", "parametrize"]},
+   {"name": "Fixture scopes and cleanup", "ru": "Срок жизни и очистка фикстур", "level": "medium", "source": "pytest", "at": "reference/fixtures", "after": ["Fixtures in pytest"], "also": ["fixture scope", "yield fixtures"]},
+   {"name": "Temporary files in tests", "ru": "Временные файлы в тестах", "level": "medium", "source": "pytest", "at": "how-to/tmp_path", "after": ["Fixtures in pytest"], "also": ["tmp_path"]},
+   {"name": "monkeypatch", "ru": "Подмена через monkeypatch", "level": "medium", "source": "pytest", "at": "how-to/monkeypatch", "after": ["Fixtures in pytest"], "also": ["pytest monkeypatch"]},
+   {"name": "Marks and skipping tests", "ru": "Метки и пропуск тестов", "level": "medium", "source": "pytest", "at": "how-to/skipping", "after": ["Writing a pytest test"], "also": ["pytest markers", "xfail"]},
+   {"name": "Sharing fixtures in conftest.py", "ru": "Общие фикстуры в conftest.py", "level": "hard", "source": "pytest", "at": "how-to/writing_plugins", "after": ["Fixture scopes and cleanup"], "also": ["conftest.py"]}
+  ]},
+  "Vitest": {"area": "Testing", "for": ["Vitest", "Jest"], "topics": [
+   {"name": "Matchers in Vitest and Jest", "ru": "Проверки в Vitest и Jest", "level": "easy", "source": "vitest", "at": "api/expect", "also": ["expect", "toBe and toEqual", "jest matchers"]},
+   {"name": "Setup and teardown of tests", "ru": "Подготовка и очистка тестов", "level": "easy", "source": "vitest", "at": "api/hooks", "also": ["beforeEach", "afterEach"]},
+   {"name": "Mock functions", "ru": "Функции-заглушки", "level": "medium", "source": "vitest", "at": "guide/mocking", "after": ["Matchers in Vitest and Jest"], "also": ["vi.fn", "jest.fn", "vi.spyOn"]},
+   {"name": "Mocking a module", "ru": "Подмена модуля", "level": "medium", "source": "vitest", "at": "guide/mocking/modules", "after": ["Mock functions"], "also": ["vi.mock", "jest.mock"]},
+   {"name": "Fake timers", "ru": "Поддельные таймеры", "level": "medium", "source": "vitest", "at": "guide/mocking/timers", "after": ["Mock functions"], "also": ["vi.useFakeTimers", "jest fake timers"]},
+   {"name": "Snapshot tests", "ru": "Тесты со снимками", "level": "medium", "source": "vitest", "at": "guide/snapshot", "after": ["Matchers in Vitest and Jest"], "also": ["snapshot testing", "toMatchSnapshot"]},
+   {"name": "Test environment: Node or a browser", "ru": "Среда теста: Node или браузер", "level": "medium", "source": "vitest", "at": "guide/environment", "also": ["jsdom", "happy-dom"]},
+   {"name": "Tests in a real browser", "ru": "Тесты в настоящем браузере", "level": "hard", "source": "vitest", "at": "guide/browser/", "after": ["Test environment: Node or a browser"], "also": ["vitest browser mode"]}
+  ]},
+  "Playwright": {"area": "Testing", "for": ["Playwright"], "topics": [
+   {"name": "End-to-end tests", "ru": "Сквозные тесты", "level": "easy", "source": "playwright", "at": "writing-tests", "also": ["e2e tests", "browser tests"]},
+   {"name": "Locators", "ru": "Локаторы", "level": "easy", "source": "playwright", "at": "locators", "after": ["End-to-end tests"], "also": ["getByRole", "playwright locators"]},
+   {"name": "Auto-waiting", "ru": "Автоматическое ожидание", "level": "medium", "source": "playwright", "at": "actionability", "after": ["Locators"], "also": ["playwright auto-wait", "waitForTimeout"]},
+   {"name": "Assertions that wait", "ru": "Проверки с ожиданием", "level": "medium", "source": "playwright", "at": "test-assertions", "after": ["Locators"], "also": ["web-first assertions"]},
+   {"name": "Isolated browser contexts", "ru": "Отдельные контексты браузера", "level": "medium", "source": "playwright", "at": "browser-contexts", "after": ["End-to-end tests"], "also": ["browser context"]},
+   {"name": "Staying signed in across tests", "ru": "Один вход на все тесты", "level": "medium", "source": "playwright", "at": "auth", "after": ["Isolated browser contexts"], "also": ["storageState"]},
+   {"name": "Traces of a failed test", "ru": "Трассировка упавшего теста", "level": "medium", "source": "playwright", "at": "trace-viewer-intro", "after": ["End-to-end tests"], "also": ["playwright trace viewer"]},
+   {"name": "Replacing network replies in tests", "ru": "Подмена ответов сети в тестах", "level": "medium", "source": "playwright", "at": "mock", "after": ["End-to-end tests"], "also": ["page.route", "mock api in playwright"]},
+   {"name": "Page objects", "ru": "Объекты страниц", "level": "hard", "source": "playwright", "at": "pom", "after": ["Locators"], "also": ["page object model"]},
+   {"name": "Tests in parallel and shards", "ru": "Параллельные тесты и части", "level": "hard", "source": "playwright", "at": "test-parallel", "after": ["Isolated browser contexts"], "also": ["playwright workers", "test sharding"]}
+  ]},
+  "NumPy": {"area": "Data & ML", "for": ["NumPy"], "topics": [
+   {"name": "NumPy arrays", "ru": "Массивы NumPy", "level": "easy", "source": "numpy", "at": "absolute_beginners.html", "also": ["ndarray", "numpy array"]},
+   {"name": "Indexing and slicing arrays", "ru": "Индексы и срезы массивов", "level": "easy", "source": "numpy", "at": "basics.indexing.html", "after": ["NumPy arrays"], "also": ["boolean mask"]},
+   {"name": "Types of numbers in NumPy", "ru": "Типы чисел в NumPy", "level": "medium", "source": "numpy", "at": "basics.types.html", "after": ["NumPy arrays"], "also": ["dtype", "integer overflow in numpy"]},
+   {"name": "Missing values and NaN in arrays", "ru": "Пропуски и NaN в массивах", "level": "medium", "source": "numpy", "at": "misc.html", "after": ["Types of numbers in NumPy"], "also": ["np.nan"]},
+   {"name": "Strides and memory order", "ru": "Шаги и порядок в памяти", "level": "hard", "source": "numpy", "at": "../reference/arrays.ndarray.html", "after": ["NumPy arrays"], "also": ["numpy strides"]},
+   {"name": "Array shapes and axes", "ru": "Форма массива и оси", "level": "easy", "source": "numpy", "at": "absolute_beginners.html", "also": ["array shape", "axis"]},
+   {"name": "Broadcasting", "ru": "Растягивание массивов (broadcasting)", "level": "medium", "source": "numpy", "at": "basics.broadcasting.html", "after": ["Array shapes and axes"], "also": ["numpy broadcasting"]},
+   {"name": "Views and copies of arrays", "ru": "Представления и копии массивов", "level": "hard", "source": "numpy", "at": "basics.copies.html", "after": ["Array shapes and axes"], "also": ["numpy views"]}
+  ]},
+  "Jupyter": {"area": "Data & ML", "for": ["Jupyter"], "topics": [
+   {"name": "Cells and the kernel", "ru": "Ячейки и ядро", "level": "easy", "source": "jupyter", "at": "notebook", "also": ["notebook cells", "jupyter kernel"]},
+   {"name": "Order of running cells", "ru": "Порядок запуска ячеек", "level": "easy", "source": "jupyter", "at": "examples/Notebook/Running%20Code", "after": ["Cells and the kernel"], "also": ["restart and run all", "hidden state in notebooks"]},
+   {"name": "Magic commands", "ru": "Магические команды", "level": "medium", "source": "ipython", "at": "magics", "after": ["Cells and the kernel"], "also": ["%timeit", "ipython magics"]},
+   {"name": "Security of notebooks", "ru": "Безопасность блокнотов", "level": "medium", "source": "jupyter", "at": "notebook#trusting-notebooks", "after": ["Cells and the kernel"], "also": ["trusted notebooks", "secrets in notebook output"]}
+  ]},
+  "scikit-learn": {"area": "Data & ML", "for": ["scikit-learn"], "topics": [
+   {"name": "fit, predict and transform", "ru": "fit, predict и transform", "level": "easy", "source": "sklearn", "at": "getting_started", "also": ["estimators", "scikit-learn estimator"]},
+   {"name": "Pipelines in scikit-learn", "ru": "Конвейеры scikit-learn", "level": "medium", "source": "sklearn", "at": "modules/compose", "after": ["fit, predict and transform"], "also": ["sklearn pipeline", "columntransformer"]},
+   {"name": "Data leakage", "ru": "Утечка данных", "level": "medium", "source": "sklearn", "at": "common_pitfalls", "after": ["fit, predict and transform"], "also": ["train-test contamination"]},
+   {"name": "Cross-validation", "ru": "Перекрёстная проверка", "level": "medium", "source": "sklearn", "at": "modules/cross_validation", "after": ["fit, predict and transform"], "also": ["k-fold", "cross_val_score"]},
+   {"name": "Scaling and encoding features", "ru": "Масштаб и кодирование признаков", "level": "medium", "source": "sklearn", "at": "modules/preprocessing", "after": ["fit, predict and transform"], "also": ["standardscaler", "one-hot encoding"]},
+   {"name": "Choosing a metric", "ru": "Выбор метрики", "level": "medium", "source": "sklearn", "at": "modules/model_evaluation", "after": ["Cross-validation"], "also": ["roc auc", "f1 score"]},
+   {"name": "Searching for parameters", "ru": "Подбор параметров", "level": "medium", "source": "sklearn", "at": "modules/grid_search", "after": ["Cross-validation"], "also": ["gridsearchcv", "hyperparameter tuning"]},
+   {"name": "Random forests and boosting", "ru": "Случайный лес и бустинг", "level": "hard", "source": "sklearn", "at": "modules/ensemble", "after": ["fit, predict and transform"], "also": ["gradient boosting", "random forest"]},
+   {"name": "Probability calibration", "ru": "Калибровка вероятностей", "level": "hard", "source": "sklearn", "at": "modules/calibration", "after": ["Choosing a metric"], "also": ["calibrated classifier"]},
+   {"name": "Saving a trained model", "ru": "Сохранение обученной модели", "level": "hard", "source": "sklearn", "at": "model_persistence", "after": ["Pipelines in scikit-learn"], "also": ["joblib", "model persistence"]}
+  ]},
+  "PyTorch": {"area": "Data & ML", "for": ["PyTorch"], "topics": [
+   {"name": "Tensors", "ru": "Тензоры", "level": "easy", "source": "torch", "at": "beginner/basics/tensorqs_tutorial", "also": ["torch.tensor", "tensor shape"]},
+   {"name": "Datasets and DataLoader", "ru": "Dataset и DataLoader", "level": "easy", "source": "torch", "at": "beginner/basics/data_tutorial", "after": ["Tensors"], "also": ["dataloader in pytorch", "batch size"]},
+   {"name": "Building a network with nn.Module", "ru": "Сеть из nn.Module", "level": "easy", "source": "torch", "at": "beginner/basics/buildmodel_tutorial", "after": ["Tensors"], "also": ["nn.module", "forward method"]},
+   {"name": "Gradients and backward", "ru": "Градиенты и backward", "level": "medium", "source": "torch", "at": "beginner/basics/autogradqs_tutorial", "after": ["Tensors"], "also": ["autograd", "backpropagation"]},
+   {"name": "Training loop", "ru": "Цикл обучения", "level": "medium", "source": "torch", "at": "beginner/basics/optimization_tutorial", "after": ["Gradients and backward", "Building a network with nn.Module"], "also": ["zero_grad", "optimizer.step", "loss function"]},
+   {"name": "Saving and loading a model", "ru": "Сохранение и загрузка модели", "level": "medium", "source": "torch", "at": "beginner/basics/saveloadrun_tutorial", "after": ["Building a network with nn.Module"], "also": ["state_dict"]},
+   {"name": "Training and evaluation mode", "ru": "Режимы обучения и проверки", "level": "medium", "source": "torchdoc", "at": "notes/autograd", "after": ["Training loop"], "also": ["model.eval", "torch.no_grad", "inference_mode"]},
+   {"name": "Running on a GPU", "ru": "Вычисления на GPU", "level": "medium", "source": "torchdoc", "at": "notes/cuda", "after": ["Tensors"], "also": ["cuda device", ".to(device)"]},
+   {"name": "Transfer learning", "ru": "Дообучение готовой модели", "level": "medium", "source": "torch", "at": "beginner/transfer_learning_tutorial", "after": ["Training loop"], "also": ["fine-tuning a network", "freezing layers"]},
+   {"name": "Mixed precision", "ru": "Смешанная точность", "level": "hard", "source": "torch", "at": "recipes/recipes/amp_recipe", "after": ["Running on a GPU"], "also": ["autocast", "gradscaler"]},
+   {"name": "Finding a slow training step", "ru": "Поиск медленного шага обучения", "level": "hard", "source": "torch", "at": "recipes/recipes/tuning_guide", "after": ["Training loop"], "also": ["num_workers", "pytorch performance"]}
+  ]},
+  "Hugging Face": {"area": "Data & ML", "for": ["Transformers", "Hugging Face"], "topics": [
+   {"name": "Pipelines of Transformers", "ru": "Конвейеры Transformers", "level": "easy", "source": "hf", "at": "transformers/pipeline_tutorial", "also": ["transformers pipeline"]},
+   {"name": "Tokenizers", "ru": "Токенизаторы", "level": "easy", "source": "hf", "at": "transformers/main_classes/tokenizer", "also": ["tokenizer", "subword tokens"]},
+   {"name": "Models from the Hub", "ru": "Модели из Hub", "level": "easy", "source": "hf", "at": "hub/models", "also": ["from_pretrained", "hugging face hub", "model card"]},
+   {"name": "Chat templates", "ru": "Шаблоны диалога", "level": "medium", "source": "hf", "at": "transformers/chat_templating", "after": ["Tokenizers"], "also": ["apply_chat_template"]},
+   {"name": "Generation settings", "ru": "Настройки генерации", "level": "medium", "source": "hf", "at": "transformers/generation_strategies", "after": ["Pipelines of Transformers"], "also": ["temperature", "top_p", "beam search"]},
+   {"name": "Fine-tuning with Trainer", "ru": "Дообучение через Trainer", "level": "medium", "source": "hf", "at": "transformers/training", "after": ["Tokenizers"], "also": ["transformers trainer"]},
+   {"name": "Quantization of a model", "ru": "Квантование модели", "level": "hard", "source": "hf", "at": "transformers/quantization/overview", "after": ["Models from the Hub"], "also": ["4-bit quantization", "bitsandbytes"]},
+   {"name": "LoRA", "ru": "LoRA", "level": "hard", "source": "hf", "at": "peft/conceptual_guides/lora", "after": ["Fine-tuning with Trainer"], "also": ["peft", "low-rank adaptation"]}
+  ]},
+  "MCP": {"area": "Tools", "for": ["MCP"], "topics": [
+   {"name": "What an MCP server is", "ru": "Что такое MCP-сервер", "level": "easy", "source": "mcp", "at": "docs/learn/architecture", "also": ["model context protocol", "mcp client and server"]},
+   {"name": "Tools of an MCP server", "ru": "Инструменты MCP-сервера", "level": "easy", "source": "mcp", "at": "docs/learn/server-concepts", "after": ["What an MCP server is"], "also": ["mcp tools"]},
+   {"name": "Resources and prompts in MCP", "ru": "Ресурсы и подсказки в MCP", "level": "medium", "source": "mcp", "at": "docs/learn/server-concepts#resources", "after": ["What an MCP server is"], "also": ["mcp resources", "mcp prompts"]},
+   {"name": "Transports of MCP", "ru": "Способы связи в MCP", "level": "medium", "source": "mcp", "at": "specification/2025-06-18/basic/transports", "after": ["What an MCP server is"], "also": ["mcp stdio", "streamable http"]},
+   {"name": "Tool descriptions and input schemas", "ru": "Описания и схемы инструментов", "level": "medium", "source": "mcp", "at": "specification/2025-06-18/server/tools", "after": ["Tools of an MCP server"], "also": ["tool input schema"]},
+   {"name": "Checking a server with the Inspector", "ru": "Проверка сервера в Inspector", "level": "medium", "source": "mcp", "at": "docs/tools/inspector", "after": ["Tools of an MCP server"], "also": ["mcp inspector"]},
+   {"name": "Authorization in MCP", "ru": "Вход в MCP", "level": "hard", "source": "mcp", "at": "specification/2025-06-18/basic/authorization", "after": ["Transports of MCP"], "also": ["mcp oauth"]},
+   {"name": "Security of MCP servers", "ru": "Безопасность MCP-серверов", "level": "hard", "source": "mcp", "at": "docs/tutorials/security/security_best_practices", "after": ["Tools of an MCP server"], "also": ["confused deputy"]}
+  ]},
+  "LLM APIs": {"area": "Tools", "for": ["OpenAI API", "Claude API", "LangChain", "Vercel AI SDK"], "topics": [
+   {"name": "Messages and roles", "ru": "Сообщения и роли", "level": "easy", "source": "claudeapi", "at": "build-with-claude/working-with-messages", "also": ["system prompt", "chat messages"]},
+   {"name": "Tokens and the context window", "ru": "Токены и окно контекста", "level": "easy", "source": "claudeapi", "at": "build-with-claude/context-windows", "after": ["Messages and roles"], "also": ["context window", "max_tokens"]},
+   {"name": "Streaming a reply", "ru": "Потоковый ответ", "level": "medium", "source": "claudeapi", "at": "build-with-claude/streaming", "after": ["Messages and roles"], "also": ["llm streaming", "server-sent events from a model"]},
+   {"name": "Tool use by a model", "ru": "Вызов инструментов моделью", "level": "medium", "source": "claudeapi", "at": "agents-and-tools/tool-use/overview", "after": ["Messages and roles"], "also": ["function calling", "tool calling"]},
+   {"name": "Replies in a fixed format", "ru": "Ответ в заданном формате", "level": "medium", "source": "claudeapi", "at": "build-with-claude/structured-outputs", "after": ["Messages and roles"], "also": ["structured outputs", "json mode"]},
+   {"name": "Prompt caching", "ru": "Кэширование запроса", "level": "medium", "source": "claudeapi", "at": "build-with-claude/prompt-caching", "after": ["Tokens and the context window"], "also": ["cached tokens"]},
+   {"name": "Errors and limits of an AI service", "ru": "Ошибки и лимиты сервиса ИИ", "level": "medium", "source": "claudeapi", "at": "api/errors", "after": ["Messages and roles"], "also": ["llm rate limits", "429 from a model"]},
+   {"name": "Checking the quality of replies", "ru": "Проверка качества ответов", "level": "hard", "source": "claudeapi", "at": "test-and-evaluate/develop-tests", "after": ["Messages and roles"], "also": ["llm evals", "evals"]},
+   {"name": "Batch requests to a model", "ru": "Пакетные запросы к модели", "level": "hard", "source": "claudeapi", "at": "build-with-claude/batch-processing", "after": ["Errors and limits of an AI service"], "also": ["batch api"]}
+  ]},
+  "Vector search": {"area": "Databases", "for": ["Vector databases"], "topics": [
+   {"name": "Embeddings", "ru": "Эмбеддинги", "level": "easy", "source": "chroma", "at": "docs/embeddings/embedding-functions", "also": ["text embeddings", "embedding model"]},
+   {"name": "Distance between vectors", "ru": "Расстояние между векторами", "level": "medium", "source": "pgvector", "at": "#querying", "after": ["Embeddings"], "also": ["cosine similarity", "nearest neighbours"]},
+   {"name": "Retrieval-augmented generation", "ru": "Ответы по найденным документам", "level": "medium", "source": "chroma", "at": "guides/build/intro-to-retrieval", "after": ["Embeddings"], "also": ["rag"]},
+   {"name": "Filtering by metadata", "ru": "Отбор по метаданным", "level": "medium", "source": "chroma", "at": "docs/querying-collections/metadata-filtering", "after": ["Embeddings"], "also": ["metadata filter"]},
+   {"name": "Approximate indexes", "ru": "Приближённые индексы", "level": "hard", "source": "pgvector", "at": "#hnsw", "after": ["Distance between vectors"], "also": ["hnsw", "ivfflat", "ann index"]},
+   {"name": "Hybrid search", "ru": "Смешанный поиск", "level": "hard", "source": "pgvector", "at": "#hybrid-search", "after": ["Distance between vectors"], "also": ["keyword and vector search"]}
+  ]},
+  "Kubernetes": {"area": "Tools", "for": ["Kubernetes"], "topics": [
+   {"name": "Pods", "ru": "Поды", "level": "easy", "source": "k8s", "at": "concepts/workloads/pods", "also": ["kubernetes pod"]},
+   {"name": "Deployments", "ru": "Развёртывания Deployment", "level": "easy", "source": "k8s", "at": "concepts/workloads/controllers/deployment", "after": ["Pods"], "also": ["kubernetes deployment", "rolling update"]},
+   {"name": "Services in Kubernetes", "ru": "Сервисы Kubernetes", "level": "easy", "source": "k8s", "at": "concepts/services-networking/service", "after": ["Pods"], "also": ["kubernetes service", "clusterip"]},
+   {"name": "ConfigMaps and Secrets", "ru": "ConfigMap и Secret", "level": "medium", "source": "k8s", "at": "concepts/configuration/configmap", "after": ["Pods"], "also": ["configmap", "kubernetes secret"]},
+   {"name": "Liveness and readiness probes", "ru": "Проверки живости и готовности", "level": "medium", "source": "k8s", "at": "concepts/workloads/pods/probes", "after": ["Deployments"], "also": ["readiness probe", "liveness probe"]},
+   {"name": "Requests and limits of a container", "ru": "Запросы и пределы ресурсов", "level": "medium", "source": "k8s", "at": "concepts/configuration/manage-resources-containers", "after": ["Pods"], "also": ["oomkilled", "resource requests and limits"]},
+   {"name": "Labels and selectors", "ru": "Метки и селекторы", "level": "medium", "source": "k8s", "at": "concepts/overview/working-with-objects/labels", "after": ["Pods"], "also": ["kubernetes labels"]},
+   {"name": "Ingress", "ru": "Ingress", "level": "medium", "source": "k8s", "at": "concepts/services-networking/ingress", "after": ["Services in Kubernetes"], "also": ["kubernetes ingress"]},
+   {"name": "Persistent volumes", "ru": "Постоянные тома", "level": "medium", "source": "k8s", "at": "concepts/storage/persistent-volumes", "after": ["Pods"], "also": ["persistentvolumeclaim", "pvc"]},
+   {"name": "Access rights in Kubernetes", "ru": "Права доступа в Kubernetes", "level": "hard", "source": "k8s", "at": "reference/access-authn-authz/rbac", "also": ["kubernetes rbac"]},
+   {"name": "Autoscaling pods", "ru": "Автомасштабирование подов", "level": "hard", "source": "k8s", "at": "concepts/workloads/autoscaling/horizontal-pod-autoscale", "after": ["Requests and limits of a container"], "also": ["horizontalpodautoscaler", "hpa"]},
+   {"name": "Network policies", "ru": "Сетевые политики", "level": "hard", "source": "k8s", "at": "concepts/services-networking/network-policies", "after": ["Labels and selectors"], "also": ["networkpolicy"]}
+  ]},
+  "Terraform": {"area": "Tools", "for": ["Terraform"], "topics": [
+   {"name": "Plan and apply", "ru": "План и применение", "level": "easy", "source": "terraform", "at": "cli/run", "also": ["terraform plan", "terraform apply"]},
+   {"name": "Resources in Terraform", "ru": "Ресурсы Terraform", "level": "easy", "source": "terraform", "at": "language/resources", "also": ["terraform resource"]},
+   {"name": "Variables and outputs", "ru": "Переменные и выходные значения", "level": "easy", "source": "terraform", "at": "language/values/variables", "after": ["Resources in Terraform"], "also": ["terraform variables", "terraform outputs"]},
+   {"name": "Terraform state", "ru": "Состояние Terraform", "level": "medium", "source": "terraform", "at": "language/state", "after": ["Plan and apply"], "also": ["tfstate", "terraform.tfstate"]},
+   {"name": "Shared state and locking", "ru": "Общее состояние и блокировка", "level": "medium", "source": "terraform", "at": "language/state/locking", "after": ["Terraform state"], "also": ["remote state", "terraform backend"]},
+   {"name": "Secrets in Terraform", "ru": "Секреты в Terraform", "level": "medium", "source": "terraform", "at": "language/manage-sensitive-data", "after": ["Terraform state"], "also": ["sensitive variables"]},
+   {"name": "Terraform modules", "ru": "Модули Terraform", "level": "medium", "source": "terraform", "at": "language/modules", "after": ["Variables and outputs"], "also": ["terraform module"]},
+   {"name": "count and for_each", "ru": "count и for_each", "level": "medium", "source": "terraform", "at": "language/meta-arguments/for_each", "after": ["Resources in Terraform"], "also": ["for_each"]},
+   {"name": "Protecting a resource from deletion", "ru": "Защита ресурса от удаления", "level": "hard", "source": "terraform", "at": "language/meta-arguments/lifecycle", "after": ["Plan and apply"], "also": ["prevent_destroy", "create_before_destroy"]},
+   {"name": "Importing existing resources", "ru": "Импорт готовых ресурсов", "level": "hard", "source": "terraform", "at": "language/import", "after": ["Terraform state"], "also": ["terraform import"]}
+  ]},
+  "Prometheus": {"area": "Tools", "for": ["Prometheus"], "topics": [
+   {"name": "Metrics and labels", "ru": "Метрики и их метки", "level": "easy", "source": "prometheus", "at": "concepts/data_model", "also": ["prometheus labels", "time series in prometheus"]},
+   {"name": "Counters, gauges and histograms", "ru": "Счётчики, датчики и гистограммы", "level": "easy", "source": "prometheus", "at": "concepts/metric_types", "after": ["Metrics and labels"], "also": ["prometheus counter", "metric types"]},
+   {"name": "Rate of a counter", "ru": "Скорость роста счётчика", "level": "medium", "source": "prometheus", "at": "prometheus/latest/querying/functions", "after": ["Counters, gauges and histograms"], "also": ["rate()", "promql rate"]},
+   {"name": "Too many label values", "ru": "Слишком много значений метки", "level": "medium", "source": "prometheus", "at": "practices/naming", "after": ["Metrics and labels"], "also": ["high cardinality", "metric naming"]},
+   {"name": "Percentiles from a histogram", "ru": "Процентили из гистограммы", "level": "medium", "source": "prometheus", "at": "practices/histograms", "after": ["Counters, gauges and histograms"], "also": ["histogram_quantile", "p95 latency"]},
+   {"name": "What to measure in a service", "ru": "Что измерять в сервисе", "level": "medium", "source": "prometheus", "at": "practices/instrumentation", "after": ["Metrics and labels"], "also": ["instrumentation"]},
+   {"name": "Alerts worth waking up for", "ru": "Оповещения, ради которых стоит вставать", "level": "hard", "source": "prometheus", "at": "practices/alerting", "after": ["Rate of a counter"], "also": ["alerting rules", "alert fatigue"]}
+  ]},
+  "AWS": {"area": "Tools", "for": ["AWS"], "topics": [
+   {"name": "Files in S3", "ru": "Файлы в S3", "level": "easy", "source": "aws", "at": "AmazonS3/latest/userguide/Welcome", "also": ["s3 bucket", "s3 object"]},
+   {"name": "Users, roles and policies in AWS", "ru": "Пользователи, роли и политики AWS", "level": "easy", "source": "aws", "at": "IAM/latest/UserGuide/introduction", "also": ["iam", "iam policy", "iam role"]},
+   {"name": "Public access to a bucket", "ru": "Публичный доступ к хранилищу", "level": "medium", "source": "aws", "at": "AmazonS3/latest/userguide/access-control-block-public-access", "after": ["Files in S3"], "also": ["block public access"]},
+   {"name": "Presigned links", "ru": "Подписанные ссылки", "level": "medium", "source": "aws", "at": "AmazonS3/latest/userguide/using-presigned-url", "after": ["Files in S3"], "also": ["presigned url"]},
+   {"name": "Least privilege in IAM", "ru": "Минимум прав в IAM", "level": "medium", "source": "aws", "at": "IAM/latest/UserGuide/best-practices", "after": ["Users, roles and policies in AWS"], "also": ["iam best practices", "long-term access keys"]},
+   {"name": "Lambda functions", "ru": "Функции Lambda", "level": "medium", "source": "aws", "at": "lambda/latest/dg/welcome", "also": ["aws lambda", "serverless function"]},
+   {"name": "Security groups", "ru": "Группы безопасности", "level": "medium", "source": "aws", "at": "vpc/latest/userguide/vpc-security-groups", "also": ["aws security group"]},
+   {"name": "Retries in the AWS SDK", "ru": "Повторы запросов в AWS SDK", "level": "medium", "source": "aws", "at": "sdkref/latest/guide/feature-retry-behavior", "also": ["exponential backoff in aws"]},
+   {"name": "Cold starts of Lambda", "ru": "Холодный старт Lambda", "level": "hard", "source": "aws", "at": "lambda/latest/dg/lambda-runtime-environment", "after": ["Lambda functions"], "also": ["cold start", "provisioned concurrency"]},
+   {"name": "Queue messages delivered twice", "ru": "Повторная доставка из очереди", "level": "hard", "source": "aws", "at": "AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout", "also": ["visibility timeout", "sqs"]}
+  ]},
+  "Electron": {"area": "Frontend", "for": ["Electron"], "topics": [
+   {"name": "Main and renderer processes", "ru": "Главный процесс и процесс окна", "level": "easy", "source": "electron", "at": "tutorial/process-model", "also": ["electron process model", "renderer process"]},
+   {"name": "Preload scripts", "ru": "Скрипты preload", "level": "easy", "source": "electron", "at": "tutorial/tutorial-preload", "after": ["Main and renderer processes"], "also": ["preload.js", "contextbridge"]},
+   {"name": "Messages between processes in Electron", "ru": "Сообщения между процессами Electron", "level": "medium", "source": "electron", "at": "tutorial/ipc", "after": ["Preload scripts"], "also": ["ipcmain", "ipcrenderer", "electron ipc"]},
+   {"name": "Context isolation", "ru": "Изоляция контекста", "level": "medium", "source": "electron", "at": "tutorial/context-isolation", "after": ["Preload scripts"], "also": ["contextisolation", "nodeintegration"]},
+   {"name": "Packaging and signing an app", "ru": "Сборка и подпись приложения", "level": "medium", "source": "electron", "at": "tutorial/code-signing", "also": ["code signing", "electron packaging"]},
+   {"name": "Security rules of Electron", "ru": "Правила безопасности Electron", "level": "medium", "source": "electron", "at": "tutorial/security", "after": ["Context isolation"], "also": ["electron security"]},
+   {"name": "Updating an installed app", "ru": "Обновление установленного приложения", "level": "hard", "source": "electron", "at": "tutorial/updates", "after": ["Packaging and signing an app"], "also": ["autoupdater"]},
+   {"name": "Keeping an Electron app fast", "ru": "Быстрое приложение на Electron", "level": "hard", "source": "electron", "at": "tutorial/performance", "after": ["Main and renderer processes"], "also": ["electron performance"]}
+  ]},
+  "Tauri": {"area": "Frontend", "for": ["Tauri"], "topics": [
+   {"name": "Core process and WebView", "ru": "Ядро и WebView", "level": "easy", "source": "tauri", "at": "concept/process-model", "also": ["tauri process model"]},
+   {"name": "Calling Rust from the page", "ru": "Вызов Rust со страницы", "level": "easy", "source": "tauri", "at": "develop/calling-rust", "after": ["Core process and WebView"], "also": ["tauri command", "invoke in tauri"]},
+   {"name": "State shared by commands", "ru": "Общее состояние команд", "level": "medium", "source": "tauri", "at": "develop/state-management", "after": ["Calling Rust from the page"], "also": ["tauri state"]},
+   {"name": "Capabilities and permissions in Tauri", "ru": "Разрешения в Tauri", "level": "medium", "source": "tauri", "at": "security/capabilities", "after": ["Calling Rust from the page"], "also": ["tauri permissions"]},
+   {"name": "Content security policy in Tauri", "ru": "Политика содержимого в Tauri", "level": "medium", "source": "tauri", "at": "security/csp", "after": ["Core process and WebView"], "also": ["tauri csp"]},
+   {"name": "Making a Tauri app smaller", "ru": "Уменьшение приложения Tauri", "level": "hard", "source": "tauri", "at": "concept/size", "also": ["tauri app size"]}
+  ]},
+  "Chrome extensions": {"area": "Frontend", "for": ["Chrome extensions"], "topics": [
+   {"name": "Manifest of an extension", "ru": "Манифест расширения", "level": "easy", "source": "chromeext", "at": "reference/manifest", "also": ["manifest.json", "manifest v3"]},
+   {"name": "Content scripts", "ru": "Скрипты на странице", "level": "easy", "source": "chromeext", "at": "develop/concepts/content-scripts", "after": ["Manifest of an extension"], "also": ["content script"]},
+   {"name": "Extension service worker", "ru": "Сервис-воркер расширения", "level": "medium", "source": "chromeext", "at": "develop/concepts/service-workers", "after": ["Manifest of an extension"], "also": ["background script"]},
+   {"name": "Lifetime of the service worker", "ru": "Время жизни сервис-воркера", "level": "medium", "source": "chromeext", "at": "develop/concepts/service-workers/lifecycle", "after": ["Extension service worker"], "also": ["service worker stops", "lost variables in a service worker"]},
+   {"name": "Messages inside an extension", "ru": "Сообщения внутри расширения", "level": "medium", "source": "chromeext", "at": "develop/concepts/messaging", "after": ["Content scripts", "Extension service worker"], "also": ["chrome.runtime.sendmessage"]},
+   {"name": "Permissions of an extension", "ru": "Разрешения расширения", "level": "medium", "source": "chromeext", "at": "develop/concepts/declare-permissions", "after": ["Manifest of an extension"], "also": ["host permissions", "activetab"]},
+   {"name": "Storage of an extension", "ru": "Хранилище расширения", "level": "medium", "source": "chromeext", "at": "reference/api/storage", "after": ["Manifest of an extension"], "also": ["chrome.storage"]},
+   {"name": "Security of an extension", "ru": "Безопасность расширения", "level": "hard", "source": "chromeext", "at": "develop/security-privacy/stay-secure", "after": ["Messages inside an extension"], "also": ["remote code in extensions"]}
+  ]},
+  "Godot": {"area": "Godot", "for": ["Godot", "GDScript"], "topics": [
+   {"name": "Nodes and scenes", "ru": "Узлы и сцены", "level": "easy", "source": "godot", "at": "getting_started/step_by_step/nodes_and_scenes", "also": ["godot node", "godot scene"]},
+   {"name": "Signals in Godot", "ru": "Сигналы Godot", "level": "easy", "source": "godot", "at": "getting_started/step_by_step/signals", "after": ["Nodes and scenes"], "also": ["godot signals"]},
+   {"name": "Idle and physics processing", "ru": "Обычный и физический кадр", "level": "medium", "source": "godot", "at": "tutorials/scripting/idle_and_physics_processing", "after": ["Nodes and scenes"], "also": ["_process", "_physics_process", "delta in godot"]},
+   {"name": "Moving a character body", "ru": "Движение персонажа", "level": "medium", "source": "godot", "at": "tutorials/physics/using_character_body_2d", "after": ["Idle and physics processing"], "also": ["move_and_slide", "characterbody2d"]},
+   {"name": "Static typing in GDScript", "ru": "Типы в GDScript", "level": "medium", "source": "godot", "at": "tutorials/scripting/gdscript/static_typing", "also": ["gdscript types"]},
+   {"name": "Resources in Godot", "ru": "Ресурсы Godot", "level": "medium", "source": "godot", "at": "tutorials/scripting/resources", "after": ["Nodes and scenes"], "also": ["godot resource", "preload in godot"]},
+   {"name": "Autoloads", "ru": "Автозагрузка в Godot", "level": "medium", "source": "godot", "at": "tutorials/scripting/singletons_autoload", "after": ["Nodes and scenes"], "also": ["godot singleton"]},
+   {"name": "Collision layers and masks", "ru": "Слои и маски столкновений", "level": "medium", "source": "godot", "at": "tutorials/physics/physics_introduction", "after": ["Moving a character body"], "also": ["collision mask"]},
+   {"name": "Saving a game in Godot", "ru": "Сохранение игры в Godot", "level": "hard", "source": "godot", "at": "tutorials/io/saving_games", "after": ["Resources in Godot"], "also": ["user://"]},
+   {"name": "Scene organization", "ru": "Устройство сцен проекта", "level": "hard", "source": "godot", "at": "tutorials/best_practices/scene_organization", "after": ["Signals in Godot"], "also": ["godot project structure"]}
+  ]},
+  "GLSL": {"area": "Frontend", "for": ["GLSL"], "topics": [
+   {"name": "What a shader does", "ru": "Что делает шейдер", "level": "easy", "source": "shaders", "at": "01", "also": ["fragment shader", "shader"]},
+   {"name": "Uniforms", "ru": "Переменные uniform", "level": "easy", "source": "shaders", "at": "03", "after": ["What a shader does"], "also": ["u_time", "u_resolution"]},
+   {"name": "Vertex and fragment shaders", "ru": "Вершинный и фрагментный шейдер", "level": "medium", "source": "webgl", "at": "webgl-shaders-and-glsl", "after": ["What a shader does"], "also": ["vertex shader", "varyings"]},
+   {"name": "Shaping functions", "ru": "Функции формы", "level": "medium", "source": "shaders", "at": "05", "after": ["Uniforms"], "also": ["smoothstep", "step function"]},
+   {"name": "Shapes from distance", "ru": "Фигуры через расстояние", "level": "medium", "source": "shaders", "at": "07", "after": ["Shaping functions"], "also": ["distance field", "sdf"]},
+   {"name": "Textures in a shader", "ru": "Текстуры в шейдере", "level": "medium", "source": "webgl", "at": "webgl-image-processing", "after": ["Vertex and fragment shaders"], "also": ["texture2d", "sampler2d"]},
+   {"name": "Noise in a shader", "ru": "Шум в шейдере", "level": "hard", "source": "shaders", "at": "11", "after": ["Shaping functions"], "also": ["perlin noise", "simplex noise"]},
+   {"name": "Precision and speed of shaders", "ru": "Точность и скорость шейдеров", "level": "hard", "source": "webgl", "at": "webgl-precision-issues", "after": ["Vertex and fragment shaders"], "also": ["highp", "mediump"]}
+  ]},
+  "FFmpeg": {"area": "Tools", "for": ["FFmpeg"], "topics": [
+   {"name": "Containers and codecs", "ru": "Контейнеры и кодеки", "level": "easy", "source": "ffmpeg", "at": "ffmpeg#Detailed-description", "also": ["video codec", "video container"]},
+   {"name": "Copying without re-encoding", "ru": "Копирование без перекодирования", "level": "easy", "source": "ffmpeg", "at": "ffmpeg#Streamcopy", "after": ["Containers and codecs"], "also": ["-c copy", "stream copy"]},
+   {"name": "Choosing streams", "ru": "Выбор дорожек", "level": "medium", "source": "ffmpeg", "at": "ffmpeg#Stream-selection", "after": ["Containers and codecs"], "also": ["-map"]},
+   {"name": "Filters in FFmpeg", "ru": "Фильтры FFmpeg", "level": "medium", "source": "ffmpeg", "at": "ffmpeg-filters#Filtering-Introduction", "after": ["Containers and codecs"], "also": ["-vf", "filtergraph"]},
+   {"name": "Quality and size of a video", "ru": "Качество и размер видео", "level": "medium", "source": "ffmpeg", "at": "ffmpeg-codecs#libx264_002c-libx264rgb", "after": ["Containers and codecs"], "also": ["crf", "bitrate"]},
+   {"name": "Reading a file with ffprobe", "ru": "Сведения о файле через ffprobe", "level": "medium", "source": "ffmpeg", "at": "ffprobe", "after": ["Containers and codecs"], "also": ["ffprobe"]},
+   {"name": "File names from users in FFmpeg", "ru": "Имена файлов от пользователей в FFmpeg", "level": "hard", "source": "ffmpeg", "at": "ffmpeg-protocols#Protocol-Options", "after": ["Containers and codecs"], "also": ["protocol_whitelist"]}
+  ]},
+  "Arduino": {"area": "Hardware", "for": ["Arduino"], "topics": [
+   {"name": "setup and loop", "ru": "setup и loop", "level": "easy", "source": "arduino", "at": "learn/03.programming/03.sketches/sketches", "also": ["arduino sketch"]},
+   {"name": "Digital pins", "ru": "Цифровые выводы", "level": "easy", "source": "arduino", "at": "learn/02.microcontrollers/01.digital-pins/digital-pins", "after": ["setup and loop"], "also": ["pinmode", "input_pullup", "pull-up resistor"]},
+   {"name": "Analog input", "ru": "Аналоговый вход", "level": "easy", "source": "arduino", "at": "learn/02.microcontrollers/02.analog-input/analog-input", "after": ["setup and loop"], "also": ["analogread", "adc"]},
+   {"name": "PWM output", "ru": "Выход ШИМ", "level": "medium", "source": "arduino", "at": "learn/02.microcontrollers/03.analog-output/analog-output", "after": ["Digital pins"], "also": ["analogwrite", "pwm"]},
+   {"name": "Timing without delay", "ru": "Время без delay", "level": "medium", "source": "arduino", "at": "built-in-examples/02.digital/BlinkWithoutDelay/BlinkWithoutDelay", "after": ["setup and loop"], "also": ["millis", "delay()"]},
+   {"name": "Debouncing a button", "ru": "Дребезг кнопки", "level": "medium", "source": "arduino", "at": "built-in-examples/02.digital/Debounce/Debounce", "after": ["Digital pins"], "also": ["button bounce"]},
+   {"name": "Memory of a board", "ru": "Память платы", "level": "medium", "source": "arduino", "at": "learn/03.programming/06.memory-guide/memory-guide", "also": ["sram", "progmem"]},
+   {"name": "I2C", "ru": "Шина I2C", "level": "medium", "source": "arduino", "at": "learn/05.communication/01.wire/wire", "after": ["Digital pins"], "also": ["wire library", "i2c address"]},
+   {"name": "Interrupts", "ru": "Прерывания", "level": "hard", "source": "arduinoref", "at": "Functions/External%20Interrupts/attachInterrupt", "after": ["Timing without delay"], "also": ["attachinterrupt", "volatile in arduino"]},
+   {"name": "Saving power on a board", "ru": "Экономия энергии платы", "level": "hard", "source": "arduino", "at": "learn/04.electronics/07.low-power/low-power", "after": ["Interrupts"], "also": ["sleep mode"]}
+  ]},
+  "ROS": {"area": "Hardware", "for": ["ROS"], "topics": [
+   {"name": "ROS nodes", "ru": "Узлы ROS", "level": "easy", "source": "ros", "at": "Concepts/Basic/About-Nodes", "also": ["ros node"]},
+   {"name": "ROS topics", "ru": "Топики ROS", "level": "easy", "source": "ros", "at": "Concepts/Basic/About-Topics", "after": ["ROS nodes"], "also": ["publisher and subscriber in ros"]},
+   {"name": "Services and actions in ROS", "ru": "Сервисы и действия ROS", "level": "medium", "source": "ros", "at": "Concepts/Basic/About-Actions", "after": ["ROS topics"], "also": ["ros service", "ros action"]},
+   {"name": "Node parameters", "ru": "Параметры узла", "level": "medium", "source": "ros", "at": "Concepts/Basic/About-Parameters", "after": ["ROS nodes"], "also": ["ros parameters"]},
+   {"name": "Launch files", "ru": "Файлы запуска", "level": "medium", "source": "ros", "at": "Concepts/Basic/About-Launch", "after": ["ROS nodes"], "also": ["ros launch"]},
+   {"name": "Quality of service in ROS", "ru": "Настройки доставки в ROS", "level": "hard", "source": "ros", "at": "Concepts/Intermediate/About-Quality-of-Service-Settings", "after": ["ROS topics"], "also": ["ros qos"]},
+   {"name": "Coordinate frames", "ru": "Системы координат", "level": "hard", "source": "ros", "at": "Concepts/Intermediate/About-Tf2", "after": ["ROS topics"], "also": ["tf2"]},
+   {"name": "Executors and callbacks", "ru": "Исполнители и обработчики", "level": "hard", "source": "ros", "at": "Concepts/Intermediate/About-Executors", "after": ["ROS topics"], "also": ["callback groups"]}
+  ]},
+  "OpenCV": {"area": "Data & ML", "for": ["OpenCV"], "topics": [
+   {"name": "Reading an image in OpenCV", "ru": "Чтение картинки в OpenCV", "level": "easy", "source": "opencv", "at": "db/deb/tutorial_display_image", "also": ["imread", "cv2.imread"]},
+   {"name": "Colour spaces and BGR", "ru": "Цветовые модели и BGR", "level": "easy", "source": "opencv", "at": "df/d9d/tutorial_py_colorspaces", "after": ["Reading an image in OpenCV"], "also": ["bgr", "hsv", "cvtcolor"]},
+   {"name": "Regions and pixels of an image", "ru": "Области и пиксели картинки", "level": "easy", "source": "opencv", "at": "d3/df2/tutorial_py_basic_ops", "after": ["Reading an image in OpenCV"], "also": ["region of interest"]},
+   {"name": "Frames of a video", "ru": "Кадры видео", "level": "medium", "source": "opencv", "at": "dd/d43/tutorial_py_video_display", "after": ["Reading an image in OpenCV"], "also": ["videocapture"]},
+   {"name": "Thresholding", "ru": "Пороговая обработка", "level": "medium", "source": "opencv", "at": "d7/d4d/tutorial_py_thresholding", "after": ["Colour spaces and BGR"], "also": ["otsu", "adaptive threshold"]},
+   {"name": "Blurring and noise", "ru": "Размытие и шум", "level": "medium", "source": "opencv", "at": "d4/d13/tutorial_py_filtering", "after": ["Reading an image in OpenCV"], "also": ["gaussian blur"]},
+   {"name": "Edges of an image", "ru": "Границы на картинке", "level": "medium", "source": "opencv", "at": "da/d22/tutorial_py_canny", "after": ["Blurring and noise"], "also": ["canny"]},
+   {"name": "Contours", "ru": "Контуры", "level": "medium", "source": "opencv", "at": "d4/d73/tutorial_py_contours_begin", "after": ["Thresholding"], "also": ["findcontours"]},
+   {"name": "Matching key points", "ru": "Сопоставление ключевых точек", "level": "hard", "source": "opencv", "at": "dc/dc3/tutorial_py_matcher", "after": ["Edges of an image"], "also": ["orb", "feature matching"]},
+   {"name": "Camera calibration", "ru": "Калибровка камеры", "level": "hard", "source": "opencv", "at": "dc/dbb/tutorial_py_calibration", "after": ["Regions and pixels of an image"], "also": ["lens distortion"]}
+  ]},
+  "Solidity": {"area": "Blockchain", "for": ["Solidity"], "topics": [
+   {"name": "Contracts and state variables", "ru": "Контракты и их состояние", "level": "easy", "source": "solidity", "at": "introduction-to-smart-contracts", "also": ["smart contract", "state variables"]},
+   {"name": "Visibility of functions", "ru": "Видимость функций", "level": "easy", "source": "solidity", "at": "contracts", "after": ["Contracts and state variables"], "also": ["external and public in solidity", "function modifiers in solidity"]},
+   {"name": "Storage, memory and calldata", "ru": "storage, memory и calldata", "level": "medium", "source": "solidity", "at": "types#data-location", "after": ["Contracts and state variables"], "also": ["data location"]},
+   {"name": "require and revert", "ru": "require и revert", "level": "medium", "source": "solidity", "at": "control-structures#error-handling-assert-require-revert-and-exceptions", "after": ["Visibility of functions"], "also": ["custom errors in solidity"]},
+   {"name": "Events", "ru": "События контракта", "level": "medium", "source": "solidity", "at": "contracts#events", "after": ["Contracts and state variables"], "also": ["solidity events", "indexed parameters"]},
+   {"name": "Sending ether", "ru": "Отправка эфира", "level": "medium", "source": "solidity", "at": "common-patterns#withdrawal-from-contracts", "after": ["require and revert"], "also": ["withdrawal pattern"]},
+   {"name": "msg.sender and tx.origin", "ru": "msg.sender и tx.origin", "level": "medium", "source": "solidity", "at": "security-considerations#tx-origin", "after": ["Visibility of functions"], "also": ["tx.origin"]},
+   {"name": "Reentrancy", "ru": "Повторный вход", "level": "hard", "source": "solidity", "at": "security-considerations#reentrancy", "after": ["Sending ether"], "also": ["checks-effects-interactions"]},
+   {"name": "Gas and loops", "ru": "Газ и циклы", "level": "hard", "source": "solidity", "at": "security-considerations#gas-limit-and-loops", "after": ["Storage, memory and calldata"], "also": ["gas optimization", "gas limit"]},
+   {"name": "Public data in a blockchain", "ru": "Открытость данных в блокчейне", "level": "hard", "source": "solidity", "at": "security-considerations#private-information-and-randomness", "after": ["Visibility of functions"], "also": ["randomness in a contract"]}
+  ]},
+  "CMake": {"area": "C++", "for": ["CMake"], "topics": [
+   {"name": "Targets in CMake", "ru": "Цели CMake", "level": "easy", "source": "cmake", "at": "manual/cmake-buildsystem.7", "also": ["add_executable", "add_library", "cmakelists.txt"]},
+   {"name": "Configure and build", "ru": "Настройка и сборка", "level": "easy", "source": "cmake", "at": "manual/cmake.1", "also": ["out-of-source build", "cmake -b"]},
+   {"name": "PUBLIC, PRIVATE and INTERFACE", "ru": "PUBLIC, PRIVATE и INTERFACE", "level": "medium", "source": "cmake", "at": "command/target_link_libraries", "after": ["Targets in CMake"], "also": ["target_link_libraries", "transitive dependencies in cmake"]},
+   {"name": "Finding libraries", "ru": "Поиск библиотек", "level": "medium", "source": "cmake", "at": "command/find_package", "after": ["Targets in CMake"], "also": ["find_package"]},
+   {"name": "Downloading dependencies in CMake", "ru": "Загрузка зависимостей в CMake", "level": "medium", "source": "cmake", "at": "module/FetchContent", "after": ["Finding libraries"], "also": ["fetchcontent"]},
+   {"name": "Debug and Release builds", "ru": "Сборки Debug и Release", "level": "medium", "source": "cmake", "at": "variable/CMAKE_BUILD_TYPE", "after": ["Configure and build"], "also": ["cmake_build_type"]},
+   {"name": "CMake presets", "ru": "Пресеты CMake", "level": "medium", "source": "cmake", "at": "manual/cmake-presets.7", "after": ["Configure and build"], "also": ["cmakepresets.json"]},
+   {"name": "Generator expressions in CMake", "ru": "Выражения генератора в CMake", "level": "hard", "source": "cmake", "at": "manual/cmake-generator-expressions.7", "after": ["PUBLIC, PRIVATE and INTERFACE"], "also": ["build_interface"]}
+  ]},
+  "Tokio": {"area": "Rust", "for": ["Tokio", "Axum"], "topics": [
+   {"name": "Tasks in Tokio", "ru": "Задачи Tokio", "level": "easy", "source": "tokio", "at": "tutorial/spawning", "also": ["tokio::spawn"]},
+   {"name": "Shared state between tasks", "ru": "Общее состояние задач", "level": "medium", "source": "tokio", "at": "tutorial/shared-state", "after": ["Tasks in Tokio"], "also": ["tokio mutex", "lock across an await"]},
+   {"name": "Channels in Tokio", "ru": "Каналы Tokio", "level": "medium", "source": "tokio", "at": "tutorial/channels", "after": ["Tasks in Tokio"], "also": ["mpsc", "oneshot channel"]},
+   {"name": "select! and cancellation", "ru": "select! и отмена", "level": "hard", "source": "tokio", "at": "tutorial/select", "after": ["Channels in Tokio"], "also": ["tokio::select", "cancellation safety"]},
+   {"name": "Blocking code in async Rust", "ru": "Блокирующий код в async Rust", "level": "medium", "source": "tokio", "at": "topics/bridging", "after": ["Tasks in Tokio"], "also": ["spawn_blocking"]},
+   {"name": "Reading a stream by frames", "ru": "Чтение потока по кадрам", "level": "hard", "source": "tokio", "at": "tutorial/framing", "after": ["Tasks in Tokio"], "also": ["framing"]},
+   {"name": "Shutting down a Tokio server", "ru": "Остановка сервера на Tokio", "level": "hard", "source": "tokio", "at": "topics/shutdown", "after": ["select! and cancellation"], "also": ["cancellationtoken"]}
+  ]},
+  "nmap": {"area": "Security", "for": ["nmap"], "topics": [
+   {"name": "Permission before a scan", "ru": "Разрешение перед сканированием", "level": "easy", "source": "nmap", "at": "legal-issues", "also": ["legal issues of scanning"]},
+   {"name": "States of a port", "ru": "Состояния порта", "level": "easy", "source": "nmap", "at": "man-port-scanning-basics", "also": ["open, closed and filtered", "filtered port"]},
+   {"name": "Finding live hosts", "ru": "Поиск живых узлов", "level": "easy", "source": "nmap", "at": "man-host-discovery", "also": ["host discovery", "ping scan"]},
+   {"name": "Choosing ports to scan", "ru": "Выбор портов", "level": "medium", "source": "nmap", "at": "man-port-specification", "after": ["States of a port"], "also": ["-p-", "top ports"]},
+   {"name": "TCP and UDP scans", "ru": "Сканирование TCP и UDP", "level": "medium", "source": "nmap", "at": "man-port-scanning-techniques", "after": ["States of a port"], "also": ["syn scan", "udp scan"]},
+   {"name": "Versions of services", "ru": "Версии сервисов", "level": "medium", "source": "nmap", "at": "man-version-detection", "after": ["States of a port"], "also": ["-sv", "service detection"]},
+   {"name": "Scripts of nmap", "ru": "Скрипты nmap", "level": "medium", "source": "nmap", "at": "man-nse", "after": ["Versions of services"], "also": ["nse"]},
+   {"name": "Closing what a scan found", "ru": "Как закрыть найденное сканером", "level": "hard", "source": "nmap", "at": "nmap-defenses-proactive-scanning", "after": ["Versions of services"], "also": ["attack surface"]}
+  ]},
+  "Wireshark": {"area": "Security", "for": ["Wireshark"], "topics": [
+   {"name": "Capturing packets", "ru": "Запись пакетов", "level": "easy", "source": "wireshark", "at": "ChCapCapturingSection", "also": ["packet capture", "pcap"]},
+   {"name": "Display filters", "ru": "Фильтры показа", "level": "easy", "source": "wireshark", "at": "ChWorkBuildDisplayFilterSection", "after": ["Capturing packets"], "also": ["wireshark filter"]},
+   {"name": "Following a stream", "ru": "Просмотр потока целиком", "level": "easy", "source": "wireshark", "at": "ChAdvFollowStreamSection", "after": ["Capturing packets"], "also": ["follow tcp stream"]},
+   {"name": "Capture filters", "ru": "Фильтры записи", "level": "medium", "source": "wireshark", "at": "ChCapCaptureFilterSection", "after": ["Capturing packets"], "also": ["bpf filter"]},
+   {"name": "Problems of a TCP connection", "ru": "Проблемы соединения TCP", "level": "medium", "source": "wireshark", "at": "ChAdvTCPAnalysis", "after": ["Following a stream"], "also": ["retransmission", "duplicate ack"]},
+   {"name": "Warnings of Wireshark", "ru": "Предупреждения Wireshark", "level": "medium", "source": "wireshark", "at": "ChAdvExpert", "after": ["Display filters"], "also": ["expert information"]},
+   {"name": "Secrets inside a capture", "ru": "Секреты внутри записи", "level": "hard", "source": "wireshark", "at": "ChIOExportSection", "after": ["Capturing packets"], "also": ["tls decryption", "passwords in a pcap"]}
+  ]},
+  "Burp Suite": {"area": "Security", "for": ["Burp Suite"], "topics": [
+   {"name": "An intercepting proxy", "ru": "Перехватывающий прокси", "level": "easy", "source": "burp", "at": "tools/proxy", "also": ["burp proxy"]},
+   {"name": "Scope of a test", "ru": "Границы проверки", "level": "easy", "source": "burp", "at": "tools/target/scope", "after": ["An intercepting proxy"], "also": ["target scope"]},
+   {"name": "Repeating a changed request", "ru": "Повтор изменённого запроса", "level": "easy", "source": "burp", "at": "tools/repeater", "after": ["An intercepting proxy"], "also": ["burp repeater"]},
+   {"name": "Finding missing access checks", "ru": "Поиск пропущенных проверок доступа", "level": "medium", "source": "burp", "at": "testing-workflow/vulnerabilities/access-controls", "after": ["Repeating a changed request"], "also": ["testing access control"]},
+   {"name": "Checking session tokens", "ru": "Проверка сессионных токенов", "level": "medium", "source": "burp", "at": "tools/sequencer", "after": ["Repeating a changed request"], "also": ["burp sequencer"]},
+   {"name": "Sending many variants of a request", "ru": "Много вариантов одного запроса", "level": "medium", "source": "burp", "at": "tools/intruder", "after": ["Scope of a test"], "also": ["burp intruder"]},
+   {"name": "Confirming a scanner finding", "ru": "Подтверждение находки сканера", "level": "hard", "source": "burp", "at": "testing-workflow", "after": ["Repeating a changed request"], "also": ["false positive of a scanner"]}
+  ]},
+  "sqlmap": {"area": "Security", "for": ["sqlmap"], "topics": [
+   {"name": "Kinds of SQL injection", "ru": "Виды SQL-инъекций", "level": "easy", "source": "sqlmap", "at": "Techniques", "also": ["blind sql injection", "union-based injection"]},
+   {"name": "Testing one parameter", "ru": "Проверка одного параметра", "level": "medium", "source": "sqlmap", "at": "Usage#testable-parameters", "after": ["Kinds of SQL injection"], "also": ["sqlmap -p"]},
+   {"name": "Level and risk of a test", "ru": "Глубина и риск проверки", "level": "medium", "source": "sqlmap", "at": "Usage#level", "after": ["Testing one parameter"], "also": ["--level", "--risk"]},
+   {"name": "From a finding to a fix", "ru": "От находки к исправлению", "level": "hard", "source": "owasp", "at": "SQL_Injection_Prevention", "after": ["Testing one parameter"], "also": ["fixing sql injection"]}
+  ]},
+  "Metasploit": {"area": "Security", "for": ["Metasploit"], "topics": [
+   {"name": "Modules of Metasploit", "ru": "Модули Metasploit", "level": "easy", "source": "msf", "at": "using-metasploit/basics/using-metasploit", "also": ["msfconsole", "auxiliary module"]},
+   {"name": "A lab for practice", "ru": "Стенд для практики", "level": "easy", "source": "metasploitable", "at": "metasploitable-2", "also": ["vulnerable virtual machine", "metasploitable"]},
+   {"name": "Checking without exploiting", "ru": "Проверка без взлома", "level": "medium", "source": "msf", "at": "development/developing-modules/guides/how-to-write-a-check-method", "after": ["Modules of Metasploit"], "also": ["check method"]},
+   {"name": "Reliability and side effects of a module", "ru": "Надёжность и следы модуля", "level": "hard", "source": "msf", "at": "development/developing-modules/module-metadata/definition-of-module-reliability-side-effects-and-stability", "after": ["Modules of Metasploit"], "also": ["exploit ranking"]}
+  ]},
+  "Ghidra": {"area": "Security", "for": ["Ghidra"], "topics": [
+   {"name": "Disassembly and decompilation", "ru": "Дизассемблер и декомпилятор", "level": "easy", "source": "ghidra", "at": "Beginner/Introduction_to_Ghidra_Student_Guide", "also": ["decompiler", "disassembler"]},
+   {"name": "Cross-references", "ru": "Перекрёстные ссылки", "level": "medium", "source": "ghidra", "at": "Beginner/Introduction_to_Ghidra_Student_Guide", "after": ["Disassembly and decompilation"], "also": ["xrefs"]},
+   {"name": "Naming and typing decompiled code", "ru": "Имена и типы в разобранном коде", "level": "medium", "source": "ghidra", "at": "Beginner/Introduction_to_Ghidra_Student_Guide", "after": ["Disassembly and decompilation"], "also": ["retyping variables"]},
+   {"name": "Scripts of Ghidra", "ru": "Скрипты Ghidra", "level": "hard", "source": "ghidra", "at": "Intermediate/Scripting", "after": ["Naming and typing decompiled code"], "also": ["ghidra script"]},
+   {"name": "Running Ghidra without a window", "ru": "Ghidra без окна", "level": "hard", "source": "ghidra", "at": "Intermediate/HeadlessAnalyzer", "after": ["Scripts of Ghidra"], "also": ["headless analyzer"]}
+  ]},
+  "YARA": {"area": "Security", "for": ["YARA"], "topics": [
+   {"name": "Parts of a YARA rule", "ru": "Части правила YARA", "level": "easy", "source": "yara", "at": "writingrules", "also": ["yara rule"]},
+   {"name": "Strings and conditions", "ru": "Строки и условия", "level": "easy", "source": "yara", "at": "writingrules#conditions", "after": ["Parts of a YARA rule"], "also": ["yara condition", "hex strings"]},
+   {"name": "Rules that match too much", "ru": "Правила, которые ловят лишнее", "level": "medium", "source": "yara", "at": "writingrules#strings", "after": ["Strings and conditions"], "also": ["yara false positives"]},
+   {"name": "YARA from Python", "ru": "YARA из Python", "level": "medium", "source": "yara", "at": "yarapython", "after": ["Parts of a YARA rule"], "also": ["yara-python"]},
+   {"name": "Conditions on file structure", "ru": "Условия на устройство файла", "level": "hard", "source": "yara", "at": "modules/pe", "after": ["Strings and conditions"], "also": ["yara modules", "pe module"]}
+  ]},
+  "Frida": {"area": "Security", "for": ["Frida"], "topics": [
+   {"name": "Watching a running program", "ru": "Наблюдение за работающей программой", "level": "easy", "source": "frida", "at": "quickstart", "also": ["dynamic instrumentation"]},
+   {"name": "Hooking a function", "ru": "Перехват функции", "level": "medium", "source": "frida", "at": "functions", "after": ["Watching a running program"], "also": ["interceptor.attach", "frida hook"]},
+   {"name": "Messages between script and host", "ru": "Сообщения между скриптом и хостом", "level": "medium", "source": "frida", "at": "messages", "after": ["Hooking a function"], "also": ["frida send and recv"]},
+   {"name": "Tracing calls", "ru": "Трассировка вызовов", "level": "medium", "source": "frida", "at": "frida-trace", "after": ["Watching a running program"], "also": ["frida-trace"]},
+   {"name": "What an app cannot hide from its owner", "ru": "Чего приложение не скроет от владельца", "level": "hard", "source": "frida", "at": "android", "after": ["Hooking a function"], "also": ["client-side checks", "root detection"]}
   ]}
  },
  "near": [
@@ -836,6 +1296,17 @@
   ["malloc and free", "Stack and heap"],
   ["GameObjects and components", "C# classes and objects"],
   ["Unity events", "Delegates and events"],
-  ["Garbage collection in Unity", "Value and reference types"]
+  ["Garbage collection in Unity", "Value and reference types"],
+  ["Resolvers", "N+1 queries"],
+  ["Liveness and readiness probes", "Graceful shutdown"],
+  ["nginx as a reverse proxy", "Reverse proxy"],
+  ["Load balancing with nginx", "Load balancing"],
+  ["Load balancing in gRPC", "Load balancing"],
+  ["Queue messages delivered twice", "Message queues"],
+  ["Shared state between tasks", "Mutexes and WaitGroup"],
+  ["Tool use by a model", "Input validation"],
+  ["Signals in Godot", "Unity events"],
+  ["Dev proxy to the server", "CORS"],
+  ["Calling Rust from the page", "Result and the ? operator"]
  ]
 }

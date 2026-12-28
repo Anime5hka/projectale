@@ -6,8 +6,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from projectale import quiz, review
-from projectale.exercises import ask_choice, is_safe_code
+from projectale import quiz, review, technologies
+from projectale.exercises import ask_choice, is_safe_code, is_setup
 from projectale.redact import read_text
 from projectale.storage import Storage
 from projectale.technologies import difficulties, pick, rested, used_in
@@ -143,6 +143,61 @@ class TechnologiesTest(unittest.TestCase):
         self.assertEqual(used_in(other, self.root), ["Git", "CSS"])
         self.assertEqual(used_in(self.write("notes.txt", "x"), self.root), [])  # not code
 
+    def test_what_the_project_is_started_with(self):
+        page = self.write("web/src/App.ts", "export const a = 1\n")
+        self.write("web/vite.config.ts", "export default {}\n")
+        self.write("k8s/app.yaml", "kind: Deployment\n")
+        self.write("other/CMakeLists.txt", "project(x)\n")  # not of this file
+        self.assertEqual(used_in(page, self.root), ["Vite", "Kubernetes", "TypeScript"])
+
+    def test_programs_a_script_runs(self):
+        script = self.write("scan.sh", """#!/bin/bash
+# sqlmap is not started here
+echo "yara rules"
+sudo nmap -sV "$1" | tee out.txt
+if true; then /usr/bin/ffmpeg -i a.mp4 b.webm; fi
+hosts=$(tshark -r a.pcap)
+my-terraform plan && terraformer x
+""")
+        self.assertEqual(used_in(script, self.root), ["nmap", "FFmpeg", "Wireshark", "Shell"])
+
+    def test_programs_started_from_other_languages(self):
+        for name, text, found in (
+                ("a.py", 'subprocess.run(["ffmpeg", "-i", name])', ["FFmpeg", "Python"]),
+                ("a.go", 'exec.Command("nmap", "-sV", host)', ["nmap", "Go"]),
+                ("a.js", "exec(`kubectl --context x get pods`)", ["Kubernetes", "JavaScript"]),
+                ("b.py", 'print("ffmpeg is slow"); mysql = "mysql"', ["Python"])):
+            with self.subTest(name):
+                self.assertEqual(used_in(self.write(name, text), self.root), found)
+
+    def test_technologies_named_by_the_code_itself(self):
+        for name, text, found in (
+                ("a.ino", "void setup() {}\nvoid loop() {}", ["Arduino", "C++"]),
+                ("a.cpp", "#include <opencv2/core.hpp>\n", ["OpenCV", "C++"]),
+                ("bg.js", "chrome.tabs.query({})", ["Chrome extensions", "JavaScript"]),
+                ("s3.ts", 'import { S3Client } from "@aws-sdk/client-s3"', ["AWS", "TypeScript"]),
+                ("main.rs", "tauri::Builder::default()", ["Tauri", "Rust"]),
+                ("Token.sol", "contract Token {}", ["Solidity"])):
+            with self.subTest(name):
+                self.assertEqual(used_in(self.write(name, text), self.root), found)
+
+    def test_a_terraform_file_counts_but_is_never_sent(self):
+        net = self.write("infra/net.tf", 'variable "password" { default = "HIDDEN" }')
+        self.assertEqual(used_in(net, self.root), ["Terraform"])
+        self.assertFalse(is_safe_code(net, self.root))
+        self.assertTrue(is_safe_code(net, self.root, is_setup))
+        with Storage(self.root / "p.db") as db:
+            code = quiz.next_material(db, quiz.Material(self.root, [net], {}, ""))[1]
+        self.assertEqual(code, "")
+
+    def test_many_subjects_do_not_crowd_out_the_code(self):
+        names = [*technologies.SUBJECTS, "React", "TypeScript"]
+        with patch("random.choices", return_value=["React"]) as choices:
+            pick(names)
+        weights = dict(zip(names, choices.call_args[0][1]))
+        self.assertLessEqual(sum(weights[n] for n in technologies.SUBJECTS), 2.01)
+        self.assertEqual((weights["React"], weights["TypeScript"]), (3, 1))
+
     def notebook(self, name, cells, language="python"):
         return self.write(name, json.dumps({
             "cells": cells, "metadata": {"language_info": {"name": language}}, "nbformat": 4}))
@@ -155,7 +210,7 @@ class TechnologiesTest(unittest.TestCase):
             {"cell_type": "code", "source": "df.head()", "outputs": []}])
         self.assertEqual(read_text(book),
                          "import pandas as pd\ndf = pd.read_csv('a.csv')\n\ndf.head()")
-        self.assertEqual(used_in(book, self.root), ["pandas", "Python"])
+        self.assertEqual(used_in(book, self.root), ["pandas", "Jupyter", "Python"])
         self.assertTrue(is_safe_code(book, self.root))
         for number, bad in enumerate(("", "{", "[]", '{"cells": 1, "metadata": {}}',
                                       '{"cells": [{"cell_type": "code"}], "metadata": {}}',

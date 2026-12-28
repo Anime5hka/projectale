@@ -39,7 +39,7 @@ In Claude Code, **Ask in chat** puts the question, the right answer and the expl
 
 ## Easy, medium, hard
 
-Projectale reads the imports in the file, plus `package.json`, `requirements.txt` and `pyproject.toml`, to see what your project is built with. In an `.html` page it also looks for scripts, styles and libraries used right there. In a Jupyter notebook it reads only the code cells: the notes and the results are left out. Git counts if the project has a `.git` folder, and Docker if there is a Dockerfile or a compose file next to the code or above it. A project where Claude has edited only those files gets questions on Docker. The line above the question names the technology, the level and a file that uses it, like **React · medium · used in App.tsx**. The example in the question is made up, so do not look for it in that file.
+Projectale reads the imports in the file, plus `package.json`, `requirements.txt` and `pyproject.toml`, to see what your project is built with. In an `.html` page it also looks for scripts, styles and libraries used right there. In a Jupyter notebook it reads only the code cells: the notes and the results are left out. It notices programs that a script starts, such as `ffmpeg` or `nmap`. Git counts if the project has a `.git` folder. Docker, Vite, CMake, nginx, Kubernetes, Terraform and Prometheus count if their files, such as a Dockerfile or `nginx.conf`, are next to the code or above it. A project where Claude has edited only Docker or Terraform files gets questions on those. The line above the question names the technology, the level and a file that uses it, like **React · medium · used in App.tsx**. The example in the question is made up, so do not look for it in that file.
 
 - **Easy**: the main job of a thing, in the simplest case, with other terms explained in brackets. "What does `[x * 2 for x in [1, 2, 3]]` return?"
 - **Medium**: what happens, or which way to use. "`count` is 0 and one click runs `setCount(count + 1)` twice. What is on the screen?"
@@ -49,11 +49,13 @@ Every technology starts at easy and moves on its own, so you can be on hard Pyth
 
 If easy questions are not for you, pick the level yourself on the Knowledge page. You can do it before the first question: once the AI has edited code in the project, the page lists its technologies.
 
+Code rarely shows security programs such as Burp Suite or Wireshark. Under the same list you can tick the ones you use: nmap, Wireshark, Burp Suite, sqlmap, Metasploit, Ghidra, YARA and Frida. Questions about them then come up in every project. They are about reading results and closing what was found, on systems you are allowed to test.
+
 Git, Docker, system design and security are about the whole project, so the line above such a question names no file. Each of them comes up at most once in seven questions, so Git does not crowd out the technologies of your code. The first three questions in a project are about its libraries and languages when such questions are ready. If the project has nothing else to ask about, they come more often.
 
 ## Topics
 
-The AI knows React or PostgreSQL well, but when it picks the topics itself it forgets whole parts, such as transactions. So Projectale keeps a list: 621 topics from the contents of good open repositories and docs, such as [System Design Primer](https://github.com/donnemartin/system-design-primer), the React and PostgreSQL docs and the OWASP cheat sheets. The list says which topic builds on which, and new questions follow it.
+The AI knows React or PostgreSQL well, but when it picks the topics itself it forgets whole parts, such as transactions. So Projectale keeps a list: 952 topics from the contents of good open repositories and docs, such as [System Design Primer](https://github.com/donnemartin/system-design-primer), the React and PostgreSQL docs and the OWASP cheat sheets. The list says which topic builds on which, and new questions follow it.
 
 If your code has a server or a database, some questions are about system design: caching, queues, replication. If it has a website, some are about security. No import shows these subjects, so Projectale adds them itself.
 
