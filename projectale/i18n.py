@@ -411,11 +411,29 @@ RU_NO_GENDER = ("The person's gender is unknown: never use a past-tense verb or 
                 "tense or name the message instead («в запросе „…“ нет…», «ты просишь…»).")
 
 
+def _is_code(word: str) -> bool:
+    """A path, a file name, a call or an error name: not a word the person writes in a language."""
+    word = word.strip(".,:;!?()«»\"'…-–—")
+    return bool(re.search("[a-zA-Z]", word)
+                and re.search(r"[./\\_:=(){}<>\[\]]|(?:Error|Exception|Warning)$", word))
+
+
+def _prose(text: str) -> str:
+    """Without code and lines of a pasted log: they are in English in any language."""
+    kept = []
+    for line in re.sub(r"```.*?(?:```|\Z)|`[^`\n]*`", " ", text, flags=re.S).splitlines():
+        words = line.split()
+        plain = [word for word in words if not _is_code(word)]
+        if len(plain) == len(words) or re.search("[\u0400-\u04ff]", line):
+            kept += plain
+    return " ".join(kept)
+
+
 def writes_russian(samples: str) -> bool:
     """More Cyrillic than Latin letters in text the person wrote; prompts to the model name
     Russian only then, since naming it to everyone pulls English answers into Russian now and
     then. Kazakh and Ukrainian are Cyrillic too, with letters Russian does not have."""
-    low = samples.lower()
+    low = _prose(samples).lower()
     cyrillic = sum("а" <= c <= "я" or c == "ё" for c in low)
     if cyrillic <= sum("a" <= c <= "z" for c in low):
         return False

@@ -45,9 +45,16 @@ class LanguageTest(unittest.TestCase):
             self.assertFalse(i18n.writes_russian(text), text)
         for text in ("сделай список дел", "хорошо", "Ёлка", "почини login в app.py, пожалуйста",
                      "сделай сайт про Қазақстан и историю города Шымкент для школы",
-                     "привет, Әсел, добавь поиск"):
+                     "привет, Әсел, добавь поиск",
+                     # file names and a pasted log outweighed the words of the person
+                     "почини Header.tsx и App.tsx в src/components/navigation",
+                     "что это?\nTypeError: Cannot read properties of undefined (reading 'map')\n"
+                     "    at renderCart (src/components/Cart.tsx:14:22)",
+                     "сделай так:\n```\nconst total = items.length\nreturn total\n```"):
             self.assertTrue(i18n.writes_russian(text), text)
-        for text in ("make a todo list", "", "123", "fix the страница in app.py"):
+        for text in ("make a todo list", "", "123", "fix the страница in app.py",
+                     "translate the title «Мой сад» in index.html to English please",
+                     "TypeError: x is not a function\nfix it", "```\nпривет\n```"):
             self.assertFalse(i18n.writes_russian(text), text)
 
     def test_subjects_have_russian_names_and_products_keep_theirs(self):

@@ -46,6 +46,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 - After the review of past sessions the plugin said there was nothing to fix even when it had ideas for next time. Now it counts them too.
 - A question about how your project is built could go out of date while Claude was still working on the file, and it came back later all the same. Now it does not come back, and the answer says that the code has changed.
 - Answers to repeated questions were missing from the numbers in `/projectale`.
+- A Russian message with file names or a pasted error counted as English, so questions and reviews could lose the «ты» form. Code and lines of a log no longer count.
 - A block opened at the lower edge of the window, such as **Not asked yet** on the Knowledge page, seemed not to open. Now the page moves up to show what is in it. A link to a topic no longer leaves its row at the very top edge.
 - When the database could not be read, the dashboard closed the connection and the browser showed its own empty error. Now the page says what is wrong and what to do.
 - When the `~/.projectale` folder could not be created, the program stopped with a traceback. Now it says what is wrong in one line.
