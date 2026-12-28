@@ -128,22 +128,29 @@ class KnowledgePageTest(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "needs Node.js")
     def test_a_name_in_the_table_opens_its_card_on_the_map(self):
         script = Path(dashboard.__file__).with_name("graph.js").read_text(encoding="utf-8")
-        table = script[script.index("for (const node of nodes) {\n  const open"):
+        table = script[script.index("const show = "):
                        script.index('const search = map')]
         page = """
 const done = [], cell = { replaceChildren: (it) => { cell.button = it; } };
-const nodes = [{ name: "CORS", row: { cells: [cell] } }];
+const nodes = [{ id: "concept-1", name: "CORS", row: { cells: [cell] } }];
+let follow;
+const window = { addEventListener: (_, act) => { follow = act; } }, location = { hash: "" };
 const make = (tag, text) => ({ tag, text, addEventListener(_, press) { this.press = press; } });
 const map = { scrollIntoView: () => done.push("map in sight") };
 const card = { querySelector: () => ({ focus: () => done.push("focus in the card") }) };
 const pick = (node, fly) => done.push(`${node.name} ${fly}`);
 """ + table + """
 cell.button.press();
-console.log([cell.button.tag, cell.button.text, ...done].join(", "));"""
+follow(); // a link to no concept opens nothing
+const pressed = done.splice(0).join(", ");
+location.hash = "#concept-1"; // a link from the progress page
+follow();
+console.log(cell.button.tag, cell.button.text, pressed, done.join(", "));"""
         done = subprocess.run([shutil.which("node"), "--input-type=module", "-"], input=page,
                               capture_output=True, text=True, encoding="utf-8", timeout=30)
         self.assertEqual(done.stdout.strip(),
-                         "button, CORS, map in sight, CORS true, focus in the card", done.stderr)
+                         "button CORS map in sight, CORS true, focus in the card "
+                         "map in sight, CORS true", done.stderr)
 
     @unittest.skipUnless(shutil.which("node"), "needs Node.js")
     def test_many_concepts_of_one_file_stay_apart_on_the_map(self):

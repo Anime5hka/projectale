@@ -625,13 +625,21 @@ for (const button of map.querySelectorAll("[data-only]")) {
     wake();
   });
 }
-// The table under the map: a name opens its card.
+// A name in the table under the map, or a link from the progress page, opens the card.
+const show = (node) => {
+  map.scrollIntoView({ block: "start" });
+  pick(node, true);
+};
+const showLinked = () => {
+  const linked = nodes.find((n) => n.id && n.id === location.hash.slice(1));
+  if (linked) show(linked);
+};
+window.addEventListener("hashchange", showLinked);
 for (const node of nodes) {
   const open = make("button", node.name);
   open.type = "button";
   open.addEventListener("click", () => {
-    map.scrollIntoView({ block: "start" });
-    pick(node, true);
+    show(node);
     card.querySelector(".map-close").focus({ preventScroll: true });
   });
   node.row.cells[0].replaceChildren(open);
@@ -661,6 +669,7 @@ new ResizeObserver(() => {
   fit(true);
   placeNames();
   draw(); // a resized canvas is empty until the next frame
+  if (first) showLinked();
 }).observe(canvas);
 new MutationObserver(() => { readLook(); wake(); })
   .observe(document.documentElement, { attributeFilter: ["data-theme"] });
