@@ -174,14 +174,14 @@ const isTask = (text: string) => !text.trim().startsWith('/') && (text.trim().sp
 const LABELS = {
   en: {
     again: 'Again: ', wasMissed: 'not known last time', wasKnown: 'to check you still remember', wasClosed: 'closed without an answer last time', usedIn: 'used in ', difficulty: { easy: 'easy', medium: 'medium', hard: 'hard' }, close: 'Close', right: 'Right.', technology: {} as Record<string, string>, newLevel: ' New level: ', changed: 'Claude has changed this code since the question was made, so the answer may be out of date.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
-    comesBack: ' It comes back soon to make it stick.', hint: 'Hint', hideHint: 'Hide the hint', howTo: 'Press the digit of your answer, without Enter.', stray: 'Delete the digit below with Backspace: these keys work only in an empty prompt.', answers: 'Answers', back: 'Question', rightHint: 'Right, with the hint.', read: 'Read: ', simpler: 'Explain it more simply',
+    comesBack: ' It comes back soon to make it stick.', hint: 'Hint', hideHint: 'Hide the hint', howTo: 'Press the digit of your answer, without Enter.', stray: 'Delete the digit below with Backspace. Enter would send it to Claude.', answers: 'Answers', back: 'Question', rightHint: 'Right, with the hint.', read: 'Read: ', simpler: 'Explain it more simply', hideSimpler: 'Hide the simple words',
     chat: 'Ask in chat', noChat: 'The prompt is busy. Close the open window and press again.',
     doubt: 'Wrong question', doubting: 'Checking the question…', doubtGood: 'The question is right.', doubtBad: 'The question is wrong. Your answer does not count.',
     chatQuestion: 'Projectale question: ', chatFile: 'File: ', chatRight: 'Right answer: ', chatPicked: 'My answer: ', chatWhy: 'Why: ', chatAsk: 'Just explain, do not change any code. My question: ',
   },
   ru: {
     again: 'Повтор: ', wasMissed: 'в прошлый раз не вышло', wasKnown: 'проверка, что помнишь', wasClosed: 'в прошлый раз закрыт без ответа', usedIn: 'используется в ', difficulty: { easy: 'лёгкий', medium: 'средний', hard: 'сложный' }, close: 'Закрыть', right: 'Верно.', technology: { 'System design': 'Системный дизайн', 'Web security': 'Веб-безопасность' } as Record<string, string>, newLevel: ' Новый уровень: ', changed: 'Claude изменил этот код после того, как вопрос был составлен, поэтому ответ мог устареть.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
-    comesBack: ' Вопрос скоро вернётся, чтобы закрепить.', hint: 'Подсказка', hideHint: 'Убрать подсказку', howTo: 'Нажми цифру ответа, без Enter.', stray: 'Сотри цифру внизу клавишей Backspace: эти клавиши работают только в пустой строке.', answers: 'Ответы', back: 'Вопрос', rightHint: 'Верно, с подсказкой.', read: 'Почитать: ', simpler: 'Объясни проще',
+    comesBack: ' Вопрос скоро вернётся, чтобы закрепить.', hint: 'Подсказка', hideHint: 'Убрать подсказку', howTo: 'Нажми цифру ответа, без Enter.', stray: 'Сотри цифру внизу клавишей Backspace. Enter отправит её Claude.', answers: 'Ответы', back: 'Вопрос', rightHint: 'Верно, с подсказкой.', read: 'Почитать: ', simpler: 'Объясни проще', hideSimpler: 'Убрать простое объяснение',
     chat: 'Спросить в чате', noChat: 'Строка ввода занята. Закрой открытое окно и нажми ещё раз.',
     doubt: 'Вопрос неверный', doubting: 'Проверяю вопрос…', doubtGood: 'Вопрос верный.', doubtBad: 'Вопрос неверный. Ответ не считается.',
     chatQuestion: 'Вопрос Projectale: ', chatFile: 'Файл: ', chatRight: 'Правильный ответ: ', chatPicked: 'Мой ответ: ', chatWhy: 'Почему: ', chatAsk: 'Только объясни, код не меняй. Мой вопрос: ',
@@ -888,7 +888,7 @@ export const register: Register = on => {
       // Not after a sure right answer: there is nothing to take back.
       const canDoubt = (!right || current.hinted === true) && current.saved === true && !checked && !isChecking
       const keys = [
-        ...(simple && !current.simpler ? [`1: ${label.simpler}`] : []), ...(isBad ? [] : [`2: ${label.chat}`]),
+        ...(simple ? [`1: ${current.simpler ? label.hideSimpler : label.simpler}`] : []), ...(isBad ? [] : [`2: ${label.chat}`]),
         ...(canDoubt ? [`3: ${label.doubt}`] : []), `0: ${label.close}`,
       ].join('   ')
       // Longer than the room there is: the buttons go first, since a key works only for one in sight,
@@ -898,8 +898,8 @@ export const register: Register = on => {
         .reduce((sum, text) => sum + rowsOf(text, e.props.bodyColumns), (isChecking ? 1 : 0) + (question.read?.url ? 1 : 0) + (quoted.length && quoted.length + 2)) > e.props.maxRows
       const buttons = (
         <Box flexWrap="wrap" columnGap={3}>
-          {simple && !current.simpler ? <Button key="simpler" plain hotkey="1" label={label.simpler}
-            onPress={() => update($, card, now => (now?.status === 'answered' ? { ...now, simpler: true } : now))} /> : null}
+          {simple ? <Button key="simpler" plain hotkey="1" label={current.simpler ? label.hideSimpler : label.simpler}
+            onPress={() => update($, card, now => (now?.status === 'answered' ? { ...now, simpler: !current.simpler } : now))} /> : null}
           {isBad ? null : <Button key="chat" plain hotkey="2" label={label.chat} onPress={() => askInChat($, question, current.picked, explanation, close)} />}
           {canDoubt ? <Button key="doubt" plain hotkey="3" label={label.doubt} onPress={() => doubt($, question, current.picked)} /> : null}
           <Button key="close" plain hotkey="0" label={label.close} onPress={close} />

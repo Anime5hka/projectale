@@ -1275,7 +1275,7 @@ test('a miss shows the answer at once, no hint and no second try, then simpler w
   expect(await ui.find({ type: 'Text', text: /diary/ })).toBeUndefined()
   await ui.press({ key: 'simpler' })
   expect(await ui.find({ type: 'Text', text: /diary/ })).toBeDefined()
-  expect(await ui.find({ key: 'simpler' })).toBeUndefined()
+  expect((await ui.find({ key: 'simpler' }))?.props).toMatchObject({ hotkey: '1', label: 'Hide the simple words' }) // a second 1 stays out of the prompt line
   expect(JSON.parse(saved[0] ?? '{}')).toMatchObject({ picked: 1, sure: true })
   await ui.unmount()
 })

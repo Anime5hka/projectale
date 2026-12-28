@@ -10,7 +10,7 @@ Every question has four answers, and one is right. Press the key in an **empty**
 
 | Key | Before you answer | When the answer is shown |
 |---|---|---|
-| `1` `2` `3` `4` | Pick an answer | `1`: **Explain it more simply**, `2`: **Ask in chat**, `3`: **Wrong question** |
+| `1` `2` `3` `4` | Pick an answer | `1`: **Explain it more simply**, again to hide it, `2`: **Ask in chat**, `3`: **Wrong question** |
 | `5` | Open or hide the hint | |
 | `9` | In a low window: switch between the question and its answers | |
 | `0` | Close | Close |
