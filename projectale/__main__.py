@@ -70,6 +70,8 @@ def print_report(session: Session, report: Report):
             print("\n" + ui.color("    " + t("or_v2"), ui.ACCENT))
             print(ui.quote(finding.alternative))
             print(ui.under(t("say_which"), ui.DIM))
+    if report.tips and not report.findings:  # not a mistake after all: the dashboard's heading
+        print("\n" + ui.color("  " + t("ideas_next"), ui.ACCENT))
     for tip in report.tips:
         framework = frameworks.get(tip.framework_id)
         print(ui.bullet(t("idea") + (framework.name if framework else tip.framework_id)))

@@ -1280,6 +1280,21 @@ class TerminalAnalyzeTest(unittest.TestCase):
                 self.assertIn(area, page)
             self.assertLessEqual(max(map(len, out.getvalue().splitlines())), ui.width())
 
+    def test_an_idea_under_no_findings_is_called_an_idea_for_next_time(self):
+        # "No findings" with a bullet right under it read as a contradiction.
+        from projectale import __main__ as cli
+        from projectale.models import Finding, Report, Tip
+        session = Session("abc12345", "claude_code", "/p", "2026-12-01T09:00:00",
+                          "2026-12-01T10:00:00", "t", [Message("user", "text", "fix it")])
+        tip = Tip(0, "definition-of-done", "Say when it is done.", "Done when the test passes.")
+        found = Finding("task_setting", 0, "Vague.", "specific-prompt", "Say the steps.")
+        for findings, tips, said in (([], [tip], True), ([], [], False), ([found], [tip], False)):
+            out = io.StringIO()
+            with mock.patch.object(i18n, "LANG", "en"), redirect_stdout(out):
+                cli.print_report(session, Report("abc12345", "2026-12-01T11:00:00", "sonnet",
+                                                 findings, tips))
+            self.assertEqual("Ideas for next time" in out.getvalue(), said)
+
     def test_needs_consent_then_analyzes_once_and_shows_the_saved_report_after(self):
         with tempfile.TemporaryDirectory() as folder:
             with mock.patch("sys.stdin", mock.Mock(isatty=lambda: False)):
