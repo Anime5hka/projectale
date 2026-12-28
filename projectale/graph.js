@@ -494,7 +494,7 @@ function pick(node, fly = false) {
     close.type = "button";
     close.setAttribute("aria-label", map.dataset.close);
     close.addEventListener("click", () => { pick(null); canvas.focus(); });
-    card.replaceChildren(close, make("h3", node.name), mark, list);
+    card.replaceChildren(close, make("h2", node.name), mark, list);
     if (node.near.size) {
       const near = make("p", "", "map-near");
       for (const other of [...node.near].slice(0, NEAREST)) {
@@ -605,14 +605,20 @@ addEventListener("keydown", (e) => {
 });
 
 const full = map.querySelector("[data-act=full]");
+const corners = full.querySelector("path");
+const [wayIn, wayOut] = [corners.getAttribute("d"), "M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5"];
+const fullName = full.title;
 map.querySelector(".map-tools").addEventListener("click", (e) => {
   const act = e.target.closest("button")?.dataset.act;
   if (act === "in") zoomAt(1.4);
   if (act === "out") zoomAt(1 / 1.4);
   if (act === "fit") fit();
   if (act === "full") {
-    full.setAttribute("aria-pressed", String(map.classList.toggle("full")));
-    document.documentElement.classList.toggle("map-open", map.classList.contains("full"));
+    const open = map.classList.toggle("full");
+    document.documentElement.classList.toggle("map-open", open);
+    full.title = open ? map.dataset.small : fullName;
+    full.setAttribute("aria-label", full.title);
+    corners.setAttribute("d", open ? wayOut : wayIn);
   }
 });
 for (const button of map.querySelectorAll("[data-only]")) {

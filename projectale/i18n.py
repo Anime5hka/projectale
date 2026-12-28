@@ -285,6 +285,7 @@ STRINGS = {
     "map_out": ("Zoom out", "Отдалить"),
     "map_fit": ("Show everything", "Показать всё"),
     "map_full": ("Full screen", "На весь экран"),
+    "map_small": ("Exit full screen", "Свернуть"),
     "map_close": ("Close", "Закрыть"),
     "map_near": ("Connected", "Связано"),
     "map_read": ("Read", "Почитать"),

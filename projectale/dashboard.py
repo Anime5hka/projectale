@@ -505,7 +505,8 @@ def knowledge_map(items: list, ahead: list) -> str:
     tools = "".join(f"<button type='button' data-act='{act}' aria-label='{t('map_' + act)}'"
                     f" title='{t('map_' + act)}'>{drawing}</button>"
                     for act, drawing in ICONS.items())
-    return (f"<figure class='map' data-close='{t('map_close')}' data-near='{t('map_near')}'>"
+    return (f"<figure class='map' data-close='{t('map_close')}' data-near='{t('map_near')}'"
+            f" data-small='{t('map_small')}'>"
             f"<div class='map-bar'><input type='search' placeholder='{t('map_search')}'"
             f" aria-label='{t('map_search')}'><output data-none='{t('map_none')}'"
             f" data-found='{t('map_found')}'></output><div class='map-levels'>{filters}"
