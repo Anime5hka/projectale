@@ -41,11 +41,11 @@ In Claude Code, **Ask in chat** puts the question, the right answer and the expl
 
 Projectale reads the imports in the file, plus `package.json`, `requirements.txt` and `pyproject.toml`, to see what your project is built with. In an `.html` page it also looks for scripts, styles and libraries used right there. In a Jupyter notebook it reads only the code cells: the notes and the results are left out. Git counts if the project has a `.git` folder, and Docker if there is a Dockerfile or a compose file next to the code or above it. A project where Claude has edited only those files gets questions on Docker. The line above the question names the technology, the level and a file that uses it, like **React · medium · used in App.tsx**. The example in the question is made up, so do not look for it in that file.
 
-- **Easy**: the main job of a thing, in the simplest case. "What does `[x * 2 for x in [1, 2, 3]]` return?"
+- **Easy**: the main job of a thing, in the simplest case, with other terms explained in brackets. "What does `[x * 2 for x in [1, 2, 3]]` return?"
 - **Medium**: what happens, or which way to use. "`count` is 0 and one click runs `setCount(count + 1)` twice. What is on the screen?"
 - **Hard**: trade-offs and typical bugs. "An effect with `setInterval` always sees the old `count`. Why?"
 
-Every technology starts at easy and moves on its own, so you can be on hard Python and easy React. Until your first miss or hint, every right answer takes you one level up, so you do not sit through easy questions about what you know. After that it takes two right answers in a row without the hint. When the level goes up, the line under your answer says so. A miss takes you one level down, and a right answer after the hint changes nothing. Only the first answer to a question counts here; when it comes back later, the level stays as it is.
+Every technology starts at easy and moves on its own, so you can be on hard Python and easy React. Until your first miss or hint, every right answer takes you one level up, so you do not sit through easy questions about what you know. After that it takes two right answers in a row without the hint. When at least three answers are in and four out of five of them are right, technologies you have not been asked about start at medium. When the level goes up, the line under your answer says so. A miss takes you one level down, and a right answer after the hint changes nothing. Only the first answer to a question counts here; when it comes back later, the level stays as it is.
 
 If easy questions are not for you, pick the level yourself on the Knowledge page. You can do it before the first question: once the AI has edited code in the project, the page lists its technologies.
 

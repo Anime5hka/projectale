@@ -19,7 +19,7 @@ The hint is there only before you answer. After your pick you see the right answ
 
 ![The right answer, how it works, a link to read more, and the keys 1, 2, 3 and 0](assets/answer.png)
 
-A question closed with `0` before any answer comes back once, in place of the next one, so no limits go on a new question. It does not come back if you have changed the code it was about and the question no longer holds.
+A question closed with `0` before any answer comes back once, in place of the next one, so no limits go on a new question. One that was open at `/clear` or when you left comes with your next message in the project. It does not come back if you have changed the code it was about and the question no longer holds.
 
 Claude Code asks for permission with the same digits. If it is about to ask while you may still be answering, in the first minute of a question, Projectale says so and the window opens a second later. This keeps a digit meant for the question from approving a command. Projectale does not change the decision itself.
 
@@ -68,7 +68,7 @@ The **Progress** page counts the "I'm assuming" and "Not said" lines and shows w
 
 Type `/projectale` and open the address it shows. Only your computer can reach it. The pages are dark; the button at the bottom switches to a light theme, and the browser remembers it.
 
-1. **Progress.** Press **Review** for new sessions. Each finding shows what you wrote, what was missing and a better prompt to copy. With plan mode on, the page also shows what you usually leave unsaid.
+1. **Progress.** Press **Review** for new sessions. Each finding shows what you wrote, what was missing and a better prompt to copy. If there are none, the review says what you did well. With plan mode on, the page also shows what you usually leave unsaid.
 2. **Questions.** Three questions at a time, with the same four answers. Keys `1` to `4` answer, and `5` opens the hint. The round ends with a short summary. Below is the list of questions that are coming back, and you can repeat them right away.
 3. **Knowledge.** What you know well, what you are still learning, what you got wrong without a hint, and how many topics of each technology you have been through. Here you also choose the level of questions.
 
