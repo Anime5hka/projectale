@@ -677,8 +677,10 @@ Answer with JSON only, in the order of <wanted>:
             options, correct = _options(item, answer)
         except (KeyError, TypeError, LLMError):
             continue
-        # A person who writes no Cyrillic at all may not read it.
-        if samples.strip() and not CYRILLIC.search(samples) and writes_russian(texts[0]):
+        # In the other language: a person who writes no Cyrillic at all may not read it, and one
+        # who writes in Russian gets no question without a Russian word.
+        if (not CYRILLIC.search(texts[0]) if russian else
+                samples.strip() and not CYRILLIC.search(samples) and writes_russian(texts[0])):
             continue
         if line > len(wanted):
             old = again[line - len(wanted) - 1]

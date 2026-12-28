@@ -494,7 +494,7 @@ class PromptRulesTest(unittest.TestCase):
         self.assertEqual([c.question[:7] for c in english], ["Imagine"])
         self.assertNotRegex(sent[0], "[А-Яа-яЁё]")
         russian = ask_batch(wanted, "{}", "сделай таблицу заказов", ask=ask)
-        self.assertEqual(len(russian), 2)
+        self.assertEqual([c.question[:9] for c in russian], ["Представь"])
         self.assertIn("«Представь»", sent[1])
         # Few Russian words between names of files: the model may well answer in Russian.
         mixed = ask_batch(wanted, "{}", "почини Button.tsx onClick handler", ask=ask)
