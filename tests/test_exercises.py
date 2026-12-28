@@ -475,8 +475,30 @@ class PromptRulesTest(unittest.TestCase):
             self.assertIn(OPTIONS_RULE, prompt)
 
     def test_a_made_up_example_is_called_one_in_both_languages(self):
-        for words in ('"your app"', "Imagine a shop's page", "«Представь»", "somebody else's"):
+        for words in ('"your app"', "Imagine a shop's page", "somebody else's"):
             self.assertIn(words, BATCH_PROMPT)
+
+    def test_a_person_who_writes_english_gets_no_russian_in_the_request_or_the_question(self):
+        # One Russian word in the rules was enough for a smaller model to ask an English person
+        # in Russian.
+        sent = []
+
+        def ask(prompt, model):
+            sent.append(prompt)
+            return json.dumps({"questions": [
+                {"line": n, "question": text, "options": ["a", "b", "c", "d"], "explanation": "E."}
+                for n, text in enumerate(("Представь магазин. Что вернёт запрос?",
+                                          "Imagine a shop. What does the query return?"), 1)]})
+        wanted = [("SQL", "easy"), ("SQL", "easy")]
+        english = ask_batch(wanted, "{}", "make a table of orders", ask=ask)
+        self.assertEqual([c.question[:7] for c in english], ["Imagine"])
+        self.assertNotRegex(sent[0], "[А-Яа-яЁё]")
+        russian = ask_batch(wanted, "{}", "сделай таблицу заказов", ask=ask)
+        self.assertEqual(len(russian), 2)
+        self.assertIn("«Представь»", sent[1])
+        # Few Russian words between names of files: the model may well answer in Russian.
+        mixed = ask_batch(wanted, "{}", "почини Button.tsx onClick handler", ask=ask)
+        self.assertEqual(len(mixed), 2)
 
     def test_some_medium_and_hard_questions_are_in_interview_style(self):
         sent = []
