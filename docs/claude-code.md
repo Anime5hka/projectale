@@ -6,7 +6,7 @@
 
 Type `/projectale on` in a project to start. Until then nothing is sent anywhere. `/projectale off` stops the questions in that project, and `/plugin disable projectale@projectale` turns Projectale off everywhere.
 
-Every question has four answers, and one is right. Press the key in an **empty** prompt, **without Enter**: with Enter the digit goes to Claude as a message.
+Every question has four answers, and one is right. Press the key in an **empty** prompt, **without Enter**: with Enter the digit goes to Claude as a message. In Vim mode the keys work in INSERT.
 
 | Key | Before you answer | When the answer is shown |
 |---|---|---|
