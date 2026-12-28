@@ -855,7 +855,7 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
         if data.get("project") not in folders():
             return None
         with Storage(db_path) as db:
-            db.allow(data["project"], datetime.now(timezone.utc).isoformat(timespec="seconds"))
+            consent.give(db, data["project"])
         return {"status": "allowed"}
 
     def analysis_action(path: str, data: dict) -> dict | None:

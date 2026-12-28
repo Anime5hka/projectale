@@ -713,6 +713,17 @@ export const register: Register = on => {
     return next(e)
   })
 
+  // /clear, /exit and a resume take the card away with the session. A question still open waits for the
+  // next message in this project, without the pause: nothing new is made. On 'unload' the card stays.
+  on('session.end', async ($, e, next) => {
+    const current = e.reason === 'unload' ? null : await read($, card)
+    if (current?.status === 'asked') {
+      await keepClosed($, current.question)
+      await $.store.delete(`asked:${await repository($)}`)
+    }
+    return next(e)
+  })
+
   on('command.run', { command: 'projectale' }, async ($, e) => {
     const word = e.args.trim().toLowerCase().split(/\s+/).join(' ')
     if (word === 'analyze') return { text: await analyzeLatest($), isTextDisplayOnly: true }

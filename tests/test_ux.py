@@ -1592,6 +1592,31 @@ class PluginAskTest(unittest.TestCase):
                 self.assertEqual([c["question"] for c in review.missed(db, main)], ["Where?"])
                 self.assertEqual({e.project for e in db.list_exercises()}, {str(main)})
 
+    def test_missed_questions_follow_a_renamed_or_moved_folder(self):
+        from projectale import consent, review
+        card = {"file": "app.py", "question": "Where?", "options": ["file", "memory"],
+                "correct": 0, "explanation": "A file.", "quote": "", "concept": "Closures",
+                "area": "JavaScript", "technology": "JavaScript", "difficulty": "easy"}
+        with tempfile.TemporaryDirectory() as folder:
+            top = Path(folder).resolve()
+            old, other = top / "shop", top / "blog"
+            for place in (old, other):
+                place.mkdir()
+            (old / "app.py").write_text("save(data)\n")
+            with Storage(top / "db") as db:
+                def waiting(root):
+                    consent.give(db, str(root))
+                    return [c["question"] for c in review.missed(db, root)]
+                review.record(db, old, card, 1)
+                self.assertEqual(waiting(other), [])  # the old folder is still there
+                (top / "code").mkdir()
+                for new in (top / "store", top / "code" / "store"):  # renamed, then moved
+                    old = old.rename(new)
+                    self.assertEqual(waiting(other), [])  # its place, but none of the files
+                    self.assertEqual(waiting(new), ["Where?"])
+                    self.assertEqual({e.project for e in db.list_exercises()}, {str(new)})
+                    self.assertEqual({row[2] for row in db.knowledge()}, {str(new)})
+
     def test_status_counts_the_answers_of_this_project_without_calling_the_model(self):
         from projectale import __main__ as cli
         from projectale import review

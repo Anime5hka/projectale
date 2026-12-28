@@ -14,6 +14,7 @@ First tries stay in `exercises`, later tries go to `repeats`, so the two can be 
 """
 import hashlib
 import json
+import os
 import random
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -236,6 +237,19 @@ def _again(db: Storage, root: Path, data: str, early: bool = False) -> dict | No
     order = random.sample(range(len(card["options"])), len(card["options"]))
     return {**card, "options": [card["options"][i] for i in order],
             "correct": order.index(card["correct"]), "review": True}
+
+
+def follow(db: Storage, root: Path):
+    """The questions of a project go with its folder when it was renamed or moved: the old folder is
+    gone, and this one has its name or its place and most of the files that were asked about. A
+    wrong guess does no harm: questions on a technology are true in any project, and one on the
+    code is dropped if the code is not there (_again)."""
+    project = Path(repository(root))
+    for name, files in db.asked_files().items():
+        old = Path(name)
+        if ((old.name == project.name or old.parent == project.parent) and not os.path.exists(old)
+                and sum((project / f).is_file() for f in files) * 2 > len(files)):
+            db.move_questions(name, str(project))
 
 
 def next_due(db: Storage, root: Path, now: datetime | None = None,

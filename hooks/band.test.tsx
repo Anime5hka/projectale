@@ -889,6 +889,22 @@ test('/projectale on typed again keeps the open question', async ($, on) => {
   await ui.unmount()
 })
 
+test('a question still open when the session ends comes with the next message, without the pause', async ($, on) => {
+  const stored: Record<string, unknown> = {}
+  const { clock, asks } = closing(on, stored, { code: CODE })
+  on('session.end', (_, e) => ({ sessionId: e.sessionId }) as never)
+  const end = (reason: string) => $.session.end({ reason, sessionId: 'now', resume: 'now' } as never)
+
+  let ui = await nextQuestion($, clock, true)
+  await ui.unmount()
+  await end('unload') // the plugin was reloaded: the card is still there
+  expect(stored['closed:/p']).toBeUndefined()
+  await end('clear')
+  expect(stored['closed:/p']).toBeDefined()
+  expect(stored['asked:/p']).toBeUndefined()
+  expect(asks.length).toBe(1) // nothing new was made for it
+})
+
 test('an answered question does not come back as a closed one', async ($, on) => {
   const stored: Record<string, unknown> = {}
   const { clock, asks, saved } = closing(on, stored, { code: CODE })

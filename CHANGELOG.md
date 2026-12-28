@@ -19,6 +19,8 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 - A name in the table on the Knowledge page opens that topic on the map, and so does a link under "Worth repeating" on the Progress page.
 - The dashboard opened from the terminal menu works next to it. Before, the menu stayed on the screen and ignored
   every number until Ctrl+C.
+- A question still open at `/clear`, `/exit` or a resume was lost. Now it comes with your next message in the project.
+- Missed questions were lost when a project folder was renamed or moved. They now follow it once you allow Projectale in the new place.
 - When the model answers in an unexpected form, the message no longer ends with a piece of raw JSON.
 - Four topics have the Russian names developers use, such as «Пропсы Vue».
 - While they are empty, the Knowledge and Questions pages say what will be there.

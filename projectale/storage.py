@@ -585,6 +585,24 @@ class Storage:
             if taken:
                 return json.loads(row[1])
 
+    # --- a project folder that was renamed or moved ---
+
+    def asked_files(self) -> dict[str, set[str]]:
+        """project -> the files its questions named."""
+        found: dict[str, set[str]] = {}
+        for project, file in self.conn.execute("SELECT DISTINCT project, file FROM exercises"):
+            found.setdefault(project, set()).add(file)
+        return found
+
+    def move_questions(self, old: str, new: str):
+        """Everything known about the questions of a project, to its new path. Sessions keep the
+        path of their logs, and the permission is asked for again."""
+        with self.conn:
+            for table in ("exercises", "reviews", "versions", "repeats", "confidence", "concepts",
+                          "technologies", "levels", "rejected"):
+                self.conn.execute(f"UPDATE OR IGNORE {table} SET project = ? WHERE project = ?",
+                                  (new, old))
+
     # --- consent: projects whose sessions and code the person allowed to send ---
 
     def allow(self, project: str, at: str):

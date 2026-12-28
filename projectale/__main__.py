@@ -103,7 +103,7 @@ def allowed(db: Storage, project: str, allow: bool = False) -> bool:
         if not allow:
             print(ui.under(t("consent_declined"), ui.DIM))
             return False
-    db.allow(project, quiz.now_stamp())
+    consent.give(db, project)
     return True
 
 
@@ -291,13 +291,13 @@ def cmd_ask(args):
                 review.reject(db, root, data, why)
             print(json.dumps({"bad": bad, "why": why}, ensure_ascii=False))
             return
+        # The mod runs this only in projects where the person typed /projectale on: that is consent.
+        if consent.needed(db, args.project):
+            consent.give(db, args.project)
         again = review.next_due(db, Path(args.project).resolve())
         if again:  # no model call needed
             print_card(again)
             return
-        # The mod runs this only in projects where the person typed /projectale on: that is consent.
-        if consent.needed(db, args.project):
-            db.allow(args.project, quiz.now_stamp())
         try:
             material = material_of(args.project)
             card = quiz.make_choice(db, material, args.model)[1]()
