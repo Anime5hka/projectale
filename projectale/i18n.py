@@ -223,7 +223,9 @@ STRINGS = {
                      "Закрой другой дашборд или укажи --port."),
     "dash_stop": ("Ctrl+C to stop", "Ctrl+C — остановить"),
     "dash_beside": ("It works until you leave this menu", "Работает, пока ты не выйдешь из меню"),
-    "dash_more": ("Other commands: projectale --help", "Другие команды: projectale --help"),
+    # "projectale" alone works only with Python's scripts folder on PATH.
+    "dash_more": ("Other commands: python -m projectale --help",
+                  "Другие команды: python -m projectale --help"),
     "nav_progress": ("Progress", "Прогресс"),
     "nav_techniques": ("Techniques", "Техники"),
     "nav_quiz": ("Questions", "Вопросы"),
