@@ -818,6 +818,7 @@ class ProjectFilterTest(unittest.TestCase):
 
 class ChartTest(unittest.TestCase):
     def test_findings_per_session_from_three_sessions(self):
+        from projectale import dashboard
         from projectale.dashboard import findings_chart
         def pair(number, *skills):
             session = Session(f"s{number}", "claude_code", "C:/p", f"2026-12-0{number}", "",
@@ -832,6 +833,11 @@ class ChartTest(unittest.TestCase):
         self.assertIn("&lt;b&gt;3&lt;/b&gt;", chart)
         self.assertNotIn("<b>3</b>", chart)
         self.assertEqual(chart.count("class='bar'"), 3)
+        many = [pair(1, "verification")] * 21
+        note = "The chart shows the 20 latest sessions"
+        with mock.patch.object(i18n, "LANG", "en"):
+            self.assertIn(note, dashboard.session_list(many, findings_chart(many)))
+            self.assertNotIn(note, dashboard.session_list(many[1:], findings_chart(many[1:])))
 
     def test_sessions_without_findings_show_no_empty_chart_and_name_their_ideas(self):
         from projectale.dashboard import session_list

@@ -36,9 +36,7 @@ MAX_FILE_BYTES = 2_000_000
 VERDICTS = ("good", "partial", "missed")
 # "Bash edit": see adapters/claude_code.py
 EDIT_TOOLS = ("Edit", "Write", "NotebookEdit", "Bash edit")
-CODE_SUFFIXES = {".py", ".js", ".jsx", ".ts", ".tsx", ".java", ".kt", ".go", ".rs", ".c", ".h",
-                 ".cpp", ".cs", ".php", ".rb", ".swift", ".dart", ".html", ".css", ".sql", ".sh",
-                 ".vue", ".svelte", NOTEBOOK}
+CODE_SUFFIXES = set(technologies.LANGUAGES)
 SECRET_NAMES = ("secret", "credential", ".env", "id_rsa")
 # Folders that hold installed or built code, not the project's own. Folders starting with "." too.
 SKIP_DIRS = {"node_modules", "venv", "env", "__pycache__", "dist", "build", "target", "vendor",

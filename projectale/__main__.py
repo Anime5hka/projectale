@@ -619,8 +619,7 @@ def suggestion(db: Storage, sessions: list[Session], project: str) -> str | None
     new = sum(is_new(db, s) for s in mine)
     if new:
         return t("todo_new", count=count(new, "new_session"))
-    due = len(db.due_reviews(repository(Path(project).resolve()),
-                             datetime.now(timezone.utc).isoformat(timespec="seconds")))
+    due = len(review.due(db, Path(project).resolve()))
     if due:
         return t("todo_due", count=due)
     if mine:

@@ -252,13 +252,28 @@ def follow(db: Storage, root: Path):
             db.move_questions(name, str(project))
 
 
+def due(db: Storage, root: Path, now: datetime | None = None) -> list[str]:
+    """The cards to ask again now. An easy question that was known is not asked again once the
+    person's level in its technology is higher."""
+    try:
+        known = (profile.load(db.path.parent) or {"technologies": {}})["technologies"]
+    except profile.ProfileError:  # the next new question shows what is wrong with it
+        known = {}
+
+    def outgrown(card):
+        level = known.get(card.get("technology"), {}).get("level", "easy")
+        return not card.get("missed", True) and card.get("difficulty") == "easy" != level
+    waiting = db.due_reviews(repository(root), _stamp(now or datetime.now(timezone.utc)))
+    return [data for data in waiting if not outgrown(json.loads(data))]
+
+
 def next_due(db: Storage, root: Path, now: datetime | None = None,
              fresh: bool = True) -> dict | None:
     """The question to ask again now: the oldest missed one that is due, then the oldest known one.
     Checks of known answers take turns with new questions: somebody who answers everything right
     would otherwise get nothing new for days. fresh=False: there is no code for a new question, so
     they do not wait."""
-    waiting = db.due_reviews(repository(root), _stamp(now or datetime.now(timezone.utc)))
+    waiting = due(db, root, now)
     if fresh and db.repeated_last(repository(root)):
         waiting = [data for data in waiting if _is_missed(data)]
     for data in sorted(waiting, key=_is_missed, reverse=True):
@@ -270,7 +285,7 @@ def next_due(db: Storage, root: Path, now: datetime | None = None,
 
 def will_repeat(db: Storage, root: Path, current: dict) -> bool:
     """Whether a question asked again comes after this one, so that no new one is made ahead."""
-    waiting = db.due_reviews(repository(root), _stamp(datetime.now(timezone.utc)))
+    waiting = due(db, root)
     if not current.get("review"):
         return bool(waiting)
     # The one on the screen still counts as waiting.

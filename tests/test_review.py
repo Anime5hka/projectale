@@ -67,6 +67,20 @@ class ReviewTest(unittest.TestCase):
         review.record(self.db, self.root, new, 0, now + timedelta(minutes=1), sure=True)
         self.assertEqual(review.next_due(self.db, self.root, now)["question"], "known 1")
 
+    def test_an_easy_known_question_is_not_asked_again_above_easy(self):
+        def names(level):
+            profile.save(self.root, {"technologies": {"React": {"level": level}}})
+            return [json.loads(data)["question"] for data in review.due(self.db, self.root, now)]
+        now = START + 10 * DAY
+        for name, difficulty, picked in (("known easy", "easy", 0), ("missed easy", "easy", 1),
+                                         ("known hard", "hard", 0)):
+            review.record(self.db, self.root, {**CARD, "question": name, "technology": "React",
+                                               "difficulty": difficulty}, picked, START, sure=True)
+        self.assertEqual(sorted(names("easy")), ["known easy", "known hard", "missed easy"])
+        self.assertEqual(sorted(names("medium")), ["known hard", "missed easy"])
+        profile.path(self.root).write_text("{broken", encoding="utf-8")
+        self.assertEqual(len(review.due(self.db, self.root, now)), 3)
+
     def test_an_answer_moves_the_level_of_its_own_technology(self):
         easy = {"level": "easy", "knows": [], "gaps": []}
         profile.save(self.root, {"technologies": {"React": dict(easy), "SQL": dict(easy)}})

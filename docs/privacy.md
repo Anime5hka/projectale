@@ -24,7 +24,7 @@ The AI work is done by your Claude Code (`claude -p`), like any request you send
 - **Questions about how your project is built** (about one in five) and questions you answer in your own words (`quiz --open`): part of one code file the AI edited (of a Jupyter notebook, only its code cells), which of those files use each other, the lines that declare functions and classes in up to 3 connected files, a few of your recent prompts, earlier questions and your answer if you typed one.
 - **A question you call wrong**: the question, its options, the explanation and the option you picked. If it is about how your project is built, the code file it was made from goes with it. The text of a wrong question stays on your computer and is sent with the earlier questions, so that it is not made again.
 - **Ask in chat** writes the question and its explanation into your Claude Code prompt, after what you have already typed there. It is sent when you press Enter, like any message.
-- Before that, common kinds of keys, passwords and email addresses are masked, and files with `secret`, `credential`, `.env` or `id_rsa` in their path are never asked about, nor files over 2 MB. This is pattern matching, so it can miss an unusual key.
+- Before that, common kinds of keys, passwords, email addresses and phone numbers are masked, and files with `secret`, `credential`, `.env` or `id_rsa` in their path are never asked about, nor files over 2 MB. This is pattern matching, so it can miss an unusual key.
 
 The [list of topics](questions.md#topics) is part of the plugin, and nothing is downloaded for it. A **Read** link opens someone else's site in your browser, only when you click it.
 

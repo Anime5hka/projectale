@@ -380,6 +380,8 @@ STRINGS = {
     "then_missed": (", then not", ", потом ошибка"),
     "comes_on": ("Comes back on {date}.", "Вернётся {date}."),
     "comes_next": ("Comes back among the next questions.", "Вернётся среди следующих вопросов."),
+    "chart_latest": ("The chart shows the {count} latest sessions, the numbers count all.",
+                     "На графике последние сессии ({count}), в числах учтены все."),
     "no_findings": ("no findings", "без замечаний"),
     "your_answer_label": ("Your answer", "Твой ответ"),
     "practices_count": ("{count} from the documentation of Anthropic, OpenAI and Google.",

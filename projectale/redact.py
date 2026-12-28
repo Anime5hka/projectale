@@ -53,6 +53,10 @@ PATTERNS = [
     re.compile(r"(?i)\bbasic\s+[A-Za-z0-9+/]{12,}={0,2}"),     # Authorization: Basic user:password
     re.compile(r"[\w.+\-]{1,64}@[\w\-]{1,63}(?:\.[\w\-]{1,63})*\.[^\W\d_]{2,63}"),  # emails,
     # but not a package with its version: vue@3.4.1
+    # Phone numbers: +49 30 901820, 8 (700) 123-45-67
+    re.compile(r"(?<![\w+.])\+\d{1,3}[ \-]?(?:\(\d{2,5}\)|\d{2,5})(?:[ \-]?\d{2,4}){2,4}"
+               r"(?![\w.]?\d)"),
+    re.compile(r"(?<![\w+.])8[ \-]\(?\d{3}\)?[ \-]\d{3}[ \-]\d{2}[ \-]\d{2}(?![\w.]?\d)"),
 ]
 # user:password@host inside a URL
 URL_PASSWORD = re.compile(r"(://[^/\s:@]{0,100}:)[^/\s]{1,200}(@)")

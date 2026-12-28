@@ -245,6 +245,15 @@ class AnalyzerTest(unittest.TestCase):
                 "token = create('S3cr3tPw')": "S3cr3tPw"}.items():
             self.assertNotIn(secret, redact(text), text)
 
+    def test_phone_numbers_are_hidden_and_other_numbers_are_not(self):
+        for phone in ("+7 (700) 123-45-67", "+77001234567", "8 (700) 123-45-67",
+                      "8 700 123 45 67", "+1 415-555-2671", "+44 20 7946 0958"):
+            self.assertNotIn(phone[-5:], redact(f"call {phone}, please"), phone)
+        for text in ("1766900000", "2026-12-28 10:20:30", "[8 100 200 300]", "8-12-2026",
+                     "8 16 32 64 128", "8 128 128 2048", "a+12345678901", "x = y +123456",
+                     "192.168.100.200", "UTC+5", "+1 -1 +2"):
+            self.assertEqual(redact(text), text)
+
     def test_passwords_in_the_ways_code_sets_them_are_hidden(self):
         for text in ('password := "S3cr3tPw"', 'password: str = "S3cr3tPw"',
                      'const password: string = "S3cr3tPw"', "os.environ['TOKEN'] = 'S3cr3tPw'",

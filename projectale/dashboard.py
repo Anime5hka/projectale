@@ -200,6 +200,8 @@ def session_list(pairs: list[tuple[Session, Report]], chart: str = "") -> str:
     key = ""
     if any(totals.values()):  # four zeros and an empty chart say nothing
         key = f"<ul class='legend'>{legend(totals, chart)}</ul>{chart}"
+        if chart and len(pairs) > CHART_SESSIONS:
+            key += f"<p class='muted'>{t('chart_latest', count=CHART_SESSIONS)}</p>"
     return key + rows([
         f"<a class='row' href='{session_link(session)}'>"
         f"<span class='name' dir='auto'>{escape(session_name(session))}</span>"

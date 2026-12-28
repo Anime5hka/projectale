@@ -18,12 +18,15 @@ MAX_MANIFEST = 500_000  # bytes of a dependency list worth reading
 FRAMEWORK_WEIGHT = 3  # a library comes up this much more often than the language itself
 
 LANGUAGES = {
-    ".py": "Python", ".js": "JavaScript", ".jsx": "JavaScript", ".ts": "TypeScript",
-    ".tsx": "TypeScript", ".java": "Java", ".kt": "Kotlin", ".go": "Go", ".rs": "Rust", ".c": "C",
-    ".h": "C", ".cpp": "C++", ".cs": "C#", ".php": "PHP", ".rb": "Ruby", ".swift": "Swift",
-    ".dart": "Dart", ".html": "HTML", ".css": "CSS", ".sql": "SQL", ".sh": "Shell", ".vue": "Vue",
-    ".svelte": "Svelte", NOTEBOOK: "Python"}
-SCRIPTS = {".js", ".jsx", ".ts", ".tsx", ".vue", ".svelte"}
+    ".py": "Python", NOTEBOOK: "Python", ".js": "JavaScript", ".jsx": "JavaScript",
+    ".mjs": "JavaScript", ".cjs": "JavaScript", ".ts": "TypeScript", ".tsx": "TypeScript",
+    ".mts": "TypeScript", ".cts": "TypeScript", ".java": "Java", ".kt": "Kotlin", ".kts": "Kotlin",
+    ".go": "Go", ".rs": "Rust", ".c": "C", ".h": "C", ".cpp": "C++", ".cc": "C++", ".cxx": "C++",
+    ".hpp": "C++", ".cs": "C#", ".php": "PHP", ".rb": "Ruby", ".swift": "Swift", ".dart": "Dart",
+    ".html": "HTML", ".css": "CSS", ".scss": "CSS", ".sass": "CSS", ".less": "CSS", ".sql": "SQL",
+    ".sh": "Shell", ".bash": "Shell", ".ps1": "PowerShell", ".vue": "Vue", ".svelte": "Svelte",
+    ".lua": "Lua", ".gd": "GDScript", ".r": "R"}
+SCRIPTS = {".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".vue", ".svelte"}
 
 # Import name -> what people call it. Other imports count when the project lists them as a
 # dependency, under their own name.
@@ -51,11 +54,17 @@ NPM = {
     "vitest": "Vitest", "jest": "Jest", "@jest/globals": "Jest", "electron": "Electron",
     "phaser": "Phaser", "telegraf": "Telegraf", "discord.js": "discord.js",
     "tailwindcss": "Tailwind CSS", "typescript": "TypeScript"}
+# One function each: there is nothing to understand in them.
+TRIFLES = {
+    "clsx", "classnames", "tailwind-merge", "class-variance-authority", "dotenv", "uuid", "nanoid",
+    "chalk", "ms", "slugify", "cross-env", "rimraf", "concurrently", "nodemon", "prettier",
+    "lucide-react", "react-icons", "@heroicons/react", "tqdm", "colorama", "termcolor", "tabulate",
+    "certifi", "six"}
 NODE = {"fs", "path", "http", "https", "crypto", "os", "events", "stream", "child_process", "url"}
 # Other languages name a library in the import itself.
 OTHERS = {
-    (".java", ".kt"): {r"org\.springframework": "Spring", r"androidx\.compose": "Jetpack Compose",
-                       r"android[x]?\.": "Android"},
+    (".java", ".kt", ".kts"): {r"org\.springframework": "Spring", r"android[x]?\.": "Android",
+                               r"androidx\.compose": "Jetpack Compose"},
     (".go",): {r"gin-gonic/gin": "Gin", r"labstack/echo": "Echo", r"gorm\.io": "GORM",
                r'"net/http"': "net/http"},
     (".rs",): {r"use tokio": "Tokio", r"use axum": "Axum", r"use actix_web": "Actix Web",
@@ -145,7 +154,7 @@ def _python(path: Path, root: Path, code: str) -> list[str]:
             continue
         if module in PYTHON:
             found.append(PYTHON[module])
-        elif module.lower() in listed:
+        elif module.lower() in listed and module not in TRIFLES:
             found.append(module)
     return found
 
@@ -159,7 +168,7 @@ def _scripts(path: Path, root: Path, code: str) -> list[str]:
             found.append(NPM[package])
         elif source.startswith("node:") or package in NODE:
             found.append("Node.js")
-        elif package in listed:
+        elif package in listed and package not in TRIFLES:
             found.append(package)
     # Never imported in the code that uses it. React needs no import for its tags since version 17,
     # and Next.js knows its files by name and folder.
@@ -205,6 +214,10 @@ def used_in(path: Path, root: Path) -> list[str]:
 # No line of the file shows them: sources.json adds the first two, _around the others.
 SUBJECTS = ("System design", "Web security", "Git", "Docker")
 BROAD = {*LANGUAGES.values(), *SUBJECTS}  # comes up less often than a library
+# The others are named as in the project's list of dependencies: anything from a big framework to a
+# tiny helper.
+FRAMEWORKS = {*PYTHON.values(), *NPM.values(), "Node.js",
+              *(name for names in OTHERS.values() for name in names.values())}
 SUBJECT_GAP = 6  # questions after one on a subject before the next on the same
 SUBJECTS_AFTER = 3  # the first questions are on the libraries and languages, if one is ready
 
@@ -220,7 +233,8 @@ def pick(names: list[str]) -> str:
     """One technology to ask about, "" if there is none."""
     if not names:
         return ""
-    return random.choices(names, [0.5 if n in SUBJECTS else 1 if n in BROAD else FRAMEWORK_WEIGHT
+    return random.choices(names, [0.5 if n in SUBJECTS else
+                                  FRAMEWORK_WEIGHT if n in FRAMEWORKS - BROAD else 1
                                   for n in names])[0]
 
 

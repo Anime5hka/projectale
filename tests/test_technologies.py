@@ -1,4 +1,5 @@
 import json
+import random
 import tempfile
 import time
 import unittest
@@ -104,12 +105,16 @@ class TechnologiesTest(unittest.TestCase):
 
     def test_scripts_with_a_package_json_above_them(self):
         self.write("web/package.json", json.dumps({"dependencies": {
-            "react": "19", "nanoid": "5", "tailwindcss": "4"}}))
+            "react": "19", "dayjs": "1", "nanoid": "5", "tailwindcss": "4"}}))
         app = self.write("web/src/App.tsx", 'import { useState } from "react"\n'
                          "import fs from 'node:fs'\nimport { nanoid } from 'nanoid'\n"
+                         "import dayjs from 'dayjs'\n"
                          'import Card from "./Card"\nconst a = <div className="p-2" />\n')
         self.assertEqual(used_in(app, self.root),
-                         ["React", "Node.js", "nanoid", "Tailwind CSS", "TypeScript"])
+                         ["React", "Node.js", "dayjs", "Tailwind CSS", "TypeScript"])
+        random.seed(1)
+        picked = [pick(["React", "dayjs"]) for _ in range(400)]
+        self.assertGreater(picked.count("React"), 2 * picked.count("dayjs"))  # maybe a tiny helper
 
     def test_tailwind_is_named_only_where_it_is_installed(self):
         self.write("web/package.json", json.dumps({"dependencies": {"react": "19"}}))

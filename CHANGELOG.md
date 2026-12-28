@@ -25,6 +25,11 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 - A review without findings now says what you did well, with your own words quoted.
 - If you know nearly everything you are asked, technologies you have not been asked about start at medium.
 - Easy questions explain the other technical terms they use, in brackets.
+- Files with other endings of the same languages counted as no code: `.mjs`, `.cjs`, `.mts`, `.cc`, `.hpp`, `.kts`, `.scss`, `.less`, `.ps1`. Lua, GDScript and R are new.
+- Tiny helpers such as `clsx`, `dotenv` and `tqdm` are not asked about, and unknown libraries come up less often than frameworks.
+- An easy question you knew is not asked again once your level in that technology is higher.
+- Phone numbers are hidden before anything reaches the model.
+- The sessions chart says that it shows the 20 latest sessions while the numbers count all.
 - When the model answers in an unexpected form, the message no longer ends with a piece of raw JSON.
 - Four topics have the Russian names developers use, such as «Пропсы Vue».
 - While they are empty, the Knowledge and Questions pages say what will be there.
