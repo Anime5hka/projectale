@@ -748,7 +748,7 @@ for (const [root, link, project] of [
   ['/w/two', 'gitdir: ../../p/.git/worktrees/two\n', '/p'], // worktree.useRelativePaths of Git
   ['C:\\p-two', 'gitdir: C:/p/.git/worktrees/p-two\n', 'C:\\p'],
   ['/p/lib', 'gitdir: ../.git/modules/lib\n', '/p/lib'], // a submodule is another project
-]) {
+] as const) {
   test(`what is chosen in ${root} is kept for ${project}`, async ($, on) => {
     const stored: Record<string, unknown> = {}
     on('session.root', () => ({ value: root }))
@@ -1252,7 +1252,7 @@ test('digits left in the prompt line stop the keys, and the question says so', a
   const { ui, clock } = await hinted($, on, ALLOWED())
   const type = async (text: string) => {
     line = text
-    await $.prompt.edit({ text: '', cursor: 0, start: 0, end: 0, inputText: text, origin: { kind: 'composer' } } as never)
+    await ($.prompt as any).edit({ text: '', cursor: 0, start: 0, end: 0, inputText: text, origin: { kind: 'composer' } } as never)
   }
   const note = () => ui.find({ type: 'Text', text: /^Delete the digit below/ })
   // Claude Code puts the digit into the line and a moment later gives it to the button, which has
@@ -1276,7 +1276,7 @@ test('digits left in the prompt line stop the keys, and the question says so', a
   await clock.advance(1500)
   expect(await note()).toBeDefined()
   expect((await ui.find({ key: 'close' }))?.props.hotkey).toBe('0')
-  await $.prompt.change({ text: '', cursor: 0, origin: { kind: 'clear' } } as never)
+  await ($.prompt as any).change({ text: '', cursor: 0, origin: { kind: 'clear' } } as never)
   expect(await note()).toBeUndefined()
   await ui.unmount()
 })

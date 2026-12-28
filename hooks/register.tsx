@@ -783,20 +783,18 @@ export const register: Register = on => {
 
   // In a new project there is no code when the first task is sent, so the question comes after the
   // first file Claude writes, while it still works on the task.
-  for (const tool of ['Write', 'Edit'] as const) {
-    on('tool.call', { tool }, async ($, e, next) => {
-      const result = await next(e)
-      // A subagent keeps a log of its own, which the program does not read.
-      if (isNoCodeYet && e.agentId === undefined && result.deny === undefined && result.isError !== true) {
-        isNoCodeYet = false
-        $.clock.after(LOG_DELAY, async () => {
-          const isAllowed = (await $.store.get(`allow:${await repository($)}`)) === true
-          if (isAllowed && (await read($, card)) === null) await startQuestion($)
-        })
-      }
-      return result
-    })
-  }
+  on('tool.call', { tool: ['Write', 'Edit'] }, async ($, e, next) => {
+    const result = await next(e)
+    // A subagent keeps a log of its own, which the program does not read.
+    if (isNoCodeYet && e.agentId === undefined && result.deny === undefined && result.isError !== true) {
+      isNoCodeYet = false
+      $.clock.after(LOG_DELAY, async () => {
+        const isAllowed = (await $.store.get(`allow:${await repository($)}`)) === true
+        if (isAllowed && (await read($, card)) === null) await startQuestion($)
+      })
+    }
+    return result
+  })
 
   // The events that name the permission mode: with each task, and while Claude works on it.
   on('classic.UserPromptSubmit', ($, e, next) => {
@@ -942,7 +940,7 @@ export const register: Register = on => {
       const right = current.picked === question.correct
       const checked = current.doubt?.status === 'checked' ? current.doubt : null
       const verdict = checked ? (checked.bad ? label.doubtBad : label.doubtGood)
-        : right ? (current.hinted ? label.rightHint + (current.back ? label.comesBack : '') : label.right + (current.level ? `${label.newLevel}${label.technology[question.technology] ?? question.technology}, ${label.difficulty[current.level]}.` : ''))
+        : right ? (current.hinted ? label.rightHint + (current.back ? label.comesBack : '') : label.right + (current.level ? `${label.newLevel}${label.technology[question.technology ?? ''] ?? question.technology}, ${label.difficulty[current.level]}.` : ''))
           : label.wrong + question.options[question.correct]
       const explanation = checked ? checked.why : question.explanation
       // Nothing of a wrong question is worth reading on.
