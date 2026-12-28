@@ -77,7 +77,7 @@ const TEXTS = {
     offer: (n: number) => `Projectale: review ${n === 1 ? 'your last session' : `your last ${n} sessions`} here now? The dashboard will show what you could have said or checked better.`,
     offerCost: 'It uses your Claude limits and takes a few minutes. You can keep working meanwhile.',
     offerYes: 'Review now', offerNo: 'No, thanks', asks: 'Claude is about to ask for permission. The digits will answer that.',
-    reviewing: (n: number) => `Projectale is reviewing ${n === 1 ? 'your last session' : `your last ${n} sessions`}…`,
+    reviewing: (n: number) => `Projectale is reviewing ${n === 1 ? 'your latest session' : `your last ${n} sessions`}…`,
     reviewed: (n: number, found: number, ideas: number) => `Projectale reviewed ${enSessions(n)}: ${[
       ...(found ? [found === 1 ? '1 finding' : `${found} findings`] : []), ...(ideas ? [ideas === 1 ? '1 idea for next time' : `${ideas} ideas for next time`] : []),
     ].join(', ') || 'nothing to fix'}. Type /projectale to see the reports.`,
@@ -112,7 +112,7 @@ const TEXTS = {
     offer: (n: number) => `Projectale: разобрать ${n === 1 ? 'твою прошлую сессию' : `${n} ${ruForm(n, 'прошлую сессию', 'прошлые сессии', 'прошлых сессий')}`} здесь сейчас? В дашборде будет видно, что можно было лучше сказать или проверить.`,
     offerCost: 'Это тратит твои лимиты Claude и занимает несколько минут. Работать можно дальше.',
     offerYes: 'Разобрать', offerNo: 'Не надо', asks: 'Сейчас Claude спросит разрешение. Цифры будут отвечать ему.',
-    reviewing: (n: number) => `Projectale разбирает ${n === 1 ? 'твою прошлую сессию' : `${n} ${ruForm(n, 'прошлую сессию', 'прошлые сессии', 'прошлых сессий')}`}…`,
+    reviewing: (n: number) => `Projectale разбирает ${n === 1 ? 'твою последнюю сессию' : `${n} ${ruForm(n, 'прошлую сессию', 'прошлые сессии', 'прошлых сессий')}`}…`,
     reviewed: (n: number, found: number, ideas: number) => `Projectale разобрал ${ruSessions(n)}: ${[
       ...(found ? [`${found} ${ruForm(found, 'замечание', 'замечания', 'замечаний')}`] : []), ...(ideas ? [`${ideas} ${ruForm(ideas, 'идея', 'идеи', 'идей')} на следующий раз`] : []),
     ].join(', ') || 'исправлять нечего'}. Напиши /projectale, чтобы посмотреть отчёты.`,
@@ -602,6 +602,9 @@ async function reviewPast($: EngineInterface) {
 async function analyzeLatest($: EngineInterface) {
   const cwd = await $.session.root()
   await update($, card, current => (current?.status === 'hint' ? null : current))
+  // Claude Code shows only its spinner until the answer comes, and people typed the command again.
+  const before = await read($, firstDay)
+  if (before?.status !== 'running') await update($, firstDay, (): FirstDay => ({ status: 'running', count: 1 }))
   try {
     const ran = await projectale($, ['analyze', '--project', cwd, ...(await consent($))], undefined, 10 * 60 * 1000)
     if (ran.exitCode === 0) await $.store.delete(`worked:${cwd}`) // the hint has done its job
@@ -609,6 +612,9 @@ async function analyzeLatest($: EngineInterface) {
   } catch (error) {
     if (error instanceof NotInstalled) return TEXTS[await langOf($)].notInstalled
     return `Projectale: ${error instanceof Error ? error.message : error}`
+  } finally {
+    // A review of the first day goes on by itself; an offer nobody answered comes back.
+    if (before?.status !== 'running') await update($, firstDay, () => (before?.status === 'offer' ? before : null))
   }
 }
 

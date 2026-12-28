@@ -176,6 +176,25 @@ test('/projectale analyze runs the program on this project and shows what it pri
   expect(runs[0]?.slice(-3)).toEqual(['analyze', '--project', '/p'])
 })
 
+test('while /projectale analyze runs, the band says so, and an unanswered offer comes back after it', async ($, on) => {
+  let finish = () => {}
+  const { settle } = firstDay(on, {}, '2\n', false, new Promise<void>(resolve => { finish = resolve }))
+  await $.command.run({ command: 'projectale', args: 'on' } as never)
+  await settle()
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await ui.find({ key: 'review' })).toBeDefined()
+
+  const running = $.command.run({ command: 'projectale', args: 'analyze' } as never)
+  await settle()
+  expect((await ui.find({ type: 'Text', text: /reviewing/ }))?.text).toBe('Projectale is reviewing your latest session…')
+  expect(await ui.find({ key: 'review' })).toBeUndefined()
+  finish()
+  expect((await running).text).toBe('done')
+  expect(await ui.find({ type: 'Text', text: /reviewing/ })).toBeUndefined()
+  expect(await ui.find({ key: 'review' })).toBeDefined()
+  await ui.unmount()
+})
+
 test('/projectale analyze in a project the person allowed passes that on', async ($, on) => {
   const runs: string[][] = []
   engine(on, { 'allow:/p': true })
@@ -982,7 +1001,7 @@ test('a project question without a quote comes back only while its file is uncha
 
 // The first day: after /projectale on, past sessions here are offered for review once, and
 // reviewed only on a yes. The offer counts them without sending anything.
-function firstDay(on: Parameters<TestBody>[1], stored: Record<string, unknown>, count = '2\n', question = false) {
+function firstDay(on: Parameters<TestBody>[1], stored: Record<string, unknown>, count = '2\n', question = false, analyzed?: Promise<void>) {
   const clock = mock.clock(on)
   const runs: string[][] = []
   const spawned: string[][] = []
@@ -1000,12 +1019,16 @@ function firstDay(on: Parameters<TestBody>[1], stored: Record<string, unknown>, 
     delete stored[e.key]
     return { value: undefined as never }
   })
-  on('process.run', (_, e) => {
+  on('process.run', async (_, e) => {
     runs.push([...e.argv])
     if (e.argv.includes('--count')) {
       // '' stands for a program from before the first-day review
       if (count === '') return { value: { ...RAN, exitCode: 2, stdout: '', stderr: 'error: unrecognized arguments: --skip now --count' } }
       return { value: { ...RAN, exitCode: 0, stdout: count } }
+    }
+    if (analyzed && e.argv.includes('analyze')) {
+      await analyzed
+      return { value: { ...RAN, exitCode: 0, stdout: 'done' } }
     }
     if (question) return { value: { ...RAN, exitCode: 0, stdout: e.argv.includes('--save') ? '' : JSON.stringify(QUESTION) } }
     return { value: { ...RAN, exitCode: 4, stdout: '', stderr: 'No code written by the AI was found.' } } // no question

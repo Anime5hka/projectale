@@ -9,6 +9,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 ### Fixed
 
 - A person who writes in English could get questions in Russian: one Russian word was left in the rules for the model. It is now sent only to those who write in Russian, and a question in Russian is not shown to somebody who never wrote a Russian letter.
+- `/projectale analyze` showed only Claude Code's spinner for a minute or two, so it looked stuck and people typed it again. The line above the prompt now says that the review is running.
 
 ## [0.15.0] - 2026-12-28
 
