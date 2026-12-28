@@ -245,7 +245,7 @@ def prepare_quiz(project: str) -> quiz.Material:
     try:
         return material_of(project)
     except quiz.NoMaterial as error:
-        sys.exit(str(error))
+        sys.exit(f"{error}\n{t('other_folder')}")
 
 
 def wait(job: quiz.Background, text: str):

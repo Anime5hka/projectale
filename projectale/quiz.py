@@ -246,18 +246,27 @@ class BrowserQuiz:
             except profile.ProfileError:
                 pass  # the same
 
+    def _material(self, project: str) -> Material:
+        # Made again when the sessions were read again, so files the AI wrote since come in.
+        sessions = self.sessions()
+        kept = self.materials.get(project)
+        if kept is None or kept[0] is not sessions:
+            fresh = prepare(sessions, project)
+            if kept:  # this round's questions are not asked twice
+                fresh.used, fresh.asked = kept[1].used, kept[1].asked
+            self.materials[project] = (sessions, fresh)
+        return self.materials[project][1]
+
     def next(self, project: str, left: int) -> dict:
         """A card at once (a missed question asked again), or a job to poll."""
         with self.lock, Storage(self.db_path) as db:
-            # Made again when the sessions were read again, so files the AI wrote since come in.
-            sessions = self.sessions()
-            kept = self.materials.get(project)
-            if kept is None or kept[0] is not sessions:
-                fresh = prepare(sessions, project)
-                if kept:  # this round's questions are not asked twice
-                    fresh.used, fresh.asked = kept[1].used, kept[1].asked
-                self.materials[project] = (sessions, fresh)
-            material = self.materials[project][1]
+            try:
+                material = self._material(project)
+            except NoMaterial:  # the logs are gone, the questions to repeat are not
+                root = Path(project).resolve()
+                if old := review.next_due(db, root, fresh=False):
+                    return self._hand_out(root, old)
+                raise
             again = review.next_due(db, material.root)
             if again:
                 reply = self._hand_out(material.root, again)

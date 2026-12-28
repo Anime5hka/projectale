@@ -489,6 +489,15 @@ class BrowserQuizTest(unittest.TestCase):
         [waiting] = self.post("/quiz/missed", {"project": str(self.root)})["missed"]
         self.assertEqual(waiting["question"], self.CARD["question"])
 
+        start = {"project": str(self.root), "left": 2}
+        reply = self.post("/quiz/next", start)
+        self.assertEqual(reply, {"status": "error", "message": i18n.t("no_ai_code")})
+        with Storage(self.db_path) as db:
+            db.conn.execute("UPDATE reviews SET due_at = '2020-01-01T00:00:00+00:00'")
+            db.conn.commit()
+        self.assertEqual(self.post("/quiz/next", start)["card"]["question"],
+                         self.CARD["question"])
+
     def test_a_right_question_keeps_the_answer_and_a_failed_check_can_be_repeated(self):
         card_id = self.missed()
         with mock.patch("projectale.review.check", side_effect=LLMError("no answer")):
