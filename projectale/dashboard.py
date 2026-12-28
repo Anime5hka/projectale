@@ -160,6 +160,7 @@ def session_link(session: Session) -> str:
 
 
 SHOWN = 5  # rows of a list on the progress page; the rest is one click away
+SHOWN_TOPICS = 30  # rows of the table on the knowledge page, the weak ones first
 
 
 def rows(items: list[str]) -> str:
@@ -574,9 +575,13 @@ def concept_table(items: list, ids: dict[str, str]) -> str:
                    else f"<th scope='col'>{t(key)}</th>"
                    for key in ("col_concept", "col_level", "col_answers", "col_recent",
                                "col_last_answer", "col_area", "col_files", "map_read"))
-    return (f"<section class='panel'><div class='scroll'>"
-            f"<table class='concepts' data-card='5 2 3 4 6 7'><tr>{head}</tr>"
-            f"{''.join(rows)}</table></div></section>")
+    shown = len(rows) if len(rows) <= SHOWN_TOPICS + 1 else SHOWN_TOPICS
+    first, rest = (f"<div class='scroll'><table class='concepts' data-card='5 2 3 4 6 7'>"
+                   f"<tr>{head}</tr>{''.join(part)}</table></div>"
+                   for part in (rows[:shown], rows[shown:]))
+    return f"<section class='panel'>{first}" + (
+        f"<details class='rest'><summary>{t('show_rest', count=len(rows) - shown)}</summary>"
+        f"{rest}</details>" if len(rows) > shown else "") + "</section>"
 
 
 def ahead_table(ahead: list, ids: dict[str, str]) -> str:

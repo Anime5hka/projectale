@@ -311,6 +311,18 @@ class ProgressTest(unittest.TestCase):
         table = dashboard.concept_table(items, ids)
         self.assertEqual(table.count("target='_blank'"), 1)  # Read is only next to the topic
 
+    def test_a_long_table_is_folded(self):
+        def table(count: int) -> str:
+            items = knowledge.concepts([(f"Topic {n}", "Go", "/p", "a.go", "2026-12-01T10:00:00", 1)
+                                        for n in range(count)])
+            return dashboard.concept_table(items, {})
+        shown = dashboard.SHOWN_TOPICS
+        self.assertNotIn("<details", table(shown + 1))  # one hidden row isn't worth a click
+        first, rest = table(shown + 5).split("<details")
+        self.assertEqual((first.count("data-level="), rest.count("data-level=")), (shown, 5))
+        self.assertIn(i18n.t("show_rest", count=5), rest)
+        self.assertEqual(rest.count("data-card="), 1)  # the card on the map reads its table's head
+
     def test_the_page_shows_it(self):
         entry = {"level": "easy", "knows": [], "gaps": []}
         with tempfile.TemporaryDirectory() as tmp, Storage(Path(tmp) / "k.db") as db:
