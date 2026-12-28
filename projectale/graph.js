@@ -625,6 +625,17 @@ for (const button of map.querySelectorAll("[data-only]")) {
     wake();
   });
 }
+// The table under the map: a name opens its card.
+for (const node of nodes) {
+  const open = make("button", node.name);
+  open.type = "button";
+  open.addEventListener("click", () => {
+    map.scrollIntoView({ block: "start" });
+    pick(node, true);
+    card.querySelector(".map-close").focus({ preventScroll: true });
+  });
+  node.row.cells[0].replaceChildren(open);
+}
 const search = map.querySelector("input");
 const count = map.querySelector("output");
 const say = () => {

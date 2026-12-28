@@ -126,6 +126,26 @@ class KnowledgePageTest(unittest.TestCase):
         self.assertNotIn("cURL</a>", progress)
 
     @unittest.skipUnless(shutil.which("node"), "needs Node.js")
+    def test_a_name_in_the_table_opens_its_card_on_the_map(self):
+        script = Path(dashboard.__file__).with_name("graph.js").read_text(encoding="utf-8")
+        table = script[script.index("for (const node of nodes) {\n  const open"):
+                       script.index('const search = map')]
+        page = """
+const done = [], cell = { replaceChildren: (it) => { cell.button = it; } };
+const nodes = [{ name: "CORS", row: { cells: [cell] } }];
+const make = (tag, text) => ({ tag, text, addEventListener(_, press) { this.press = press; } });
+const map = { scrollIntoView: () => done.push("map in sight") };
+const card = { querySelector: () => ({ focus: () => done.push("focus in the card") }) };
+const pick = (node, fly) => done.push(`${node.name} ${fly}`);
+""" + table + """
+cell.button.press();
+console.log([cell.button.tag, cell.button.text, ...done].join(", "));"""
+        done = subprocess.run([shutil.which("node"), "--input-type=module", "-"], input=page,
+                              capture_output=True, text=True, encoding="utf-8", timeout=30)
+        self.assertEqual(done.stdout.strip(),
+                         "button, CORS, map in sight, CORS true, focus in the card", done.stderr)
+
+    @unittest.skipUnless(shutil.which("node"), "needs Node.js")
     def test_many_concepts_of_one_file_stay_apart_on_the_map(self):
         # They all lead to the first one: from about 30 its place ran away to infinity, and the map
         # of a project of one file was empty.
