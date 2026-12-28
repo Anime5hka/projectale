@@ -1688,6 +1688,21 @@ class TerminalMenuTest(unittest.TestCase):
             self.assertEqual(ran, [("analyze", str(b)), ("rate",)])
             self.assertIn(i18n.t("menu_wrong", count=len(cli.MENU)), out.getvalue())
 
+    def test_a_long_path_stays_on_its_line(self):
+        from projectale import __main__ as cli
+        with tempfile.TemporaryDirectory() as tmp:
+            deep = Path(tmp, "a-rather-long-name-of-a-folder", "and-one-more-inside-of-it")
+            deep.mkdir(parents=True)
+            session = Session("s1", "claude_code", str(deep), "2026-12-01", "2026-12-01",
+                              messages=[Message("user", "text", "build")])
+            for columns in (70, 80, 120):
+                size = os.terminal_size((columns, 40))
+                with mock.patch("shutil.get_terminal_size", return_value=size), \
+                        mock.patch.object(cli.ui, "ask", return_value=""), \
+                        redirect_stdout(io.StringIO()) as out:
+                    cli.choose_project([session])
+                self.assertLessEqual(max(map(len, out.getvalue().splitlines())), columns)
+
     def test_the_menu_answers_while_its_dashboard_is_open(self):
         # The server held the terminal: the menu was on the screen and ignored what was typed.
         from projectale import __main__ as cli

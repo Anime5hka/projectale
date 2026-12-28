@@ -585,10 +585,12 @@ def choose_project(sessions: list[Session]) -> str | None:
         print(ui.failure(t("no_projects")))
         return None
     print(ui.bullet(t("pick_folder")))
+    room = max(8, ui.width() - 49)  # what the number, the name and the count leave of a line
     for number, (project, sessions_count) in enumerate(projects, 1):
         print("  " + ui.color(str(number), ui.ACCENT)
               + f"  {ui.short(Path(project).name or project, 30):32}"
-              + ui.color(f"{count(sessions_count, 'session'):11} {ui.short(project, 40)}", ui.DIM))
+              + ui.color(f"{count(sessions_count, 'session'):11} "
+                         + ui.short(project, room), ui.DIM))
     while True:
         try:
             reply = ui.ask(t("pick_folder_hint"))
