@@ -75,6 +75,13 @@ class AnalyzerTest(unittest.TestCase):
                finding(index="0"), "text"]
         self.assertEqual(self.run_with(json.dumps({"findings": bad})).findings, [])
 
+    def test_what_was_done_well_is_said_only_without_findings(self):
+        for found, good, shown in (([], " Named the file [0]. ", "Named the file ."),
+                                   ([finding()], "Named the file", ""), ([], ["x"], ""),
+                                   ([], None, "")):
+            report = self.run_with(json.dumps({"findings": found, "good": good}))
+            self.assertEqual(report.good, shown)
+
     def test_review_prompt_judges_short_messages_in_context_and_skips_gender(self):
         prompts = []
 

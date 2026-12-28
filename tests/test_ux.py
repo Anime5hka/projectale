@@ -1333,15 +1333,16 @@ class TerminalAnalyzeTest(unittest.TestCase):
         from projectale.models import Report
         session = Session("abc12345", "claude_code", "/p", "2026-12-01T09:00:00",
                           "2026-12-01T10:00:00", "t", [Message("user", "text", "fix it")])
-        report = Report("abc12345", "2026-12-01T11:00:00", "sonnet", [], [])
+        report = Report("abc12345", "2026-12-01T11:00:00", "sonnet", [], [], "Named a file & line")
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         db = Storage(Path(folder.name) / "db")
         self.addCleanup(db.close)
         db.save_session(session)
         db.save_report(report)
-        for lang, areas in (("en", ("tasks", "steps", "result", "architecture")),
-                            ("ru", ("задачи", "шаги", "результата", "архитектуры"))):
+        for lang, areas in (("en", ("tasks", "steps", "result", "architecture", "Done well")),
+                            ("ru", ("задачи", "шаги", "результата", "архитектуры",
+                                    "Что получилось"))):
             out = io.StringIO()
             with mock.patch.object(i18n, "LANG", lang), redirect_stdout(out):
                 cli.print_report(session, report)
@@ -1349,6 +1350,8 @@ class TerminalAnalyzeTest(unittest.TestCase):
             for area in areas:
                 self.assertIn(area, out.getvalue())
                 self.assertIn(area, page)
+            self.assertIn("Named a file & line", out.getvalue())
+            self.assertIn("Named a file &amp; line", page)
             self.assertLessEqual(max(map(len, out.getvalue().splitlines())), ui.width())
 
     def test_an_idea_under_no_findings_is_called_an_idea_for_next_time(self):

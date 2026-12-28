@@ -770,6 +770,8 @@ def session_page(db: Storage, session_id: str) -> str | None:
 
     findings = "".join(card(f) for f in report.findings)
     body = f"<h2>{t('what_better')}</h2>" + (findings or f"<p>{t('nothing_to_improve')}</p>")
+    if report.good:
+        body += f"<h2>{t('done_well')}</h2><p dir='auto'>{escape(report.good)}</p>"
     if report.tips:
         body += (f"<h2>{t('ideas_next')}</h2>"
                  + "".join(tip_card(session, x, frameworks) for x in report.tips))

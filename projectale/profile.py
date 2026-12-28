@@ -13,7 +13,14 @@ from pathlib import Path
 from projectale import sources
 from projectale.i18n import t
 from projectale.redact import redact
-from projectale.technologies import BROAD, DIFFICULTIES, SUBJECTS, difficulties, next_level
+from projectale.technologies import (
+    BROAD,
+    DIFFICULTIES,
+    SUBJECTS,
+    difficulties,
+    next_level,
+    start_level,
+)
 
 KEPT = 20     # concepts in each list of a technology; the oldest go first
 BATCH = 5     # questions made in one request
@@ -93,8 +100,18 @@ def update(folder: Path, names: list[str], answers: list[tuple[str, str]],
     profile = load(folder) or {"technologies": {}}
     known, levels = profile["technologies"], difficulties(answers)
     changed = not path(folder).exists()
+    start = start_level([verdict for _, verdict in answers])
+    for name, entry in known.items():
+        # "start": the first guess, until the person answers or sets the level by hand
+        if entry.get("start") and (name in levels or start != "easy"):
+            del entry["start"]
+            entry["level"] = entry["level"] if name in levels else start
+            changed = True
     for name in names:
-        entry = known.setdefault(name, {"level": levels.get(name, "easy")})
+        new = {"level": levels.get(name, start)}
+        if name not in levels and start == "easy":
+            new["start"] = True
+        entry = known.setdefault(name, new)
         if "knows" not in entry:
             entry.update({"knows": [], "gaps": entry.get("gaps", [])})
             for technology, concept, score in concepts:
@@ -167,7 +184,10 @@ def change(folder: Path, data: dict) -> bool:
                        for name, level in levels.items())):
         return False
     for name, level in levels.items():
-        profile["technologies"][name]["level"] = level
+        entry = profile["technologies"][name]
+        if entry["level"] != level:
+            entry.pop("start", None)
+        entry["level"] = level
     save(folder, profile)
     return True
 

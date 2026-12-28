@@ -114,7 +114,8 @@ DIFFICULTY_RULES = {
             "its main job in the simplest situation. The person may be new to "
             "{technology}. Still skip "
             "what every programmer learns first in any language: variables, loops, functions, "
-            "lists, dictionaries, strings, conditions.",
+            "lists, dictionaries, strings, conditions. If the question or an option needs a "
+            "technical term other than the one it is about, say in a few plain words what it is.",
     "medium": "medium. The person knows what the basic parts are for, so do not ask that. Describe "
               "a common situation and ask what happens, or which way to use and when.",
     "hard": "hard. Ask about a trade-off, a typical bug, or what breaks and why. The person "

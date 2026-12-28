@@ -69,6 +69,7 @@ STRINGS = {
                            "into steps, checked the result and chose the architecture.",
                            "Замечаний в этой сессии нет. Что проверялось: постановка задачи, "
                            "разбиение на шаги, проверка результата, выбор архитектуры."),
+    "done_well": ("Done well", "Что получилось"),
     "you_wrote": ("You wrote: ", "Твой запрос: "),
     "next_time": ("Next time", "В следующий раз"),
     "next_time_v1": ("Next time, version 1", "В следующий раз, вариант 1"),

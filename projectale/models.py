@@ -112,3 +112,4 @@ class Report:
     model: str         # which AI model wrote the report
     findings: list[Finding] = field(default_factory=list)
     tips: list[Tip] = field(default_factory=list)
+    good: str = ""     # what the person did well, said when there are no findings

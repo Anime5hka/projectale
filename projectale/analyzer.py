@@ -32,6 +32,10 @@ Rules:
 - When a message can be read in two ways, say that it was unclear; do not claim which meaning the person
   had. If the person did not object to what the AI did next, do not say the AI went against their wish.
 
+- "good": only when "findings" is empty. One or two short sentences: what exactly the person did well in
+  setting the task or checking the result, with their own words quoted, and what it gave. Leave it
+  empty when there is nothing definite to point to: no general praise.
+
 - Usually give one "advice". Only when there are two really different good ways and you cannot tell
   which suits this person better, add "alternative": the second way. The person will choose.
   Most findings have no "alternative".
@@ -46,7 +50,8 @@ that would have made a particular prompt much stronger, even if nothing went wro
 
 Answer with JSON only:
 {{"findings": [{{"message_index": 0, "technique_id": "...", "problem": "...", "advice": "...", "alternative": ""}}],
- "tips": [{{"message_index": 0, "framework_id": "...", "why": "...", "example": "..."}}]}}"""  # noqa: E501
+ "tips": [{{"message_index": 0, "framework_id": "...", "why": "...", "example": "..."}}],
+ "good": ""}}"""  # noqa: E501
 
 
 USED = "AI used "
@@ -149,9 +154,10 @@ def _language(session: Session) -> str:
     """Russian is named only to people who write it, as in the question prompts."""
     if writes_russian(" ".join(m.text for m in session.messages
                                if m.role == "user" and m.kind == "text")):
-        return ('Write "problem" and "advice" in Russian, speaking to the person informally, '
-                'as «ты» (не «вы»). ' + RU_NO_GENDER)
-    return 'Write "problem" and "advice" in the same language as the person\'s USER messages.'
+        return ('Write "problem", "advice" and "good" in Russian, speaking to the person '
+                'informally, as «ты» (не «вы»). ' + RU_NO_GENDER)
+    return ('Write "problem", "advice" and "good" in the same language as the person\'s '
+            'USER messages.')
 
 
 def build_rules(session: Session, techniques: list[Technique],
@@ -211,7 +217,7 @@ def _plain(text) -> str:
 
 
 def parse_answer(answer: str, session: Session, techniques: list[Technique],
-                 frameworks: list[Framework]) -> tuple[list[Finding], list[Tip]]:
+                 frameworks: list[Framework]) -> tuple[list[Finding], list[Tip], str]:
     """Check the model's answer: drop anything that does not match the session or the bases."""
     data = json_object(answer)
     if not isinstance(data.get("findings"), list):
@@ -233,7 +239,9 @@ def parse_answer(answer: str, session: Session, techniques: list[Technique],
     for finding in findings:
         unique.setdefault((finding.message_index, finding.technique_id), finding)
     findings = list(unique.values())
-    return findings[:MAX_FINDINGS], tips[:MAX_TIPS]
+    good = data.get("good")
+    good = _plain(good) if isinstance(good, str) and not findings else ""
+    return findings[:MAX_FINDINGS], tips[:MAX_TIPS], good
 
 
 def analyze(session: Session, model: str = "sonnet", ask=ask_claude) -> Report:
@@ -241,11 +249,12 @@ def analyze(session: Session, model: str = "sonnet", ask=ask_claude) -> Report:
     techniques, frameworks = load_techniques(), load_frameworks()
     answer = ask(build_prompt(session), model=model,
                  system=build_rules(session, techniques, frameworks))
-    findings, tips = parse_answer(answer, session, techniques, frameworks)
+    findings, tips, good = parse_answer(answer, session, techniques, frameworks)
     return Report(
         session_id=session.id,
         created_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         model=model,
         findings=findings,
         tips=tips,
+        good=good,
     )

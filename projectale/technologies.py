@@ -13,6 +13,7 @@ from projectale.redact import MAX_NOTEBOOK, NOTEBOOK, read_text
 
 DIFFICULTIES = ("easy", "medium", "hard")
 RAISE_AFTER = 2  # sure right answers in a row
+START_AFTER = 3  # answers that show whether new technologies can start on medium
 MAX_MANIFEST = 500_000  # bytes of a dependency list worth reading
 FRAMEWORK_WEIGHT = 3  # a library comes up this much more often than the language itself
 
@@ -243,6 +244,14 @@ def next_level(level: str, verdicts: list[str]) -> str:
     elif verdicts and verdicts[-1] == "missed":
         step -= 1
     return DIFFICULTIES[min(max(step, 0), len(DIFFICULTIES) - 1)]
+
+
+def start_level(verdicts: list[str]) -> str:
+    """The level of a technology nobody was asked about yet. Somebody who knew nearly everything so
+    far does not go through the first questions of each new one.
+    verdicts: all first answers, in every technology."""
+    known = sum(verdict == "good" for verdict in verdicts)
+    return "medium" if len(verdicts) >= START_AFTER and known >= 0.8 * len(verdicts) else "easy"
 
 
 def difficulties(answers: list[tuple[str, str]]) -> dict[str, str]:

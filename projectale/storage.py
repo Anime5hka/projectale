@@ -49,6 +49,10 @@ CREATE TABLE IF NOT EXISTS tips (
     why TEXT NOT NULL,
     example TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS praise (
+    report_id INTEGER PRIMARY KEY REFERENCES reports(id),
+    good TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS ratings (
     session_id TEXT NOT NULL,
     message_index INTEGER NOT NULL,
@@ -280,6 +284,8 @@ class Storage:
                 (r.session_id, r.created_at, r.model),
             )
             report_id = cur.lastrowid
+            if r.good:
+                self.conn.execute("INSERT INTO praise VALUES (?, ?)", (report_id, r.good))
             self.conn.executemany(
                 "INSERT INTO findings VALUES (?, ?, ?, ?, ?, ?)",
                 [(report_id, f.skill, f.message_index, f.problem, f.technique_id, f.advice)
@@ -325,7 +331,9 @@ class Storage:
             "SELECT message_index, framework_id, why, example FROM tips WHERE report_id = ?",
             (row[0],),
         ).fetchall()
-        return Report(*row[1:],
+        good = self.conn.execute("SELECT good FROM praise WHERE report_id = ?",
+                                 (row[0],)).fetchone()
+        return Report(*row[1:], good=good[0] if good else "",
                       findings=[Finding(*f, alternative=alternatives.get((f[1], f[3]), ""))
                                 for f in findings],
                       tips=[Tip(*t) for t in tips])

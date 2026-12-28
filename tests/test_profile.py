@@ -223,7 +223,8 @@ class ProfileTest(unittest.TestCase):
         quiz.make_choice(self.db, self.material(), "m", model)[1]()
         self.assertEqual(json.loads(profile.path(self.data).read_text(encoding="utf-8")), {
             "technologies": {"React": entry("hard", ["hooks", "memo"], ["keys"]),
-                             "Web security": entry("easy"), "TypeScript": entry("easy")}})
+                             "Web security": {**entry("easy"), "start": True},
+                             "TypeScript": {**entry("easy"), "start": True}}})
         self.assertIn('"keys"', model.prompts[0].split("<profile>\n")[1].split("</profile>")[0])
 
     def test_lists_keep_the_newest_concepts(self):
@@ -238,6 +239,20 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual(self.levels(), {
             "React": "hard", "FastAPI": "easy", "System design": "easy", "Web security": "easy",
             "Python": "easy"})
+
+    def test_somebody_who_knows_the_first_answers_starts_new_technologies_on_medium(self):
+        def level(name, *verdicts):
+            answers = [("React", verdict) for verdict in verdicts]
+            return profile.update(self.data, [name], answers, [])["technologies"][name]["level"]
+        self.assertEqual([level("Go"), level("Go", "good", "good")], ["easy", "easy"])
+        self.assertEqual(level("CSS", "good", "good"), "easy")
+        self.assertTrue(profile.change(self.data, {"levels": {"Go": "medium"}}))
+        self.assertTrue(profile.change(self.data, {"levels": {"Go": "easy"}}))  # their own choice
+        three = ["good"] * 3
+        self.assertEqual([level("CSS", *three), level("Rust", *three)], ["medium", "medium"])
+        self.assertEqual(level("Go", *three), "easy")
+        self.assertEqual(level("Vue", *three, "missed"), "easy")  # 3 of 4 is not nearly all
+        self.assertEqual(level("CSS", *three, "missed"), "medium")  # the guess is made once
 
     def test_a_broken_file_is_explained_and_never_overwritten(self):
         for text, said in (('{\n"technologies": {}\n"style": ""}', "3"), ("[]", "technologies"),

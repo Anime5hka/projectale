@@ -56,6 +56,9 @@ def print_report(session: Session, report: Report):
     frameworks = {x.id: x for x in load_frameworks(lang=LANG)}
     if not report.findings:
         print(ui.success(t("nothing_to_improve")))
+        if report.good:
+            print("\n" + ui.color("    " + t("done_well"), ui.ACCENT))
+            print(ui.wrap(report.good, "    "))
     for finding in report.findings:
         technique = techniques.get(finding.technique_id)
         print(ui.bullet(technique.name if technique else finding.technique_id,

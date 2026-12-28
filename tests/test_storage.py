@@ -86,7 +86,9 @@ class StorageTest(unittest.TestCase):
                           "small-steps", "Split the task into 3 prompts")
         self.db.save_report(Report("s1", "2026-12-02T11:00:00Z", "claude", [finding]))
         r = self.db.get_latest_report("s1")
-        self.assertEqual(r.findings, [finding])
+        self.assertEqual((r.findings, r.good), ([finding], ""))
+        self.db.save_report(Report("s1", "2026-12-02T12:00:00Z", "claude", good="Named the file"))
+        self.assertEqual(self.db.get_latest_report("s1").good, "Named the file")
 
 
 class StoredSecretsTest(unittest.TestCase):
