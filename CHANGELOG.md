@@ -52,7 +52,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 - Code that only names a secret stays as it is: `secret = os.environ["KEY"]`, `password: string` and the line after `if not token:` reached the model as `[HIDDEN]`, as if a key were written there.
 - After Claude Code has deleted a project's old sessions, the Questions page still offers its missed questions, and a question that is due comes first.
 - A Russian message with file names or a pasted error counted as English, so questions and reviews could lose the «ты» form. Code and lines of a log no longer count.
-- A block opened at the lower edge of the window, such as **Not asked yet** on the Knowledge page, seemed not to open. Now the page moves up to show what is in it. A link to a topic no longer leaves its row at the very top edge.
+- A block opened at the lower edge of the window, such as **Not asked yet** on the Knowledge page, seemed not to open. Now the page moves up to show what is in it.
 - When the database could not be read, the dashboard closed the connection and the browser showed its own empty error. Now the page says what is wrong and what to do.
 - When the `~/.projectale` folder could not be created, the program stopped with a traceback. Now it says what is wrong in one line.
 - A library file that the AI edited inside `node_modules` or `site-packages` is no longer asked about.
