@@ -1160,6 +1160,12 @@ test('until the first answer the question says how to answer', async ($, on) => 
   const stored = ALLOWED()
   const { ui } = await hinted($, on, stored)
   expect(await ui.find({ type: 'Text', text: /^Press the digit of your answer, without Enter\.$/ })).toBeDefined()
+  for (const surface of ['mobile', 'desktop', 'vscode'] as const) { // there the answers are buttons to press
+    const there = await $.ui.mount({ ...BAND, surface })
+    expect(await there.find({ key: 'option0' })).toBeDefined()
+    expect(await there.find({ type: 'Text', text: /digit/ })).toBeUndefined()
+    await there.unmount()
+  }
   await ui.press({ key: 'option0' })
   expect(stored).toMatchObject({ answered: true })
   await ui.unmount()

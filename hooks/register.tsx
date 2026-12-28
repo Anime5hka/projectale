@@ -798,9 +798,11 @@ export const register: Register = on => {
     if (now !== seen) [seen, seenAt] = [now, await $.clock.now()]
     if (e.props.hasSurvey || (current === null && first === null)) return next(e)
     const words = TEXTS[await langOf($)]
-    const isStray = await read($, stray)
-    const isAsking = await read($, asks)
-    const isNew = (await $.store.get('answered')) !== true // never answered a question here
+    // What is said about digits is for the terminal: on a phone or in the desktop app one presses a button.
+    const hasDigits = e.surface === 'terminal'
+    const isStray = hasDigits && (await read($, stray))
+    const isAsking = hasDigits && (await read($, asks))
+    const isNew = hasDigits && (await $.store.get('answered')) !== true // never answered a question here
 
     const { Box, Button, Link, Text } = $.ui.resolve(e)
 
