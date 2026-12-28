@@ -196,6 +196,10 @@ class AnalyzerTest(unittest.TestCase):
                   "curl -u admin:S3cr3tPassw0rd x": "S3cr3t",
                   "mysql -u root -pS3cr3tPw db": "S3cr3t",
                   "define('DB_PASSWORD', 'S3cr3tPw')": "S3cr3t",
+                  "FROM node\nENV API_TOKEN abcdefGHIJ": "abcdefGHIJ",
+                  "setx DB_PASSWORD hunter22": "hunter22",
+                  "set -x API_TOKEN abcdefGHIJ": "abcdefGHIJ",
+                  '  storePassword "S3cr3tPw"': "S3cr3t",
                   "'password' => 'S3cr3tPw',": "S3cr3t", "my password is S3cr3tPw": "S3cr3t",
                   'password: "correct horse battery staple"': "battery",
                   "пароль: S3cr3tPw": "S3cr3t",
@@ -207,6 +211,23 @@ class AnalyzerTest(unittest.TestCase):
                      "bypass = enabled_flag", "ls -p /tmp", "mysql -u root -p db",
                      'git commit -m "pass tests"', "the token, which expires"):
             self.assertEqual(redact(text), text)
+
+    def test_code_that_only_names_a_secret_is_left_as_it_is(self):
+        # The model saw "secret = [HIDDEN]" and could take it for a key written in the code.
+        for text in ("secret = os.environ['SECRET_KEY']", "apiKey: process.env.API_KEY,",
+                     "const token = await getToken(user)", "password = input('Password: ')",
+                     "const [password, setPassword] = useState('')", "token = secrets.token_hex()",
+                     "password: string;", "token?: string | null", "password: String,",
+                     "token = os.getenv('AUTH0_KEY')"):
+            self.assertEqual(redact(text), text)
+        for text, secret in {
+                "PASSWORD=qwerty(uiop": "qwerty", "password: string1234": "string1234",
+                "password = Qwerty12(3": "Qwerty12", "secret = correcthorse": "correct",
+                "SECRET = process.env.SECRET || 'S3cr3tPw'": "S3cr3tPw",
+                "key = os.environ.get('API_KEY', 'S3cr3tPw')": "S3cr3tPw",
+                "password: string = 'S3cr3tPw'": "S3cr3tPw",
+                "token = create('S3cr3tPw')": "S3cr3tPw"}.items():
+            self.assertNotIn(secret, redact(text), text)
 
     def test_passwords_in_the_ways_code_sets_them_are_hidden(self):
         for text in ('password := "S3cr3tPw"', 'password: str = "S3cr3tPw"',

@@ -71,11 +71,12 @@ COMMAND_PASSWORD = [re.compile(r"((?:\s-u|--user)\s+[^\s:]+:)\S+"),
 # The name of a secret, then what separates it from its value: PASSWORD=, "api_key": , 'pass' => ,
 # define('DB_PASSWORD', ...
 # It starts at the word itself: trying every letter before it as a start made this the slowest part.
-NAME = (r"""(?i)((?:password|passwd|(?<![a-z])pass(?![a-z])|secret|token"""
+WORD = (r"""(?:password|passwd|(?<![a-z])pass(?![a-z])|secret|token"""
        r"""|(?:api|access|account|auth|encryption|signing|master|private)[_\-]?key|credential"""
        # not the shell's own PWD=/a/folder
        r"""|(?<![a-z])pwd(?=["']?\s*[:=]\s*["']?[^/~$\s"']))"""
-        r"""[A-Z0-9_\-]{0,40}""")
+       r"""[A-Z0-9_\-]{0,40}""")
+NAME = "(?i)(" + WORD
 # also os.environ["TOKEN"] = , password := , password: string =
 KEY = NAME + (r"""["']?\]?\s*(?::\s*(?:str|string)\s*=|:=|[:=]|=>|(?<=["'])\s*,)\s*"""
               r"""(?:[|>][+-]?\s*\n\s*)?""")
@@ -85,9 +86,24 @@ DEFAULT = re.compile(NAME + r"""["']?\s*[:=][^\n"']{1,80}(?:["'][^"'\n]{1,60}["'
 TAG = re.compile(NAME + r"""(?:\s[^<>\n]{0,80})?>)(?!\{)[^<>\s]{6,}(?=</)""")
 # A quoted value may have spaces: hide all of it.
 QUOTED_ASSIGNMENT = re.compile(KEY + r"""(["']))[^"'\n]{6,}(?=\2)""")
-ASSIGNMENT = re.compile(KEY + r"""["']?)[^\s"',;]{6,}""")
+# Not a secret but code: a setting read from the environment, the name of a type, and after "= "
+# (.env files have no space there) a call. Hidden, they looked to the model like a key in the code.
+CODE = (r"""(?!(?:os\.(?:environ|getenv)|process\.env|import\.meta\.env)\b"""
+        r"""|(?:string|boolean|number|optional\[\w+\]|secretstr)\??(?=[\s,;)}|=]|$)"""
+        r"""|(?<==[ ])(?:await[ ])?[a-z_]{3,}(?:\.[a-z_]{2,})*"""
+        r"""\((?:["'\[{]|[a-z_.]+,[ ]|[a-z_.]*\)(?=[\s.,;)]|$)))""")
+# token = create("..."): a value with a digit in the call, but not the name of a setting (AUTH0_KEY)
+CALLED = re.compile(NAME + r"""\s*[:=]\s*[\w.]{1,60}\(\s*(["']))(?!(?-i:[A-Z][A-Z0-9_]*)["'])"""
+                    r"""(?=[^\s"']*\d)(?=[^\s"']*[a-z])[^\s"']{6,}(?=\2)""")
+ASSIGNMENT = re.compile(KEY + r"""["']?)""" + CODE + r"""[^\s"',;]{6,}""")
+# Only a space before the value: ENV API_TOKEN ... in a Dockerfile, setx API_TOKEN ..., and
+# storePassword "..." in Gradle, there with a digit, since a label may stand in the quotes too
+SPACED = [re.compile(r"(?im)(^[ \t]*(?:env|arg|setx|set[ \t]+-\w+)[ \t]+[A-Z0-9_]{0,40}?"
+                     + WORD + r"""[ \t]+["']?)[^\s"'=]{6,}"""),
+          re.compile(NAME + r"""[ \t]+(["']))(?=[^"'\n]*\d)[^\s"']{6,}(?=\2)""")]
 # "my password is ...", "пароль: ..."
-SAID_PASSWORD = re.compile(r"(?i)(\b(?:password|пароль)\s*(?:\sis|\sэто|:)\s*)[^\s\"',;]{6,}")
+SAID_PASSWORD = re.compile(r"(?i)(\b(?:password|пароль)\s*(?:\sis|\sэто|:)\s*)" + CODE
+                           + r"[^\s\"',;]{6,}")
 # "password for the db: ...", "пароль - ...", "my password ...": here only letters with digits,
 # since ordinary words follow too ("пароль - минимум восемь знаков")
 SAID_LOOSELY = re.compile(r"(?i)(\b(?:password|passwd|пароль|токен)(?:\s+[^\W\d_]{1,15}){0,3}"
@@ -114,7 +130,10 @@ def redact(text: str) -> str:
     text = DEFAULT.sub(rf"\1{HIDDEN}", text)
     text = TAG.sub(rf"\1{HIDDEN}", text)
     text = QUOTED_ASSIGNMENT.sub(rf"\1{HIDDEN}", text)
+    text = CALLED.sub(rf"\1{HIDDEN}", text)
     text = ASSIGNMENT.sub(rf"\1{HIDDEN}", text)
+    for pattern in SPACED:
+        text = pattern.sub(rf"\1{HIDDEN}", text)
     text = SAID_PASSWORD.sub(rf"\1{HIDDEN}", text)
     return SAID_LOOSELY.sub(rf"\1{HIDDEN}", text)
 
