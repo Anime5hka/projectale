@@ -34,6 +34,8 @@ def folder_key(path: str) -> str:
 
 WORKTREE = re.compile(r"gitdir: (.+)[\\/]\.git[\\/]worktrees[\\/][^\\/]+\s*$")
 
+CLAUDE_WORKTREE = re.compile(r"(.+)[\\/]\.claude[\\/]worktrees[\\/][^\\/]+$")
+
 
 def repository(project) -> str:
     """The repository a Git worktree was made from; any other folder is itself.
@@ -44,7 +46,8 @@ def repository(project) -> str:
         with open(os.path.join(project, ".git"), encoding="utf-8") as file:
             found = WORKTREE.match(file.read(4096))
     except (OSError, ValueError):  # an ordinary repository, where .git is a folder, or none
-        return str(project)
+        # Claude Code removes its worktrees, and their sessions stay.
+        found = None if os.path.isdir(project) else CLAUDE_WORKTREE.match(str(project))
     return os.path.normpath(os.path.join(project, found[1])) if found else str(project)
 
 

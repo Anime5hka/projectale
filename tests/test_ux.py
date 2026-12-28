@@ -765,6 +765,22 @@ class FriendlyErrorTest(unittest.TestCase):
 
 
 class ProjectFilterTest(unittest.TestCase):
+    def test_removed_worktrees_are_one_project_on_the_progress_page(self):
+        with tempfile.TemporaryDirectory() as folder, Storage(Path(folder) / "db") as db:
+            main = Path(folder).resolve() / "shop"
+            for id, project in (("1", main), ("2", main / ".claude" / "worktrees" / "red-fox"),
+                                ("3", main.parent / "blog")):
+                db.save_session(Session(id, "claude_code", str(project), "2026-12-01",
+                                        "2026-12-01", f"Task {id}", []))
+                db.save_report(Report(id, "2026-12-01", "sonnet", [], []))
+            read = []
+            page = index_page(db)
+            shop = index_page(db, str(main), read=lambda p: read.append(p) or [])
+        self.assertNotIn("red-fox", page)
+        self.assertEqual(page.count("class='filter'"), 3)  # all, shop, blog
+        self.assertTrue("Task 1" in shop and "Task 2" in shop and "Task 3" not in shop)
+        self.assertEqual(len(read), 2)
+
     def test_progress_of_one_project(self):
         with tempfile.TemporaryDirectory() as tmp:
             db = Storage(Path(tmp) / "test.db")

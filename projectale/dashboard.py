@@ -383,7 +383,8 @@ def project_filter(pairs: list[tuple[Session, Report]], chosen: str | None) -> s
     # One link per folder, however its path was written (C:\x and c:/x)
     newest = {}
     for session, _ in reversed(pairs):
-        newest.setdefault(folder_key(session.project), session.project)
+        project = repository(session.project)  # all its worktrees are one project
+        newest.setdefault(folder_key(project), project)
     projects = list(newest.values())
     if len(projects) < 2:
         return ""
@@ -406,7 +407,8 @@ def plan_sessions(db: Storage, every: list[tuple[Session, Report]], project: str
     every project Projectale knows (reviewed, allowed, or the folder the dashboard was started in).
     Only their own log folders are read, and parsed logs are kept between visits."""
     if project:
-        known = [project]
+        known = [project] + [s.project for s, _ in every
+                             if same_folder(repository(s.project), project)]
     else:
         known = [s.project for s, _ in every] + db.allowed_projects() + [start or ""]
     folders = {folder_key(p): p for p in reversed(known) if p}
@@ -442,7 +444,9 @@ def index_page(db: Storage, project: str | None = None, start: str | None = None
     The server passes folder_sessions; without it no logs are read, so the page stays a function
     of the database."""
     every = analyzed_sessions(db)
-    pairs = [(s, r) for s, r in every if not project or same_folder(s.project, project)]
+    project = project and repository(project)
+    pairs = [(s, r) for s, r in every
+             if not project or same_folder(repository(s.project), project)]
     unsaid = unsaid_section(plan_sessions(db, every, project, start, read or (lambda folder: [])))
     if not every:
         return page(t("no_reports"), NEW_SESSIONS + f"<p>{t('no_reports_text')}</p>"
