@@ -900,7 +900,8 @@ export const register: Register = on => {
           </Box>
         )
         return (
-          <Box flexDirection="column">
+          // Claude's last line is gray, like our first one: an empty line between, if there is room.
+          <Box key="card" flexDirection="column" marginTop={rows + 3 <= e.props.maxRows ? 1 : 0}>
             {about && rows + 1 <= e.props.maxRows ? <Text dimColor>{about}</Text> : null}
             {tight ? controls : null}
             {onlyAnswers ? null : <Text bold>{asked}</Text>}
@@ -936,8 +937,9 @@ export const register: Register = on => {
       // Longer than the room there is: the buttons go first, since a key works only for one in sight,
       // and the simpler words take the place of the explanation.
       const isStale = current.changed === true && !checked
-      const low = [verdict, explanation, keys, ...(isStale ? [label.changed] : []), ...(failed ? [failed] : []), ...(current.simpler && simple ? [simple] : [])]
-        .reduce((sum, text) => sum + rowsOf(text, e.props.bodyColumns), (isChecking ? 1 : 0) + (question.read?.url ? 1 : 0) + (quoted.length && quoted.length + 2)) > e.props.maxRows
+      const taken = [verdict, explanation, keys, ...(isStale ? [label.changed] : []), ...(failed ? [failed] : []), ...(current.simpler && simple ? [simple] : [])]
+        .reduce((sum, text) => sum + rowsOf(text, e.props.bodyColumns), (isChecking ? 1 : 0) + (question.read?.url ? 1 : 0) + (quoted.length && quoted.length + 2))
+      const low = taken > e.props.maxRows
       const buttons = (
         <Box flexWrap="wrap" columnGap={3}>
           {simple ? <Button key="simpler" plain hotkey="1" label={current.simpler ? label.hideSimpler : label.simpler}
@@ -948,7 +950,7 @@ export const register: Register = on => {
         </Box>
       )
       return (
-        <Box flexDirection="column">
+        <Box key="card" flexDirection="column" marginTop={taken + 2 <= e.props.maxRows ? 1 : 0}>
           <Text color={right || isBad ? 'success' : 'warning'}>
             {verdict}
           </Text>

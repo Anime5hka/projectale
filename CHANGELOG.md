@@ -16,6 +16,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 
 ### Changed
 
+- An empty line now separates a question from Claude's last line above it, where there is room.
 - In a low window the answers now stand under the last sentence of the question, so you see what is asked.
 - In Russian, "System design" and "Web security" above a question and on the Knowledge page are now in Russian too.
 - `5` now also hides the hint, and `1` under an answer hides the simple words. A second press used to put the digit into the prompt line, where the keys stopped working and Enter sent it to Claude.

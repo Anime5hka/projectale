@@ -1171,6 +1171,21 @@ test('until the first answer the question says how to answer', async ($, on) => 
   await ui.unmount()
 })
 
+test('an empty line stands above the card where there is room for it', async ($, on) => {
+  const { ui } = await hinted($, on, ALLOWED())
+  expect((await ui.find({ key: 'card' }))?.props.marginTop).toBe(1)
+  await ui.press({ key: 'option0' })
+  expect((await ui.find({ key: 'card' }))?.props.marginTop).toBe(1)
+  await ui.unmount()
+})
+
+test('no empty line above the card in a low window', async ($, on) => {
+  const { ui } = await hinted($, on, ALLOWED(), { maxRows: 7 })
+  expect(await ui.find({ key: 'option0' })).toBeDefined()
+  expect((await ui.find({ key: 'card' }))?.props.marginTop).toBe(0)
+  await ui.unmount()
+})
+
 test('someone who has answered before is not told how to answer', async ($, on) => {
   const { ui } = await hinted($, on, { ...ALLOWED(), answered: true })
   expect(await ui.find({ key: 'option0' })).toBeDefined()
