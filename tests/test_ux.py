@@ -7,7 +7,7 @@ import threading
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
 from urllib.error import HTTPError
@@ -1441,6 +1441,39 @@ class PluginAskTest(unittest.TestCase):
             self.assertEqual(first, {"answered": 3, "right": 2, "today": ["State"], "back": 1,
                                      "sessions": 1})
             self.assertEqual(second["sessions"], 0)
+
+    def test_a_known_question_is_asked_when_a_new_one_cannot_be_made(self):
+        from projectale import __main__ as cli
+        from projectale import quiz, review
+        from projectale.llm import LLMError
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            card = {"file": "app.py", "question": "Known?", "options": ["a", "b", "c", "d"],
+                    "correct": 0, "explanation": "e", "quote": "", "concept": "c", "area": "Tools",
+                    "technology": "Python"}
+            asked = mock.Mock(side_effect=LLMError("claude failed: You've hit your 5-hour limit"))
+            (root / "app.py").write_text("x = 1\n" * 50)
+            now = datetime.now(timezone.utc)
+            with Storage(root / "db") as db:
+                for name in ("Known?", "Known too?"):
+                    review.record(db, root, {**card, "question": name}, 0,
+                                  now - timedelta(days=9), sure=True)
+                again = review.next_due(db, root)
+                review.record(db, root, again, again["correct"], sure=True)  # so a new one is next
+            with mock.patch.object(cli.quiz, "prepare", side_effect=quiz.NoMaterial("no code")):
+                found = self.ask(folder, read_sessions=mock.Mock(return_value=[]))
+            self.assertTrue(found["review"])
+            written = Session("s", "claude_code", str(root), "2026", "2026", "t", [
+                Message("user", "text", "make it"),
+                Message("assistant", "tool_use", str(root / "app.py"), "", "Write")])
+            browser = quiz.BrowserQuiz(root / "db", lambda: [written], ask=asked)
+            reply = browser.next(str(root), 0)
+            self.assertEqual(reply["status"], "working")
+            browser.jobs[reply["job"]][1].done.wait(5)
+            reply = browser.poll(reply["job"], 0)
+            self.assertEqual((reply["status"], reply["card"]["question"]),
+                             ("done", found["question"]))
+            asked.assert_called_once()
 
     def test_a_failure_the_person_must_fix_exits_3_others_1(self):
         from projectale import __main__ as cli

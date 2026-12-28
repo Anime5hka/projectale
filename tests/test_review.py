@@ -36,10 +36,27 @@ class ReviewTest(unittest.TestCase):
         review.record(self.db, self.root, again, again["correct"], LATER)
         # Right once: the next wait is longer.
         self.assertIsNone(review.next_due(self.db, self.root, LATER + 3 * DAY))
-        self.assertIsNotNone(review.next_due(self.db, self.root, LATER + 4 * DAY))
+        self.assertIsNotNone(review.next_due(self.db, self.root, LATER + 4 * DAY, fresh=False))
         # The first try and the repeat are counted apart.
         self.assertEqual([e.verdict for e in self.db.list_exercises()], ["missed"])
         self.assertEqual(self.db.repeat_score(), (1, 1))
+
+    def test_checks_of_known_answers_take_turns_with_new_questions(self):
+        for name, picked in (("known 1", 0), ("known 2", 0), ("missed", 1)):
+            review.record(self.db, self.root, {**CARD, "question": name}, picked, START, sure=True)
+        now = START + 10 * DAY
+        first = review.next_due(self.db, self.root, now)
+        self.assertEqual(first["question"], "missed")  # what was not known does not wait
+        self.assertFalse(review.will_repeat(self.db, self.root, first))  # so a new one is made
+        review.record(self.db, self.root, first, first["correct"], now, sure=True)
+        self.assertIsNone(review.next_due(self.db, self.root, now))
+        # There is no code for a new question: nothing to wait for.
+        old = review.next_due(self.db, self.root, now, fresh=False)
+        self.assertEqual((old["question"], old["known"]), ("known 1", True))
+        new = {**CARD, "question": "new"}
+        self.assertTrue(review.will_repeat(self.db, self.root, new))
+        review.record(self.db, self.root, new, 0, now + timedelta(minutes=1), sure=True)
+        self.assertEqual(review.next_due(self.db, self.root, now)["question"], "known 1")
 
     def test_an_answer_moves_the_level_of_its_own_technology(self):
         easy = {"level": "easy", "knows": [], "gaps": []}
@@ -181,7 +198,7 @@ class ReviewTest(unittest.TestCase):
     def test_other_words_that_are_the_same_words_still_wait(self):
         twin = self.twin("Q")
         review.record(self.db, self.root, twin, twin["correct"], LATER, sure=True)
-        self.assertIsNotNone(review.next_due(self.db, self.root, LATER + 4 * DAY))
+        self.assertIsNotNone(review.next_due(self.db, self.root, LATER + 4 * DAY, fresh=False))
         self.assertEqual(self.db.sure_but_wrong(), [])
 
     def test_a_repeat_keeps_the_hint_and_the_simpler_words(self):
@@ -225,12 +242,14 @@ class ReviewTest(unittest.TestCase):
         moment, days = START, []
         for right, sure in answers:
             wait = next((n for n in range(1, 60)
-                         if review.next_due(self.db, self.root, moment + n * DAY)), None)
+                         if review.next_due(self.db, self.root, moment + n * DAY, fresh=False)),
+                        None)
             days.append(wait)
             if wait is None:
                 break
             moment += wait * DAY
-            card = json.loads(json.dumps(review.next_due(self.db, self.root, moment)))  # as sent
+            card = json.loads(json.dumps(  # as sent
+                review.next_due(self.db, self.root, moment, fresh=False)))
             review.record(self.db, self.root, card, card["correct"] if right else None, moment,
                           sure=sure)
         return days

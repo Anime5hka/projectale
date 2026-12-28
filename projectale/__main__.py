@@ -288,9 +288,13 @@ def cmd_ask(args):
         # The mod runs this only in projects where the person typed /projectale on: that is consent.
         if consent.needed(db, args.project):
             db.allow(args.project, quiz.now_stamp())
-        # NoMaterial is answered below
-        material = quiz.prepare(read_sessions(args.project, enough=quiz.RECENT), args.project)
-        card = quiz.make_choice(db, material, args.model)[1]()
+        try:
+            material = quiz.prepare(read_sessions(args.project, enough=quiz.RECENT), args.project)
+            card = quiz.make_choice(db, material, args.model)[1]()
+        except (quiz.NoMaterial, LLMError):  # answered below, unless an old question can be asked
+            card = review.next_due(db, Path(args.project).resolve(), fresh=False)
+            if card is None:
+                raise
         print_card(card)
     except quiz.NoMaterial as error:
         # Exit code 4: nothing to ask about yet, and no
@@ -352,12 +356,17 @@ def cmd_quiz(args):
             card = None if args.open else review.next_due(db, root)
             job = None
             if card is None:
-                job, ahead = ahead or start(), None
+                try:
+                    job, ahead = ahead or start(), None
+                    result = wait(job, t("making_question"))
+                except (quiz.NoMaterial, LLMError):  # no new question: a known one can do
+                    card, job = None if args.open else review.next_due(db, root, fresh=False), None
+                    if card is None:
+                        raise
             note = (t("asked_known" if card["known"] else "asked_again") if card else
                     job.name if args.open else "")
             print(ui.bullet(t("question_of", number=number, count=args.count), note), flush=True)
             if job:
-                result = wait(job, t("making_question"))
                 if args.open:
                     code, technology, difficulty, question, concept, area = result
                     if concept == exercises.ARCHITECTURE:
@@ -368,9 +377,8 @@ def cmd_quiz(args):
                 material.given.append(technology if args.open else card.get("technology", ""))
             # Make the next one now, unless it will be a
             # missed question asked again (no model needed).
-            due = 0 if args.open else quiz.due_count(db, root)
             if (number < args.count and ahead is None
-                    and due <= (1 if card and card.get("review") else 0)):
+                    and (args.open or not review.will_repeat(db, root, card))):
                 ahead = start()
             if args.open:
                 result = run_open(question, code, args.model)

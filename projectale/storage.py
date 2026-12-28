@@ -410,6 +410,13 @@ class Storage:
             self.conn.execute("INSERT INTO repeats VALUES (?, ?, ?, ?)",
                               (created_at, project, question, int(correct)))
 
+    def repeated_last(self, project: str) -> bool:
+        """Whether the latest answer in the project was to a question asked again."""
+        return bool(self.conn.execute(
+            "SELECT (SELECT MAX(created_at) FROM repeats WHERE project = ?)"
+            " >= (SELECT MAX(created_at) FROM exercises WHERE project = ?)",
+            (project, project)).fetchone()[0])
+
     def repeat_score(self, project: str | None = None) -> tuple[int, int]:
         """(right, answered) among the questions asked again, in one project or in all."""
         rows = self.conn.execute("SELECT project, correct FROM repeats").fetchall()

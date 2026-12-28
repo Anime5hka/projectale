@@ -28,6 +28,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 - The search on the map finds topics by technology and by their name in the other language, says how many it found, and Enter goes through them. The legend explains the lines.
 - The line above a question says **used in App.tsx** instead of the file name alone: the example in the question is made up.
 - The Questions page says what will appear under **Coming back** while it is empty.
+- Questions you already knew are checked in turn with new ones. Before, somebody who answered everything right got only old questions for days. Missed questions still come first. When a new question cannot be made, for example because the limits are used up, a known one is asked instead.
 - A question that comes back says why: it was not known last time, or it checks that you still remember.
 - The Progress page says when an answered question comes back, and whether it was right later. A session with ideas but no findings shows the ideas, and there is no empty chart when nothing was found.
 - `/projectale` also shows how the review of your past sessions goes and what it found. Its line above the prompt was easy to miss.

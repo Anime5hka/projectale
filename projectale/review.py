@@ -207,6 +207,10 @@ def reword(db: Storage, root: Path, question: str, twin: dict):
     db.change_review(str(root), question, data, json.dumps(card, ensure_ascii=False))
 
 
+def _is_missed(data: str) -> bool:
+    return json.loads(data).get("missed", True)
+
+
 def _again(db: Storage, root: Path, data: str, early: bool = False) -> dict | None:
     """The stored question as it is asked again, with its options in a new order. None, and no
     longer waiting, if the code it was about has changed: its answer may now be wrong."""
@@ -231,14 +235,29 @@ def _again(db: Storage, root: Path, data: str, early: bool = False) -> dict | No
             "correct": order.index(card["correct"]), "review": True}
 
 
-def next_due(db: Storage, root: Path, now: datetime | None = None) -> dict | None:
-    """The oldest missed question that is due."""
-    now = now or datetime.now(timezone.utc)
-    for data in db.due_reviews(str(root), _stamp(now)):
+def next_due(db: Storage, root: Path, now: datetime | None = None,
+             fresh: bool = True) -> dict | None:
+    """The question to ask again now: the oldest missed one that is due, then the oldest known one.
+    Checks of known answers take turns with new questions: somebody who answers everything right
+    would otherwise get nothing new for days. fresh=False: there is no code for a new question, so
+    they do not wait."""
+    waiting = db.due_reviews(str(root), _stamp(now or datetime.now(timezone.utc)))
+    if fresh and db.repeated_last(str(root)):
+        waiting = [data for data in waiting if _is_missed(data)]
+    for data in sorted(waiting, key=_is_missed, reverse=True):
         card = _again(db, root, data)
         if card:
             return card
     return None
+
+
+def will_repeat(db: Storage, root: Path, current: dict) -> bool:
+    """Whether a question asked again comes after this one, so that no new one is made ahead."""
+    waiting = db.due_reviews(str(root), _stamp(datetime.now(timezone.utc)))
+    if not current.get("review"):
+        return bool(waiting)
+    # The one on the screen still counts as waiting.
+    return sum(map(_is_missed, waiting)) > (not current["known"])
 
 
 def missed(db: Storage, root: Path, now: datetime | None = None) -> list[dict]:

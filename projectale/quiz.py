@@ -92,10 +92,6 @@ def now_stamp() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def due_count(db: Storage, root: Path) -> int:
-    return len(db.due_reviews(str(root), now_stamp()))
-
-
 class Background:
     """Work that runs while the person reads, such as making the next question."""
 
@@ -235,12 +231,12 @@ class BrowserQuiz:
             **{k: card.get(k) for k in PUBLIC}, "file": place(card),
             "technology": i18n.technology(card.get("technology") or "")}}
 
-    def _prefetch(self, db: Storage, project: str, left: int, reviewing: bool):
+    def _prefetch(self, db: Storage, project: str, left: int, card: dict):
         """Make the next question now, unless none is wanted or it will be a missed one asked
         again."""
         material = self.materials[project][1]
         if (left > 0 and project not in self.ahead
-                and due_count(db, material.root) <= int(reviewing)):
+                and not review.will_repeat(db, material.root, card)):
             try:
                 self.ahead[project] = start_choice(db, material, self.model, self.ask)
             except NoMaterial:
@@ -263,11 +259,16 @@ class BrowserQuiz:
             again = review.next_due(db, material.root)
             if again:
                 reply = self._hand_out(material.root, again)
-                self._prefetch(db, project, left, reviewing=True)
+                self._prefetch(db, project, left, again)
                 return reply
             job = self.ahead.pop(project, None)
             if job is None or job.error:  # what failed back then may work now
-                job = start_choice(db, material, self.model, self.ask)
+                try:
+                    job = start_choice(db, material, self.model, self.ask)
+                except NoMaterial:
+                    if old := review.next_due(db, material.root, fresh=False):
+                        return self._hand_out(material.root, old)
+                    raise
             job_id = secrets.token_urlsafe(12)
             self.jobs[job_id] = (project, job)
             return {"status": "working", "job": job_id}
@@ -292,14 +293,17 @@ class BrowserQuiz:
             if not job.done.is_set():
                 return {"status": "working", "job": job_id}
             del self.jobs[job_id]
-            if job.error:
-                return {"status": "error", "message": explain(job.error)}
             material = self.materials[project][1]
+            if job.error:  # no new question: a known one can do
+                with Storage(self.db_path) as db:
+                    old = review.next_due(db, material.root, fresh=False)
+                return (self._hand_out(material.root, old) if old else
+                        {"status": "error", "message": explain(job.error)})
             material.asked.append(job.result["question"])
             material.given.append(job.result.get("technology", ""))
             with Storage(self.db_path) as db:
                 reply = self._hand_out(material.root, job.result)
-                self._prefetch(db, project, left, reviewing=False)
+                self._prefetch(db, project, left, job.result)
             return reply
 
     def answer(self, card_id: str, picked: int, sure: bool | None = None) -> dict | None:
