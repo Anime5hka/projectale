@@ -191,6 +191,12 @@ def _around(path: Path, root: Path) -> list[str]:
     return found
 
 
+# A header may belong to either language. C has none of this.
+CPP_HEADER = re.compile(
+    r"\bstd::|#include <\w+>|^\s*(?:class\s+(?:\w+\s+)?\w+\s*(?:[;{]|:[^;{]*\{)"
+    r"|namespace\b[^;{]*\{|template\s*<|using\s+\w+\s*=|(?:public|private|protected)\s*:)", re.M)
+
+
 def used_in(path: Path, root: Path) -> list[str]:
     """Technologies a file uses: its libraries first, then what the whole project uses, its language
     last."""
@@ -206,6 +212,8 @@ def used_in(path: Path, root: Path) -> list[str]:
     if suffix == ".html":  # a whole app is often one page
         found += [name for name, pattern in INLINE.items() if pattern.search(code)]
     language = [LANGUAGES[suffix]] if suffix in LANGUAGES else []
+    if suffix == ".h" and CPP_HEADER.search(code):
+        language = ["C++"]
     if found or language or path.name in DOCKER_FILES:
         found += _around(path, root)
     return list(dict.fromkeys([*found, *language]))

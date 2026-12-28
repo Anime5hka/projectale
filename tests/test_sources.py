@@ -71,6 +71,25 @@ class ChoiceTest(unittest.TestCase):
             self.assertEqual(sources.find("event loop blocking", area).subject, subject)
         self.assertIsNone(sources.find("made up"))
 
+    def test_a_file_gets_the_topics_of_its_technology(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            for name, code, technology, topic in (
+                    ("Shop.java", "import org.springframework.stereotype.Service;", "Spring",
+                     "Spring beans"),
+                    ("Shop.cs", "using Microsoft.AspNetCore.Mvc;", "ASP.NET Core",
+                     "Routing in ASP.NET Core"),
+                    ("Player.cs", "using UnityEngine;", "Unity", "Prefabs"),
+                    ("shop.rb", "class Shop < ApplicationRecord\nend", "Rails", "Rails routes"),
+                    ("run.sh", "echo hi", "Shell", "Exit codes"),
+                    ("shop.c", "int main(void) {}", "C", "C pointers")):
+                with self.subTest(technology):
+                    (root / name).write_text(code)
+                    self.assertIn(technology, technologies.used_in(root / name, root))
+                    first = sources.next_topics(technology, "easy", set(), 30)
+                    self.assertIn(topic, [t.name for t in first])
+        self.assertEqual(sources.find("pointers in C", "C").subject, "C")
+
     def test_a_server_brings_system_design(self):
         self.assertEqual(sources.with_subjects(["FastAPI", "Python"]),
                          ["FastAPI", "System design", "Web security", "Python"])

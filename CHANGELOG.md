@@ -10,7 +10,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 
 - The **Questions** page lists the questions that are coming back, with the day, and **Repeat now** asks them at once. Before the day it is practice, and the day stays.
 - `/projectale` also says whether questions and the plan are on here, when the next question comes, how your answers go, today's topics, how many questions are coming back and how many sessions are not reviewed.
-- Topics for Svelte, Angular, Three.js, Tailwind CSS, PHP, Laravel, Kotlin, Swift, Flutter and Dart: 107 more, 535 in all, from ten more open repositories. Questions about these technologies now go through a list, and **Read** opens the page of the docs.
+- Topics for Svelte, Angular, Three.js, Tailwind CSS, PHP, Laravel, Kotlin, Swift, Flutter, Dart, Spring, ASP.NET Core, Rails, Shell, Unity and C: 193 more, 621 in all, from twenty more open repositories and docs. Questions about these technologies now go through a list, and **Read** opens the page of the docs.
 - The docs say how many tokens a request takes: five questions about technologies are about 5,000 on Sonnet.
 - You can choose the level of each technology on the Knowledge page before the first question. `/projectale on` says so.
 
@@ -30,6 +30,8 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 - An easy question you knew is not asked again once your level in that technology is higher.
 - Phone numbers are hidden before anything reaches the model.
 - The sessions chart says that it shows the 20 latest sessions while the numbers count all.
+- A `.h` header written in C++ counts as C++, not C.
+- Projects on Laravel, Spring, ASP.NET Core and Rails get questions on system design and web security, like other servers.
 - In a project with nothing but Docker or Git, questions stopped after the second one.
 - A limit such as `max_tokens: 200000` is no longer hidden as if it were a secret.
 - When the model answers in an unexpected form, the message no longer ends with a piece of raw JSON.

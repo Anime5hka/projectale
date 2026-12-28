@@ -198,6 +198,17 @@ class TechnologiesTest(unittest.TestCase):
             files = cli.material_of(str(self.root)).files
             self.assertEqual([f.name for f in files], ["app.py"])  # code goes first
 
+    def test_a_header_is_of_the_language_it_is_written_in(self):
+        for code, language in (
+                ("#include <stdio.h>\nstruct user { int id; };\nint load(void);\n", "C"),
+                ("/* one\n   class of values, using the public: api */\nint a;\n", "C"),
+                ("#include <vector>\nint load();\n", "C++"),
+                ("class Shop : public Base {\n};\n", "C++"),
+                ("namespace shop {\nint load();\n}\n", "C++"),
+                ("template <typename T>\nT most(T a, T b);\n", "C++")):
+            with self.subTest(code):
+                self.assertEqual(used_in(self.write("a.h", code), self.root), [language])
+
     def test_questions_do_not_run_out_with_nothing_but_docker(self):
         from projectale import review
         from tests.test_profile import Model

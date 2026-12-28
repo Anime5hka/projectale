@@ -14,7 +14,7 @@ from projectale import i18n
 from projectale.technologies import DIFFICULTIES
 
 # Where one name means different things.
-LANGUAGE_AREAS = ("Python", "JavaScript", "Go", "Rust", "Java", "C#", "C++")
+LANGUAGE_AREAS = ("Python", "JavaScript", "Go", "Rust", "Java", "C#", "C++", "C")
 
 
 @dataclass(frozen=True)
