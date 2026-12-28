@@ -1280,6 +1280,51 @@ test('a miss shows the answer at once, no hint and no second try, then simpler w
   await ui.unmount()
 })
 
+// Claude Code's "Do you want to proceed? 1. Yes" takes a digit the moment it opens.
+test('a permission window waits a second while the person may be answering, and says so', async ($, on) => {
+  let mode = 'default'
+  let decision: 'ask' | 'allow' = 'ask'
+  on('tool.check', () => ({ decision }))
+  on('classic.UserPromptSubmit', () => ({}))
+  on('tool.call', { tool: 'Bash' }, () => ({ result: 'ok' }) as never)
+  const { clock, saved, ui } = await hinted($, on, ALLOWED())
+  const soon = { type: 'Text', text: /about to ask for permission/ } as const
+  const check = async (tool = 'Bash') => {
+    await $.classic.UserPromptSubmit({ prompt: 'go on', permission_mode: mode })
+    let isDone = false
+    const verdict = $.tool.check({ tool, input: { command: 'ls' }, approver: 'person' } as never).then(found => {
+      isDone = true
+      return found
+    })
+    await clock.advance(1)
+    return { verdict, isHeld: () => !isDone }
+  }
+
+  const first = await check()
+  expect(first.isHeld()).toBe(true)
+  expect(await ui.find(soon)).toBeDefined()
+  await ui.press({ key: 'option1' }) // the key that was already on its way answers the question
+  expect(saved.length).toBe(1)
+  await clock.advance(1000)
+  expect((await first.verdict).decision).toBe('ask') // handed on as it came
+  expect(await ui.find(soon)).toBeUndefined()
+
+  decision = 'allow' // no window
+  expect((await check()).isHeld()).toBe(false)
+  decision = 'ask'
+  mode = 'auto' // a model decides there, except where only the person can
+  expect((await check()).isHeld()).toBe(false)
+  const plan = await check('ExitPlanMode')
+  expect(plan.isHeld()).toBe(true)
+  await clock.advance(1000)
+  mode = 'default'
+  await clock.advance(61 * 1000) // nobody is answering any more
+  expect((await check()).isHeld()).toBe(false)
+  await ui.press({ key: 'close' })
+  expect((await check()).isHeld()).toBe(false)
+  await ui.unmount()
+})
+
 test('a question closed at its hint was not answered: it comes back once', async ($, on) => {
   const stored: Record<string, unknown> = ALLOWED()
   const { saved, ui } = await hinted($, on, stored)

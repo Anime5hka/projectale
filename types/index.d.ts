@@ -42,6 +42,6 @@ export type FirstDay =
 
 declare module 'claude-code' {
   interface PluginState {
-    projectale: { card: Card | null; firstDay: FirstDay | null; stray: boolean } // stray: a lone digit stands in the prompt line, so the keys of the question do nothing
+    projectale: { card: Card | null; firstDay: FirstDay | null; stray: boolean; asks: boolean } // stray: a lone digit stands in the prompt line, so the keys of the question do nothing; asks: Claude Code is about to ask for permission
   }
 }

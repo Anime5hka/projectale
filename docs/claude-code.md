@@ -21,6 +21,8 @@ The hint is there only before you answer. After your pick you see the right answ
 
 A question closed with `0` before any answer comes back once, in place of the next one, so no limits go on a new question. It does not come back if you have changed the code it was about and the question no longer holds.
 
+Claude Code asks for permission with the same digits. If it is about to ask while you may still be answering, in the first minute of a question, Projectale says so and the window opens a second later. This keeps a digit meant for the question from approving a command. Projectale does not change the decision itself.
+
 A question appears when you send Claude a message and it has already edited code in this folder. In a new, empty folder it comes after the first file Claude writes. If there is such code when you run `/projectale on`, the first question comes right away. After that there is at most one every 20 minutes.
 
 In a project where you have not chosen yet, "ask questions…?" sits above the prompt. `/projectale on` or `/projectale off` removes it for good, and `0` hides it for this session.

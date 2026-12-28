@@ -6,6 +6,7 @@ import type { Card, Doubt, FirstDay, Question } from '../types'
 const card = atom({ plugin: 'projectale', key: 'card' } as const, null)
 const firstDay = atom({ plugin: 'projectale', key: 'firstDay' } as const, null)
 const stray = atom({ plugin: 'projectale', key: 'stray' } as const, false)
+const asks = atom({ plugin: 'projectale', key: 'asks' } as const, false)
 const PAUSE = 20 * 60 * 1000 // between two questions: each one uses the person's Claude limits
 const TOPICS_SHOWN = 6 // the latest topics of today in /projectale
 const LOG_DELAY = 3000 // Claude Code has written the new file into the session's log by then
@@ -75,7 +76,7 @@ const TEXTS = {
     close: 'Close', later: 'Not now', noQuestion: 'no question', noCodeYet: 'the first question comes when Claude writes code here', notSaved: 'answer not saved',
     offer: (n: number) => `Projectale: review ${n === 1 ? 'your last session' : `your last ${n} sessions`} here now? The dashboard will show what you could have said or checked better.`,
     offerCost: 'It uses your Claude limits and takes a few minutes. You can keep working meanwhile.',
-    offerYes: 'Review now', offerNo: 'No, thanks',
+    offerYes: 'Review now', offerNo: 'No, thanks', asks: 'Claude is about to ask for permission. The digits will answer that.',
     reviewing: (n: number) => `Projectale is reviewing ${n === 1 ? 'your last session' : `your last ${n} sessions`}…`,
     reviewed: (n: number, found: number, ideas: number) => `Projectale reviewed ${enSessions(n)}: ${[
       ...(found ? [found === 1 ? '1 finding' : `${found} findings`] : []), ...(ideas ? [ideas === 1 ? '1 idea for next time' : `${ideas} ideas for next time`] : []),
@@ -110,7 +111,7 @@ const TEXTS = {
     close: 'Закрыть', later: 'Не сейчас', noQuestion: 'вопроса нет', noCodeYet: 'первый вопрос появится, когда Claude напишет здесь код', notSaved: 'ответ не сохранён',
     offer: (n: number) => `Projectale: разобрать ${n === 1 ? 'твою прошлую сессию' : `${n} ${ruForm(n, 'прошлую сессию', 'прошлые сессии', 'прошлых сессий')}`} здесь сейчас? В дашборде будет видно, что можно было лучше сказать или проверить.`,
     offerCost: 'Это тратит твои лимиты Claude и занимает несколько минут. Работать можно дальше.',
-    offerYes: 'Разобрать', offerNo: 'Не надо',
+    offerYes: 'Разобрать', offerNo: 'Не надо', asks: 'Сейчас Claude спросит разрешение. Цифры будут отвечать ему.',
     reviewing: (n: number) => `Projectale разбирает ${n === 1 ? 'твою прошлую сессию' : `${n} ${ruForm(n, 'прошлую сессию', 'прошлые сессии', 'прошлых сессий')}`}…`,
     reviewed: (n: number, found: number, ideas: number) => `Projectale разобрал ${ruSessions(n)}: ${[
       ...(found ? [`${found} ${ruForm(found, 'замечание', 'замечания', 'замечаний')}`] : []), ...(ideas ? [`${ideas} ${ruForm(ideas, 'идея', 'идеи', 'идей')} на следующий раз`] : []),
@@ -421,6 +422,25 @@ async function noticeDigits($: EngineInterface, text: string) {
     isWaiting = false
     await say($, DIGITS.test((await $.prompt.read()).text))
   })
+}
+
+// "Do you want to proceed? 1. Yes": Claude Code asks for permission with the same digits, and it takes a
+// digit the moment its window opens. A key meant for the question would approve a command nobody has
+// read. So while the person may be about to press one, the question says what is coming, and the window
+// waits a second. What was decided is handed on as it came.
+const HANDS_OFF = 1000
+const FRESH = 60 * 1000 // a question on the screen for longer is not being answered: nothing waits for it
+const NO_WINDOW = ['auto', 'dontAsk', 'bypassPermissions']
+const ALWAYS_WINDOW = ['AskUserQuestion', 'ExitPlanMode']
+let mode = ''
+let seen = '' // what the band showed last, and since when
+let seenAt = 0
+async function warnOfWindow($: EngineInterface, tool: string) {
+  if (NO_WINDOW.includes(mode) && !ALWAYS_WINDOW.includes(tool)) return
+  if (seen === '' || (await $.clock.now()) - seenAt > FRESH) return
+  await update($, asks, () => true)
+  await $.clock.sleep(HANDS_OFF)
+  await update($, asks, () => false)
 }
 
 async function askInChat($: EngineInterface, question: Question, picked: number, explanation: string, close: () => Promise<unknown>) {
@@ -754,12 +774,31 @@ export const register: Register = on => {
     })
   }
 
+  // The events that name the permission mode: with each task, and while Claude works on it.
+  on('classic.UserPromptSubmit', ($, e, next) => {
+    mode = e.permission_mode ?? ''
+    return next(e)
+  })
+  on('classic.PostToolUse', ($, e, next) => {
+    mode = e.permission_mode ?? ''
+    return next(e)
+  })
+  on('tool.check', async ($, e, next) => {
+    const verdict = await next(e)
+    if (verdict.decision === 'ask' && e.approver === 'person') await warnOfWindow($, e.tool)
+    return verdict
+  })
+
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const current = await read($, card)
     const first = await read($, firstDay)
+    const hasKeys = current === null ? first?.status === 'offer' : current.status !== 'loading'
+    const now = hasKeys ? JSON.stringify([current, first]) : ''
+    if (now !== seen) [seen, seenAt] = [now, await $.clock.now()]
     if (e.props.hasSurvey || (current === null && first === null)) return next(e)
     const words = TEXTS[await langOf($)]
     const isStray = await read($, stray)
+    const isAsking = await read($, asks)
     const isNew = (await $.store.get('answered')) !== true // never answered a question here
 
     const { Box, Button, Link, Text } = $.ui.resolve(e)
@@ -868,7 +907,7 @@ export const register: Register = on => {
               <Button key={`option${index}`} plain hotkey={String(index + 1)} label={option} onPress={() => answer($, question, index, hinted)} />
             ))}
             {tight ? null : controls}
-            {(isStray || isNew) && !turns && rows + (about ? 2 : 1) <= e.props.maxRows ? <Text color={isStray ? 'warning' : undefined} dimColor={!isStray}>{isStray ? label.stray : label.howTo}</Text> : null}
+            {(isStray || isNew) && !isAsking && !turns && rows + (about ? 2 : 1) <= e.props.maxRows ? <Text color={isStray ? 'warning' : undefined} dimColor={!isStray}>{isStray ? label.stray : label.howTo}</Text> : null}
           </Box>
         )
       }
@@ -928,11 +967,12 @@ export const register: Register = on => {
             </Box>
           )}
           {low ? null : buttons}
-          {isStray && !low ? <Text color="warning">{label.stray}</Text> : null}
+          {isStray && !isAsking && !low ? <Text color="warning">{label.stray}</Text> : null}
         </Box>
       )
     }
 
+    const warning = isAsking ? <Text color="warning">{words.asks}</Text> : null
     // The offer has the band to itself: a question's keys are the same digits.
     if (first?.status === 'offer') {
       return (
@@ -947,6 +987,7 @@ export const register: Register = on => {
               await update($, firstDay, () => null)
             }} />
           </Box>
+          {warning}
         </Box>
       )
     }
@@ -955,12 +996,13 @@ export const register: Register = on => {
       ? <Text dimColor>{words.reviewing(first.count)}</Text>
       : <Text color={first.failed ? 'warning' : 'success'}>{first.text}</Text>
     const shown = current === null ? null : cardView(current)
-    if (line === null) return shown ?? next(e)
-    if (shown === null) return line
+    if (shown === null) return line ?? next(e)
+    if (line === null && warning === null) return shown
     return (
       <Box flexDirection="column">
         {line}
         {shown}
+        {warning}
       </Box>
     )
   })
