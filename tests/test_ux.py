@@ -83,6 +83,11 @@ class LanguageTest(unittest.TestCase):
             db.close()
         self.assertIn("<p class='subtitle'>1 сессия разобрана, 1 замечание, 1 идея</p>", html)
 
+    def test_the_dashboard_names_technologies_in_russian_as_the_program_does(self):
+        script = (Path(__file__).parent.parent / "projectale" / "dashboard.js").read_text("utf-8")
+        for name, russian in i18n.TECHNOLOGIES_RU.items():
+            self.assertIn(f'"{name}": "{russian}"', script)
+
     def test_enter_after_an_answer_leaves_focused_controls_alone(self):
         # Enter on "Explain it more simply" went on to the next question instead.
         script = (Path(__file__).parent.parent / "projectale" / "dashboard.js").read_text("utf-8")

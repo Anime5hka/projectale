@@ -28,7 +28,8 @@ const TEXT = {
     missedNone: "Nothing yet. A question answered wrong or with a hint appears here and is asked again later.",
     missedNote: "Missed questions and ones answered with a hint. Repeating one before its day is practice: the day stays.",
     comesIn: (days) => (days < 0 ? "now" : days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`),
-    others: (n) => `and ${n} more`,
+    technology: {},
+    others: (n) => `${n} more`,
     newTitle: "Not reviewed yet", review: "Review",
     newCount: (n) => (n === 1 ? "1 new session" : `${n} new sessions`),
     allow: "Allow and continue", cancel: "Not now",
@@ -65,7 +66,8 @@ const TEXT = {
     missedNote: "Вопросы с ошибкой и те, где понадобилась подсказка. Повтор раньше срока только для тренировки: день не меняется.",
     comesIn: (days) => (days < 0 ? "сейчас" : days === 0 ? "сегодня" : days === 1 ? "завтра"
       : `через ${days} ${["день", "дня", "дней"][ruForm(days)]}`),
-    others: (n) => `и ещё ${n}`,
+    technology: { "System design": "Системный дизайн", "Web security": "Веб-безопасность" }, // as in i18n.py
+    others: (n) => `Ещё ${n}`,
     newTitle: "Ещё не разобраны", review: "Разобрать",
     newCount: (n) => `${n} ${["новая сессия", "новые сессии", "новых сессий"][ruForm(n)]}`,
     allow: "Разрешить и продолжить", cancel: "Не сейчас",
@@ -399,7 +401,8 @@ if (area && token) {
     const line = element("p", "about", null);
     // A question on a technology is not about the lines of the file, which only uses it.
     const file = card.technology ? text.usedIn + card.file : card.file;
-    const more = card.technology ? [card.technology, text.difficulty[card.difficulty]] : [];
+    const name = text.technology[card.technology] ?? card.technology;
+    const more = name ? [name, text.difficulty[card.difficulty]] : [];
     if (card.review) more.push(card.known ? text.againKnown : text.again);
     if (more.length) line.append(element("span", "", more.join(", ")));
     if (card.file) line.append(element("span", "file", file));
@@ -589,19 +592,27 @@ if (area && token) {
     const title = element("h2", "", text.missedTitle);
     if (!found.length) return missed.replaceChildren(title, element("p", "muted", text.missedNone));
     const near = found.slice(0, SHOWN);
-    const list = element("ul", "rows", null);
-    for (const card of near) {
-      const row = element("li", "missed-row", null);
-      const question = withCode("p", "", card.question);
-      question.dir = "auto";
-      row.append(question, element("span", "when", text.comesIn(card.days)), about(card));
-      list.append(row);
+    const listed = (cards) => {
+      const list = element("ul", "rows", null);
+      for (const card of cards) {
+        const row = element("li", "missed-row", null);
+        const question = withCode("p", "", card.question);
+        question.dir = "auto";
+        row.append(question, element("span", "when", text.comesIn(card.days)), about(card));
+        list.append(row);
+      }
+      return list;
+    };
+    const parts = [listed(near)];
+    if (found.length > SHOWN) {
+      const rest = element("details", "rest", null);
+      rest.append(element("summary", "", text.others(found.length - SHOWN)), listed(found.slice(SHOWN)));
+      parts.push(rest);
     }
     const again = element("button", "", text.repeat);
     again.type = "button";
     again.addEventListener("click", () => begin(near.map((card) => card.question)));
-    missed.replaceChildren(title, element("p", "muted", text.missedNote), list,
-      ...(found.length > SHOWN ? [element("p", "muted", text.others(found.length - SHOWN))] : []), again);
+    missed.replaceChildren(title, element("p", "muted", text.missedNote), ...parts, again);
   }
 
   function begin(repeated = null) {
