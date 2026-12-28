@@ -183,7 +183,7 @@
    {"name": "Operational vs programmer errors", "ru": "Сбои и ошибки в коде", "level": "medium", "source": "node", "at": "errorhandling/operationalvsprogrammererror", "after": ["Centralized error handling"]},
    {"name": "Layered architecture", "ru": "Слои приложения", "level": "medium", "source": "node", "at": "projectstructre/createlayers", "also": ["three-layer architecture"]},
    {"name": "Blocking the event loop", "ru": "Блокировка цикла событий", "level": "medium", "source": "node", "at": "performance/block-loop", "also": ["event loop blocking"]},
-   {"name": "Structured logging", "ru": "Понятные логи", "level": "medium", "source": "node", "at": "production/smartlogging", "also": ["logging"]},
+   {"name": "Structured logging", "ru": "Структурированные логи", "level": "medium", "source": "node", "at": "production/smartlogging", "also": ["logging"]},
    {"name": "Graceful shutdown", "ru": "Плавная остановка", "level": "hard", "source": "node", "at": "docker/graceful-shutdown", "after": ["Operational vs programmer errors"]},
    {"name": "Using all CPU cores", "ru": "Работа на всех ядрах", "level": "hard", "source": "node", "at": "production/utilizecpu", "after": ["Blocking the event loop"], "also": ["cluster mode"]},
    {"name": "Request tracing", "ru": "Отслеживание запроса", "level": "hard", "source": "node", "at": "production/assigntransactionid", "after": ["Structured logging"], "also": ["correlation ID"]}
@@ -196,7 +196,7 @@
    {"name": "NULL in comparisons", "ru": "Сравнение с NULL", "level": "easy", "source": "pg", "at": "functions-comparison", "also": ["NULL handling", "NULL", "NULL comparison"]},
    {"name": "Constraints", "ru": "Ограничения таблиц", "level": "easy", "source": "pg", "at": "ddl-constraints", "after": ["Primary key"], "also": ["unique constraint", "NOT NULL", "check constraint", "unique index"]},
    {"name": "Transactions", "ru": "Транзакции", "level": "medium", "source": "pg", "at": "tutorial-transactions", "after": ["Constraints"], "also": ["transaction", "database transactions", "ACID"]},
-   {"name": "Database indexes", "ru": "Индексы базы", "level": "medium", "source": "pg", "at": "indexes-intro", "after": ["Primary key"], "also": ["indexes", "index", "database index", "indexing", "database indexing", "index usage"]},
+   {"name": "Database indexes", "ru": "Индексы базы данных", "level": "medium", "source": "pg", "at": "indexes-intro", "after": ["Primary key"], "also": ["indexes", "index", "database index", "indexing", "database indexing", "index usage"]},
    {"name": "Upsert", "ru": "Вставка или обновление", "level": "medium", "source": "pg", "at": "sql-insert#SQL-ON-CONFLICT", "after": ["Constraints"], "also": ["ON CONFLICT"]},
    {"name": "N+1 queries", "ru": "Проблема N+1", "level": "medium", "source": "orm", "at": "orm/queryguide/relationships.html", "after": ["Joins"], "also": ["N+1 query problem", "N+1 problem", "eager loading", "lazy loading"]},
    {"name": "Schema migrations", "ru": "Миграции схемы", "level": "medium", "source": "practices", "at": "#migrations-alembic", "after": ["Constraints"], "also": ["database migrations", "migrations"]},
@@ -321,7 +321,7 @@
    {"name": "Async in Rust", "ru": "async в Rust", "level": "hard", "source": "rust", "at": "ch17-01-futures-and-syntax.html", "after": ["Traits"], "also": ["futures"]}
   ]},
   "HTML": {"area": "Frontend", "for": ["HTML"], "topics": [
-   {"name": "Semantic elements", "ru": "Смысловые теги", "level": "easy", "source": "mdn", "at": "Glossary/Semantics", "also": ["semantic HTML"]},
+   {"name": "Semantic elements", "ru": "Семантические теги", "level": "easy", "source": "mdn", "at": "Glossary/Semantics", "also": ["semantic HTML"]},
    {"name": "Form elements", "ru": "Поля форм", "level": "easy", "source": "mdn", "at": "Learn_web_development/Extensions/Forms/Your_first_form", "also": ["HTML forms"], "only_en": true},
    {"name": "Alt text", "ru": "Описание картинок", "level": "easy", "source": "mdn", "at": "Web/API/HTMLImageElement/alt", "after": ["Semantic elements"], "also": ["alt attribute", "image alt text"], "only_en": true},
    {"name": "Accessible names", "ru": "Подписи для доступности", "level": "medium", "source": "mdn", "at": "Web/Accessibility/ARIA", "after": ["Semantic elements", "Form elements"], "also": ["ARIA", "accessibility", "aria-label"]},
@@ -448,7 +448,7 @@
    {"name": "Reactive state with ref", "ru": "Реактивное состояние и ref", "level": "easy", "source": "vue", "at": "guide/essentials/reactivity-fundamentals.html", "after": ["Vue template syntax"], "also": ["ref and reactive", "ref", "vue reactivity"]},
    {"name": "Conditional rendering in Vue", "ru": "Условный вывод во Vue", "level": "easy", "source": "vue", "at": "guide/essentials/conditional.html", "after": ["Vue template syntax"], "also": ["v-if vs v-show", "v-if"]},
    {"name": "Lists and keys in Vue", "ru": "Списки и ключи во Vue", "level": "easy", "source": "vue", "at": "guide/essentials/list.html", "after": ["Vue template syntax"], "also": ["v-for"]},
-   {"name": "Vue props", "ru": "Входные параметры Vue", "level": "easy", "source": "vue", "at": "guide/components/props.html"},
+   {"name": "Vue props", "ru": "Пропсы Vue", "level": "easy", "source": "vue", "at": "guide/components/props.html"},
    {"name": "Computed properties", "ru": "Вычисляемые свойства", "level": "medium", "source": "vue", "at": "guide/essentials/computed.html", "after": ["Reactive state with ref"], "also": ["computed"]},
    {"name": "Watchers", "ru": "Наблюдатели", "level": "medium", "source": "vue", "at": "guide/essentials/watchers.html", "after": ["Reactive state with ref"], "also": ["watchEffect", "watch"]},
    {"name": "Component events", "ru": "События компонентов", "level": "medium", "source": "vue", "at": "guide/components/events.html", "after": ["Vue props"], "also": ["emits"]},

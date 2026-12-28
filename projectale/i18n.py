@@ -255,7 +255,7 @@ STRINGS = {
     "profile_bad_level": ("{file}: the level of {name} must be easy, medium or hard.",
                           "{file}: уровень у {name} должен быть easy, medium или hard."),
     "profile_bad_list": ("{file}: \"{field}\" of {name} must be a list of texts in quotes.",
-                         "{file}: \"{field}\" у {name} должен быть списком строк."),
+                         "{file}: \"{field}\" у {name} должен быть списком строк в кавычках."),
     "profile_save": ("Save", "Сохранить"),
     "profile_file": ("Questions are made from this. File: {file}",
                      "По этому составляются вопросы. Файл: {file}"),
