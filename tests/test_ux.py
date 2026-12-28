@@ -380,7 +380,7 @@ class BrowserQuizTest(unittest.TestCase):
         session = Session("s1", "claude_code", str(self.root), "2026-12-01", "2026-12-01", "Demo",
                           [Message("user", "text", "save the data"),
                            Message("assistant", "tool_use", str(code), tool_name="Write")])
-        self.asked = []
+        self.asked, self.sessions = [], [session]
 
         def ask(prompt, model="sonnet", system=""):
             self.asked.append(prompt)
@@ -388,7 +388,7 @@ class BrowserQuizTest(unittest.TestCase):
 
         self.db_path = base / "test.db"
         self.server = make_server(self.db_path, 0, project=str(self.root),
-                                  sessions=lambda: [session], ask=ask)
+                                  sessions=lambda: self.sessions, ask=ask)
         self.thread = threading.Thread(target=self.server.serve_forever, args=(0.02,))
         self.thread.start()
         self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
@@ -475,6 +475,19 @@ class BrowserQuizTest(unittest.TestCase):
             self.assertEqual(self.post(path, {"project": "/etc", "question": "x"}), 400)
         self.assertEqual(self.post("/quiz/repeat", {"project": str(self.root), "question": "x"}),
                          {"status": "gone"})
+
+    def test_missed_questions_outlive_the_logs_of_an_allowed_project(self):
+        # Claude Code deletes logs after a month; the page said there were no sessions at all.
+        self.missed()
+        self.sessions = []
+        with Storage(self.db_path) as db:
+            db.allow(str(self.root), "2026-12-01")
+            db.allow(str(self.root / "deleted"), "2026-12-01")
+        page = urlopen(self.base + "/quiz").read().decode()
+        self.assertIn(f"value='{self.root}'", page)
+        self.assertNotIn("deleted", page)
+        [waiting] = self.post("/quiz/missed", {"project": str(self.root)})["missed"]
+        self.assertEqual(waiting["question"], self.CARD["question"])
 
     def test_a_right_question_keeps_the_answer_and_a_failed_check_can_be_repeated(self):
         card_id = self.missed()

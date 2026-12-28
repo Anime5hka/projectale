@@ -49,6 +49,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 - Answers to repeated questions were missing from the numbers in `/projectale`.
 - Two more ways of writing a secret are hidden from the model: a value after a space (`ENV API_TOKEN ...`, `storePassword "..."`) and inside a call (`token = create("...")`).
 - Code that only names a secret stays as it is: `secret = os.environ["KEY"]`, `password: string` and the line after `if not token:` reached the model as `[HIDDEN]`, as if a key were written there.
+- Missed questions can be repeated in the dashboard after Claude Code has deleted the project's old sessions.
 - A Russian message with file names or a pasted error counted as English, so questions and reviews could lose the «ты» form. Code and lines of a log no longer count.
 - A block opened at the lower edge of the window, such as **Not asked yet** on the Knowledge page, seemed not to open. Now the page moves up to show what is in it. A link to a topic no longer leaves its row at the very top edge.
 - When the database could not be read, the dashboard closed the connection and the browser showed its own empty error. Now the page says what is wrong and what to do.

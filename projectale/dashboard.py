@@ -820,7 +820,13 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
         return found
 
     def folders() -> list[str]:
-        return [p for p in project_list(current_sessions()) if Path(p).is_dir()]
+        # Claude Code deletes logs after a month: a project the person allowed keeps its missed
+        # questions without them.
+        found = list(project_list(current_sessions()))
+        seen = {folder_key(p) for p in found}
+        with Storage(db_path) as db:
+            found += [p for p in db.allowed_projects() if folder_key(p) not in seen]
+        return [p for p in found if Path(p).is_dir()]
 
     questions = BrowserQuiz(db_path, current_sessions, ask=ask)
     reviews = BrowserAnalysis(db_path, ask=ask)
@@ -869,7 +875,8 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
         if not small_int(left, 0, 10):
             return None
         if path == "/quiz/next":
-            # Only a folder that has Claude Code sessions: the page cannot make us read any other.
+            # Only a folder that has Claude Code sessions or was allowed: the page cannot make us
+            # read any other.
             if data.get("project") not in folders():
                 return None
             with Storage(db_path) as db:
