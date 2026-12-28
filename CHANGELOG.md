@@ -2,9 +2,11 @@
 
 Notable changes to Projectale, newest first. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Projectale is in beta.
 
-v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.14.0, v0.14.1, v0.14.2 and v0.15.0 went out as GitHub releases. The other versions are dated by their commits.
+v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.14.0, v0.14.1, v0.14.2, v0.15.0 and v0.15.1 went out as GitHub releases. The other versions are dated by their commits.
 
 ## [Unreleased]
+
+## [0.15.1] - 2026-12-28
 
 ### Fixed
 
@@ -385,6 +387,7 @@ Released on GitHub as a pre-release.
 - A local dashboard, a terminal menu, short exercises and a way to rate each finding.
 - Secrets are masked before anything goes to the model.
 
+[0.15.1]: https://github.com/Anime5hka/projectale/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/Anime5hka/projectale/compare/v0.14.2...v0.15.0
 [0.14.2]: https://github.com/Anime5hka/projectale/compare/v0.14.1...v0.14.2
 [0.14.1]: https://github.com/Anime5hka/projectale/compare/v0.14.0...v0.14.1
