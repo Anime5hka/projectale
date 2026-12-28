@@ -30,6 +30,8 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 - An easy question you knew is not asked again once your level in that technology is higher.
 - Phone numbers are hidden before anything reaches the model.
 - The sessions chart says that it shows the 20 latest sessions while the numbers count all.
+- In a project with nothing but Docker or Git, questions stopped after the second one.
+- A limit such as `max_tokens: 200000` is no longer hidden as if it were a secret.
 - When the model answers in an unexpected form, the message no longer ends with a piece of raw JSON.
 - Four topics have the Russian names developers use, such as «Пропсы Vue».
 - While they are empty, the Knowledge and Questions pages say what will be there.

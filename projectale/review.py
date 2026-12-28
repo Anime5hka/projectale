@@ -242,8 +242,8 @@ def _again(db: Storage, root: Path, data: str, early: bool = False) -> dict | No
 def follow(db: Storage, root: Path):
     """The questions of a project go with its folder when it was renamed or moved: the old folder is
     gone, and this one has its name or its place and most of the files that were asked about. A
-    folder with another name must also hold one of these files unchanged, or have many of them:
-    new projects made in one place often start with the same few names."""
+    folder with another name must also hold one of these files unchanged: new projects made in one
+    place often start with the same names."""
     project = Path(repository(root))
     for name, files in db.asked_files().items():
         old = Path(name)
@@ -251,7 +251,7 @@ def follow(db: Storage, root: Path):
                 or sum((project / f).is_file() for f in files) * 2 <= len(files)):
             continue
         cards = map(json.loads, db.due_reviews(name))
-        if old.name == project.name or len(files) > 3 or any(
+        if old.name == project.name or any(
                 card.get("digest") and card["digest"] == version(project, card["file"])
                 for card in cards):
             db.move_questions(name, str(project))

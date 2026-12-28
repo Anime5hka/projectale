@@ -76,7 +76,9 @@ COMMAND_PASSWORD = [re.compile(r"((?:\s-u|--user)\s+[^\s:]+:)\S+"),
 # The name of a secret, then what separates it from its value: PASSWORD=, "api_key": , 'pass' => ,
 # define('DB_PASSWORD', ...
 # It starts at the word itself: trying every letter before it as a start made this the slowest part.
-WORD = (r"""(?:password|passwd|(?<![a-z])pass(?![a-z])|secret|token"""
+WORD = (r"""(?:password|passwd|(?<![a-z])pass(?![a-z])|secret"""
+       # not a limit: max_tokens = 200000
+       r"""|token(?!s["']?\s*[:=]\s*[\d_]{1,9}(?![\w.\-]))"""
        r"""|(?:api|access|account|auth|encryption|signing|master|private)[_\-]?key|credential"""
        # not the shell's own PWD=/a/folder
        r"""|(?<![a-z])pwd(?=["']?\s*[:=]\s*["']?[^/~$\s"']))"""
@@ -146,7 +148,7 @@ def _notebook_code(text: str) -> str:
         data = json.loads(text)
         language = data["metadata"].get("language_info", {}).get("name", "python")
         cells = [cell["source"] for cell in data["cells"] if cell["cell_type"] == "code"]
-        return "\n\n".join(map("".join, cells)) if language == "python" else ""
+        return "\n\n".join(map("".join, cells)) if "python" in language.lower() else ""
     except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
         return ""
 

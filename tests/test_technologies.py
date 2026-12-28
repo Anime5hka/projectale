@@ -165,6 +165,7 @@ class TechnologiesTest(unittest.TestCase):
             self.assertFalse(is_safe_code(broken, self.root), bad)
         code = [{"cell_type": "code", "source": "library(dplyr)"}]
         self.assertFalse(is_safe_code(self.notebook("r.ipynb", code, "R"), self.root))
+        self.assertTrue(is_safe_code(self.notebook("p.ipynb", code, "Python"), self.root))
 
     def test_a_project_of_containers_only_gets_questions_on_docker_and_its_files_are_not_sent(self):
         from projectale import __main__ as cli
@@ -196,6 +197,19 @@ class TechnologiesTest(unittest.TestCase):
                                  tool_name="Write"))
             files = cli.material_of(str(self.root)).files
             self.assertEqual([f.name for f in files], ["app.py"])  # code goes first
+
+    def test_questions_do_not_run_out_with_nothing_but_docker(self):
+        from projectale import review
+        from tests.test_profile import Model
+        compose = self.write("compose.yaml", "services:\n")
+        model = Model()
+        with Storage(self.root / "data" / "db") as db:
+            material = quiz.Material(self.root, [compose], {}, "hi")
+            for _ in range(5):  # resting Docker made an empty request at the third one
+                card = quiz.make_choice(db, material, "m", model)[1]()
+                self.assertEqual(card["technology"], "Docker")
+                review.record(db, self.root, card, card["correct"], sure=True)
+        self.assertLess(len(model.prompts), 5)
 
     def test_git_does_not_take_every_third_question(self):
         names = ["Git", "CSS"]

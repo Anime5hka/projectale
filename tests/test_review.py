@@ -1,4 +1,5 @@
 import json
+import shutil
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -66,6 +67,21 @@ class ReviewTest(unittest.TestCase):
         self.assertTrue(review.will_repeat(self.db, self.root, new))
         review.record(self.db, self.root, new, 0, now + timedelta(minutes=1), sure=True)
         self.assertEqual(review.next_due(self.db, self.root, now)["question"], "known 1")
+
+    def test_a_new_project_with_the_same_file_names_gets_no_questions_of_a_deleted_one(self):
+        gone, new = self.root / "shop", self.root / "blog"
+        names = ["app.py", "main.py", "models.py", "utils.py"]
+        gone.mkdir()
+        for name in names:
+            (gone / name).write_text("save(data)\n")
+            review.record(self.db, gone, {**CARD, "file": name, "question": name}, 1, START)
+        shutil.rmtree(gone)
+        new.mkdir()
+        for name in names:
+            (new / name).write_text("other()\n")
+        review.follow(self.db, new)
+        self.assertEqual(review.missed(self.db, new), [])
+        self.assertEqual(len(review.missed(self.db, gone)), 4)
 
     def test_an_easy_known_question_is_not_asked_again_above_easy(self):
         def names(level):

@@ -353,9 +353,12 @@ def changed_during(sessions: list[Session], root: Path, wanted=is_code) -> list[
             # A link could lead out of the project or into a secrets folder: links are skipped, and
             # the resolved path of a file in a linked folder is checked.
             if not stat.S_ISLNK(status.st_mode) and _inside(changed, windows):
-                resolved = path.resolve()
-                if is_safe_code(resolved, root, wanted):
-                    found.append((changed, resolved))
+                try:
+                    resolved = path.resolve()
+                    if is_safe_code(resolved, root, wanted):
+                        found.append((changed, resolved))
+                except OSError:  # gone since the check above
+                    continue
         if seen > MAX_SCAN:
             break
     return [path for _, path in sorted(found, reverse=True)]

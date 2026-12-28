@@ -299,7 +299,8 @@ class AnalyzerTest(unittest.TestCase):
                 f"mongodb://user:p@{body}@host/db", f"aws secret {body}/+Ab12"]:
             self.assertNotIn(body[-12:], redact(text), text)
             self.assertNotIn(hexes[20:32], redact(text), text)
-        for text in ("PWD=/home/me/app ls", "http://localhost:8000/@me", "npm i vue@3.4.1",
+        for text in ("max_tokens=16384000", '"max_tokens": 200000,', "max_tokens = 200_000",
+                     "PWD=/home/me/app ls", "http://localhost:8000/@me", "npm i vue@3.4.1",
                      "пароль - минимум восемь знаков", "пароль длиной 8 символов",
                      "git checkout " + hexes[:40], "docker run -p 8080:80 x", "x --token-file a",
                      "aws s3 cp build s3://my-bucket/some/long/path/with/assets/and/more"):

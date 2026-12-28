@@ -165,7 +165,9 @@ def make_choice(db: Storage, material: Material, model: str, ask=ask_claude):
     mine, last = _profile(db, names), _last(db, material)
     # A question on Git among the first ones looks unrelated to the project. It is still better
     # than one more request, so it is taken when nothing else is ready.
-    for before in ([], last) if len(last) < technologies.SUBJECTS_AFTER else (last,):
+    if all(tech in technologies.SUBJECTS for tech in names):
+        last = None  # only Docker or Git here: nothing to ask about in between
+    for before in ([], last) if last and len(last) < technologies.SUBJECTS_AFTER else (last,):
         for file, found in used.items():
             card = _ready(db, mine, found, russian, before)
             if card:
