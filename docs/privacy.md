@@ -12,6 +12,7 @@ Nothing is sent to us. Projectale has no server, no accounts and no analytics. I
 - Before your first answer, the Knowledge page looks up the technologies of the project the dashboard was started in, from imports and dependency lists, so that you can choose their level. `/projectale` counts answers and sessions the same way, on your computer.
 - A question you closed with 0 before answering is kept in Claude Code's plugin storage until it comes back. To tell whether its code has changed, the plugin reads that file on your computer.
 - The plugin checks whether your prompt line holds only digits, because the keys of a question do not work then, and tells you so. It does not save or send what you type.
+- The plugin looks at which tool Claude is about to use and whether Claude Code will ask you about it, so that a question on the screen can warn you that a permission window is coming. It does not read the command, and it saves and sends none of this.
 
 ## What Claude reads
 
