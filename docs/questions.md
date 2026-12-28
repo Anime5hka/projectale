@@ -10,7 +10,7 @@ Questions are about the technologies your project uses (React, FastAPI, SQLite a
 
 Every question has four answers, and one is right. The other three are common misconceptions, written to sound just as good. Their order is random, also when a question comes back.
 
-A question starts from a situation or a line of code, often one where you answer for the result: the server returned 500, but the customer sees "Order saved". About one in four medium and hard questions is asked the way an interviewer would, like "What is the difference between `useMemo` and `useCallback`, and when do you need each?"
+A question starts from a situation or a line of code, often one where you answer for the result: the server returned 500, but the customer sees "Order saved". The example is made up but close to what you build: a café's page when you make a site for a bakery. About one in four medium and hard questions is asked the way an interviewer would, like "What is the difference between `useMemo` and `useCallback`, and when do you need each?"
 
 Questions saved by an older version keep their three answers.
 
