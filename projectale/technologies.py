@@ -9,7 +9,7 @@ import random
 import re
 from pathlib import Path
 
-from projectale.redact import read_text
+from projectale.redact import MAX_NOTEBOOK, NOTEBOOK, read_text
 
 DIFFICULTIES = ("easy", "medium", "hard")
 RAISE_AFTER = 2  # sure right answers in a row
@@ -21,7 +21,7 @@ LANGUAGES = {
     ".tsx": "TypeScript", ".java": "Java", ".kt": "Kotlin", ".go": "Go", ".rs": "Rust", ".c": "C",
     ".h": "C", ".cpp": "C++", ".cs": "C#", ".php": "PHP", ".rb": "Ruby", ".swift": "Swift",
     ".dart": "Dart", ".html": "HTML", ".css": "CSS", ".sql": "SQL", ".sh": "Shell", ".vue": "Vue",
-    ".svelte": "Svelte"}
+    ".svelte": "Svelte", NOTEBOOK: "Python"}
 SCRIPTS = {".js", ".jsx", ".ts", ".tsx", ".vue", ".svelte"}
 
 # Import name -> what people call it. Other imports count when the project lists them as a
@@ -93,7 +93,8 @@ DOCKER_FILES = ("Dockerfile", "compose.yaml", "compose.yml", "docker-compose.yml
 
 def _read(path: Path) -> str:
     try:
-        if path.is_file() and path.stat().st_size <= MAX_MANIFEST:
+        limit = MAX_NOTEBOOK if path.suffix.lower() == NOTEBOOK else MAX_MANIFEST
+        if path.is_file() and path.stat().st_size <= limit:
             return read_text(path)
     except OSError:
         pass
@@ -185,7 +186,7 @@ def used_in(path: Path, root: Path) -> list[str]:
     last."""
     code, suffix = _read(path), path.suffix.lower()
     found = []
-    if suffix == ".py":
+    if suffix in (".py", NOTEBOOK):
         found = _python(path, root, code)
     elif suffix in SCRIPTS or suffix == ".html":
         found = _scripts(path, root, code)
@@ -195,7 +196,7 @@ def used_in(path: Path, root: Path) -> list[str]:
     if suffix == ".html":  # a whole app is often one page
         found += [name for name, pattern in INLINE.items() if pattern.search(code)]
     language = [LANGUAGES[suffix]] if suffix in LANGUAGES else []
-    if found or language:
+    if found or language or path.name in DOCKER_FILES:
         found += _around(path, root)
     return list(dict.fromkeys([*found, *language]))
 

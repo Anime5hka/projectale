@@ -3,6 +3,7 @@
 This is a safety net based on patterns, not a guarantee.
 """
 import codecs
+import json
 import re
 from pathlib import Path
 
@@ -119,13 +120,31 @@ SAID_LOOSELY = re.compile(r"(?i)(\b(?:password|passwd|пароль|токен)(?
                           r"(?=[^\s\"',;]*\d)(?=[^\s\"',;]*[^\W\d_])[^\s\"',;]{8,}")
 
 
+NOTEBOOK = ".ipynb"
+MAX_NOTEBOOK = 20_000_000  # bytes: the pictures drawn by the code are kept in the same file
+
+
 def read_text(path: Path) -> str:
     """A file as plain text. Windows PowerShell writes UTF-16: read as UTF-8 it has a zero byte
     after every letter, and no rule below would find a password in it."""
     data = path.read_bytes()
     utf16 = data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE))
     text = data.decode("utf-16" if utf16 else "utf-8-sig", errors="replace")
+    if path.suffix.lower() == NOTEBOOK:
+        text = _notebook_code(text)
     return text.replace("\0", "").replace("\r\n", "\n").replace("\r", "\n")
+
+
+def _notebook_code(text: str) -> str:
+    """The code cells of a Jupyter notebook. The notes and the results, which can hold anybody's
+    data, are left out. Empty if it is not a notebook in Python."""
+    try:
+        data = json.loads(text)
+        language = data["metadata"].get("language_info", {}).get("name", "python")
+        cells = [cell["source"] for cell in data["cells"] if cell["cell_type"] == "code"]
+        return "\n\n".join(map("".join, cells)) if language == "python" else ""
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+        return ""
 
 
 def redact(text: str) -> str:

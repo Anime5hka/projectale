@@ -239,7 +239,11 @@ def material_of(project: str) -> quiz.Material:
     try:
         return quiz.prepare(read_sessions(project, enough=quiz.RECENT), project)
     except quiz.NoMaterial:  # nothing was edited in the last few: older logs are read only then
-        return quiz.prepare(read_sessions(project, enough=quiz.OLDER), project)
+        sessions = read_sessions(project, enough=quiz.OLDER)
+        try:
+            return quiz.prepare(sessions, project)
+        except quiz.NoMaterial:  # a project of containers only: questions on Docker
+            return quiz.prepare(sessions, project, exercises.is_docker)
 
 
 def prepare_quiz(project: str) -> quiz.Material:
@@ -345,6 +349,8 @@ def cmd_status(args):
 
 def cmd_quiz(args):
     material = prepare_quiz(args.project)
+    if args.open and exercises.is_docker(material.files[0]):  # it needs code to show
+        sys.exit(t("no_ai_code"))
     root = material.root
     db = Storage(config.DB_PATH)
     if not allowed(db, args.project, args.allow):

@@ -39,7 +39,7 @@ In Claude Code, **Ask in chat** puts the question, the right answer and the expl
 
 ## Easy, medium, hard
 
-Projectale reads the imports in the file, plus `package.json`, `requirements.txt` and `pyproject.toml`, to see what your project is built with. In an `.html` page it also looks for scripts, styles and libraries used right there. Git counts if the project has a `.git` folder, and Docker if there is a Dockerfile or a compose file next to the code or above it. The line above the question names the technology, the level and a file that uses it, like **React · medium · used in App.tsx**. The example in the question is made up, so do not look for it in that file.
+Projectale reads the imports in the file, plus `package.json`, `requirements.txt` and `pyproject.toml`, to see what your project is built with. In an `.html` page it also looks for scripts, styles and libraries used right there. In a Jupyter notebook it reads only the code cells: the notes and the results are left out. Git counts if the project has a `.git` folder, and Docker if there is a Dockerfile or a compose file next to the code or above it. A project where Claude has edited only those files gets questions on Docker. The line above the question names the technology, the level and a file that uses it, like **React · medium · used in App.tsx**. The example in the question is made up, so do not look for it in that file.
 
 - **Easy**: the main job of a thing, in the simplest case. "What does `[x * 2 for x in [1, 2, 3]]` return?"
 - **Medium**: what happens, or which way to use. "`count` is 0 and one click runs `setCount(count + 1)` twice. What is on the screen?"

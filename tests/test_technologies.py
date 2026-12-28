@@ -6,7 +6,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from projectale import quiz, review
-from projectale.exercises import ask_choice
+from projectale.exercises import ask_choice, is_safe_code
+from projectale.redact import read_text
 from projectale.storage import Storage
 from projectale.technologies import difficulties, pick, rested, used_in
 
@@ -136,6 +137,60 @@ class TechnologiesTest(unittest.TestCase):
         other = self.write("web/a.css", "a {}\n")
         self.assertEqual(used_in(other, self.root), ["Git", "CSS"])
         self.assertEqual(used_in(self.write("notes.txt", "x"), self.root), [])  # not code
+
+    def notebook(self, name, cells, language="python"):
+        return self.write(name, json.dumps({
+            "cells": cells, "metadata": {"language_info": {"name": language}}, "nbformat": 4}))
+
+    def test_a_notebook_is_read_as_its_code_without_notes_and_results(self):
+        book = self.notebook("study.ipynb", [
+            {"cell_type": "markdown", "source": ["Patients of Dr. Brown"]},
+            {"cell_type": "code", "source": ["import pandas as pd\n", "df = pd.read_csv('a.csv')"],
+             "outputs": [{"text": ["Alice 1980"]}]},
+            {"cell_type": "code", "source": "df.head()", "outputs": []}])
+        self.assertEqual(read_text(book),
+                         "import pandas as pd\ndf = pd.read_csv('a.csv')\n\ndf.head()")
+        self.assertEqual(used_in(book, self.root), ["pandas", "Python"])
+        self.assertTrue(is_safe_code(book, self.root))
+        for number, bad in enumerate(("", "{", "[]", '{"cells": 1, "metadata": {}}',
+                                      '{"cells": [{"cell_type": "code"}], "metadata": {}}',
+                                      '{"cells": [], "metadata": []}')):
+            broken = self.write(f"{number}.ipynb", bad)
+            self.assertEqual(read_text(broken), "", bad)
+            self.assertFalse(is_safe_code(broken, self.root), bad)
+        code = [{"cell_type": "code", "source": "library(dplyr)"}]
+        self.assertFalse(is_safe_code(self.notebook("r.ipynb", code, "R"), self.root))
+
+    def test_a_project_of_containers_only_gets_questions_on_docker_and_its_files_are_not_sent(self):
+        from projectale import __main__ as cli
+        from projectale.models import Message, Session
+        compose = self.write("compose.yaml", "services:\n  db:\n    image: postgres\n")
+        edits = [Message("user", "text", "add a database"),
+                 Message("assistant", "tool_use", str(compose), tool_name="Write")]
+        session = Session(id="s", source="claude_code", project=str(self.root), messages=edits)
+        with patch.object(cli, "read_sessions", return_value=[session]), \
+                Storage(self.root / "db") as db, \
+                patch("projectale.exercises.pick_architecture", return_value=True):
+            material = cli.material_of(str(self.root))
+            name, code, details = quiz.next_material(db, material)
+            self.assertEqual((name, code, details["technology"]), ("compose.yaml", "", "Docker"))
+            self.assertNotIn("postgres", str(details))
+            sent = []
+
+            def ask(prompt, *args, **kwargs):
+                sent.append(prompt)
+                return REPLY
+            try:
+                quiz.make_choice(db, material, "sonnet", ask)[1]()
+            except Exception as error:  # the made-up reply is not a batch
+                self.assertNotIsInstance(error, quiz.NoMaterial)
+            self.assertTrue(sent)
+            self.assertNotIn("postgres", str(sent))
+            self.write("app.py", "import flask\n")
+            edits.append(Message("assistant", "tool_use", str(self.root / "app.py"),
+                                 tool_name="Write"))
+            files = cli.material_of(str(self.root)).files
+            self.assertEqual([f.name for f in files], ["app.py"])  # code goes first
 
     def test_git_does_not_take_every_third_question(self):
         names = ["Git", "CSS"]

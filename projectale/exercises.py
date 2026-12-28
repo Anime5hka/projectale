@@ -15,12 +15,14 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from projectale import sources
+from projectale import sources, technologies
 from projectale.i18n import RU_NO_GENDER, writes_russian
 from projectale.llm import LLMError, ask_claude, json_object
 from projectale.models import Session
 from projectale.redact import (
     MARGIN,
+    MAX_NOTEBOOK,
+    NOTEBOOK,
     has_private_key,
     read_text,
     redact,
@@ -36,7 +38,7 @@ VERDICTS = ("good", "partial", "missed")
 EDIT_TOOLS = ("Edit", "Write", "NotebookEdit", "Bash edit")
 CODE_SUFFIXES = {".py", ".js", ".jsx", ".ts", ".tsx", ".java", ".kt", ".go", ".rs", ".c", ".h",
                  ".cpp", ".cs", ".php", ".rb", ".swift", ".dart", ".html", ".css", ".sql", ".sh",
-                 ".vue", ".svelte"}
+                 ".vue", ".svelte", NOTEBOOK}
 SECRET_NAMES = ("secret", "credential", ".env", "id_rsa")
 # Folders that hold installed or built code, not the project's own. Folders starting with "." too.
 SKIP_DIRS = {"node_modules", "venv", "env", "__pycache__", "dist", "build", "target", "vendor",
@@ -239,7 +241,15 @@ class Exercise:
     feedback: str
 
 
-def edited_files(sessions: list[Session], project: str) -> list[Path]:
+def is_code(path: Path) -> bool:
+    return path.suffix.lower() in CODE_SUFFIXES
+
+
+def is_docker(path: Path) -> bool:
+    return path.name in technologies.DOCKER_FILES
+
+
+def edited_files(sessions: list[Session], project: str, wanted=is_code) -> list[Path]:
     """Code files the AI edited, most recent first. Only files inside the project, no secrets."""
     root = Path(project).resolve()
     found = []
@@ -249,25 +259,28 @@ def edited_files(sessions: list[Session], project: str) -> list[Path]:
                 continue
             try:
                 path = Path(message.text).resolve()
-                if path not in found and is_safe_code(path, root):
+                if path not in found and is_safe_code(path, root, wanted):
                     found.append(path)
             except (OSError, ValueError):  # no file can have this name: the edit failed
                 continue
     if len(found) < MAX_FILES:
-        found += [path for path in changed_during(sessions, root) if path not in found]
+        found += [path for path in changed_during(sessions, root, wanted) if path not in found]
     return found[:MAX_FILES]
 
 
-def is_safe_code(path: Path, root: Path) -> bool:
+def is_safe_code(path: Path, root: Path, wanted=is_code) -> bool:
     """A code file inside the project whose path does not say it holds secrets."""
-    return (path.is_relative_to(root) and path.is_file() and path.suffix.lower() in CODE_SUFFIXES
+    return (path.is_relative_to(root) and path.is_file() and wanted(path)
             # A bundle or generated file, too big to read for one question
-            and path.stat().st_size <= MAX_FILE_BYTES and os.access(path, os.R_OK)
+            and os.access(path, os.R_OK) and path.stat().st_size <= (
+                MAX_NOTEBOOK if path.suffix.lower() == NOTEBOOK else MAX_FILE_BYTES)
             # An installed library is not the project's code, even when the AI edited it there
             and not {"node_modules", "site-packages"} & set(path.relative_to(root).parts)
             # config/secrets/prod.js too: the folder can say it as well as the name
             and not any(word in part.lower()
-                        for part in path.relative_to(root).parts for word in SECRET_NAMES))
+                        for part in path.relative_to(root).parts for word in SECRET_NAMES)
+            # Empty, broken or not in Python
+            and (path.suffix.lower() != NOTEBOOK or bool(_text(path))))
 
 
 def _moment(stamp: str) -> datetime | None:
@@ -311,7 +324,7 @@ def _inside(moment: datetime, windows: list[tuple[datetime, datetime]]) -> bool:
     return i >= 0 and windows[i][0] <= moment <= windows[i][1]
 
 
-def changed_during(sessions: list[Session], root: Path) -> list[Path]:
+def changed_during(sessions: list[Session], root: Path, wanted=is_code) -> list[Path]:
     """Code files changed while the AI's shell commands ran, most recent first. The AI often edits
     with a script in a shell command (python or node), and Claude Code leaves no note of such edits.
     Only the moments of those commands count, so the person's own edits and a git pull in between
@@ -327,7 +340,7 @@ def changed_during(sessions: list[Session], root: Path) -> list[Path]:
             break
         for name in names:
             path = Path(folder, name)
-            if path.suffix.lower() not in CODE_SUFFIXES:
+            if not wanted(path):
                 continue
             seen += 1
             if seen > MAX_SCAN:
@@ -341,7 +354,7 @@ def changed_during(sessions: list[Session], root: Path) -> list[Path]:
             # the resolved path of a file in a linked folder is checked.
             if not stat.S_ISLNK(status.st_mode) and _inside(changed, windows):
                 resolved = path.resolve()
-                if is_safe_code(resolved, root):
+                if is_safe_code(resolved, root, wanted):
                     found.append((changed, resolved))
         if seen > MAX_SCAN:
             break

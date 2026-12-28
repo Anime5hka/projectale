@@ -33,10 +33,10 @@ class Material:
     given: list = field(default_factory=list)  # their technologies
 
 
-def prepare(sessions: list[Session], project: str) -> Material:
+def prepare(sessions: list[Session], project: str, wanted=exercises.is_code) -> Material:
     recent = pick_sessions(sessions, project, RECENT)
-    files = (exercises.edited_files(recent, project)
-             or exercises.edited_files(pick_sessions(sessions, project, OLDER), project))
+    files = (exercises.edited_files(recent, project, wanted)
+             or exercises.edited_files(pick_sessions(sessions, project, OLDER), project, wanted))
     if not files:
         raise NoMaterial(t("no_ai_code"))
     samples = "\n".join([m.text[:150] for m in recent[0].messages
@@ -68,7 +68,8 @@ def next_material(db: Storage, material: Material):
     try:
         path = exercises.pick_file(material.files, {e.file for e in done} | set(material.used),
                                    root, material.links)
-        code = exercises.read_code(path)
+        # What is in a Dockerfile or a compose file is never sent.
+        code = "" if exercises.is_docker(path) else exercises.read_code(path)
     except OSError:  # gone or locked at this very moment
         raise NoMaterial(t("no_ai_code"))
     name = path.relative_to(root).as_posix()
@@ -151,7 +152,7 @@ def make_choice(db: Storage, material: Material, model: str, ask=ask_claude):
     of a file the AI edited lately. They are made from the profile, several in one request, so work
     is often done at once. The others are about how the project is built, from its code."""
     name, code, details = next_material(db, material)
-    if exercises.pick_architecture():
+    if code and exercises.pick_architecture():
         details.update(technology="", architecture=True)
         made = review.version(material.root, name)
         return name, lambda: {"file": name, "made": made, **vars(exercises.ask_choice(
