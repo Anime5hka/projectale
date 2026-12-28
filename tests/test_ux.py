@@ -1602,6 +1602,8 @@ class PluginAskTest(unittest.TestCase):
                 self.assertEqual({e.project for e in db.list_exercises()}, {str(main)})
 
     def test_missed_questions_follow_a_renamed_or_moved_folder(self):
+        import shutil
+
         from projectale import consent, review
         card = {"file": "app.py", "question": "Where?", "options": ["file", "memory"],
                 "correct": 0, "explanation": "A file.", "quote": "", "concept": "Closures",
@@ -1625,6 +1627,13 @@ class PluginAskTest(unittest.TestCase):
                     self.assertEqual(waiting(new), ["Where?"])
                     self.assertEqual({e.project for e in db.list_exercises()}, {str(new)})
                     self.assertEqual({row[2] for row in db.knowledge()}, {str(new)})
+                back = old.rename(top / "store")  # allowed already: nobody asks for it again
+                later = datetime.now(timezone.utc) + timedelta(days=2)
+                self.assertEqual(review.next_due(db, back, later)["question"], "Where?")
+                shutil.rmtree(back)
+                (top / "store2").mkdir()  # a new project with a file of the same name
+                (top / "store2" / "app.py").write_text("other()\n")
+                self.assertEqual(waiting(top / "store2"), [])
 
     def test_status_counts_the_answers_of_this_project_without_calling_the_model(self):
         from projectale import __main__ as cli

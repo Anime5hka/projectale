@@ -242,13 +242,18 @@ def _again(db: Storage, root: Path, data: str, early: bool = False) -> dict | No
 def follow(db: Storage, root: Path):
     """The questions of a project go with its folder when it was renamed or moved: the old folder is
     gone, and this one has its name or its place and most of the files that were asked about. A
-    wrong guess does no harm: questions on a technology are true in any project, and one on the
-    code is dropped if the code is not there (_again)."""
+    folder with another name must also hold one of these files unchanged, or have many of them:
+    new projects made in one place often start with the same few names."""
     project = Path(repository(root))
     for name, files in db.asked_files().items():
         old = Path(name)
-        if ((old.name == project.name or old.parent == project.parent) and not os.path.exists(old)
-                and sum((project / f).is_file() for f in files) * 2 > len(files)):
+        if (os.path.exists(old) or old.name != project.name and old.parent != project.parent
+                or sum((project / f).is_file() for f in files) * 2 <= len(files)):
+            continue
+        cards = map(json.loads, db.due_reviews(name))
+        if old.name == project.name or len(files) > 3 or any(
+                card.get("digest") and card["digest"] == version(project, card["file"])
+                for card in cards):
             db.move_questions(name, str(project))
 
 
@@ -273,6 +278,7 @@ def next_due(db: Storage, root: Path, now: datetime | None = None,
     Checks of known answers take turns with new questions: somebody who answers everything right
     would otherwise get nothing new for days. fresh=False: there is no code for a new question, so
     they do not wait."""
+    follow(db, root)  # moved to a place where it was allowed before
     waiting = due(db, root, now)
     if fresh and db.repeated_last(repository(root)):
         waiting = [data for data in waiting if _is_missed(data)]
