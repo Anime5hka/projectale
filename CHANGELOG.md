@@ -17,6 +17,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 ### Changed
 
 - A name in the table on the Knowledge page opens that topic on the map, and so does a link under "Worth repeating" on the Progress page.
+- While they are empty, the Knowledge and Questions pages say what will be there.
 - The full-screen button of the map turns into "Exit full screen" when the map is open.
 - "and 12 more" under **Coming back** opens the rest of the list.
 - The table on the Knowledge page shows the 30 weakest topics, and the rest open with one press. After a year of answers the page was forty screens long.

@@ -67,7 +67,7 @@ class KnowledgePageTest(unittest.TestCase):
 
     def test_empty_state_points_to_questions(self):
         page = knowledge_page(self.db)
-        self.assertIn("Empty for now", page)
+        self.assertIn("a map of topics will be here", page)
         self.assertIn("href='/quiz'", page)
         self.assertNotIn("class='map'", page)
         self.assertNotIn("/graph.js", page)

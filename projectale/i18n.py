@@ -229,8 +229,10 @@ STRINGS = {
     "nav_knowledge": ("Knowledge", "Знания"),
     "knowledge_subtitle": ("From your answers, across all projects.",
                            "По твоим ответам во всех проектах."),
-    "knowledge_empty": ("Empty for now. Answer a few on {link}.",
-                        "Пока пусто. Ответь на несколько в разделе {link}."),
+    "knowledge_empty": ("After your first answers on {link} a map of topics will be here: what you "
+                        "know well, what you are learning and what is worth repeating.",
+                        "После первых ответов в разделе {link} здесь появится карта тем: что ты "
+                        "хорошо знаешь, что учишь и что стоит повторить."),
     "knowledge_how": ("Recent: right among the last five. Known well: right again 3+ days later.",
                       "Недавно: верные из последних пяти. Знаю хорошо: снова верно через 3+ дня."),
     "sure_wrong_title": ("Wrong without a hint", "Ошибки без подсказки"),
@@ -331,8 +333,12 @@ STRINGS = {
                      "Твой Claude Code читает часть одного файла этого проекта "
                      "и связи между его файлами. Это тратит твои лимиты."),
     "quiz_start": ("Start: 3 questions", "Начать: 3 вопроса"),
-    "quiz_no_projects": ("No Claude Code sessions were found on this computer.",
-                         "На этом компьютере нет сессий Claude Code."),
+    "quiz_no_projects": ("Short questions about the technologies in your code will be here. There "
+                         "are no Claude Code sessions on this computer yet: work on a project with "
+                         "Claude, then open this page again.",
+                         "Здесь будут короткие вопросы о технологиях в твоём коде. Сессий Claude "
+                         "Code на этом компьютере пока нет: поработай с Claude над проектом, а "
+                         "потом открой эту страницу снова."),
     "quiz_needs_js": ("Questions need JavaScript. In the terminal: python -m projectale quiz",
                       "Для вопросов нужен JavaScript. В терминале: python -m projectale quiz"),
     "your_progress": ("Your progress", "Твой прогресс"),
