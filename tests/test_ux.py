@@ -999,16 +999,18 @@ class DamagedDatabaseTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             damaged = Path(tmp) / "projectale.db"
             damaged.write_text("not a database, " * 10, encoding="utf-8")
-            for command in (["ask", "--project", tmp], ["rate"], ["dashboard"]):
+            no_folder = damaged / "projectale.db"  # it cannot be made: a file has its place
+            for path, command in ((damaged, ["ask", "--project", tmp]), (damaged, ["rate"]),
+                                  (damaged, ["dashboard"]), (no_folder, ["ask", "--project", tmp])):
                 said = Stream()
-                with mock.patch.object(config, "DB_PATH", damaged), \
+                with mock.patch.object(config, "DB_PATH", path), \
                         mock.patch.object(cli.sys, "argv", ["projectale", *command]), \
                         mock.patch.object(cli.sys, "stderr", said), \
                         mock.patch.object(cli.sys, "stdout", Stream()), \
                         self.assertRaises(SystemExit) as end:
                     cli.main()
                 self.assertEqual(end.exception.code, 3)
-                self.assertIn(str(damaged), said.getvalue())
+                self.assertIn(str(path), said.getvalue())
                 self.assertEqual(said.getvalue().count("\n"), 1)
 
     def test_a_damaged_database_is_not_left_open(self):

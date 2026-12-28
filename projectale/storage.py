@@ -183,7 +183,10 @@ def _private(db_path: Path):
 
 class Storage:
     def __init__(self, db_path: Path):
-        _private(db_path)
+        try:
+            _private(db_path)
+        except OSError as error:  # said like the database's own errors, not as a traceback
+            raise sqlite3.OperationalError(error.strerror or str(error)) from error
         self.path = db_path
         self.conn = sqlite3.connect(db_path)
         try:
