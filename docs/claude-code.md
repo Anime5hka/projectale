@@ -23,11 +23,13 @@ A question closed with `0` before any answer comes back once, in place of the ne
 
 Claude Code asks for permission with the same digits. If it is about to ask while you may still be answering, in the first minute of a question, Projectale says so and the window opens a second later. This keeps a digit meant for the question from approving a command. Projectale does not change the decision itself.
 
-A question appears when you send Claude a message and it has already edited code in this folder. In a new, empty folder it comes after the first file Claude writes. If there is such code when you run `/projectale on`, the first question comes right away. After that there is at most one every 20 minutes.
+A question appears when you send Claude a message and it has already edited code in this folder. In a new, empty folder it comes after the first file Claude writes. If there is such code when you run `/projectale on`, the first question comes right away. After that there is at most one every 20 minutes. If you expected a question and there is none, type `/projectale`: it says whether questions are on here and when the next one comes.
 
 In a project where you have not chosen yet, "ask questions…?" sits above the prompt. `/projectale on` or `/projectale off` removes it for good, and `0` hides it for this session. The choice also holds in every Git worktree of the project.
 
 The plugin and the dashboard speak English or Russian, whichever you write to Claude in. Set `PROJECTALE_LANG=en` or `ru` to choose yourself.
+
+Projectale is developed on Linux and has been tested on Windows. Nobody has checked macOS yet.
 
 ## Commands
 
