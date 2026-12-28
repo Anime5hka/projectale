@@ -26,7 +26,7 @@ from projectale import (
 from projectale.browser_analysis import BrowserAnalysis
 from projectale.i18n import count, t, word
 from projectale.llm import ask_claude
-from projectale.models import SKILLS, Report, Session, folder_key, local_day
+from projectale.models import SKILLS, Report, Session, folder_key, local_day, repository
 from projectale.quiz import BrowserQuiz, NoMaterial, meet
 from projectale.sessions import (
     folder_sessions,
@@ -305,6 +305,7 @@ def question_file(file: str, question: str, subjects: set[str]) -> str:
 
 
 def exercise_section(db: Storage, project: str | None = None) -> str:
+    project = project and repository(project)
     done = [e for e in db.list_exercises() if not project or same_folder(e.project, project)]
     if not done:
         return (f"<h2>{t('exercises')}</h2><p class='muted'>"

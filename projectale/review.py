@@ -29,6 +29,7 @@ from projectale.exercises import (
     read_code,
 )
 from projectale.llm import ask_claude
+from projectale.models import repository
 from projectale.redact import read_text, redact
 from projectale.storage import Storage
 
@@ -99,36 +100,37 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
     sure: False if the person opened the hint first, True if not, None if not known. A right answer
     after the hint still comes back later, like a miss: it was not known. Returns whether the
     question comes back."""
+    project = repository(root)
     now = now or datetime.now(timezone.utc)
     right = picked == card["correct"]
     if sure is not None and picked is not None:
-        db.save_confidence(_stamp(now), str(root), card["file"], card["question"], sure, right)
+        db.save_confidence(_stamp(now), project, card["file"], card["question"], sure, right)
     if card.get("review"):
-        db.save_repeat(_stamp(now), str(root), card["question"], right)
+        db.save_repeat(_stamp(now), project, card["question"], right)
         if card.get("first"):  # from now on this version is the one that waits
-            db.replace_review(str(root), card["first"], card["question"])
+            db.replace_review(project, card["first"], card["question"])
     else:
         answer = "don't know" if picked is None else card["options"][picked]
-        db.save_exercise(Exercise(_stamp(now), str(root), card["file"], card["question"], answer,
+        db.save_exercise(Exercise(_stamp(now), project, card["file"], card["question"], answer,
                                   verdict(right, sure), card["explanation"]))
     if card.get("concept"):
-        db.save_concept(str(root), card["question"], card["file"], card["concept"],
+        db.save_concept(project, card["question"], card["file"], card["concept"],
                         card.get("area") or "")
     technology, difficulty = card.get("technology") or "", card.get("difficulty") or ""
     if technology:
         verdicts = None
         if not card.get("review") or card.get("first"):
-            db.save_technology(str(root), card["question"], technology, difficulty)
+            db.save_technology(project, card["question"], technology, difficulty)
         if not card.get("review"):  # only first tries move the level
             verdicts = [given for name, given in db.technology_answers() if name == technology]
         before = profile.answered(db.path.parent, technology, card.get("concept") or "",
                                   verdict(right, sure), verdicts)
         if verdicts and before:
-            db.save_level(str(root), card["question"], before)
+            db.save_level(project, card["question"], before)
     known = right and sure is not False
     memory, wait = _schedule(card, right, sure, now)
     if known and wait > LEARNED:
-        db.drop_review(str(root), card["question"])
+        db.drop_review(project, card["question"])
         return False
     code = _read(root, card["file"])
     if _general(card) or code is not None and not changed(root, card):
@@ -139,11 +141,11 @@ def record(db: Storage, root: Path, card: dict, picked: int | None, now: datetim
         stored.update(hint=card.get("hint") or "", simple=card.get("simple") or "")
         stored.update(digest="" if code is None else _digest(code), memory=memory,
                       missed=not known)
-        db.save_review(str(root), card["question"], json.dumps(stored, ensure_ascii=False),
+        db.save_review(project, card["question"], json.dumps(stored, ensure_ascii=False),
                        _stamp(now + min(wait, LEARNED)))
         return True
     # The question was about code that is gone or was rewritten: there is nothing to ask again.
-    db.drop_review(str(root), card["question"])
+    db.drop_review(project, card["question"])
     return False
 
 
@@ -151,7 +153,8 @@ def raised(db: Storage, root: Path, card: dict) -> str:
     """The level this answer, just recorded, took its technology up to; "" if it did not. Going
     down is not announced: the next question is simply easier."""
     technology = card.get("technology") or ""
-    before = not card.get("review") and db.level_before(str(root), card["question"], technology)
+    before = (not card.get("review")
+              and db.level_before(repository(root), card["question"], technology))
     try:
         now = profile.load(db.path.parent)["technologies"][technology]["level"] if before else ""
     except (profile.ProfileError, KeyError, TypeError):  # no profile yet, or it is being edited
@@ -163,7 +166,7 @@ def raised(db: Storage, root: Path, card: dict) -> str:
 def reject(db: Storage, root: Path, card: dict, why: str, now: datetime | None = None):
     """The question was wrong: its answers no longer count anywhere, and it does not come back. If
     it was another version of a missed one, that one waits again."""
-    project, technology = str(root), card.get("technology") or ""
+    project, technology = repository(root), card.get("technology") or ""
     moved, before = None, db.level_before(project, card["question"], technology)
     if before:
         given = [verdict for name, verdict in db.technology_answers() if name == technology]
@@ -190,7 +193,7 @@ def check(root: Path, card: dict, picked: int, model: str = "sonnet",
 
 def to_reword(db: Storage, root: Path) -> list[dict]:
     """Missed questions about a technology that would come back in the same words, soonest first."""
-    cards = [json.loads(data) for data in db.due_reviews(str(root))]
+    cards = [json.loads(data) for data in db.due_reviews(repository(root))]
     return [card for card in cards
             if card.get("missed") and card.get("technology") and not card.get("twin")][:REWORDED]
 
@@ -198,13 +201,13 @@ def to_reword(db: Storage, root: Path) -> list[dict]:
 def reword(db: Storage, root: Path, question: str, twin: dict):
     """Keep another version of a waiting question, for the day it comes back. Writing it took a
     while: the card is read again, since the question may have been answered meanwhile."""
-    data = db.get_review(str(root), question)
+    data = db.get_review(repository(root), question)
     card = json.loads(data) if data else {}
     if not card.get("missed"):  # it no longer waits, or it was answered right
         return
     card["twin"] = {key: twin[key] for key in
                     ("question", "options", "correct", "explanation", "hint", "simple")}
-    db.change_review(str(root), question, data, json.dumps(card, ensure_ascii=False))
+    db.change_review(repository(root), question, data, json.dumps(card, ensure_ascii=False))
 
 
 def _is_missed(data: str) -> bool:
@@ -222,7 +225,7 @@ def _again(db: Storage, root: Path, data: str, early: bool = False) -> dict | No
     still_true = _general(card) or code is not None and (
         find_quote(card["quote"], code) if card["quote"] else _digest(code) == digest)
     if not still_true:
-        db.drop_review(str(root), card["question"])
+        db.drop_review(repository(root), card["question"])
         return None
     card["known"] = not card.pop("missed", True)  # said next to it: why it is asked again
     twin = card.pop("twin", None)
@@ -241,8 +244,8 @@ def next_due(db: Storage, root: Path, now: datetime | None = None,
     Checks of known answers take turns with new questions: somebody who answers everything right
     would otherwise get nothing new for days. fresh=False: there is no code for a new question, so
     they do not wait."""
-    waiting = db.due_reviews(str(root), _stamp(now or datetime.now(timezone.utc)))
-    if fresh and db.repeated_last(str(root)):
+    waiting = db.due_reviews(repository(root), _stamp(now or datetime.now(timezone.utc)))
+    if fresh and db.repeated_last(repository(root)):
         waiting = [data for data in waiting if _is_missed(data)]
     for data in sorted(waiting, key=_is_missed, reverse=True):
         card = _again(db, root, data)
@@ -253,7 +256,7 @@ def next_due(db: Storage, root: Path, now: datetime | None = None,
 
 def will_repeat(db: Storage, root: Path, current: dict) -> bool:
     """Whether a question asked again comes after this one, so that no new one is made ahead."""
-    waiting = db.due_reviews(str(root), _stamp(datetime.now(timezone.utc)))
+    waiting = db.due_reviews(repository(root), _stamp(datetime.now(timezone.utc)))
     if not current.get("review"):
         return bool(waiting)
     # The one on the screen still counts as waiting.
@@ -264,7 +267,7 @@ def missed(db: Storage, root: Path, now: datetime | None = None) -> list[dict]:
     """The missed questions that wait, the soonest first. days: until each comes back, by the
     calendar; -1 if it is due now."""
     now, found = now or datetime.now(timezone.utc), []
-    for data, due_at in db.waiting_reviews(str(root)):
+    for data, due_at in db.waiting_reviews(repository(root)):
         card, due = json.loads(data), datetime.fromisoformat(due_at)
         if _is_missed(data):
             days = (due.astimezone().date() - now.astimezone().date()).days
@@ -295,7 +298,7 @@ def repeat(db: Storage, root: Path, question: str, now: datetime | None = None) 
     a right answer minutes after reading it does not show that it is remembered, so nothing is
     saved and the day stays. None if it no longer waits."""
     now = now or datetime.now(timezone.utc)
-    for data, due_at in db.waiting_reviews(str(root)):
+    for data, due_at in db.waiting_reviews(repository(root)):
         if json.loads(data)["question"] == question:
             return _again(db, root, data, early=datetime.fromisoformat(due_at) > now)
     return None

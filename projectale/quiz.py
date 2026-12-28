@@ -9,7 +9,7 @@ from pathlib import Path
 from projectale import exercises, i18n, profile, review, sources, technologies
 from projectale.i18n import t, writes_russian
 from projectale.llm import LLMError, ask_claude, friendly
-from projectale.models import Session
+from projectale.models import Session, repository
 from projectale.sessions import pick_sessions
 from projectale.storage import Storage
 
@@ -64,7 +64,7 @@ def next_material(db: Storage, material: Material):
         if not material.files:
             raise NoMaterial(t("no_ai_code"))
         material.links = exercises.find_links(material.files)
-    done = [e for e in db.list_exercises() if e.project == str(root)]  # newest first
+    done = [e for e in db.list_exercises() if e.project == repository(root)]  # newest first
     try:
         path = exercises.pick_file(material.files, {e.file for e in done} | set(material.used),
                                    root, material.links)

@@ -570,6 +570,31 @@ test('a project with no code from the AI yet does not use up the pause', async (
   await ui.unmount()
 })
 
+test('a clock set back does not stop the questions', async ($, on) => {
+  const stored: Record<string, unknown> = { 'allow:/p': true, 'asked:/p': 5 * 60 * 60 * 1000 }
+  const asks: string[] = []
+  const clock = mock.clock(on)
+  on('session.root', () => ({ value: '/p' }))
+  on('session.id', () => ({ value: 'now' }))
+  on('env.get', () => ({ value: '/home/me' }))
+  on('store.get', (_, e) => ({ value: stored[e.key] as never }))
+  on('store.set', (_, e) => {
+    stored[e.key] = e.value
+    return { value: undefined }
+  })
+  on('process.run', (_, e) => {
+    asks.push(e.argv.join(' '))
+    return { value: { ...RAN, exitCode: 0, stdout: JSON.stringify(QUESTION) } }
+  })
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
+  await clock.advance(5)
+  expect(asks.length).toBe(1)
+  await $.prompt.submit({ text: 'go on', wait: false, origin: { kind: 'composer' } })
+  await clock.advance(5)
+  expect(asks.length).toBe(1) // the pause goes from the new time
+})
+
 test('in a new project the question comes after the first file Claude writes', async ($, on) => {
   const stored: Record<string, unknown> = { 'allow:/p': true }
   const clock = mock.clock(on)
@@ -718,6 +743,32 @@ test('/projectale plan on and off are kept per project', async ($, on) => {
   expect(stored['plan:/p']).toBe(true)
 })
 
+for (const [root, link, project] of [
+  ['/p/.claude/worktrees/one', 'gitdir: /p/.git/worktrees/one\n', '/p'],
+  ['/w/two', 'gitdir: ../../p/.git/worktrees/two\n', '/p'], // worktree.useRelativePaths of Git
+  ['C:\\p-two', 'gitdir: C:/p/.git/worktrees/p-two\n', 'C:\\p'],
+  ['/p/lib', 'gitdir: ../.git/modules/lib\n', '/p/lib'], // a submodule is another project
+]) {
+  test(`what is chosen in ${root} is kept for ${project}`, async ($, on) => {
+    const stored: Record<string, unknown> = {}
+    on('session.root', () => ({ value: root }))
+    on('env.get', () => ({ value: '/home/me' }))
+    on('fs.read', (_, e) => {
+      if (!e.path.endsWith('.git')) throw new Error('ENOENT')
+      return { value: link }
+    })
+    on('store.get', (_, e) => ({ value: stored[e.key] as never }))
+    on('store.set', (_, e) => {
+      stored[e.key] = e.value
+      return { value: undefined }
+    })
+    await $.command.run({ command: 'projectale', args: 'plan on' } as never)
+    const reply = await $.command.run({ command: 'projectale', args: 'off' } as never)
+    expect(stored).toEqual({ [`plan:${project}`]: true, [`allow:${project}`]: false })
+    expect(reply.text).toBeTruthy()
+  })
+}
+
 // A question closed with 0 before it was answered: kept per project, and asked once more at the next
 // question in place of a new one, which would use the person's limits again.
 function closing(on: Parameters<TestBody>[1], stored: Record<string, unknown>, file: { code: string | null },
@@ -741,7 +792,9 @@ function closing(on: Parameters<TestBody>[1], stored: Record<string, unknown>, f
     return { value: undefined as never }
   })
   on('fs.read', (_, e) => {
-    expect(e.path.replace(/^[A-Z]:/i, '').replaceAll('\\', '/')).toBe('/p/app.py') // Windows writes it its own way
+    const path = e.path.replace(/^[A-Z]:/i, '').replaceAll('\\', '/') // Windows writes it its own way
+    if (path === '/p/.git') throw new Error('it is a folder')
+    expect(path).toBe('/p/app.py')
     if (file.code === null) throw new Error(`read ${e.path} failed: ENOENT`)
     return { value: file.code }
   })

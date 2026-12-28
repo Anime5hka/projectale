@@ -27,7 +27,7 @@ from projectale.analyzer import analyze
 from projectale.dashboard import make_server
 from projectale.i18n import LANG, count, t
 from projectale.llm import NEEDS_ACTION, LLMError, cause, friendly
-from projectale.models import SKILLS, Report, Session, local_day
+from projectale.models import SKILLS, Report, Session, local_day, repository
 from projectale.sessions import (
     MAX_NEW,
     is_new,
@@ -323,7 +323,7 @@ def cmd_ask(args):
 
 def cmd_status(args):
     """For the Claude Code mod: what /projectale shows about a project. No model call."""
-    root = str(Path(args.project).resolve())
+    root = repository(Path(args.project).resolve())
     db = Storage(config.DB_PATH)
     try:
         given = [e.verdict for e in db.list_exercises() if e.project == root]
@@ -395,11 +395,12 @@ def cmd_quiz(args):
                     break
                 answered += 1
                 right += result[2] == "good"
-                db.save_exercise(exercises.Exercise(quiz.now_stamp(), str(root), job.name, *result))
+                db.save_exercise(exercises.Exercise(
+                    quiz.now_stamp(), repository(root), job.name, *result))
                 if concept:
-                    db.save_concept(str(root), question, job.name, concept, area)
+                    db.save_concept(repository(root), question, job.name, concept, area)
                 if technology:
-                    db.save_technology(str(root), question, technology, difficulty)
+                    db.save_technology(repository(root), question, technology, difficulty)
                     profile.answered(db.path.parent, technology, concept, result[2], [
                         given for name, given in db.technology_answers() if name == technology])
             else:
@@ -587,7 +588,7 @@ def suggestion(db: Storage, sessions: list[Session], project: str) -> str | None
     new = sum(is_new(db, s) for s in mine)
     if new:
         return t("todo_new", count=count(new, "new_session"))
-    due = len(db.due_reviews(str(Path(project).resolve()),
+    due = len(db.due_reviews(repository(Path(project).resolve()),
                              datetime.now(timezone.utc).isoformat(timespec="seconds")))
     if due:
         return t("todo_due", count=due)

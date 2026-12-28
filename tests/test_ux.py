@@ -1532,6 +1532,37 @@ class PluginAskTest(unittest.TestCase):
             self.assertEqual(self.ask(folder), {**due, "place": "a.py", "read": {}})
         model.assert_not_called()
 
+    def test_a_worktree_shares_the_answers_and_permission_of_its_repository(self):
+        import shutil
+
+        from projectale import review
+        from projectale.models import repository
+        card = {"file": "app.py", "question": "Where?", "options": ["file", "memory"],
+                "correct": 0, "explanation": "A file.", "quote": "", "concept": "Closures",
+                "area": "JavaScript", "technology": "JavaScript", "difficulty": "easy"}
+        with tempfile.TemporaryDirectory() as folder:
+            top = Path(folder).resolve()
+            main, tree = top / "shop", top / "shop" / ".claude" / "worktrees" / "one"
+            (main / ".git" / "worktrees" / "one").mkdir(parents=True)
+            tree.mkdir(parents=True)
+            for link in (f"gitdir: {(main / '.git' / 'worktrees' / 'one').as_posix()}\n",
+                         "gitdir: ../../../.git/worktrees/one\n"):
+                (tree / ".git").write_text(link)
+                self.assertEqual(repository(tree), str(main))
+            self.assertEqual(repository(main), str(main))
+            self.assertEqual(repository(top), str(top))
+            (top / ".git").write_text("gitdir: ../.git/modules/lib\n")  # a submodule
+            self.assertEqual(repository(top), str(top))
+            with Storage(top / "db") as db:
+                db.allow(str(main), "2026-12-01")
+                self.assertTrue(db.is_allowed(str(tree)))
+                review.record(db, tree, card, 1)
+                self.assertEqual(len(review.missed(db, main)), 1)
+                self.assertEqual(len(review.missed(db, tree)), 1)
+                shutil.rmtree(tree)
+                self.assertEqual([c["question"] for c in review.missed(db, main)], ["Where?"])
+                self.assertEqual({e.project for e in db.list_exercises()}, {str(main)})
+
     def test_status_counts_the_answers_of_this_project_without_calling_the_model(self):
         from projectale import __main__ as cli
         from projectale import review

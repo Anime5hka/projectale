@@ -32,6 +32,22 @@ def folder_key(path: str) -> str:
     return os.path.normcase(os.path.normpath(path))
 
 
+WORKTREE = re.compile(r"gitdir: (.+)[\\/]\.git[\\/]worktrees[\\/][^\\/]+\s*$")
+
+
+def repository(project) -> str:
+    """The repository a Git worktree was made from; any other folder is itself.
+
+    Claude Code opens a worktree as a folder of its own, often a new one for each task. The code is
+    the same project, so its answers and permission are kept under the repository."""
+    try:
+        with open(os.path.join(project, ".git"), encoding="utf-8") as file:
+            found = WORKTREE.match(file.read(4096))
+    except (OSError, ValueError):  # an ordinary repository, where .git is a folder, or none
+        return str(project)
+    return os.path.normpath(os.path.join(project, found[1])) if found else str(project)
+
+
 # Control characters nobody types or needs to read: printed in a terminal, ESC and the like could
 # change its title or clipboard. Line breaks and tabs stay. Half an emoji, left where a log cut a
 # text, goes too: it can be neither saved nor sent.

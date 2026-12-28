@@ -5,7 +5,7 @@ import sqlite3
 from pathlib import Path
 
 from projectale.exercises import Exercise
-from projectale.models import Finding, Message, Report, Session, Tip, folder_key
+from projectale.models import Finding, Message, Report, Session, Tip, folder_key, repository
 from projectale.redact import redact
 from projectale.techniques import MERGED
 
@@ -590,11 +590,11 @@ class Storage:
     def allow(self, project: str, at: str):
         with self.conn:
             self.conn.execute("INSERT OR REPLACE INTO allowed VALUES (?, ?)",
-                              (folder_key(project), at))
+                              (folder_key(repository(project)), at))
 
     def is_allowed(self, project: str) -> bool:
         return self.conn.execute("SELECT 1 FROM allowed WHERE project = ?",
-                                 (folder_key(project),)).fetchone() is not None
+                                 (folder_key(repository(project)),)).fetchone() is not None
 
     def allowed_projects(self) -> list[str]:
         rows = self.conn.execute("SELECT project FROM allowed ORDER BY allowed_at DESC")

@@ -25,7 +25,7 @@ Claude Code asks for permission with the same digits. If it is about to ask whil
 
 A question appears when you send Claude a message and it has already edited code in this folder. In a new, empty folder it comes after the first file Claude writes. If there is such code when you run `/projectale on`, the first question comes right away. After that there is at most one every 20 minutes.
 
-In a project where you have not chosen yet, "ask questions…?" sits above the prompt. `/projectale on` or `/projectale off` removes it for good, and `0` hides it for this session.
+In a project where you have not chosen yet, "ask questions…?" sits above the prompt. `/projectale on` or `/projectale off` removes it for good, and `0` hides it for this session. The choice also holds in every Git worktree of the project.
 
 The plugin and the dashboard speak English or Russian, whichever you write to Claude in. Set `PROJECTALE_LANG=en` or `ru` to choose yourself.
 
