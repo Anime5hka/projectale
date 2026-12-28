@@ -90,7 +90,7 @@ def code(text: str) -> str:
 
 
 def success(text: str) -> str:
-    return color(f"  {sym('ok')} {text}", GREEN)
+    return color(wrap(text, indent="    ", first=f"  {sym('ok')} "), GREEN)
 
 
 def failure(text: str) -> str:

@@ -20,7 +20,7 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 - In Russian, "System design" and "Web security" above a question and on the Knowledge page are now in Russian too.
 - `5` now also hides the hint, and `1` under an answer hides the simple words. A second press used to put the digit into the prompt line, where the keys stopped working and Enter sent it to Claude.
 - If a digit gets into the prompt line, the keys of a question stop working. The question now says so and how to get out of it.
-- A review with no findings now says what it looked at: how you set tasks and checked results.
+- A review with no findings now says what it looked at: how you set tasks, split them into steps, checked the result and chose the architecture.
 - A question you closed without an answer comes back once, as before, and the line above it now says so.
 - Until your first answer, the question says how to answer: press the digit, without Enter.
 - `/projectale on` names the folder it was turned on for and says how many tokens the questions take. `/projectale` links to the page on what is sent to Claude.

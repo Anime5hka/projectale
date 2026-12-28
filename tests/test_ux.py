@@ -1254,6 +1254,30 @@ class TerminalAnalyzeTest(unittest.TestCase):
             cli.cmd_analyze(args)
         return out.getvalue(), model.call_count
 
+    def test_a_review_with_no_findings_says_what_it_looked_at(self):
+        from projectale import __main__ as cli
+        from projectale import dashboard, ui
+        from projectale.models import Report
+        session = Session("abc12345", "claude_code", "/p", "2026-12-01T09:00:00",
+                          "2026-12-01T10:00:00", "t", [Message("user", "text", "fix it")])
+        report = Report("abc12345", "2026-12-01T11:00:00", "sonnet", [], [])
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        db = Storage(Path(folder.name) / "db")
+        self.addCleanup(db.close)
+        db.save_session(session)
+        db.save_report(report)
+        for lang, areas in (("en", ("tasks", "steps", "result", "architecture")),
+                            ("ru", ("задачи", "шаги", "результата", "архитектуры"))):
+            out = io.StringIO()
+            with mock.patch.object(i18n, "LANG", lang), redirect_stdout(out):
+                cli.print_report(session, report)
+                page = dashboard.session_page(db, session.id)
+            for area in areas:
+                self.assertIn(area, out.getvalue())
+                self.assertIn(area, page)
+            self.assertLessEqual(max(map(len, out.getvalue().splitlines())), ui.width())
+
     def test_needs_consent_then_analyzes_once_and_shows_the_saved_report_after(self):
         with tempfile.TemporaryDirectory() as folder:
             with mock.patch("sys.stdin", mock.Mock(isatty=lambda: False)):

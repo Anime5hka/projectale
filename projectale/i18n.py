@@ -64,12 +64,10 @@ STRINGS = {
                          "saved report (to redo it: analyze --again):",
                          "Уже разобрана, нового в ней нет. "
                          "Сохранённый отчёт (заново: analyze --again):"),
-    "nothing_to_improve": ("How you set tasks and checked results in this session: no findings.",
-                           "Постановка задач и проверка результата в этой сессии: замечаний нет."),
-    "no_mistakes": ("How you set tasks and checked results in this session: no findings. "
-                    "Something to try:",
-                    "Постановка задач и проверка результата в этой сессии: замечаний нет. "
-                    "Что можно попробовать:"),
+    "nothing_to_improve": ("No findings in this session. Looked at: how you set tasks, split them "
+                           "into steps, checked the result and chose the architecture.",
+                           "Замечаний в этой сессии нет. Что проверялось: постановка задачи, "
+                           "разбиение на шаги, проверка результата, выбор архитектуры."),
     "you_wrote": ("You wrote: ", "Твой запрос: "),
     "next_time": ("Next time", "В следующий раз"),
     "next_time_v1": ("Next time, version 1", "В следующий раз, вариант 1"),
@@ -380,8 +378,6 @@ STRINGS = {
     "source": ("source", "источник"),
     "flagged_times": ("flagged {count}×", "отмечена {count}×"),
     "what_better": ("What could have gone better", "Что можно было сделать лучше"),
-    "no_problems": ("How you set tasks and checked results in this session: no findings.",
-                    "Постановка задач и проверка результата в этой сессии: замечаний нет."),
     "ideas_next": ("Ideas for next time", "Идеи на следующий раз"),
     "you_wrote_label": ("You wrote", "Твой запрос"),
     "you_could_try": ("You could try", "Можно попробовать"),

@@ -757,7 +757,7 @@ def session_page(db: Storage, session_id: str) -> str | None:
         return finding_card(session, f, techniques, ratings.get(key), notes.get(key, ("", 0))[1])
 
     findings = "".join(card(f) for f in report.findings)
-    body = f"<h2>{t('what_better')}</h2>" + (findings or f"<p>{t('no_problems')}</p>")
+    body = f"<h2>{t('what_better')}</h2>" + (findings or f"<p>{t('nothing_to_improve')}</p>")
     if report.tips:
         body += (f"<h2>{t('ideas_next')}</h2>"
                  + "".join(tip_card(session, x, frameworks) for x in report.tips))
