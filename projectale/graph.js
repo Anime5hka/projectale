@@ -619,6 +619,10 @@ map.querySelector(".map-tools").addEventListener("click", (e) => {
     full.title = open ? map.dataset.small : fullName;
     full.setAttribute("aria-label", full.title);
     corners.setAttribute("d", open ? wayOut : wayIn);
+    // Tab does not go to the page hidden behind the map.
+    for (let it = map; it !== document.body; it = it.parentElement) {
+      for (const other of it.parentElement.children) if (other !== it) other.inert = open;
+    }
   }
 });
 for (const button of map.querySelectorAll("[data-only]")) {
