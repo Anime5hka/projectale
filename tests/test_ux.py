@@ -758,6 +758,14 @@ class FriendlyErrorTest(unittest.TestCase):
             self.assertIn(words, text.splitlines()[0], message)
             self.assertIn(message[:40], text)  # the original stays visible
 
+    def test_a_broken_answer_is_not_poured_onto_the_screen(self):
+        from projectale.llm import LLMError, friendly
+        start = "The model did not return the expected JSON"
+        for answer, shown in (('{"line": 1, "question": "What', ""), ("```json\n[1, 2", ""),
+                              ("I cannot help with that.", ": I cannot help with that.")):
+            text = friendly(LLMError(f"{start}: {answer}"))
+            self.assertEqual(text.splitlines()[1], f"({start}{shown})")
+
     def test_messages_seen_from_real_claude_code(self):
         """Copied from Claude Code 2.1.335 output, so a change in wording shows up here."""
         from projectale.llm import LLMError, cause

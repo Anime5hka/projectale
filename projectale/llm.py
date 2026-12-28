@@ -71,9 +71,10 @@ NEEDS_ACTION = ("err_missing", "err_login", "err_limit")
 
 def friendly(error: Exception) -> str:
     """What went wrong and what to do, then the original message for the curious."""
-    text = str(error)
-    advice = t(cause(error))
-    return f"{advice}\n({text[:300]})"
+    text, why = str(error), cause(error)
+    if why == "err_format":  # half an answer in JSON says nothing; words ("I cannot...") do
+        text = re.sub(r":?\s*(```\w*\s*)?[{\[].*", "", text, flags=re.DOTALL)
+    return f"{t(why)}\n({text[:300]})"
 
 
 def find_program(name: str) -> str | None:
