@@ -29,6 +29,9 @@ const NEIGHBOURS = [
   ["Go", "Tools", 0.3], ["Git", "Tools", 0.3], ["Rust", "C++", 0.3], ["C++", "C#", 0.3],
   ["Security", "Web & HTTP", 0.3], ["System design", "Databases", 0.3], ["System design", "Tools", 0.3],
   ["System design", "Architecture", 0.3], ["Software design", "Architecture", 0.3],
+  ["PHP", "Web & HTTP", 0.7], ["PHP", "Databases", 0.7], ["Kotlin", "Java", 0.7],
+  ["Flutter", "Kotlin", 0.5], ["Flutter", "Swift", 0.3], ["C", "C++", 1], ["C", "Rust", 0.3],
+  ["Unity", "C#", 1],
 ];
 
 const nodes = [...document.querySelectorAll("tr[data-level]")].map((row) => ({
@@ -333,7 +336,7 @@ function drawMark(n) {
 }
 
 const matches = (n) => (!level || n.level === level)
-  && (!wanted || `${n.name} ${n.row.dataset.areaName}`.toLowerCase().includes(wanted));
+  && (!wanted || `${n.name} ${n.row.dataset.areaName} ${n.row.dataset.words}`.toLowerCase().includes(wanted));
 
 // The light has no sharp edges, so it is counted for cells of CELL pixels and stretched. Counted,
 // not painted: many almost transparent layers on top of each other leave stains.
@@ -492,7 +495,7 @@ function pick(node, fly = false) {
     close.type = "button";
     close.setAttribute("aria-label", map.dataset.close);
     close.addEventListener("click", () => { pick(null); canvas.focus(); });
-    card.replaceChildren(close, make("h3", node.name), mark, list);
+    card.replaceChildren(close, make("h2", node.name), mark, list);
     if (node.near.size) {
       const near = make("p", "", "map-near");
       for (const other of [...node.near].slice(0, NEAREST)) {
@@ -603,14 +606,24 @@ addEventListener("keydown", (e) => {
 });
 
 const full = map.querySelector("[data-act=full]");
+const corners = full.querySelector("path");
+const [wayIn, wayOut] = [corners.getAttribute("d"), "M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5"];
+const fullName = full.title;
 map.querySelector(".map-tools").addEventListener("click", (e) => {
   const act = e.target.closest("button")?.dataset.act;
   if (act === "in") zoomAt(1.4);
   if (act === "out") zoomAt(1 / 1.4);
   if (act === "fit") fit();
   if (act === "full") {
-    full.setAttribute("aria-pressed", String(map.classList.toggle("full")));
-    document.documentElement.classList.toggle("map-open", map.classList.contains("full"));
+    const open = map.classList.toggle("full");
+    document.documentElement.classList.toggle("map-open", open);
+    full.title = open ? map.dataset.small : fullName;
+    full.setAttribute("aria-label", full.title);
+    corners.setAttribute("d", open ? wayOut : wayIn);
+    // Tab does not go to the page hidden behind the map.
+    for (let it = map; it !== document.body; it = it.parentElement) {
+      for (const other of it.parentElement.children) if (other !== it) other.inert = open;
+    }
   }
 });
 for (const button of map.querySelectorAll("[data-only]")) {
@@ -619,15 +632,40 @@ for (const button of map.querySelectorAll("[data-only]")) {
     for (const b of map.querySelectorAll("[data-only]")) {
       b.setAttribute("aria-pressed", String(b.dataset.only === level));
     }
+    say();
     wake();
   });
 }
+// A name in the table under the map, or a link from the progress page, opens the card.
+const show = (node) => {
+  map.scrollIntoView({ block: "start" });
+  pick(node, true);
+};
+const showLinked = () => {
+  const linked = nodes.find((n) => n.id && n.id === location.hash.slice(1));
+  if (linked) show(linked);
+};
+window.addEventListener("hashchange", showLinked);
+for (const node of nodes) {
+  const open = make("button", node.name);
+  open.type = "button";
+  open.addEventListener("click", () => {
+    show(node);
+    card.querySelector(".map-close").focus({ preventScroll: true });
+  });
+  node.row.cells[0].replaceChildren(open);
+}
 const search = map.querySelector("input");
-search.addEventListener("input", () => { wanted = search.value.trim().toLowerCase(); wake(); });
+const count = map.querySelector("output");
+const say = () => {
+  const found = wanted ? nodes.filter(matches).length : 0;
+  count.textContent = !wanted ? "" : found ? count.dataset.found.replace("{n}", found) : count.dataset.none;
+};
+search.addEventListener("input", () => { wanted = search.value.trim().toLowerCase(); say(); wake(); });
 search.addEventListener("keydown", (e) => {
-  if (e.key !== "Enter") return;
-  const found = wanted && nodes.find(matches);
-  if (found) pick(found, true);
+  if (e.key !== "Enter" || !wanted) return;
+  const found = nodes.filter(matches);
+  if (found.length) pick(found[(found.indexOf(picked) + 1) % found.length], true); // again: the next one
 });
 
 new ResizeObserver(() => {
@@ -642,6 +680,7 @@ new ResizeObserver(() => {
   fit(true);
   placeNames();
   draw(); // a resized canvas is empty until the next frame
+  if (first) showLinked();
 }).observe(canvas);
 new MutationObserver(() => { readLook(); wake(); })
   .observe(document.documentElement, { attributeFilter: ["data-theme"] });

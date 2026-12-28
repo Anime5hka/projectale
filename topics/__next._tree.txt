@@ -1,0 +1,6 @@
+:HL["/projectale/_next/static/chunks/0te2st69fj51p.css","style"]
+:HL["/projectale/_next/static/media/geologica-s.p.1zy8updr652cv.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/projectale/_next/static/media/jetbrains_mono-s.p.2rmhnsrc80fag.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+2:[["children",{"s":"__PAGE__","h":160}]]
+1:[["children",{"s":"topics","h":96,"c":"$Q2"}]]
+0:{"b":"nJeQKAYAoNSKSh0baGxkK","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
