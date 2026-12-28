@@ -548,8 +548,10 @@ def start_dashboard(args):
 
 def cmd_dashboard(args):
     server, url = start_dashboard(args)
+    # As it was started: pip may leave no "projectale" on PATH, and pipx has no "python -m".
+    program = "python -m projectale" if sys.argv[0].endswith("__main__.py") else "projectale"
     print("\n" + ui.box([(t("dash_running"), ui.BOLD), (url, ui.ACCENT), (t("dash_stop"), ui.DIM),
-                         (t("dash_more"), ui.DIM)]), flush=True)
+                         (t("dash_more", program=program), ui.DIM)]), flush=True)
     webbrowser.open(url)
     try:
         server.serve_forever()

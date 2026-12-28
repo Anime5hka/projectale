@@ -1696,6 +1696,18 @@ class TerminalMenuTest(unittest.TestCase):
             self.assertEqual(ran, [("analyze", str(b)), ("rate",)])
             self.assertIn(i18n.t("menu_wrong", count=len(cli.MENU)), out.getvalue())
 
+    def test_the_hint_names_the_command_that_was_used(self):
+        from projectale import __main__ as cli
+        server = mock.Mock(serve_forever=mock.Mock(side_effect=KeyboardInterrupt))
+        for started, shown in (("/x/projectale/__main__.py", "python -m projectale --help"),
+                               ("/x/bin/projectale", ": projectale --help")):
+            with mock.patch.object(cli, "start_dashboard", return_value=(server, "http://x")), \
+                    mock.patch.object(cli.webbrowser, "open"), \
+                    mock.patch.object(cli.sys, "argv", [started]), \
+                    redirect_stdout(io.StringIO()) as out:
+                cli.cmd_dashboard(None)
+            self.assertIn(shown, out.getvalue())
+
     def test_a_long_path_stays_on_its_line(self):
         from projectale import __main__ as cli
         with tempfile.TemporaryDirectory() as tmp:
