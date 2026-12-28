@@ -133,8 +133,9 @@ def _messages(record: dict, timestamp: str) -> list[Message]:
 
 def _typed_text(text: str) -> str:
     """Return what the person typed, or "" for text Claude Code generated itself."""
-    command = re.search(r"<command-name>(.*?)</command-name>", text, re.DOTALL)
-    if command and text.lstrip().startswith("<command-"):
+    command = text.lstrip().startswith("<command-") and re.search(
+        r"<command-name>(.*?)</command-name>", text, re.DOTALL)
+    if command:
         args = re.search(r"<command-args>(.*?)</command-args>", text, re.DOTALL)
         return f"{command.group(1)} {args.group(1) if args else ''}"
     if text.lstrip().startswith(("<local-command", "<task-notification", "<system-reminder",
