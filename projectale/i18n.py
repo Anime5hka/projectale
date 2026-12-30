@@ -65,6 +65,8 @@ STRINGS = {
                          "saved report (to redo it: analyze --again):",
                          "Уже разобрана, нового в ней нет. "
                          "Сохранённый отчёт (заново: analyze --again):"),
+    "already_chat": ("Already reviewed, nothing new in it. The saved report:",
+                     "Уже разобрана, нового в ней нет. Сохранённый отчёт:"),
     "nothing_to_improve": ("No findings in this session. Looked at: how you set tasks, split them "
                            "into steps, checked the result and chose the architecture.",
                            "Замечаний в этой сессии нет. Что проверялось: постановка задачи, "
@@ -79,6 +81,7 @@ STRINGS = {
     "idea": ("Idea: ", "Идея: "),
     "after_analyze": ("Progress and full reports are in the dashboard: /projectale in Claude Code",
                       "Прогресс и полные отчёты в дашборде: /projectale в Claude Code"),
+    "after_chat": ("All reports: /projectale", "Все отчёты: /projectale"),
     # quiz
     "no_ai_code": ("No code written by the AI was found in this folder's Claude Code sessions.\n"
                    "Questions start once the AI has edited code here.",
@@ -104,8 +107,8 @@ STRINGS = {
     "doubt_bad": ("The question is wrong. Your answer does not count.",
                   "Вопрос неверный. Ответ не считается."),
     "doubt_good": ("The question is right.", "Вопрос верный."),
-    "not_quite": ("Not quite, and that is fine. It is {number}.",
-                  "Не совсем, и это нормально. Правильно: {number}."),
+    "not_quite": ("Not quite. It is {number}.",
+                  "Не совсем. Правильно: {number}."),
     "from_file": ("From {file}", "Из {file}"),
     "new_level": ("New level: {technology}, {level}.", "Новый уровень: {technology}, {level}."),
     "see_again": ("You will see this one again soon.", "Этот вопрос скоро вернётся."),
@@ -356,11 +359,10 @@ STRINGS = {
                     "by skill. The list below has the numbers.",
                     "Замечания по сессиям, от старых к новым, "
                     "по навыкам. Числа есть в списке ниже."),
-    "no_reports": ("No reports yet", "Отчётов пока нет"),
-    "no_reports_text": ("Sessions you can review show up above, with a Review button. "
-                        "If there are none, work on a project with Claude Code first.",
-                        "Сессии, которые можно разобрать, появятся выше, с кнопкой «Разобрать». "
-                        "Если их нет, сначала поработай над проектом с Claude Code."),
+    "no_reports_text": ("No session is reviewed yet. Your sessions with Claude Code show up on "
+                        "this page with a Review button.",
+                        "Разобранных сессий пока нет. Твои сессии с Claude Code появляются "
+                        "на этой странице с кнопкой «Разобрать»."),
     "confirmed": ("findings you confirmed", "замечаний подтверждено"),
     "try_next": ("Try this next", "Попробуй в следующий раз"),
     "from": ("From session", "Из сессии"),
@@ -370,7 +372,7 @@ STRINGS = {
     "sessions_ago": ("{count} ago", "{count} назад"),
     "none_flagged": ("No technique has been flagged yet.", "Пока ни одна техника не отмечена."),
     "show_rest": ("{count} more", "Ещё {count}"),
-    "exercises": ("Exercises", "Упражнения"),
+    "exercises": ("Your answers", "Твои ответы"),
     "exercises_empty": ("None yet. Open {link}. With the plugin, questions "
                         "also show up in Claude Code while the AI works.",
                         "Пока нет. Открой {link}. С плагином вопросы "
@@ -382,9 +384,9 @@ STRINGS = {
     "verdict_good": ("Understood", "Понятно"),
     "verdict_partial": ("Partly", "Частично"),
     "verdict_guessed": ("Right, with the hint", "Верно, с подсказкой"),
-    "verdict_missed": ("Not yet", "Пока нет"),
+    "verdict_missed": ("Missed", "Ошибка"),
     "then_right": (", then right", ", потом верно"),
-    "then_missed": (", then not", ", потом ошибка"),
+    "then_missed": (", then missed", ", потом ошибка"),
     "comes_on": ("Comes back on {date}.", "Вернётся {date}."),
     "comes_next": ("Comes back among the next questions.", "Вернётся среди следующих вопросов."),
     "chart_latest": ("The chart shows the {count} latest sessions, the numbers count all.",

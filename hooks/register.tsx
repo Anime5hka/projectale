@@ -174,14 +174,14 @@ const isTask = (text: string) => !text.trim().startsWith('/') && (text.trim().sp
 // The question comes in the person's language; the words around it follow it.
 const LABELS = {
   en: {
-    again: 'Again: ', wasMissed: 'not known last time', wasKnown: 'to check you still remember', wasClosed: 'closed without an answer last time', usedIn: 'used in ', difficulty: { easy: 'easy', medium: 'medium', hard: 'hard' }, close: 'Close', right: 'Right.', technology: {} as Record<string, string>, newLevel: ' New level: ', changed: 'Claude has changed this code since the question was made, so the answer may be out of date.', wrong: 'Not quite, and that is fine. It is: ', from: 'From ',
+    again: 'Again: ', wasMissed: 'not known last time', wasKnown: 'to check you still remember', wasClosed: 'closed without an answer last time', usedIn: 'used in ', difficulty: { easy: 'easy', medium: 'medium', hard: 'hard' }, close: 'Close', right: 'Right.', technology: {} as Record<string, string>, newLevel: ' New level: ', changed: 'Claude has changed this code since the question was made, so the answer may be out of date.', wrong: 'Not quite. It is: ', picked: 'Your answer: ', from: 'From ',
     comesBack: ' It comes back soon to make it stick.', hint: 'Hint', hideHint: 'Hide the hint', howTo: 'Press the digit of your answer, without Enter.', stray: 'Delete the digit below with Backspace. Enter would send it to Claude.', answers: 'Answers', back: 'Question', rightHint: 'Right, with the hint.', read: 'Read: ', simpler: 'Explain it more simply', hideSimpler: 'Hide the simple words',
     chat: 'Ask in chat', noChat: 'The prompt is busy. Close the open window and press again.',
     doubt: 'Wrong question', doubting: 'Checking the question…', doubtGood: 'The question is right.', doubtBad: 'The question is wrong. Your answer does not count.',
     chatQuestion: 'Projectale question: ', chatFile: 'File: ', chatRight: 'Right answer: ', chatPicked: 'My answer: ', chatWhy: 'Why: ', chatAsk: 'Just explain, do not change any code. My question: ',
   },
   ru: {
-    again: 'Повтор: ', wasMissed: 'в прошлый раз не вышло', wasKnown: 'проверка, что помнишь', wasClosed: 'в прошлый раз закрыт без ответа', usedIn: 'используется в ', difficulty: { easy: 'лёгкий', medium: 'средний', hard: 'сложный' }, close: 'Закрыть', right: 'Верно.', technology: { 'System design': 'Системный дизайн', 'Web security': 'Веб-безопасность', 'Vector databases': 'Векторные базы', 'Chrome extensions': 'Расширения Chrome' } as Record<string, string>, newLevel: ' Новый уровень: ', changed: 'Claude изменил этот код после того, как вопрос был составлен, поэтому ответ мог устареть.', wrong: 'Не совсем, и это нормально. Правильно: ', from: 'Из ',
+    again: 'Повтор: ', wasMissed: 'в прошлый раз не вышло', wasKnown: 'проверка, что помнишь', wasClosed: 'в прошлый раз закрыт без ответа', usedIn: 'используется в ', difficulty: { easy: 'лёгкий', medium: 'средний', hard: 'сложный' }, close: 'Закрыть', right: 'Верно.', technology: { 'System design': 'Системный дизайн', 'Web security': 'Веб-безопасность', 'Vector databases': 'Векторные базы', 'Chrome extensions': 'Расширения Chrome' } as Record<string, string>, newLevel: ' Новый уровень: ', changed: 'Claude изменил этот код после того, как вопрос был составлен, поэтому ответ мог устареть.', wrong: 'Не совсем. Правильно: ', picked: 'Твой ответ: ', from: 'Из ',
     comesBack: ' Вопрос скоро вернётся, чтобы закрепить.', hint: 'Подсказка', hideHint: 'Убрать подсказку', howTo: 'Нажми цифру ответа, без Enter.', stray: 'Сотри цифру внизу клавишей Backspace. Enter отправит её Claude.', answers: 'Ответы', back: 'Вопрос', rightHint: 'Верно, с подсказкой.', read: 'Почитать: ', simpler: 'Объясни проще', hideSimpler: 'Убрать простое объяснение',
     chat: 'Спросить в чате', noChat: 'Строка ввода занята. Закрой открытое окно и нажми ещё раз.',
     doubt: 'Вопрос неверный', doubting: 'Проверяю вопрос…', doubtGood: 'Вопрос верный.', doubtBad: 'Вопрос неверный. Ответ не считается.',
@@ -192,11 +192,16 @@ const LABELS = {
 const ABOUT_QUESTION = /^(Projectale question|Вопрос Projectale): /m
 const labelsFor = (question: Question) => (/[а-яё]/i.test(question.question) ? LABELS.ru : LABELS.en)
 
+// `code` in a question is shown in its own color, without the marks, as in Claude's own words. A
+// JavaScript template (`Hi ${name}`) keeps them: there they are part of the code.
+const CODE = /`((?:(?!\$\{)[^`\n])+)`/
+const bare = (text: string) => text.replace(new RegExp(CODE, 'g'), '$1')
+
 // How many rows a text takes when it wraps at words.
 function rowsOf(text: string, columns: number) {
   let rows = 1
   let used = 0
-  for (const word of text.split(/\s+/)) {
+  for (const word of bare(text).split(/\s+/)) {
     const width = word.length + wide(word)
     if (used > 0 && used + 1 + width > columns) {
       rows += 1
@@ -342,6 +347,14 @@ async function takeClosed($: EngineInterface): Promise<Question | null> {
   const holds = code !== null && (question.quote ? findQuote(question.quote, code) !== '' : digest(code) === closed.digest)
   return holds ? question : null
 }
+
+// Claude often writes files with a shell command ("cat > app.py <<EOF", "sed -i", "npm create") instead
+// of its own tools. A command that only looks at things starts nothing; one taken for writing by
+// mistake costs a look into the log, no limits.
+const SHELL: readonly string[] = ['Bash', 'PowerShell']
+const NOWHERE = /\d?>+\s*(\/dev\/null|\$null|&\d)/g
+const WRITES = /(?<![=-])>|\btee\b|\bsed\b.*\s-i|\b(cp|mv|create|init|new|startproject|clone)\b|\b(Set|Add)-Content\b|\bOut-File\b|\bNew-Item\b/i
+const writesFiles = (command: string) => WRITES.test(command.replace(NOWHERE, ''))
 
 // The question is about the technology, not about the lines of the file, which only uses it.
 function usedIn({ place, file }: Question, words: string) {
@@ -606,9 +619,9 @@ async function analyzeLatest($: EngineInterface) {
   const before = await read($, firstDay)
   if (before?.status !== 'running') await update($, firstDay, (): FirstDay => ({ status: 'running', count: 1 }))
   try {
-    const ran = await projectale($, ['analyze', '--project', cwd, ...(await consent($))], undefined, 10 * 60 * 1000)
+    const ran = await projectale($, ['analyze', '--chat', '--project', cwd, ...(await consent($))], undefined, 10 * 60 * 1000)
     if (ran.exitCode === 0) await $.store.delete(`worked:${cwd}`) // the hint has done its job
-    return (ran.stdout + '\n' + ran.stderr).replace(/\r\n/g, '\n').trim() || TEXTS[await langOf($)].noOutput
+    return (ran.exitCode === 0 && ran.stdout.trim() ? ran.stdout : `${ran.stdout}\n${ran.stderr}`).replace(/\r\n/g, '\n').trim() || TEXTS[await langOf($)].noOutput
   } catch (error) {
     if (error instanceof NotInstalled) return TEXTS[await langOf($)].notInstalled
     return `Projectale: ${error instanceof Error ? error.message : error}`
@@ -800,8 +813,9 @@ export const register: Register = on => {
 
   // In a new project there is no code when the first task is sent, so the question comes after the
   // first file Claude writes, while it still works on the task.
-  on('tool.call', { tool: ['Write', 'Edit'] }, async ($, e, next) => {
+  on('tool.call', { tool: /^(Write|Edit|Bash|PowerShell)$/ }, async ($, e, next) => {
     const result = await next(e)
+    if (SHELL.includes(e.tool) && !writesFiles(String((e as { command?: unknown }).command ?? ''))) return result
     // A subagent keeps a log of its own, which the program does not read.
     if (isNoCodeYet && e.agentId === undefined && result.deny === undefined && result.isError !== true) {
       isNoCodeYet = false
@@ -843,6 +857,8 @@ export const register: Register = on => {
     const isNew = hasDigits && (await $.store.get('answered')) !== true // never answered a question here
 
     const { Box, Button, Link, Text } = $.ui.resolve(e)
+    // Every second piece is code.
+    const rich = (text: string) => text.split(CODE).map((piece, i) => (i % 2 ? <Text color="suggestion">{piece}</Text> : piece))
 
     // The card above the prompt, or null where there is nothing to show.
     const cardView = (current: Card) => {
@@ -892,7 +908,7 @@ export const register: Register = on => {
       }
 
       if (current.status === 'loading') {
-        return e.props.isWorking ? <Text dimColor>{words.loading}</Text> : null
+        return <Text dimColor>{words.loading}</Text> // also after a short task, or the card comes out of nowhere
       }
 
       const { question } = current
@@ -907,8 +923,9 @@ export const register: Register = on => {
         const rows = [asked, ...(isOpen ? [`${label.hint}: ${question.hint}`] : []), ...question.options.map(option => `1: ${option}`)]
           .reduce((sum, text) => sum + rowsOf(text, e.props.bodyColumns), 1)
         const turns = rows > e.props.maxRows
-        // What it is on and why it is here.
+        // Who asks, what it is on and why it is here.
         const about = [
+          'Projectale',
           ...(question.technology && question.difficulty ? [label.technology[question.technology] ?? question.technology, label.difficulty[question.difficulty]] : []),
           current.returned ? label.wasClosed
             : question.review ? (question.technology ? (question.known ? label.wasKnown : label.wasMissed) : '')
@@ -923,31 +940,35 @@ export const register: Register = on => {
         const reminder = onlyAnswers && taken < e.props.maxRows ? question.question.split(/(?<=[.!?:])\s+/).pop() : ''
         const controls = (
           <Box>
-            {turns ? <Button key="turn" plain hotkey="9" label={onlyAnswers ? label.back : label.answers} onPress={() => turn(!onlyAnswers)} /> : null}
+            {turns ? <Button key="turn" plain dimColor hotkey="9" label={onlyAnswers ? label.back : label.answers} onPress={() => turn(!onlyAnswers)} /> : null}
             {turns ? <Text>   </Text> : null}
             {/* The key stays after the hint is open: a second 5 would land in the prompt line, and
                 with anything there the digits stop working. */}
-            {question.hint ? <Button key="hint" plain hotkey="5" label={isOpen && !onlyAnswers ? label.hideHint : label.hint}
+            {question.hint ? <Button key="hint" plain dimColor hotkey="5" label={isOpen && !onlyAnswers ? label.hideHint : label.hint}
               onPress={() => update($, card, now => (now?.status === 'asked' ? { ...now, hinted: true, hidden: isOpen && !onlyAnswers, answers: false } : now))} /> : null}
             {question.hint ? <Text>   </Text> : null}
-            <Button key="close" plain hotkey="0" label={label.close} onPress={async () => {
+            <Button key="close" plain dimColor hotkey="0" label={label.close} onPress={async () => {
               await close()
               // Unanswered: it comes back once, at the next question. Closed again, it is dropped.
               if (!current.returned) await keepClosed($, question)
             }} />
           </Box>
         )
+        // With room to spare the question, its answers and the other keys stand apart.
+        const gap = !turns && rows + 5 <= e.props.maxRows ? 1 : 0
         return (
           // Claude's last line is gray, like our first one: an empty line between, if there is room.
           <Box key="card" flexDirection="column" marginTop={rows + 3 <= e.props.maxRows ? 1 : 0}>
-            {about && rows + 1 <= e.props.maxRows ? <Text dimColor>{about}</Text> : null}
+            {rows + 1 <= e.props.maxRows ? <Text dimColor wrap="truncate">{about}</Text> : null}
             {tight ? controls : null}
-            {onlyAnswers ? null : <Text bold>{asked}</Text>}
-            {reminder ? <Text dimColor wrap="truncate">{reminder}</Text> : null}
-            {isOpen && !onlyAnswers ? <Text color="warning">{label.hint}: {question.hint}</Text> : null}
-            {(turns && !onlyAnswers ? [] : question.options).map((option, index) => (
-              <Button key={`option${index}`} plain hotkey={String(index + 1)} label={option} onPress={() => answer($, question, index, hinted)} />
-            ))}
+            {onlyAnswers ? null : <Text bold>{rich(asked)}</Text>}
+            {reminder ? <Text dimColor wrap="truncate">{rich(reminder)}</Text> : null}
+            {isOpen && !onlyAnswers ? <Text color="warning">{label.hint}: {rich(question.hint ?? '')}</Text> : null}
+            <Box key="options" flexDirection="column" marginTop={gap} marginBottom={gap}>
+              {(turns && !onlyAnswers ? [] : question.options).map((option, index) => (
+                <Button key={`option${index}`} plain hotkey={String(index + 1)} label={bare(option)} onPress={() => answer($, question, index, hinted)} />
+              ))}
+            </Box>
             {tight ? null : controls}
             {(isStray || isNew) && !isAsking && !turns && rows + (about ? 2 : 1) <= e.props.maxRows ? <Text color={isStray ? 'warning' : undefined} dimColor={!isStray}>{isStray ? label.stray : label.howTo}</Text> : null}
           </Box>
@@ -978,26 +999,39 @@ export const register: Register = on => {
       const taken = [verdict, explanation, keys, ...(isStale ? [label.changed] : []), ...(failed ? [failed] : []), ...(current.simpler && simple ? [simple] : [])]
         .reduce((sum, text) => sum + rowsOf(text, e.props.bodyColumns), (isChecking ? 1 : 0) + (question.read?.url ? 1 : 0) + (quoted.length && quoted.length + 2))
       const low = taken > e.props.maxRows
+      // The question and what was picked stay above the answer, to compare them; with more room,
+      // empty lines around them.
+      const picked = label.picked + question.options[current.picked]
+      const recap = taken + rowsOf(question.question, e.props.bodyColumns) + rowsOf(picked, e.props.bodyColumns)
+      const hasRecap = recap <= e.props.maxRows
+      const total = hasRecap ? recap : taken
+      const gap = hasRecap && total + 3 <= e.props.maxRows ? 1 : 0
       const buttons = (
-        <Box flexWrap="wrap" columnGap={3}>
-          {simple ? <Button key="simpler" plain hotkey="1" label={current.simpler ? label.hideSimpler : label.simpler}
+        <Box flexWrap="wrap" columnGap={3} marginTop={low ? 0 : gap}>
+          {simple ? <Button key="simpler" plain dimColor hotkey="1" label={current.simpler ? label.hideSimpler : label.simpler}
             onPress={() => update($, card, now => (now?.status === 'answered' ? { ...now, simpler: !now.simpler } : now))} /> : null}
-          {isBad ? null : <Button key="chat" plain hotkey="2" label={label.chat} onPress={() => askInChat($, question, current.picked, explanation, close)} />}
-          {canDoubt ? <Button key="doubt" plain hotkey="3" label={label.doubt} onPress={() => doubt($, question, current.picked)} /> : null}
-          <Button key="close" plain hotkey="0" label={label.close} onPress={close} />
+          {isBad ? null : <Button key="chat" plain dimColor hotkey="2" label={label.chat} onPress={() => askInChat($, question, current.picked, explanation, close)} />}
+          {canDoubt ? <Button key="doubt" plain dimColor hotkey="3" label={label.doubt} onPress={() => doubt($, question, current.picked)} /> : null}
+          <Button key="close" plain dimColor hotkey="0" label={label.close} onPress={close} />
         </Box>
       )
       return (
-        <Box key="card" flexDirection="column" marginTop={taken + 2 <= e.props.maxRows ? 1 : 0}>
-          <Text color={right || isBad ? 'success' : 'warning'}>
-            {verdict}
+        <Box key="card" flexDirection="column" marginTop={total + 1 <= e.props.maxRows ? 1 : 0}>
+          {hasRecap ? (
+            <Box key="recap" flexDirection="column" marginBottom={gap}>
+              <Text dimColor>{rich(question.question)}</Text>
+              <Text dimColor>{rich(picked)}</Text>
+            </Box>
+          ) : null}
+          <Text bold color={right || isBad ? 'success' : 'warning'}>
+            {rich(verdict)}
           </Text>
           {low ? buttons : null}
           {isChecking ? <Text dimColor>{label.doubting}</Text> : null}
           {failed ? <Text color="warning">{failed}</Text> : null}
-          {low && current.simpler && simple ? null : <Text>{explanation}</Text>}
+          {low && current.simpler && simple ? null : <Text>{rich(explanation)}</Text>}
           {isStale ? <Text color="warning">{label.changed}</Text> : null}
-          {current.simpler && simple ? <Text>{simple}</Text> : null}
+          {current.simpler && simple ? <Text>{rich(simple)}</Text> : null}
           {question.read?.url && !low ? (
             <Text dimColor>{label.read}<Link href={question.read.url}>{question.read.name}</Link></Text>
           ) : null}

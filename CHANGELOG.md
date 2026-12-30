@@ -6,6 +6,19 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 
 ## [Unreleased]
 
+### Changed
+
+- After an answer the question and your pick stay above the right answer, so there is something to compare. In a low window they make room, as before.
+- The question, its answers and the other keys stand apart, the first line says that it is Projectale asking, and `code` has its own color instead of backticks.
+- `/projectale analyze` answers in the chat as plain text, without the box and the indents of the terminal.
+- On the Progress page the list of answered questions is called **Your answers**, and a wrong one is marked "Missed", not "Not yet".
+
+### Fixed
+
+- In a new folder the first question did not come when Claude wrote the files with a shell command, though `/projectale on` had promised it.
+- After a short task the question came without a warning. The line "Projectale is preparing a question…" now stays until it is there.
+- With no reviews yet, the Progress page said "if there are none" right under a list of sessions ready to review.
+
 ## [0.16.0] - 2026-12-28
 
 ### Added

@@ -83,6 +83,41 @@ def print_report(session: Session, report: Report):
         print("\n" + ui.quote(tip.example))
 
 
+def chat_report(session: Session, report: Report, note: str = "") -> str:
+    """The same report for the chat of Claude Code, which draws Markdown: no boxes, no indents."""
+    techniques = {x.id: x for x in load_techniques(lang=LANG)}
+    frameworks = {x.id: x for x in load_frameworks(lang=LANG)}
+
+    def quoted(text: str) -> str:
+        return "> " + " ".join(text.split())
+
+    title = ui.short(session.title or session.id[:8], 70)
+    parts = [f"**{title}** · {local_day(session.started_at)}"]
+    if note:
+        parts.append(note)
+    if not report.findings:
+        parts.append(t("nothing_to_improve"))
+        if report.good:
+            parts += [f"**{t('done_well')}**", report.good]
+    for finding in report.findings:
+        technique = techniques.get(finding.technique_id)
+        skill = t("skill_" + finding.skill) if finding.skill in SKILLS else finding.skill
+        parts += [f"**{technique.name if technique else finding.technique_id}** · {skill}",
+                  t("you_wrote") + ui.short(session.messages[finding.message_index].text, 160),
+                  finding.problem,
+                  t("next_time_v1" if finding.alternative else "next_time") + ":",
+                  quoted(finding.advice)]
+        if finding.alternative:
+            parts += [t("or_v2") + ":", quoted(finding.alternative), t("say_which")]
+    if report.tips and not report.findings:
+        parts.append(t("ideas_next") + ":")
+    for tip in report.tips:
+        framework = frameworks.get(tip.framework_id)
+        parts += [f"**{t('idea')}{framework.name if framework else tip.framework_id}**",
+                  tip.why, quoted(tip.example)]
+    return "\n\n".join(parts)
+
+
 YES = ("y", "yes", "д", "да", "l", "lf")  # "lf" is "да" typed with the English layout
 
 
@@ -128,28 +163,38 @@ def cmd_analyze(args):
             return
         if not todo:
             session = db.get_session(sessions[0].id)
-            print("\n" + ui.box([(ui.short(session.title or session.id[:8], 70), ui.BOLD),
-                                 (local_day(session.started_at), ui.DIM)]))
-            print(ui.under(t("already_analyzed"), ui.DIM))
-            print_report(session, db.get_latest_report(session.id))
+            report = db.get_latest_report(session.id)
+            if args.chat:
+                print(chat_report(session, report, t("already_chat")) + "\n")
+            else:
+                print("\n" + ui.box([(ui.short(session.title or session.id[:8], 70), ui.BOLD),
+                                     (local_day(session.started_at), ui.DIM)]))
+                print(ui.under(t("already_analyzed"), ui.DIM))
+                print_report(session, report)
         for number, session in enumerate(todo, 1):
             lines = [(ui.short(session.title or session.id[:8], 70), ui.BOLD),
                      (local_day(session.started_at), ui.DIM)]
             if len(todo) > 1:
                 lines.insert(0, (t("session_of", number=number, count=len(todo)), ui.ACCENT))
-            print("\n" + ui.box(lines))
-            with ui.spinner(t("reading_session")):
+            if args.chat:  # shown when it is all done, so no word about waiting
                 report = analyze(session, model=args.model)
+            else:
+                print("\n" + ui.box(lines))
+                with ui.spinner(t("reading_session")):
+                    report = analyze(session, model=args.model)
             db.save_session(session)
             db.save_report(report)
             findings += len(report.findings)
             ideas += len(report.tips)
-            print_report(session, report)
+            if args.chat:
+                print(chat_report(session, report) + "\n")
+            else:
+                print_report(session, report)
     except LLMError as error:
         sys.exit(friendly(error))
     finally:
         db.close()
-    print("\n" + ui.color("  " + t("after_analyze"), ui.DIM))
+    print(t("after_chat") if args.chat else "\n" + ui.color("  " + t("after_analyze"), ui.DIM))
     if args.summary:  # the last line, for the plugin
         print(json.dumps({"sessions": len(todo), "findings": findings, "ideas": ideas}))
 
@@ -733,6 +778,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--count", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--summary", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--skip", help=argparse.SUPPRESS)
+    p.add_argument("--chat", action="store_true", help=argparse.SUPPRESS)
     p.set_defaults(run=cmd_analyze)
 
     p = commands.add_parser("quiz", help="answer short questions about the code the AI wrote")

@@ -173,7 +173,7 @@ test('/projectale analyze runs the program on this project and shows what it pri
 
   const done = await $.command.run({ command: 'projectale', args: 'analyze' } as never)
   expect(done.text).toBe('Task setting: say what done looks like')
-  expect(runs[0]?.slice(-3)).toEqual(['analyze', '--project', '/p'])
+  expect(runs[0]?.slice(-4)).toEqual(['analyze', '--chat', '--project', '/p'])
 })
 
 test('while /projectale analyze runs, the band says so, and an unanswered offer comes back after it', async ($, on) => {
@@ -205,7 +205,7 @@ test('/projectale analyze in a project the person allowed passes that on', async
 
   await $.command.run({ command: 'projectale', args: 'analyze' } as never)
   // without --allow the program, not run in a terminal, stops and asks for it
-  expect(runs[0]?.slice(-4)).toEqual(['analyze', '--project', '/p', '--allow'])
+  expect(runs[0]?.slice(-5)).toEqual(['analyze', '--chat', '--project', '/p', '--allow'])
 })
 
 test('without Python, the commands say where to get it', async ($, on) => {
@@ -460,7 +460,7 @@ test('the answer sends the whole card back, concept and area included', async ($
   await clock.advance(5)
   await clock.advance(5)
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  expect(await ui.find({ type: 'Text', text: /^FastAPI · medium · not known last time$/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^Projectale · FastAPI · medium · not known last time$/ })).toBeDefined()
   await ui.press({ key: 'option1' })
   expect(JSON.parse(saved[0] ?? '{}')).toEqual({ ...card, picked: 1, sure: true })
   expect(await ui.find({ type: 'Text', text: /^Right\. New level: FastAPI, hard\.$/ })).toBeDefined()
@@ -468,7 +468,7 @@ test('the answer sends the whole card back, concept and area included', async ($
   await ui.unmount()
 })
 
-for (const [technology, line] of [['Git', /^Git · easy$/], ['FastAPI', /^FastAPI · easy · used in app\.py$/]] as const) test(`a question on ${technology} says which file uses it, if one does`, async ($, on) => {
+for (const [technology, line] of [['Git', /^Projectale · Git · easy$/], ['FastAPI', /^Projectale · FastAPI · easy · used in app\.py$/]] as const) test(`a question on ${technology} says which file uses it, if one does`, async ($, on) => {
   const clock = mock.clock(on)
   on('session.root', () => ({ value: '/p' }))
   on('session.id', () => ({ value: 'now' }))
@@ -663,6 +663,40 @@ test('in a new project the question comes after the first file Claude writes', a
   await clock.advance(5000)
   expect(asked).toBe(2) // one question, however many files
   await ui.unmount()
+})
+
+// Claude often writes files with a shell command; it noted no Write or Edit then, and no question came.
+for (const [command, count] of [
+  ["mkdir -p src && cat > src/app.js <<'EOF'\nconst x = 1\nEOF", 2], ["sed -i 's/a/b/' app.py", 2], ['npm create vite@latest shop', 2],
+  ['echo "x = 1" | tee app.py', 2], ['ls -la && cat package.json 2>/dev/null; node -v 2>&1', 1], ['git status', 1],
+] as const) test(`after "${command.split('\n')[0]}" in a new project there are ${count} looks for code`, async ($, on) => {
+  const stored: Record<string, unknown> = { 'allow:/p': true }
+  const clock = mock.clock(on)
+  on('session.root', () => ({ value: '/p' }))
+  on('session.id', () => ({ value: 'now' }))
+  on('env.get', () => ({ value: '/home/me' }))
+  on('store.get', (_, e) => ({ value: e.key.startsWith('asked:') && !(e.key in stored) ? -1e12 : stored[e.key] as never }))
+  on('store.set', (_, e) => {
+    stored[e.key] = e.value
+    return { value: undefined }
+  })
+  on('store.delete', (_, e) => {
+    delete stored[e.key]
+    return { value: undefined }
+  })
+  let asked = 0
+  on('process.run', () => {
+    asked += 1
+    return { value: { ...RAN, exitCode: 4, stdout: '', stderr: 'No code written by the AI was found.' } }
+  })
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  on('tool.call', { tool: 'Bash' }, () => ({ result: { stdout: '' } }) as never)
+  await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
+  await clock.advance(5)
+  await $.tool.call({ tool: 'Bash', command, description: 'x' } as never)
+  await clock.advance(5000)
+  await clock.advance(5)
+  expect(asked).toBe(count)
 })
 
 test('the plugin speaks the language the person writes in', async ($, on) => {
@@ -1323,7 +1357,7 @@ test('digits left in the prompt line stop the keys, and the question says so', a
 test('above a Russian question its subject is named in Russian', async ($, on) => {
   const question = { ...HINTED, question: 'Что увидит посетитель?', technology: 'Web security', difficulty: 'easy' }
   const { ui } = await hinted($, on, ALLOWED(), {}, question)
-  expect(await ui.find({ type: 'Text', text: /^Веб-безопасность · лёгкий/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^Projectale · Веб-безопасность · лёгкий/ })).toBeDefined()
   await ui.unmount()
 })
 
@@ -1390,6 +1424,63 @@ test('a miss shows the answer at once, no hint and no second try, then simpler w
   expect(await ui.find({ type: 'Text', text: /diary/ })).toBeDefined()
   expect((await ui.find({ key: 'simpler' }))?.props).toMatchObject({ hotkey: '1', label: 'Hide the simple words' }) // a second 1 stays out of the prompt line
   expect(JSON.parse(saved[0] ?? '{}')).toMatchObject({ picked: 1, sure: true })
+  await ui.unmount()
+})
+
+test('a question on its way is announced after a short task too', async ($, on) => {
+  const clock = mock.clock(on)
+  let finish = () => {}
+  const made = new Promise<void>(resolve => { finish = resolve })
+  on('session.root', () => ({ value: '/p' }))
+  on('session.id', () => ({ value: 'now' }))
+  on('env.get', () => ({ value: '/home/me' }))
+  on('store.get', (_, e) => ({ value: (e.key.startsWith('allow:') ? true : -1e12) as never }))
+  on('store.set', () => ({ value: undefined }))
+  on('process.run', async () => {
+    await made
+    return { value: { ...RAN, exitCode: 0, stdout: JSON.stringify(QUESTION) } }
+  })
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
+  await clock.advance(5)
+  const ui = await $.ui.mount({ ...BAND, props: { ...BAND.props, isWorking: false }, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: /preparing a question/ })).toBeDefined()
+  finish()
+  await clock.advance(5)
+  expect(await ui.find({ key: 'option0' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('the question and the answer picked stay above the right one, unless the window is low', async ($, on) => {
+  const { ui } = await hinted($, on, ALLOWED())
+  await ui.press({ key: 'option1' })
+  expect(await ui.find({ type: 'Text', text: HINTED.question })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^Your answer: In memory$/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('in a low window the answer comes without the question', async ($, on) => {
+  const { ui } = await hinted($, on, ALLOWED(), { maxRows: 7 })
+  await ui.press({ key: 'option1' })
+  expect(await ui.find({ type: 'Text', text: /It is: In a file/ })).toBeDefined()
+  expect(await ui.find({ key: 'recap' })).toBeUndefined()
+  expect(await ui.find({ key: 'close' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('code in a question is drawn in its own color, without the marks; a template keeps them', async ($, on) => {
+  const question = { ...HINTED, question: 'What is in `word` now?', options: ['`word` is empty', '`Hi ${name}`', 'c', 'd'] }
+  const { ui } = await hinted($, on, ALLOWED(), {}, question)
+  expect((await ui.find({ type: 'Text', text: /^word$/ }))?.props.color).toBe('suggestion')
+  expect(await ui.find({ type: 'Text', text: /`word`/ })).toBeUndefined()
+  expect((await ui.find({ key: 'option0' }))?.props.label).toBe('word is empty')
+  expect((await ui.find({ key: 'option1' }))?.props.label).toBe('`Hi ${name}`')
+  await ui.unmount()
+})
+
+test('with room to spare the answers stand apart from the question', async ($, on) => {
+  const { ui } = await hinted($, on, ALLOWED())
+  expect((await ui.find({ key: 'options' }))?.props.marginTop).toBe(1)
   await ui.unmount()
 })
 

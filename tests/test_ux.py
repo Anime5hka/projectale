@@ -1323,6 +1323,7 @@ class TerminalAnalyzeTest(unittest.TestCase):
                              "Done when the test passes.")])
         args = mock.Mock(**{"project": folder, "last": 1, "again": False, "allow": False,
                             "model": "sonnet", "count": False, "summary": False, "skip": None,
+                            "chat": False,
                             **flags})
         out = io.StringIO()
         with mock.patch.object(cli.config, "DB_PATH", Path(folder) / "db"), \
@@ -1390,6 +1391,19 @@ class TerminalAnalyzeTest(unittest.TestCase):
             self.assertEqual(calls, 0)
             self.assertIn("Already reviewed", printed)
             self.assertIn("Say the steps first.", printed)
+
+    def test_in_the_chat_a_review_has_no_boxes_and_nothing_about_waiting(self):
+        # The plugin pasted what the terminal shows: a box, "Reading the session", uneven indents.
+        with tempfile.TemporaryDirectory() as folder:
+            for note in (False, True):  # reviewed now, then the saved report
+                printed, _ = self.run_analyze(folder, allow=True, chat=True)
+                self.assertEqual("Already reviewed" in printed, note)
+                self.assertNotIn("Reading the session", printed)
+                self.assertNotIn("in Claude Code", printed)
+                self.assertNotRegex(printed, r"[╭│╰└+|]|(?m:^ )")
+                for part in ("**Fix the streak**", "You wrote: fix it", "> Say the steps first.",
+                             "> Done when the test passes.", "All reports: /projectale"):
+                    self.assertIn(part, printed)
 
     def past(self, folder, number):
         return Session(f"past{number}", "claude_code", folder, "2026-12-01T09:00:00",

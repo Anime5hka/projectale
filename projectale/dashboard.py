@@ -451,7 +451,7 @@ def index_page(db: Storage, project: str | None = None, start: str | None = None
              if not project or same_folder(repository(s.project), project)]
     unsaid = unsaid_section(plan_sessions(db, every, project, start, read or (lambda folder: [])))
     if not every:
-        return page(t("no_reports"), NEW_SESSIONS + f"<p>{t('no_reports_text')}</p>"
+        return page(t("your_progress"), f"<p>{t('no_reports_text')}</p>" + NEW_SESSIONS
                                      + unsaid + weak_concepts(db) + exercise_section(db), "/")
     numbers = {"reviewed": len(pairs), "finding": sum(len(r.findings) for _, r in pairs),
                "idea": sum(len(r.tips) for _, r in pairs)}

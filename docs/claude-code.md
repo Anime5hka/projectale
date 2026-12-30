@@ -15,7 +15,7 @@ Every question has four answers, and one is right. Press the key in an **empty**
 | `9` | In a low window: switch between the question and its answers | |
 | `0` | Close | Close |
 
-The hint is there only before you answer. After your pick you see the right answer and how the thing works, sometimes with lines from your own code. `3` is there after a miss or a hint. [Questions and levels](questions.md) has the details.
+The hint is there only before you answer. After your pick the question and your answer stay in sight, with the right answer and how the thing works under them, sometimes with lines from your own code. In a low window the question makes room. `3` is there after a miss or a hint. [Questions and levels](questions.md) has the details.
 
 ![The right answer, how it works, a link to read more, and the keys 1, 2, 3 and 0](assets/answer.png)
 
@@ -23,7 +23,7 @@ A question closed with `0` before any answer comes back once, in place of the ne
 
 Claude Code asks for permission with the same digits. If it is about to ask while you may still be answering, in the first minute of a question, Projectale says so and the window opens a second later. This keeps a digit meant for the question from approving a command. Projectale does not change the decision itself.
 
-A question appears when you send Claude a message and it has already edited code in this folder. In a new, empty folder it comes after the first file Claude writes. If there is such code when you run `/projectale on`, the first question comes right away. After that there is at most one every 20 minutes. If you expected a question and there is none, type `/projectale`: it says whether questions are on here and when the next one comes.
+A question appears when you send Claude a message and it has already edited code in this folder. In a new, empty folder it comes after the first file Claude writes, also when it writes it with a shell command. If there is such code when you run `/projectale on`, the first question comes right away. After that there is at most one every 20 minutes. If you expected a question and there is none, type `/projectale`: it says whether questions are on here and when the next one comes.
 
 In a project where you have not chosen yet, "ask questions…?" sits above the prompt. `/projectale on` or `/projectale off` removes it for good, and `0` hides it for this session. The choice also holds in every Git worktree of the project.
 
