@@ -255,10 +255,15 @@ function placeNames() {
     const r = n.r * mark() + 3;
     return [n.x * z - r, n.y * z - r, n.x * z + r, n.y * z + r, n];
   });
-  const free = (b, own, dim) => taken.every((t) => (own && t[4] === own) || (dim && t[4]?.level === "new")
+  const free = (b, own, dim) => taken.every((t) => (own && t[4] === own) || (dim && t[4]?.level === "new" && dim(t[4]))
     || b[2] < t[0] || b[0] > t[2] || b[3] < t[1] || b[1] > t[3]);
   ctx.font = AREA_SIZE();
-  for (const area of areas) {
+  // Seen as a whole, the map fades out at its sides (--side in the styles): no name reaches in there.
+  const fade = Math.max(20, Math.min(48, width * 0.05));
+  const ends = [Math.min(...nodes.map((n) => n.x)) * z, Math.max(...nodes.map((n) => n.x)) * z];
+  const room = Math.max((ends[1] - ends[0]) / 2 + side(), width / 2) - fade, mid = (ends[0] + ends[1]) / 2;
+  // The small ones first: a large area has more places for its name.
+  for (const area of [...areas].sort((a, b) => a.nodes.length - b.nodes.length)) {
     const half = (area.wide ??= ctx.measureText(area.title).width) / 2 + 6;
     const x = area.nodes.reduce((sum, n) => sum + n.x, 0) / area.nodes.length * z;
     const top = Math.min(...area.nodes.map((n) => n.y)) * z - 14 - 12 * Math.min(1, z);
@@ -270,9 +275,15 @@ function placeNames() {
     const spots = [0, -22, 22, -44, 44].flatMap((aside) => [0, 7, 14, 21, 28]
       .flatMap((far) => [[x + aside, top - far], [x + aside, under + far]]));
     spots.push([right, level], [left, level]);
-    const fits = (dim) => ([mid, y]) => free([mid - half, y - 13, mid + half, y + 6], null, dim);
-    // On a small screen a name may cover the dim dots of topics not asked about yet.
-    const spot = spots.find(fits(false)) ?? spots.find(fits(true));
+    const onIt = [0, -16, 16, -32, 32, -48, 48].map((by) => [x, level + by]);
+    for (const spot of [...spots, ...onIt]) {
+      spot[0] = Math.max(mid - room + half, Math.min(mid + room - half, spot[0]));
+    }
+    const fits = (dim) => ([at, y]) => free([at - half, y - 13, at + half, y + 6], null, dim);
+    // On a small screen a name may cover the dim dots of topics not asked about yet: of its own
+    // area first, as over another one it would name that.
+    const own = (n) => area.nodes.includes(n), any = () => true;
+    const spot = spots.find(fits(null)) ?? [...spots, ...onIt].find(fits(own)) ?? [...onIt, ...spots].find(fits(any));
     area.at = spot ? [spot[0] / z, spot[1] / z] : null;
     if (spot) taken.push([spot[0] - half, spot[1] - 13, spot[0] + half, spot[1] + 6]);
   }
