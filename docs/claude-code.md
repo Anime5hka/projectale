@@ -70,6 +70,6 @@ Type `/projectale` and open the address it shows. Only your computer can reach i
 
 1. **Progress.** Press **Review** for new sessions. Each finding shows what you wrote, what was missing and a better prompt to copy. If there are none, the review says what you did well. With plan mode on, the page also shows what you usually leave unsaid.
 2. **Questions.** Three questions at a time, with the same four answers. Keys `1` to `4` answer, and `5` opens the hint. The round ends with a short summary. Below is the list of questions that are coming back, and you can repeat them right away.
-3. **Knowledge.** What you know well, what you are still learning, what you got wrong without a hint, and how many topics of each technology you have been through. Here you also choose the level of questions.
+3. **Knowledge.** What you know well, what you are still learning, what you got wrong without a hint, and how many topics of each technology you have been through. All topics are here too, by direction: DevOps, Pentesting, Backend and others. Here you also choose the level of questions.
 
 ![The Progress page with sample data](assets/dashboard.png)

@@ -2,9 +2,17 @@
 
 Notable changes to Projectale, newest first. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Projectale is in beta.
 
-v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.14.0, v0.14.1, v0.14.2, v0.15.0, v0.15.1, v0.16.0 and v0.17.0 went out as GitHub releases. The other versions are dated by their commits.
+v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.14.0, v0.14.1, v0.14.2, v0.15.0, v0.15.1, v0.16.0, v0.17.0 and v0.18.0 went out as GitHub releases. The other versions are dated by their commits.
 
 ## [Unreleased]
+
+## [0.18.0] - 2027-01-02
+
+### Added
+
+- Topics are sorted into 11 directions: Frontend, Backend, Databases, DevOps, Pentesting, AI and data and others. Each has its technologies, and one technology can be in several.
+- **All topics** in the dashboard, opened from the Knowledge page: choose a direction and a technology to see its topics, what each builds on and how well you know it. Before, the page sent you to the site.
+- Linux, GitHub Actions and Ansible, 20 topics each, 1,839 in all. GitHub Actions is noticed by the folder `.github/workflows`, Ansible by its files and commands, and Linux comes with shell scripts, nginx and Ansible.
 
 ## [0.17.0] - 2027-01-02
 
@@ -419,6 +427,7 @@ Released on GitHub as a pre-release.
 - A local dashboard, a terminal menu, short exercises and a way to rate each finding.
 - Secrets are masked before anything goes to the model.
 
+[0.18.0]: https://github.com/Anime5hka/projectale/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/Anime5hka/projectale/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/Anime5hka/projectale/compare/v0.15.1...v0.16.0
 [0.15.1]: https://github.com/Anime5hka/projectale/compare/v0.15.0...v0.15.1

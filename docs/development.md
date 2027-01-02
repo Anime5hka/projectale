@@ -74,13 +74,13 @@ Projectale is under the [MIT license](../LICENSE). Pull requests are welcome: se
 
 ## The list of topics
 
-`projectale/sources.json` has two parts. `sources` are the repositories with the address of their pages. `subjects` are the topics:
+`projectale/sources.json` has four parts. `sources` are the repositories with the address of their pages. `directions` say which technologies belong to DevOps, Pentesting and so on. `near` are pairs of topics from different technologies that the map connects. `subjects` are the topics:
 
 ```json
 {"name": "Foreign keys", "ru": "Внешние ключи", "level": "easy", "source": "pg", "at": "tutorial-fk", "after": ["Primary key"], "also": ["foreign key"]}
 ```
 
-`at` is the page, and the part of it after `#`. `after` names the topics it builds on. `also` lists other names the AI gives it, so that old answers count for the topic. A subject says in `for` which technologies it belongs to. Two subjects have `with` instead: a file with one of these technologies gets the subject as well.
+`at` is the page, and the part of it after `#`. `after` names the topics it builds on. `also` lists other names the AI gives it, so that old answers count for the topic. A subject says in `for` which technologies it belongs to. Three subjects have `with` instead: a file with one of these technologies gets the subject as well. Put a new subject in at least one direction.
 
 Take a repository that explains things rather than collects links, and that is still updated. Write the topic names yourself and do not copy text. Then check the links:
 

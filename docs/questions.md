@@ -39,7 +39,7 @@ In Claude Code, **Ask in chat** puts the question, the right answer and the expl
 
 ## Easy, medium, hard
 
-Projectale reads the imports in the file, plus `package.json`, `requirements.txt` and `pyproject.toml`, to see what your project is built with. In an `.html` page it also looks for scripts, styles and libraries used right there. In a Jupyter notebook it reads only the code cells: the notes and the results are left out. It notices programs that a script starts, such as `ffmpeg` or `nmap`. Git counts if the project has a `.git` folder. Docker, Vite, CMake, nginx, Kubernetes, Terraform and Prometheus count if their files, such as a Dockerfile or `nginx.conf`, are next to the code or above it. A project where Claude has edited only Docker or Terraform files gets questions on those. The line above the question names the technology, the level and a file that uses it, like **React · medium · used in App.tsx**. The example in the question is made up, so do not look for it in that file.
+Projectale reads the imports in the file, plus `package.json`, `requirements.txt` and `pyproject.toml`, to see what your project is built with. In an `.html` page it also looks for scripts, styles and libraries used right there. In a Jupyter notebook it reads only the code cells: the notes and the results are left out. It notices programs that a script starts, such as `ffmpeg` or `nmap`. Git counts if the project has a `.git` folder. Docker, Vite, CMake, nginx, Kubernetes, Terraform, Ansible, GitHub Actions and Prometheus count if their files, such as a Dockerfile or `.github/workflows`, are next to the code or above it. A project where Claude has edited only Docker or Terraform files gets questions on those. The line above the question names the technology, the level and a file that uses it, like **React · medium · used in App.tsx**. The example in the question is made up, so do not look for it in that file.
 
 - **Easy**: the main job of a thing, in the simplest case, with other terms explained in brackets. "What does `[x * 2 for x in [1, 2, 3]]` return?"
 - **Medium**: what happens, or which way to use. "`count` is 0 and one click runs `setCount(count + 1)` twice. What is on the screen?"
@@ -55,9 +55,11 @@ Git, Docker, system design and security are about the whole project, so the line
 
 ## Topics
 
-The AI knows React or PostgreSQL well, but when it picks the topics itself it forgets whole parts, such as transactions. So Projectale keeps a list: 1,779 topics, chosen by an AI, each with a page that explains it in a good open repository or docs, such as [System Design Primer](https://github.com/donnemartin/system-design-primer), the React and PostgreSQL docs and the OWASP cheat sheets. The list says which topic builds on which, and new questions follow it.
+The AI knows React or PostgreSQL well, but when it picks the topics itself it forgets whole parts, such as transactions. So Projectale keeps a list: 1,839 topics, chosen by an AI, each with a page that explains it in a good open repository or docs, such as [System Design Primer](https://github.com/donnemartin/system-design-primer), the React and PostgreSQL docs and the OWASP cheat sheets. The list says which topic builds on which, and new questions follow it.
 
-If your code has a server or a database, some questions are about system design: caching, queues, replication. If it has a website, some are about security. No import shows these subjects, so Projectale adds them itself.
+The list is sorted into 11 directions, such as DevOps, Pentesting and Backend, and each of them has its technologies. Open a direction on the Knowledge page to see the topics of a technology and how well you know each one. A technology can be in several directions: Linux is in DevOps and in Pentesting.
+
+If your code has a server or a database, some questions are about system design: caching, queues, replication. If it has a website, some are about security. Shell scripts, nginx and Ansible bring questions about Linux. No import shows these subjects, so Projectale adds them itself.
 
 After the answer, **Read** opens the part of the source that explains the topic. In Russian it opens the Russian translation, if there is one.
 

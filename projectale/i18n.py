@@ -238,11 +238,18 @@ STRINGS = {
                         "know well, what you are learning and what is worth repeating.",
                         "После первых ответов в разделе {link} здесь появится карта тем: что ты "
                         "хорошо знаешь, что учишь и что стоит повторить."),
-    "whole_list": ("The map shows the topics of your technologies. The whole list has {count} in "
-                   "{subjects} subjects: {link}.",
-                   "На карте темы твоих технологий. Во всей базе их {count}, разделов {subjects}: "
-                   "{link}."),
-    "whole_list_link": ("see all", "посмотреть все"),
+    "directions_title": ("All topics by direction", "Все темы по направлениям"),
+    "directions_how": ("The map shows the topics of your technologies. The whole list has {count}.",
+                       "На карте темы твоих технологий. Во всей базе их {count}."),
+    "topics_title": ("All topics", "Все темы"),
+    "topics_subtitle": ("{count} topics in {subjects} technologies. Choose one to see its topics.",
+                        "Тем: {count}, технологий: {subjects}. Выбери технологию, чтобы увидеть её "
+                        "темы."),
+    "topics_all": ("All directions", "Все направления"),
+    "topics_easy": ("Easy", "Лёгкие"),
+    "topics_medium": ("Medium", "Средние"),
+    "topics_hard": ("Hard", "Сложные"),
+    "builds_on": ("Builds on: {names}", "Держится на: {names}"),
     "knowledge_how": ("Recent: right among the last five. Known well: right again 3+ days later.",
                       "Недавно: верные из последних пяти. Знаю хорошо: снова верно через 3+ дня."),
     "sure_wrong_title": ("Wrong without a hint", "Ошибки без подсказки"),
@@ -488,13 +495,17 @@ def concept(name: str) -> str:
     return CONCEPTS_RU.get(name, name) if LANG == "ru" else name
 
 
-# Two technologies are subjects rather than names of products; the rest read the same in Russian.
+# Some technologies are subjects rather than names of products; the rest read the same in Russian.
 TECHNOLOGIES_RU = {"System design": "Системный дизайн", "Web security": "Веб-безопасность",
                    "Vector databases": "Векторные базы", "Chrome extensions": "Расширения Chrome"}
+# Names only the list of topics has (sources.json): no question is asked under them.
+SUBJECTS_RU = {"Testing": "Тестирование", "Machine learning": "Машинное обучение",
+               "Telegram bots": "Telegram-боты", "Vector search": "Векторный поиск",
+               "LLM APIs": "API моделей"}
 
 
 def technology(name: str) -> str:
-    return TECHNOLOGIES_RU.get(name, name) if LANG == "ru" else name
+    return (TECHNOLOGIES_RU | SUBJECTS_RU).get(name, name) if LANG == "ru" else name
 
 
 def area(name: str) -> str:

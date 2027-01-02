@@ -161,7 +161,6 @@ def session_link(session: Session) -> str:
 
 SHOWN = 5  # rows of a list on the progress page; the rest is one click away
 SHOWN_TOPICS = 30  # rows of the table on the knowledge page, the weak ones first
-ALL_TOPICS = "https://anime5hka.github.io/projectale/topics"
 
 
 def rows(items: list[str]) -> str:
@@ -622,12 +621,77 @@ def topics_ahead(db: Storage) -> list:
     return sources.ahead(levels, sources.touched(asked))
 
 
-def whole_list() -> str:
-    """The map has only the person's technologies, so this says how much there is besides them."""
-    topics, subjects = sources.size()
-    link = (f"<a href='{ALL_TOPICS}' target='_blank' rel='noreferrer'>"
-            f"{t('whole_list_link')}</a>")
-    return f"<p class='muted'>{t('whole_list', count=topics, subjects=subjects, link=link)}</p>"
+def direction_links() -> str:
+    """The map has only the person's technologies, so this leads to everything besides them."""
+    return (f"<section class='directions'><h2>{t('directions_title')}</h2><p class='muted'>"
+            f"{t('directions_how', count=len(sources.topics()))}</p>{direction_nav()}</section>")
+
+
+def direction_nav() -> str:
+    links = "".join(f"<a class='filter' href='/topics#{direction_id(name)}'>"
+                    f"{escape(sources.direction(name))}</a>" for name in sources.directions())
+    return f"<nav class='filters' aria-label='{t('directions_title')}'>{links}</nav>"
+
+
+def direction_id(name: str) -> str:
+    return name.lower().replace(" ", "-").replace(",", "")
+
+
+def topics_link(direction: str, subject: str) -> str:
+    return f"/topics?direction={quote(direction)}&amp;technology={quote(subject)}"
+
+
+def topics_page(db: Storage, query: dict) -> str | None:
+    """The whole list: directions with their technologies, or the topics of one technology."""
+    levels = {c.name: c.level for c in knowledge.concepts(db.knowledge())
+              if sources.find(c.name, c.area)}
+    subject = query.get("technology", [""])[0]
+    if subject:
+        return subject_page(subject, query.get("direction", [""])[0], levels)
+
+    def technology(direction: str, name: str) -> str:
+        topics = sources.own(name)
+        asked = sum(topic.name in levels for topic in topics)
+        count = t("topics_done", asked=asked, total=len(topics)) if asked else len(topics)
+        return (f"<li><a href='{topics_link(direction, name)}'>{escape(i18n.technology(name))}</a>"
+                f" <span class='muted'>{count}</span></li>")
+
+    body = direction_nav() + "".join(
+        f"<section id='{direction_id(name)}'><h2>{escape(sources.direction(name))}</h2>"
+        f"<ul class='subjects'>{''.join(technology(name, s) for s in subjects)}</ul></section>"
+        for name, subjects in sources.directions().items())
+    subjects = {s for found in sources.directions().values() for s in found}
+    return page(t("topics_title"), body, "/knowledge",
+                t("topics_subtitle", count=len(sources.topics()), subjects=len(subjects)))
+
+
+def subject_page(subject: str, direction: str, levels: dict[str, str]) -> str | None:
+    """The topics of one technology, easy ones first, and the technologies next to it."""
+    within = [name for name, subjects in sources.directions().items() if subject in subjects]
+    if not within:
+        return None
+    direction = direction if direction in within else within[0]
+
+    def row(topic) -> str:
+        level = levels.get(topic.name)
+        known = (f"<span class='level'>{level_key(level)}{t('level_' + level)}</span>"
+                 if level else "")
+        after = ", ".join(sources.title(name) for name in topic.after)
+        after = f"<small>{t('builds_on', names=escape(after))}</small>" if after else ""
+        return (f"<li><div>{escape(sources.title(topic.name, topic.area))} {known}{after}</div>"
+                f"{read_link(topic)}</li>")
+
+    title = escape(sources.direction(direction))
+    near = "".join(f"<a class='filter' href='{topics_link(direction, name)}'"
+                   f"{CURRENT if name == subject else ''}>{escape(i18n.technology(name))}</a>"
+                   for name in sources.directions()[direction])
+    body = (f"<p><a href='/topics#{direction_id(direction)}'>{t('topics_all')}</a></p>"
+            f"<nav class='filters' aria-label='{title}'>{near}</nav>")
+    for difficulty in technologies.DIFFICULTIES:
+        rows = "".join(row(x) for x in sources.own(subject) if x.level == difficulty)
+        if rows:
+            body += f"<h2>{t('topics_' + difficulty)}</h2><ul class='topic-list'>{rows}</ul>"
+    return page(i18n.technology(subject), body, "/knowledge", sources.direction(direction))
 
 
 def knowledge_page(db: Storage) -> str:
@@ -636,10 +700,10 @@ def knowledge_page(db: Storage) -> str:
     if not items:
         return page(t("nav_knowledge"), sure_but_wrong(db) + "<p class='muted'>"
                     + t("knowledge_empty", link=f"<a href='/quiz'>{t('nav_quiz')}</a>") + "</p>"
-                    + profile_form(db, items), "/knowledge")
+                    + profile_form(db, items) + direction_links(), "/knowledge")
     ahead = topics_ahead(db)
     ids = topic_ids(items, ahead)
-    body = (f"{knowledge_map(items, ahead)}{whole_list()}{sure_but_wrong(db)}"
+    body = (f"{knowledge_map(items, ahead)}{direction_links()}{sure_but_wrong(db)}"
             f"<h2>{t('concepts_weak_first')}</h2><p class='muted'>{t('knowledge_how')}</p>"
             f"{concept_table(items, ids)}{ahead_table(ahead, ids)}{profile_form(db, items)}")
     return page(t("nav_knowledge"), body, "/knowledge", t("knowledge_subtitle"))
@@ -971,6 +1035,8 @@ def make_server(db_path, port: int, project: str | None = None, sessions=read_se
                     if project and not db.knowledge():
                         meet(db, folder_sessions(project), project)
                     return knowledge_page(db)
+                if url.path == "/topics":
+                    return topics_page(db, parse_qs(url.query))
                 if url.path == "/feedback":
                     return feedback_page(db, parse_qs(url.query))
                 if url.path == "/quiz":

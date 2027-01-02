@@ -142,7 +142,9 @@ AROUND = {
     "nginx": ("nginx.conf", "nginx/nginx.conf", "nginx/default.conf"),
     "Terraform": ("main.tf", "terraform"),
     "Kubernetes": ("k8s", "kubernetes", "helm", "Chart.yaml", "kustomization.yaml"),
-    "Prometheus": ("prometheus.yml", "prometheus/prometheus.yml", "monitoring/prometheus.yml")}
+    "Prometheus": ("prometheus.yml", "prometheus/prometheus.yml", "monitoring/prometheus.yml"),
+    "GitHub Actions": (".github/workflows",),
+    "Ansible": ("ansible.cfg", "ansible", "playbook.yml", "playbook.yaml")}
 # Programs that code rarely shows: the person can name them on the Knowledge page.
 PROGRAMS = ("nmap", "Wireshark", "Burp Suite", "sqlmap", "Metasploit", "Ghidra", "YARA", "Frida")
 # Commands of a shell script. The first group is also looked for in other languages, where a program
@@ -156,7 +158,8 @@ COMMANDS = STARTED | {
     "helm": "Kubernetes", "tofu": "Terraform", "aws": "AWS", "docker": "Docker",
     "docker-compose": "Docker", "nginx": "nginx", "cmake": "CMake", "psql": "PostgreSQL",
     "mysql": "MySQL", "mysqldump": "MySQL", "sqlite3": "SQLite", "redis-cli": "Redis",
-    "pytest": "pytest", "ros2": "ROS", "colcon": "ROS", "arduino-cli": "Arduino"}
+    "pytest": "pytest", "ros2": "ROS", "colcon": "ROS", "arduino-cli": "Arduino",
+    "ansible": "Ansible", "ansible-playbook": "Ansible", "ansible-galaxy": "Ansible"}
 
 
 def _names(commands: dict) -> str:
@@ -303,8 +306,8 @@ def used_in(path: Path, root: Path) -> list[str]:
     return list(dict.fromkeys([*found, *language]))
 
 
-# No line of the file shows them: sources.json adds the first two, _around the others.
-SUBJECTS = ("System design", "Web security", "Git", *AROUND)
+# No line of the file shows them: sources.json adds the first three, _around the others.
+SUBJECTS = ("System design", "Web security", "Linux", "Git", *AROUND)
 NO_FILE = (*SUBJECTS, *PROGRAMS)  # a question about these is shown without a file of the project
 BROAD = {*LANGUAGES.values(), *SUBJECTS}  # comes up less often than a library
 # The others are named as in the project's list of dependencies: anything from a big framework to a

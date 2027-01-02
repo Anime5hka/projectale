@@ -71,9 +71,21 @@ def topics() -> dict[str, Topic]:
     return found
 
 
-def size() -> tuple[int, int]:
-    """How many topics and subjects the whole list has."""
-    return len(topics()), len(_data()["subjects"])
+def directions() -> dict[str, tuple[str, ...]]:
+    """What people learn the technologies for, such as DevOps, and which ones each of them takes.
+    One technology can be in several. Only the pages that show the whole list use them."""
+    return {name: tuple(entry["subjects"]) for name, entry in _data()["directions"].items()}
+
+
+def direction(name: str) -> str:
+    """A direction's name in the interface language."""
+    return _data()["directions"][name]["ru"] if i18n.LANG == "ru" else name
+
+
+@cache
+def own(subject: str) -> tuple[Topic, ...]:
+    """The topics of one subject, without those it shares with others."""
+    return tuple(t for t in topics().values() if t.subject == subject)
 
 
 @cache
