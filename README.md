@@ -37,7 +37,7 @@ To update, run `claude plugin update projectale@projectale` and restart. Without
 
 ## How it works
 
-Type `/projectale on` and work as usual. While Claude is busy, a short question about the technologies in your code appears above the prompt, with four answers and a hint. Its topic comes from [a list of 1,779](projectale/sources.json), collected from System Design Primer, the React and PostgreSQL docs and other open sources, each with a link to read more. If you get it wrong, it comes back the next day.
+Type `/projectale on` and work as usual. While Claude is busy, a short question about the technologies in your code appears above the prompt, with four answers and a hint. Its topic comes from [a list of 1,779](projectale/sources.json), based on System Design Primer, the React and PostgreSQL docs and other open sources, each with a link to read more. If you get it wrong, it comes back the next day.
 
 After a session, run `/projectale analyze`. Projectale shows what was missing and how to get better at setting tasks, splitting them into steps, planning the architecture and checking the result. Its advice comes from [84 practices](projectale/techniques.json) in the Anthropic, OpenAI and Google docs, each with a link to its source.
 
