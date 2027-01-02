@@ -7,7 +7,7 @@ const card = atom({ plugin: 'projectale', key: 'card' } as const, null)
 const firstDay = atom({ plugin: 'projectale', key: 'firstDay' } as const, null)
 const stray = atom({ plugin: 'projectale', key: 'stray' } as const, false)
 const asks = atom({ plugin: 'projectale', key: 'asks' } as const, false)
-const PAUSE = 20 * 60 * 1000 // between two questions: each one uses the person's Claude limits
+const PAUSE = 10 * 60 * 1000 // between two questions: each one uses the person's Claude limits
 const TOPICS_SHOWN = 6 // the latest topics of today in /projectale
 const LOG_DELAY = 3000 // Claude Code has written the new file into the session's log by then
 let isNoCodeYet = false // the last try found nothing to ask about
@@ -353,7 +353,7 @@ async function takeClosed($: EngineInterface): Promise<Question | null> {
 // mistake costs a look into the log, no limits.
 const SHELL: readonly string[] = ['Bash', 'PowerShell']
 const NOWHERE = /\d?>+\s*(\/dev\/null|\$null|&\d)/g
-const WRITES = /(?<![=-])>|\btee\b|\bsed\b.*\s-i|\b(cp|mv|create|init|new|startproject|clone)\b|\b(Set|Add)-Content\b|\bOut-File\b|\bNew-Item\b/i
+const WRITES = /(?<![=-])>|\btee\b|\bsed\b.*\s-i|\b(cp|mv|create|init|new|startproject|clone)\b|\b(Set|Add)-Content\b|\bOut-File\b|\bNew-Item\b|\bwrite\w*\(/i
 const writesFiles = (command: string) => WRITES.test(command.replace(NOWHERE, ''))
 
 // The question is about the technology, not about the lines of the file, which only uses it.
@@ -754,8 +754,16 @@ export const register: Register = on => {
       return { text: word === 'plan on' ? words.planOn : words.planOff }
     }
     if (word !== 'on' && word !== 'off') return { text: words.usage }
-    await setAllowed($, word === 'on')
-    return { text: word === 'on' ? words.on((await repository($)).split(/[\\/]/).filter(Boolean).pop() ?? '') : words.off }
+    if (word === 'off') {
+      await setAllowed($, false)
+      return { text: words.off }
+    }
+    const project = await repository($)
+    const wait = Math.ceil((await pauseLeft($, project)) / 60_000)
+    await setAllowed($, true)
+    // Turned on again soon after a question: without a word about the pause it looks broken.
+    const pause = wait > 0 && (await read($, card)) === null ? `\n${words.stateOn}${words.wait(wait)}.` : ''
+    return { text: words.on(project.split(/[\\/]/).filter(Boolean).pop() ?? '') + pause }
   })
 
   on('session.compact', async ($, e, next) => {
@@ -815,9 +823,12 @@ export const register: Register = on => {
   // first file Claude writes, while it still works on the task.
   on('tool.call', { tool: /^(Write|Edit|Bash|PowerShell)$/ }, async ($, e, next) => {
     const result = await next(e)
-    if (SHELL.includes(e.tool) && !writesFiles(String((e as { command?: unknown }).command ?? ''))) return result
+    const isShell = SHELL.includes(e.tool)
+    if (isShell && !writesFiles(String((e as { command?: unknown }).command ?? ''))) return result
+    // A shell command can write the file and fail later, in its own check: the program looks itself.
+    const isWritten = result.deny === undefined && (isShell || result.isError !== true)
     // A subagent keeps a log of its own, which the program does not read.
-    if (isNoCodeYet && e.agentId === undefined && result.deny === undefined && result.isError !== true) {
+    if (isNoCodeYet && e.agentId === undefined && isWritten) {
       isNoCodeYet = false
       $.clock.after(LOG_DELAY, async () => {
         const isAllowed = (await $.store.get(`allow:${await repository($)}`)) === true

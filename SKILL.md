@@ -51,7 +51,7 @@ To update, run `claude plugin update projectale@projectale` in a terminal and re
 
 - Plugin: in Claude Code, `/projectale` starts the dashboard for the project and shows its address. Open it; it is reachable only from this computer.
 - pip: `python -m projectale --help` (with pipx: `projectale --help`) prints the commands.
-- Questions: after `/projectale on`, the first question comes right away if Claude has already edited code in that folder. A new empty folder has none yet; there it comes with a message to Claude after the first edits. After that, at most one question in 20 minutes.
+- Questions: after `/projectale on`, the first question comes right away if Claude has already edited code in that folder. A new empty folder has none yet; there it comes with a message to Claude after the first edits. After that, at most one question in 10 minutes.
 
 ## Commands
 
@@ -89,7 +89,7 @@ Projectale speaks English or Russian. The plugin follows the language the user w
 |---|---|
 | "Projectale needs Python 3.10 or newer" | Install Python from https://www.python.org/downloads/ (on Windows, tick "Add python.exe to PATH"), then restart Claude Code. On Windows, `python` may be only the Microsoft Store alias. |
 | `/projectale` is not a known command | The plugin is not loaded yet. Restart Claude Code. Check that it is installed and not disabled. |
-| No questions appear | Questions are on only after `/projectale on` in this project. They need code Claude already edited here, and come at most once in 20 minutes. Files in paths with `secret`, `credential`, `.env` or `id_rsa`, and files over 2 MB, are never asked about. |
+| No questions appear | Questions are on only after `/projectale on` in this project. They need code Claude already edited here, and come at most once in 10 minutes. Files in paths with `secret`, `credential`, `.env` or `id_rsa`, and files over 2 MB, are never asked about. |
 | "Ask questions...?" stays above the prompt | The project has no choice yet. The user answers `/projectale on` or `/projectale off`; `0` hides it for this session. |
 | The user had the old `projectale-quiz` mod | `/plugin uninstall projectale-quiz@projectale`, install Projectale, then `/projectale on` again in each project. |
 | A key went to Claude as a message | The prompt was not empty, or Enter was pressed. Keys work alone, in an empty prompt. |

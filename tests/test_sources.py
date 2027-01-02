@@ -52,6 +52,12 @@ class ListTest(unittest.TestCase):
         with patch.object(sources, "near", side_effect=AssertionError):
             self.assertTrue(sources.next_topics("React", "medium", set(), 30))
 
+    def test_no_technology_has_only_a_few_topics(self):
+        # Four topics are over in a day, and then the model picks them itself.
+        few = [name for name, entry in sources._data()["subjects"].items()
+               if len(entry["topics"]) < 12]
+        self.assertEqual(few, [])
+
     def test_no_topic_builds_on_itself_through_others(self):
         def below(name, way=()):
             self.assertNotIn(name, way)
@@ -100,13 +106,13 @@ class ChoiceTest(unittest.TestCase):
 
     def test_the_next_topic_is_on_the_level_and_builds_on_known_ones(self):
         def names(level, touched=()):
-            return [t.name for t in sources.next_topics("PostgreSQL", level, {*touched}, 40)]
+            return [t.name for t in sources.next_topics("PostgreSQL", level, {*touched}, 99)]
         medium = names("medium")
         self.assertLess(medium.index("Transactions"), medium.index("Transaction isolation"))
         self.assertLess(medium.index("Transaction isolation"), medium.index("Primary key"))
         self.assertLess(medium.index("Primary key"), medium.index("MVCC"))
         self.assertNotIn("Joins", names("easy", ["Joins"]))
-        self.assertEqual(names("easy")[:2], ["Primary key", "JSONB"])  # SQL, then its own
+        self.assertEqual(names("easy")[:2], ["Selecting rows", "JSONB"])  # SQL, then its own
 
     def test_a_request_never_repeats_a_topic_and_leaves_room_for_a_gap(self):
         wanted = [("React", "easy"), ("React", "easy"), ("React", "medium"), ("D3", "easy")]
@@ -169,6 +175,9 @@ class PageTest(unittest.TestCase):
         self.assertRegex(page, f"id='{names['Controlled inputs']}'[^>]*"
                                f" data-after='concept-1 {names['Event handlers']}'")
         self.assertIn(f"<b>{len(names)}</b>", page)
+        # It is a part of the list, and the page says how long the whole one is.
+        self.assertIn(f"The whole list has {len(sources.topics())} in", page)
+        self.assertIn("href='https://anime5hka.github.io/projectale/topics'", page)
         # The search finds a topic by its technology and in both languages.
         self.assertRegex(page, r"id='concept-1'[^>]* data-words='React State Состояние[^']*'")
         with patch.object(i18n, "LANG", "ru"):

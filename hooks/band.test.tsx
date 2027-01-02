@@ -132,7 +132,7 @@ test('a failure the person must fix is shown; other failures stay quiet', async 
   await ui.unmount()
 
   exitCode = 1
-  await clock.advance(21 * 60 * 1000)
+  await clock.advance(11 * 60 * 1000)
   await $.prompt.submit({ text: 'more', wait: false, origin: { kind: 'composer' } })
   await clock.advance(5)
   await clock.advance(5)
@@ -614,6 +614,34 @@ test('a clock set back does not stop the questions', async ($, on) => {
   expect(asks.length).toBe(1) // the pause goes from the new time
 })
 
+test('questions come at most once in ten minutes', async ($, on) => {
+  const stored: Record<string, unknown> = { 'allow:/p': true, 'asked:/p': -9 * 60 * 1000 }
+  const asks: string[] = []
+  const clock = mock.clock(on)
+  on('session.root', () => ({ value: '/p' }))
+  on('session.id', () => ({ value: 'now' }))
+  on('env.get', () => ({ value: '/home/me' }))
+  on('store.get', (_, e) => ({ value: stored[e.key] as never }))
+  on('store.set', (_, e) => {
+    stored[e.key] = e.value
+    return { value: undefined }
+  })
+  on('process.run', (_, e) => {
+    if (e.argv.includes('ask')) asks.push(e.argv.join(' '))
+    return { value: { ...RAN, exitCode: 0, stdout: JSON.stringify(QUESTION) } }
+  })
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
+  await clock.advance(5)
+  expect(asks.length).toBe(0) // nine minutes after the last one
+  const on9 = (await $.command.run({ command: 'projectale', args: 'on' } as never)) as { text: string }
+  expect(on9.text).toMatch(/\nQuestions: on, the next one in 1 min or later\.$/)
+  await clock.advance(60 * 1000)
+  await $.prompt.submit({ text: 'go on', wait: false, origin: { kind: 'composer' } })
+  await clock.advance(5)
+  expect(asks.length).toBe(1)
+})
+
 test('in a new project the question comes after the first file Claude writes', async ($, on) => {
   const stored: Record<string, unknown> = { 'allow:/p': true }
   const clock = mock.clock(on)
@@ -666,10 +694,12 @@ test('in a new project the question comes after the first file Claude writes', a
 })
 
 // Claude often writes files with a shell command; it noted no Write or Edit then, and no question came.
-for (const [command, count] of [
+for (const [command, count, isError] of [
   ["mkdir -p src && cat > src/app.js <<'EOF'\nconst x = 1\nEOF", 2], ["sed -i 's/a/b/' app.py", 2], ['npm create vite@latest shop', 2],
   ['echo "x = 1" | tee app.py', 2], ['ls -la && cat package.json 2>/dev/null; node -v 2>&1', 1], ['git status', 1],
-] as const) test(`after "${command.split('\n')[0]}" in a new project there are ${count} looks for code`, async ($, on) => {
+  ['cp draft.py app.py && python3 -m unittest', 2, true],
+  ["python3 - <<'E'\nfrom pathlib import Path\nPath('app.py').write_text('x = 1')\nE", 2],
+] as [string, number, boolean?][]) test(`after "${command.split('\n')[0]}" in a new project there are ${count} looks for code`, async ($, on) => {
   const stored: Record<string, unknown> = { 'allow:/p': true }
   const clock = mock.clock(on)
   on('session.root', () => ({ value: '/p' }))
@@ -690,7 +720,7 @@ for (const [command, count] of [
     return { value: { ...RAN, exitCode: 4, stdout: '', stderr: 'No code written by the AI was found.' } }
   })
   on('prompt.submit', (_, e) => ({ text: e.text }))
-  on('tool.call', { tool: 'Bash' }, () => ({ result: { stdout: '' } }) as never)
+  on('tool.call', { tool: 'Bash' }, () => (isError ? { result: 'Exit code 1', isError } : { result: { stdout: '' } }) as never)
   await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
   await clock.advance(5)
   await $.tool.call({ tool: 'Bash', command, description: 'x' } as never)
@@ -867,7 +897,7 @@ const CODE = 'import pathlib\n\ndef save(path, data):\n    path.write_text(data)
 const CHANGED = 'def save(path, data):\n    path.write_bytes(data)\n'
 
 async function nextQuestion($: Parameters<TestBody>[0], clock: ReturnType<typeof mock.clock>, first = false) {
-  if (!first) await clock.advance(21 * 60 * 1000) // the pause between two questions
+  if (!first) await clock.advance(11 * 60 * 1000) // the pause between two questions
   await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } })
   await clock.advance(5)
   await clock.advance(5)

@@ -238,6 +238,11 @@ STRINGS = {
                         "know well, what you are learning and what is worth repeating.",
                         "После первых ответов в разделе {link} здесь появится карта тем: что ты "
                         "хорошо знаешь, что учишь и что стоит повторить."),
+    "whole_list": ("The map shows the topics of your technologies. The whole list has {count} in "
+                   "{subjects} subjects: {link}.",
+                   "На карте темы твоих технологий. Во всей базе их {count}, разделов {subjects}: "
+                   "{link}."),
+    "whole_list_link": ("see all", "посмотреть все"),
     "knowledge_how": ("Recent: right among the last five. Known well: right again 3+ days later.",
                       "Недавно: верные из последних пяти. Знаю хорошо: снова верно через 3+ дня."),
     "sure_wrong_title": ("Wrong without a hint", "Ошибки без подсказки"),

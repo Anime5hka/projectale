@@ -5,6 +5,7 @@
 
 Run it after a change to the list, and now and then: pages move. A site gets one request at a time.
 """
+import http.client
 import re
 import sys
 import time
@@ -32,7 +33,7 @@ def load(url: str) -> str:
             if error.code != 429:
                 break
             time.sleep(5)
-        except OSError as error:
+        except (OSError, http.client.HTTPException) as error:
             problem = str(error)
     print(f"{url}\n    {problem}")
     return ""

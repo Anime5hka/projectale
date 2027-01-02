@@ -2,12 +2,21 @@
 
 Notable changes to Projectale, newest first. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Projectale is in beta.
 
-v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.14.0, v0.14.1, v0.14.2, v0.15.0, v0.15.1 and v0.16.0 went out as GitHub releases. The other versions are dated by their commits.
+v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.14.0, v0.14.1, v0.14.2, v0.15.0, v0.15.1, v0.16.0 and v0.17.0 went out as GitHub releases. The other versions are dated by their commits.
 
 ## [Unreleased]
 
+## [0.17.0] - 2027-01-02
+
+### Added
+
+- 827 more topics, 1,779 in all: every technology now has at least 12, and the common ones 30 to 75. Before, many had four or five, and then the model picked the topic itself.
+- The Knowledge page says how many topics the whole list has and links to it. The map still shows only your technologies.
+
 ### Changed
 
+- The next question can come after 10 minutes, not 20. `/projectale on` during the pause says how long is left.
+- Basics come first in every technology: "Selecting rows" is asked before "Primary key".
 - After an answer the question and your pick stay above the right answer, so there is something to compare. In a low window they make room, as before.
 - The question, its answers and the other keys stand apart, the first line says that it is Projectale asking, and `code` has its own color instead of backticks.
 - `/projectale analyze` answers in the chat as plain text, without the box and the indents of the terminal.
@@ -15,7 +24,9 @@ v0.4.0, v0.7.0, v0.8.0, v0.9.0, v0.10.0, v0.11.0, v0.12.0, v0.12.1, v0.13.0, v0.
 
 ### Fixed
 
-- In a new folder the first question did not come when Claude wrote the files with a shell command, though `/projectale on` had promised it.
+- In a new folder the first question did not come when Claude wrote the files with a shell command or a small script, though `/projectale on` had promised it. The same when that command wrote the file and then failed in its own check.
+- On a phone the map cut the names of areas at its sides, and a small area could get its name next to another one.
+- **Read** under 13 Java topics opened old addresses of dev.java.
 - After a short task the question came without a warning. The line "Projectale is preparing a question…" now stays until it is there.
 - With no reviews yet, the Progress page said "if there are none" right under a list of sessions ready to review.
 
@@ -408,6 +419,7 @@ Released on GitHub as a pre-release.
 - A local dashboard, a terminal menu, short exercises and a way to rate each finding.
 - Secrets are masked before anything goes to the model.
 
+[0.17.0]: https://github.com/Anime5hka/projectale/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/Anime5hka/projectale/compare/v0.15.1...v0.16.0
 [0.15.1]: https://github.com/Anime5hka/projectale/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/Anime5hka/projectale/compare/v0.14.2...v0.15.0

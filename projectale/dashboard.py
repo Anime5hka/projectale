@@ -161,6 +161,7 @@ def session_link(session: Session) -> str:
 
 SHOWN = 5  # rows of a list on the progress page; the rest is one click away
 SHOWN_TOPICS = 30  # rows of the table on the knowledge page, the weak ones first
+ALL_TOPICS = "https://anime5hka.github.io/projectale/topics"
 
 
 def rows(items: list[str]) -> str:
@@ -621,6 +622,14 @@ def topics_ahead(db: Storage) -> list:
     return sources.ahead(levels, sources.touched(asked))
 
 
+def whole_list() -> str:
+    """The map has only the person's technologies, so this says how much there is besides them."""
+    topics, subjects = sources.size()
+    link = (f"<a href='{ALL_TOPICS}' target='_blank' rel='noreferrer'>"
+            f"{t('whole_list_link')}</a>")
+    return f"<p class='muted'>{t('whole_list', count=topics, subjects=subjects, link=link)}</p>"
+
+
 def knowledge_page(db: Storage) -> str:
     """Every project: the knowledge belongs to the person, not to one project."""
     items = knowledge.concepts(db.knowledge())
@@ -630,7 +639,7 @@ def knowledge_page(db: Storage) -> str:
                     + profile_form(db, items), "/knowledge")
     ahead = topics_ahead(db)
     ids = topic_ids(items, ahead)
-    body = (f"{knowledge_map(items, ahead)}{sure_but_wrong(db)}"
+    body = (f"{knowledge_map(items, ahead)}{whole_list()}{sure_but_wrong(db)}"
             f"<h2>{t('concepts_weak_first')}</h2><p class='muted'>{t('knowledge_how')}</p>"
             f"{concept_table(items, ids)}{ahead_table(ahead, ids)}{profile_form(db, items)}")
     return page(t("nav_knowledge"), body, "/knowledge", t("knowledge_subtitle"))

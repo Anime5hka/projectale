@@ -55,7 +55,7 @@ Git, Docker, system design and security are about the whole project, so the line
 
 ## Topics
 
-The AI knows React or PostgreSQL well, but when it picks the topics itself it forgets whole parts, such as transactions. So Projectale keeps a list: 952 topics from the contents of good open repositories and docs, such as [System Design Primer](https://github.com/donnemartin/system-design-primer), the React and PostgreSQL docs and the OWASP cheat sheets. The list says which topic builds on which, and new questions follow it.
+The AI knows React or PostgreSQL well, but when it picks the topics itself it forgets whole parts, such as transactions. So Projectale keeps a list: 1,779 topics from the contents of good open repositories and docs, such as [System Design Primer](https://github.com/donnemartin/system-design-primer), the React and PostgreSQL docs and the OWASP cheat sheets. The list says which topic builds on which, and new questions follow it.
 
 If your code has a server or a database, some questions are about system design: caching, queues, replication. If it has a website, some are about security. No import shows these subjects, so Projectale adds them itself.
 

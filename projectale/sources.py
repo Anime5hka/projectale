@@ -71,6 +71,11 @@ def topics() -> dict[str, Topic]:
     return found
 
 
+def size() -> tuple[int, int]:
+    """How many topics and subjects the whole list has."""
+    return len(topics()), len(_data()["subjects"])
+
+
 @cache
 def _names() -> dict[str, tuple[Topic, ...]]:
     found: dict[str, tuple[Topic, ...]] = {}
